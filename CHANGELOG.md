@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Changed - Smart Picks picks as Rouen does: artists new to you, near the ones you play most (albums played through count, single tracks a little), found through ListenBrainz's similar artists, the famous and the ones you said Not for me left out, each pick's album found on Qobuz or Tidal with the artist of yours it came from; an artist shown isn't shown again for 120 days
+- New - Smart Picks says how it chose (Why these picks: the artists it started from and why) and can be tuned (how far back, how adventurous, genres, decades, More from and Never start from an artist); where picks go: Ask, Library or Listen later. Their screens follow
 - New - Mandarin Bridge for Android plays to a receiver or TV over HDMI (an Android TV box, a player with HDMI): 5.1 and 7.1 as they are, chosen under Play to (Bridge 0.3.25)
 - Fixed - A backup restores on a test build of the release that made it (a 1.3.9 backup on 1.3.9-t3), where it was refused as made by a newer Mandarin
 - Changed - Every release's own backup is kept and restored by the tests on each change (1.3.0, 1.3.8, 1.3.9 so far), so a backup from any earlier version keeps restoring

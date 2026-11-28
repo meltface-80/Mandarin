@@ -35,6 +35,9 @@ internal static class PickBuild
         cmd.ExecuteNonQuery();
     }
 
+    /** Today's build tried already, whatever it found. */
+    public static bool Tried(string day) => Taste.CacheGet("smart-built", day, 2 * Day) is true;
+
     public static PickTune.Tune Tune(Action<string>? log = null) => PickTune.Load(SavedSettings.Setting("smartPicksTune") is Undef ? null : SavedSettings.Setting("smartPicksTune"), Canon, log);
     public static string Dest() => SavedSettings.Setting("smartPicksDest") is string d && Dests.Contains(d) ? d : "ask";
 
@@ -127,12 +130,14 @@ internal static class PickBuild
      */
     public static async Task Run(Snapshot s, string day, PickSources src, Func<string, Catalogue?> catalogueOf, bool askOnly, Action<string> log)
     {
+        // Tried today (Rouen's built:<day>): an empty day isn't made again on every look at it, only when asked.
+        Taste.CachePut("smart-built", day, true);
         var tune = Tune(log);
         var hubs = await src.Hubs(Canon);
         if (hubs.Count == 0) { log("[smart] ListenBrainz's chart of famous artists didn't come: no picks made, tried again later"); return; }
         var (albums, albumPlays, trackPlays) = Listening(s);
         var picked = Read(day).Concat(Enumerable.Range(1, 30).SelectMany(i => Read(Taste.DayKey(DateTime.Now.AddDays(-i)))))
-            .Select(r => s.Albums.FirstOrDefault(a => a.Key == r.Service + ":" + r.Album)?.Id.ToString(CultureInfo.InvariantCulture)).OfType<string>().ToHashSet();
+            .Select(r => s.ById.Values.FirstOrDefault(a => a.Key == r.Service + ":" + r.Album)?.Id.ToString(CultureInfo.InvariantCulture)).OfType<string>().ToHashSet();
         var scored = PickSeeds.Score(albums, albumPlays, trackPlays, hubs, NowMs, picked, tune.HalfLifeDays);
         var chosen = PickSeeds.Choose(scored, Seeds, PickTune.SeedTune(tune));
         var mbidOf = new Dictionary<string, string>();
@@ -163,8 +168,12 @@ internal static class PickBuild
             if (f == null) continue;
             made.Add(new Row(made.Count, c.Name, c.Canon, f.Service, f.Id, f.Title, f.Image, PickRank.Reason(c.SeedNames), c.SeedNames));
         }
-        Keep(day, made);
-        Taste.CachePut("smart-why", "why", PickWhy.Of(day, chosen, noMbid, NowMs, tune, made));
+        // A rebuild that finds none new (each artist shown is kept out for 120 days) keeps today's, and their Why.
+        if (made.Count > 0 || Read(day).Count == 0)
+        {
+            Keep(day, made);
+            Taste.CachePut("smart-why", "why", PickWhy.Of(day, chosen, noMbid, NowMs, tune, made));
+        }
         log($"[smart] {day}: {made.Count} picks from {chosen.Seeds.Count} seed artists ({mbidOf.Count} found on MusicBrainz), {pool.Count} candidates, {tried} looked for");
         if (!askOnly) await Send(made, catalogueOf, Dest(), log);
     }

@@ -27,7 +27,9 @@ internal static class PickJson
         o["service_ready"] = PickResolve.Services(catalogues, "").Count > 0;
         o["auto_add"] = dest != "ask";
         o["building"] = rows.Count == 0 && building;
-        var byKey = s.Albums.GroupBy(a => a.Key).ToDictionary(g => g.Key, g => g.First());
+        // Every album, a service's hidden ones too (its "show my library" switch off, Library.cs): a pick favourited is
+        // added, and opens, whether or not the walls show that service's albums.
+        var byKey = s.ById.Values.GroupBy(a => a.Key).ToDictionary(g => g.Key, g => g.First());
         var picks = new List<object?>();
         foreach (var r in rows)
         {

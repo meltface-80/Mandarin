@@ -202,7 +202,7 @@ internal sealed partial class Taste(string? deezerBase, Action<string> log)
             if (!Js.Truthy(enabled) || s.Count == 0) return;
             if (smartBuilding != null) { if (force) smartAgain = true; return; }
             var day = DayKey();
-            if (!force && PickBuild.Read(day).Count > 0) return;
+            if (!force && (PickBuild.Read(day).Count > 0 || PickBuild.Tried(day))) return;
             var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             smartBuilding = done.Task;
             _ = Task.Run(async () =>
