@@ -16,7 +16,7 @@ import android.os.Build
  * 7.1 (FL FR FC LFE BL BR, then SL SR) is the files' own, so nothing is reordered. Where a TV says stereo with a
  * soundbar or receiver behind it that plays more, Channels on Settings says what that plays.
  */
-internal object Hdmi {
+object Hdmi {
     /** Android's types for an HDMI output: HDMI, HDMI ARC, HDMI eARC (Android 12). */
     private val TYPES = setOf(AudioDeviceInfo.TYPE_HDMI, AudioDeviceInfo.TYPE_HDMI_ARC, 29 /* TYPE_HDMI_EARC */)
 
