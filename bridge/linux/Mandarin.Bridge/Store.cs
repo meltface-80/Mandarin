@@ -51,6 +51,10 @@ internal sealed class Store(string dir)
     /* The DAC chosen (its Key), "" for the first one found. */
     public string Dac { get => Get("dac", ""); set => Set("dac", value); }
 
+    /* An HDMI output's channels: "auto" (as the receiver or TV says), or 2, 6 or 8 whatever it says (a TV that says two
+       with a soundbar behind it that plays more, item 545). */
+    public string HdmiChannels { get => Get("hdmi_channels", "auto"); set => Set("hdmi_channels", value is "2" or "6" or "8" ? value : "auto"); }
+
     /* "native" (natively where the DAC takes it, else DoP), "dop" (DoP only), or "pcm" (no DSD: the server makes it PCM). */
     public string DsdMode { get => Get("dsd", "native"); set => Set("dsd", value is "dop" or "pcm" ? value : "native"); }
 }

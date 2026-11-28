@@ -35,7 +35,9 @@ internal static class Web
         <section><h2>DAC</h2><div id="dac">…</div>
           <div id="choose" hidden><label for="dacs">Play to</label><select id="dacs"></select></div>
           <p class="dim" id="dsdfix" hidden>This DAC takes DSD natively (its USB descriptor says so), but this computer's kernel offers it only as DoP. To have it natively, run this, then unplug the DAC and plug it in again (or restart):<br><code id="fixline"></code></p>
-          <label for="dsd">DSD</label><select id="dsd"><option value="native">Native where the DAC takes it, else DoP</option><option value="dop">DoP only</option><option value="pcm">None (Mandarin sends PCM)</option></select>
+          <div id="hdmi" hidden><label for="hdmich">Channels</label><select id="hdmich"><option value="auto">As the receiver or TV says</option><option value="2">Stereo (2)</option><option value="6">5.1 (6)</option><option value="8">7.1 (8)</option></select>
+            <p class="dim">A TV may say stereo with a soundbar or receiver behind it that plays more: choose what that plays.</p></div>
+          <div id="dsdrow"><label for="dsd">DSD</label><select id="dsd"><option value="native">Native where the DAC takes it, else DoP</option><option value="dop">DoP only</option><option value="pcm">None (Mandarin sends PCM)</option></select></div>
         </section>
         <section id="wifi" hidden><h2>Wi-Fi</h2><div id="wifinow" class="dim"></div>
           <label for="ssid">Network</label><select id="ssid"></select>
@@ -60,11 +62,13 @@ internal static class Web
           if (t) { $("title").textContent = t.title || ""; $("artist").textContent = [t.artist, t.album].filter(Boolean).join(" — "); $("art").hidden = !t.art; if (t.art) $("art").src = t.art; }
           $("control").textContent = s.mandarin ? "Played by Mandarin at " + s.mandarin.at + ", over SlimProto: last heard " + s.mandarin.seconds_ago + " s ago" : "Looking for Mandarin on the network (SlimProto, port 3483)…";
           const cur = s.dacs.find(d => d.key === s.dac);
-          $("dac").textContent = cur ? cur.name + (cur.maker ? " (" + cur.maker + ")" : "") + " · " + cur.takes : "No USB DAC plugged in";
+          $("dac").textContent = cur ? cur.name + (cur.maker ? " (" + cur.maker + ")" : "") + " · " + cur.takes : "No USB DAC plugged in, nor anything on HDMI";
           $("choose").hidden = s.dacs.length < 2;
           const sel = $("dacs"); sel.textContent = "";
           for (const d of s.dacs) { const o = document.createElement("option"); o.value = d.key; o.textContent = d.name + " · " + d.takes; o.selected = d.key === s.dac; sel.append(o); }
           $("dsd").value = s.dsd_mode;
+          $("hdmi").hidden = !s.hdmi; $("dsdrow").hidden = !!s.hdmi; $("hdmich").value = s.hdmi_channels || "auto";
+          if (s.hdmi) $("hdmich").options[0].textContent = "As the receiver or TV says (" + s.hdmi_channels_said + ")";
           $("dsdfix").hidden = !s.dsd_fix; if (s.dsd_fix) $("fixline").textContent = 'echo "' + s.dsd_fix + '" | sudo tee /etc/modprobe.d/mandarin-dsd.conf';
           if (!editing) $("newname").value = s.name;
           $("where").textContent = "Mandarin finds it on the network by itself; its DAC is also at " + (s.address || "") + "/dac.json";
@@ -75,6 +79,7 @@ internal static class Web
         $("save").addEventListener("click", async () => { try { await post({ name: $("newname").value }); editing = false; $("saved").textContent = "Saved"; setTimeout(() => $("saved").textContent = "", 2000); } catch (e) { $("saved").textContent = String(e.message); } });
         $("dacs").addEventListener("change", () => post({ dac: $("dacs").value }));
         $("dsd").addEventListener("change", () => post({ dsd_mode: $("dsd").value }));
+        $("hdmich").addEventListener("change", () => post({ hdmi_channels: $("hdmich").value }));
         $("copy").addEventListener("click", () => { const t = JSON.stringify(state, null, 2); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).catch(() => { const a = document.createElement("textarea"); a.value = t; document.body.append(a); a.select(); document.execCommand("copy"); a.remove(); }); });
         let wifiAt = 0;
         async function wifi(force) {

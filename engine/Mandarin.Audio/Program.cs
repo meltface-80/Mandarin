@@ -2,6 +2,7 @@
 //
 //   mandarin-audio --version
 //   mandarin-audio --device alsa:plughw:CARD=Mojo,DEV=0 [--ffmpeg PATH] [--core N] [--latency-ms 500] [--dsd-native DSD_U32_BE:64,128] [--settle-ms 500]
+//                  [--channels 8]   (the device plays up to 8: a track keeps its own, 5.1 and 7.1 in ALSA's order: item 545)
 //   mandarin-audio --device file:/tmp/out.raw          (the tests' device)
 //
 // The server (lib/local/engine.js) starts one per sound device and talks to it
@@ -59,6 +60,7 @@ internal static class Program
                 case "--dsd-native": dsdNative = Arg(args, ref i); break;
                 // The silence a change of format is given, so the DAC settles at the new rate before the music (item 322).
                 case "--settle-ms": settleMs = int.Parse(Arg(args, ref i), CultureInfo.InvariantCulture); break;
+                case "--channels": Layout.Max = Math.Clamp(int.Parse(Arg(args, ref i), CultureInfo.InvariantCulture), 2, 8); break;
                 default: Console.Error.WriteLine("unknown argument " + args[i]); return 2;
             }
         }
@@ -72,6 +74,8 @@ internal static class Program
         }
         else if (device.StartsWith("file:", StringComparison.Ordinal)) sink = new FileSink(device[5..]);
         else { Console.Error.WriteLine("unknown device " + device); return 2; }
+        // Six or eight channels in ALSA's order on their way to the device (item 545), under the tap, which records the stream's.
+        if (Layout.Max > 2) sink = new OrderSink(sink);
         // What the device is handed, recorded when asked (item 412): the tap in front of it.
         var capture = new Capture(Emit, Log);
         sink = new TapSink(sink, capture);

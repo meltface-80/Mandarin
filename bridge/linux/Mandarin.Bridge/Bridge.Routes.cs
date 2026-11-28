@@ -51,10 +51,11 @@ internal sealed partial class Bridge
         return new JsonObject
         {
             ["name"] = store.Name, ["version"] = Program.Version + " (" + Program.Commit + ")", ["address"] = BaseUrl(), ["status"] = line, ["dsd_mode"] = store.DsdMode, ["dsd_fix"] = d?.KernelFix,
+            ["hdmi"] = d?.Hdmi != null, ["hdmi_channels"] = store.HdmiChannels, ["hdmi_channels_said"] = d?.Hdmi != null ? d.Channels : null,
             ["dac"] = d?.Key, ["dacs"] = new JsonArray([.. dacs.Select(x => (JsonNode)new JsonObject
             {
                 ["key"] = x.Key, ["name"] = x.Name, ["maker"] = x.Maker,
-                ["takes"] = (x.Rates.Count > 0 ? $"{x.Rates.Min() / 1000.0:0.#}–{x.Rates.Max() / 1000.0:0.#} kHz" : "no PCM rates") + (x.Bits.Count > 0 ? $", up to {x.Bits.Max()}-bit" : "")
+                ["takes"] = (x.Rates.Count > 0 ? $"{x.Rates.Min() / 1000.0:0.#}–{x.Rates.Max() / 1000.0:0.#} kHz" : "no PCM rates") + (x.Bits.Count > 0 ? $", up to {x.Bits.Max()}-bit" : "") + (x.Hdmi != null ? $", {x.Channels} channels" : "")
                     + (x.Native.Count > 0 ? ", native DSD" + x.Native.Max() : x.Dop.Count > 0 ? ", DSD" + x.Dop.Max() + " as DoP" : "")
                     + (x.KernelFix != null ? " (native DSD held back by this computer's kernel)" : ""),
             })]),
@@ -94,6 +95,7 @@ internal sealed partial class Bridge
         }
         if (o["dac"] is JsonValue dv && dv.TryGetValue<string>(out var key)) store.Dac = key;
         if (o["dsd_mode"] is JsonValue mv && mv.TryGetValue<string>(out var mode)) store.DsdMode = mode;
+        if (o["hdmi_channels"] is JsonValue hv && hv.TryGetValue<string>(out var hc)) store.HdmiChannels = hc;
         lastCaps = "-";   // said again, whatever changed
         Look();
         slim.Rehello();
