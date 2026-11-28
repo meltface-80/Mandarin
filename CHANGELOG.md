@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Fixed - A backup restores on a test build of the release that made it (a 1.3.9 backup on 1.3.9-t3), where it was refused as made by a newer Mandarin
+- Changed - Every release's own backup is kept and restored by the tests on each change (1.3.0, 1.3.8, 1.3.9 so far), so a backup from any earlier version keeps restoring
+
 ## v1.3.9
 
 Multichannel to a receiver or TV over HDMI, with Now Playing on its screen; the phone's own albums dated offline.

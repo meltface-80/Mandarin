@@ -169,13 +169,14 @@ internal static partial class Backup
     /* stamp: the local date and time as a file name's part. */
     public static string Stamp(DateTime? at = null) => (at ?? DateTime.Now).ToString("yyyy-MM-dd-HHmmss", CultureInfo.InvariantCulture);
 
-    /* "0.6.14" > "0.6.9", RC builds below their release. */
+    /* "0.6.14" > "0.6.9", RC builds below their release. [b], the version restoring, a test build (1.3.9-t3, tools/
+       test-version.js) counted as the release it leads to (item 549): its own release's backup restores on it. */
     public static bool Newer(object? a, object? b)
     {
         static List<object> P(object? v) => Regex.Split(Js.Str(Js.Truthy(v) ? v : "0"), "[.-]")
             .Select(x => DigitsOnly().IsMatch(x) ? (object)double.Parse(x, CultureInfo.InvariantCulture) : x).ToList();
         var x = P(a);
-        var y = P(b);
+        var y = P(Js.Truthy(b) ? Regex.Replace(Js.Str(b), "-t[0-9]+$", "") : b);
         for (var i = 0; i < Math.Max(x.Count, y.Count); i++)
         {
             object? m = i < x.Count ? x[i] : null, n = i < y.Count ? y[i] : null;
