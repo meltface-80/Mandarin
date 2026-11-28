@@ -57,6 +57,8 @@ internal static class MandarinBridge
         var containers = advertised["containers"] as List<object?> ?? [];
         if (dsd.Count > 0 && !containers.Exists(c => Jv.Same(c, "dsd"))) containers.Add("dsd");
         advertised["containers"] = containers;
+        // The channels its output plays (HDMI to a receiver, item 544): more than two kept as they are, else none said.
+        if (Jv.Num(d["channels"]) is var ch && ch is > 2 and <= 8) advertised["channels"] = Math.Floor(ch); else if (advertised.Has("channels")) advertised["channels"] = null;
     }
 
     /*
@@ -76,6 +78,7 @@ internal static class MandarinBridge
         o["bits"] = Numbers(d["bits"], Profiles.Bits);
         o["dsd"] = Numbers(d["dsd"], Profiles.Dsd);
         o["volume"] = Jv.T(d["volume_control"]) && !Jv.T(d["fixed"]) ? "upnp" : "fixed";
+        if (Jv.Num(d["channels"]) is var ch && ch is > 2 and <= 8) o["channels"] = Math.Floor(ch);
         return o;
     }
 

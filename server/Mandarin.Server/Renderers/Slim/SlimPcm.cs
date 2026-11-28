@@ -19,7 +19,8 @@ internal sealed partial record PcmFormat(int Rate, int Bits, int Channels)
         Regex.Match(attrs, "\\b" + name + "=\"([0-9.]+)\"") is { Success: true } m && double.TryParse(m.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? (int)v : 0;
 
     /* What the track at [uri] is as PCM, by its DIDL [meta]; null for DSD, or where its rate isn't one strm can name.
-       Its channels go as two (as the Bridge's engine plays them); a depth other than 16, 24 or 32 (a lossy file's), 24. */
+       Its channels as the DIDL says where it is more than two (a multichannel track kept for a device that plays it,
+       item 544), else two (a mono file too, as the Bridge's DAC is opened); a depth other than 16, 24 or 32, 24. */
     public static PcmFormat? Of(string uri, string meta)
     {
         var path = Uri.TryCreate(uri, UriKind.Absolute, out var u) ? u.AbsolutePath : uri;
@@ -29,7 +30,8 @@ internal sealed partial record PcmFormat(int Rate, int Bits, int Channels)
         var rate = Attr(attrs, "sampleFrequency");
         var bits = Attr(attrs, "bitsPerSample");
         if (bits == 1 || SlimFrames.RateCode(rate) == null) return null;
-        return new PcmFormat(rate, bits is 16 or 24 or 32 ? bits : 24, 2);
+        var channels = Attr(attrs, "nrAudioChannels");
+        return new PcmFormat(rate, bits is 16 or 24 or 32 ? bits : 24, channels is > 2 and <= 8 ? channels : 2);
     }
 
     /* As strm says it: PCM, its depth ('1' 16 bits, '2' 24, '3' 32), its rate, its channels, little-endian ('1'). */
