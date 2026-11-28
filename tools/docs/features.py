@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
-# (id, emoji, title, new in v1.3.8, what it is, how to set it up and use it)
+# (id, emoji, title, new in v1.3.9, what it is, how to set it up and use it)
 FEATURES = [
     # ---- Home and finding music
     ("home", "🏠", "Home", False,
@@ -46,7 +46,7 @@ FEATURES = [
      "Albums you haven't played in six months. The row stays hidden until Mandarin has six months of "
      "your listening.",
      "A Home row; tap its title for all of them. Move or hide it in **Settings → Setup → Home Screen**."),
-    ("library", "📚", "Library", True,
+    ("library", "📚", "Library", False,
      "Every album, sorted by name, artist, release date, date added, plays, last played or random, "
      "and narrowed by genre, decade, format, sample rate, bit depth or first letter.",
      "Tap the **Library** row's title on Home, or **Library** in a phone's or tablet's row. **Sort** and "
@@ -75,7 +75,7 @@ FEATURES = [
      "and type. Signed in "
      "to Qobuz or Tidal (Settings → Services), the service's artists and albums follow the library's, "
      "from the Library wall's filter too; tap a cover for the album's page, an artist for their page."),
-    ("album", "💿", "Album pages", True,
+    ("album", "💿", "Album pages", False,
      "Tracks and year, write-ups from Wikipedia and Qobuz, Pitchfork's score, and every version of the album "
      "(a remaster, a copy on Qobuz or Tidal) as one album.",
      "Tap any album. Its title and artists are centred; the row under them is the heart, **Play Now**, **Queue** "
@@ -233,10 +233,19 @@ FEATURES = [
      "Start Squeezelite on the network: it finds Mandarin by itself on port 3483, or point it at it "
      "(`squeezelite -s <server-ip>`). It shows in **Settings → Audio Devices** under its own name; switch it "
      "on. To pause at a change of rate, start it with a rate list and a delay (`-r 44100-768000:500`)."),
-    ("localout", "🖥️", "Sound devices on the server", False,
-     "A USB DAC plugged into the server, played like a Sonos room by Mandarin Bridge for Linux beside it.",
-     "Install [Mandarin Bridge](#mandarin-bridge) for Linux beside the server: it plays the "
-     "DAC as a room of its own. Details under [Sound devices on the server](#sound-devices-on-the-server)."),
+    ("localout", "🖥️", "Sound devices on the server", True,
+     "A USB DAC, or a receiver or TV on HDMI, plugged into the server, played like a Sonos room by Mandarin Bridge "
+     "for Linux beside it.",
+     "Install [Mandarin Bridge](#mandarin-bridge) for Linux beside the server (Mandarin OS offers it as it installs): "
+     "it plays the DAC or the HDMI output as a room of its own. On Mandarin OS with a screen on HDMI, the Bridge's "
+     "**Now Playing** shows on it (**Ctrl+Alt+F1** for the box's own screen, **Ctrl+Alt+F7** back). Details under "
+     "[Sound devices on the server](#sound-devices-on-the-server)."),
+    ("multichannel", "🔊", "Multichannel", True,
+     "5.1 and 7.1 albums played with every channel kept, in the right speaker order, to a player that plays them; "
+     "stereo to every other.",
+     "Nothing to set up: a Mandarin Bridge on HDMI says how many channels its receiver or TV plays, and a "
+     "multichannel Squeezelite says it in its hello (`mch=8`). A track of up to that many goes as it is; DSP and "
+     "upsampling, made for two channels, are left off it. Its signal path says what it was sent."),
     ("devices", "🎚️", "Audio Devices", False,
      "Every room, renderer and phone with the rates, depths and formats it takes, your own name "
      "for it, and a switch. Renderers play Original or upsampled ×2, ×4 or Max.",
@@ -286,7 +295,7 @@ FEATURES = [
      "you own.",
      "Open **☰ → Pitchfork**."),
     # ---- Your collections
-    ("favourites", "❤️", "Favourites", True,
+    ("favourites", "❤️", "Favourites", False,
      "A heart on every album. Hearted albums gather on a Home row.",
      "Tap the heart, first on the row on an album's page. Tap the **Favourites** row's title for all of them. "
      "A Qobuz or Tidal album not in your favourites there has a **+** in its place: add it there first."),
@@ -324,15 +333,18 @@ FEATURES = [
      "without Android's mixer; DSD natively or as DoP.",
      "Plug the DAC in. It shows on **This phone**'s page in **Settings → Audio Devices**; switch on "
      "**USB direct** there. Pull it out while playing and the phone pauses, as when headphones come out."),
-    ("bridge", "🌉", "Mandarin Bridge", False,
-     "A USB DAC on an Android device, a Linux computer or a Raspberry Pi, as a room Mandarin plays to: "
-     "over SlimProto, a continuous stream of PCM.",
+    ("bridge", "🌉", "Mandarin Bridge", True,
+     "A USB DAC on an Android device, a Linux computer or a Raspberry Pi, or a receiver or TV on HDMI, as a "
+     "room, with Now Playing on the TV.",
      "Install it from [Downloads](#downloads): the Android app, the Linux install line, or the Raspberry Pi "
      "image to flash. It finds Mandarin by itself; plug the DAC in, then switch the Bridge on in "
      "**Settings → Audio Devices**. On Android it opens on **Now Playing** (the cover, the track, the format the DAC "
      "is fed and the DAC), its settings behind the cog. With no USB DAC plugged in, a music player (a FiiO R7, say) "
      "is played through its own DAC at each track's own rate; **DSD as DoP** is a switch to try in its Settings (leave "
-     "it off on a FiiO R7). Details under [Mandarin Bridge](#mandarin-bridge)."),
+     "it off on a FiiO R7). On Linux or a Raspberry Pi 4 or 5, a receiver or TV on HDMI is listed by its own name "
+     "with the channels it plays: choose it under **Play to** on the Bridge's page (and **Channels** where a TV says "
+     "stereo with a soundbar behind it). The Pi shows **Now Playing** on that screen by itself; any browser opens it "
+     "at the Bridge's address, `/now`. Details under [Mandarin Bridge](#mandarin-bridge)."),
     ("output", "📈", "Upsampling and output", False,
      "For each streamer or DAC: Bit-perfect or upsampled recipes, filters in either phase, shaped dither, PCM "
      "made DSD, Headroom against clipping, and a safety net when the server falls behind.",
@@ -419,7 +431,7 @@ FEATURES = [
      "date and name), with their edits, favourites and plays. **Before a restore.** The copy of the "
      "database Mandarin keeps before each restore (and Mandarin OS before it switches builds) is listed "
      "with the backups and restored the same way; it holds the database only, no settings."),
-    ("qobuz", "🎼", "Qobuz", True,
+    ("qobuz", "🎼", "Qobuz", False,
      "Sign in with your Qobuz subscription: your favourites and purchases become albums here, and "
      "the Qobuz browser plays anything in the catalogue, streamed through the server.",
      "**Settings → Services → Qobuz**: sign in. Then **☰ → Qobuz** to search and play; **+** on a cover "
