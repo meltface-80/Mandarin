@@ -79,6 +79,8 @@ class DacService : Service() {
         const val NO_USB = "USB only"
         /** What [UsbOrOwn] says of a rate Android doesn't take from an app here (above 192 kHz on Android 10). */
         const val NO_OWN_RATE = "Not at this rate"
+        /** What [UsbOrOwn] says of a rate the HDMI output doesn't take (item 551). */
+        const val NO_HDMI_RATE = "Not at this rate over HDMI"
         private val PCM_RATES = listOf(44100, 48000, 88200, 96000, 176400, 192000, 352800, 384000, 705600, 768000)
         /** The containers Mandarin sends renderers, and the usual others, as MIME types. */
         private val CONTAINERS = listOf("audio/flac", "audio/x-flac", "audio/wav", "audio/x-wav", "audio/wave", "audio/aiff", "audio/x-aiff",
@@ -139,6 +141,8 @@ class DacService : Service() {
         foreground(notification())
         UsbDac.listen(onUsb)
         UsbDac.start(this)
+        // A receiver or TV on the HDMI port, or taken off it (item 551): Mandarin told afresh, as for a USB DAC.
+        runCatching { getSystemService(android.media.AudioManager::class.java)?.registerAudioDeviceCallback(onOutputs, main) }
         buildPlayer()
         transport = Transport(main, player) { foreground(notification()); if (::slim.isInitialized) slim.changed() }
         player.addListener(transport.listener)
@@ -161,6 +165,7 @@ class DacService : Service() {
         if (current === this) current = null
         running = false
         UsbDac.unlisten(onUsb)
+        runCatching { getSystemService(android.media.AudioManager::class.java)?.unregisterAudioDeviceCallback(onOutputs) }
         main.removeCallbacksAndMessages(null)
         runCatching { if (::slim.isInitialized) slim.stop() }
         runCatching { http?.stop() }
@@ -240,8 +245,29 @@ class DacService : Service() {
         })
     }
 
-    /** Playing through this device's own DAC now (item 432, OwnDac.kt): it is on, and no DAC is on the USB port. */
-    fun ownNow(): Boolean = UsbDac.device() == null && OwnDac.on(this)
+    /** Playing through this device's own DAC now (item 432, OwnDac.kt): it is on, no DAC is on the USB port, HDMI not chosen. */
+    fun ownNow(): Boolean = UsbDac.device() == null && OwnDac.on(this) && !hdmiNow()
+
+    /** Playing to a receiver or TV on the HDMI port now (item 551, Hdmi.kt): chosen under Play to, and there. */
+    fun hdmiNow(): Boolean = Hdmi.on(this)
+
+    /** Android's outputs changed (item 551): an HDMI sink came or went. */
+    private val onOutputs = object : android.media.AudioDeviceCallback() {
+        override fun onAudioDevicesAdded(added: Array<out android.media.AudioDeviceInfo>?) { if (added.orEmpty().any { Hdmi.isHdmi(it.type) }) usbChanged() }
+        override fun onAudioDevicesRemoved(removed: Array<out android.media.AudioDeviceInfo>?) { if (removed.orEmpty().any { Hdmi.isHdmi(it.type) }) usbChanged() }
+    }
+
+    /**
+     * Play to or Channels changed on Settings (item 551): Mandarin told afresh, and a track playing goes on from where it
+     * is to the output now chosen.
+     */
+    fun playToChanged() {
+        usbChanged()
+        if (transport.current == null || !player.playWhenReady) return
+        val pos = player.currentPosition
+        player.stop(); player.seekTo(0, pos); playerError = null; retries = 0
+        player.prepare(); player.playWhenReady = true
+    }
 
     /** The own DAC's rates as Mandarin is told them (item 433/434): those the way played by reaches. */
     private fun ownRates(): List<Int> = OwnDac.advertised(OwnDac.rates, OwnDac.follows, OwnDac.probedRate, OwnDac.reached)
@@ -254,13 +280,18 @@ class DacService : Service() {
      * where Android resamples it to another (item 433), its depth as decoded (0 unsaid).
      */
     fun ownFeed(): NowPlaying.Feed? {
+        // To HDMI (item 551): the track as it goes, its channels said ("5.1 · 24-bit / 96 kHz").
+        if (hdmiNow()) ownSink?.playing?.let { h -> return NowPlaying.Feed(h.sampleRate, pcmBits(), channels = h.channelCount) }
         val f = ownSink?.playing?.takeIf { ownNow() } ?: return null
         // DSD as DoP (item 438): said as DSD, the way Now Playing says a USB DAC's DoP.
         dopSink?.multiple?.takeIf { it > 0 }?.let { m -> return NowPlaying.Feed(f.sampleRate, 24, dsd = m, dop = true) }
-        val bits = when (player.audioFormat?.pcmEncoding) { C.ENCODING_PCM_16BIT -> 16; C.ENCODING_PCM_24BIT -> 24; C.ENCODING_PCM_32BIT, C.ENCODING_PCM_FLOAT -> 32; else -> 0 }
+        val bits = pcmBits()
         val out = OwnDac.fedRate(f.sampleRate)
         return if (out > 0 && out != f.sampleRate) NowPlaying.Feed(out, bits, from = f.sampleRate) else NowPlaying.Feed(f.sampleRate, bits)
     }
+
+    /** The track's depth as decoded (0 unsaid). */
+    private fun pcmBits(): Int = when (player.audioFormat?.pcmEncoding) { C.ENCODING_PCM_16BIT -> 16; C.ENCODING_PCM_24BIT -> 24; C.ENCODING_PCM_32BIT, C.ENCODING_PCM_FLOAT -> 32; else -> 0 }
 
     /**
      * Whether Android's output follows a track's rate here, found once the device's own DAC is played (item 433): a
@@ -303,6 +334,17 @@ class DacService : Service() {
             if (format.sampleMimeType == MimeTypes.AUDIO_RAW) AudioSink.SINK_FORMAT_SUPPORTED_WITH_TRANSCODING else AudioSink.SINK_FORMAT_UNSUPPORTED
         override fun configure(inputFormat: Format, specifiedBufferSize: Int, outputChannels: IntArray?) {
             playing = null
+            // To the receiver or TV on the HDMI port (item 551): Android's output routed there, every channel as it is.
+            val hdmi = if (hdmiNow()) Hdmi.find(this@DacService) else null
+            if (hdmi != null) {
+                if (inputFormat.sampleRate !in hdmi.rates) throw AudioSink.ConfigurationException(NO_HDMI_RATE, inputFormat)
+                super.setPreferredDevice(hdmi.device)
+                super.configure(inputFormat, specifiedBufferSize, outputChannels)
+                super.setVolume(1f)
+                playing = inputFormat
+                return
+            }
+            super.setPreferredDevice(null)
             if (!ownNow()) throw AudioSink.ConfigurationException(NO_USB, inputFormat)
             if (inputFormat.sampleRate !in OwnDac.rates) throw AudioSink.ConfigurationException(NO_OWN_RATE, inputFormat)
             // Audio focus held as a track starts (item 435), taken back if another app had it since.
@@ -324,6 +366,8 @@ class DacService : Service() {
         val why = when {
             // A DSD track the DAC couldn't be given as DSD: not a format for this DAC; the control point is told by the stop.
             causes.any { UsbAudioSink.DsdUnplayable.matches(it) } -> { format = true; "The DAC couldn't take this DSD: " + (causes.first { UsbAudioSink.DsdUnplayable.matches(it) }.message ?: "").removePrefix("DSD: ") }
+            causes.any { it is AudioSink.ConfigurationException && it.message == NO_HDMI_RATE } ->
+                { format = true; "${Hdmi.find(this)?.name ?: "HDMI"} doesn't take this rate" }
             causes.any { it is AudioSink.ConfigurationException && it.message == NO_OWN_RATE } ->
                 { format = true; "${OwnDac.name()} takes up to ${OwnDac.khz(OwnDac.rates.maxOrNull() ?: 0)} kHz from an app" }
             causes.any { it is AudioSink.ConfigurationException && it.message == NO_USB } -> when {
@@ -358,6 +402,8 @@ class DacService : Service() {
         if (!ready) return
         slim.rehello()
         foreground(notification())
+        // To HDMI (item 551): a track stopped for want of an output plays, whatever is on the USB port.
+        if (hdmiNow()) { resume(); return }
         // No DAC on the port: a track playing to the USB DAC that went is stopped, never carried on through the device's own
         // output (item 432); one playing to the device's own DAC plays on, unless that was just switched off.
         if (UsbDac.device() == null) {
@@ -391,6 +437,8 @@ class DacService : Service() {
     class Caps(val rates: List<Int>, val bits: List<Int>, val dsd: List<Int>, val native: List<Int>, val dop: List<Int>)
 
     fun caps(): Caps? {
+        // To HDMI (item 551): the rates the output takes, float carrying every depth; no DSD (Mandarin sends it as PCM).
+        if (hdmiNow()) return Hdmi.find(this)?.takeIf { it.rates.isNotEmpty() }?.let { Caps(it.rates, OwnDac.BITS, emptyList(), emptyList(), emptyList()) }
         // No DAC on the USB port: this device's own, where it is played (item 432), as Android takes it from an app.
         // Where Android's output keeps one rate whatever a track's (item 433), that rate alone: Mandarin converts to it.
         // DoP on (item 438): the DSD multiples whose DoP rates it reaches, as DoP.
@@ -433,12 +481,17 @@ class DacService : Service() {
             .put("name", Store.friendlyName(this)).put("udn", Store.udn(this))
         val dac = JSONObject().put("attached", d != null).put("permission", info != null)
         if (d != null) dac.put("device", d.productName ?: "USB audio device").put("manufacturer", d.manufacturerName ?: JSONObject.NULL).put("vendor_id", d.vendorId).put("product_id", d.productId)
+        // A receiver or TV on the HDMI port (item 551): the channels Mandarin sends (Channels's, else what it says), its level its own.
+        val hdmi = if (hdmiNow()) Hdmi.find(this) else null
+        if (hdmi != null) dac.put("hdmi", true).put("device", hdmi.name).put("channels", Hdmi.channelsOf(this, hdmi))
+            .put("hdmi_channels_said", hdmi.said).put("hdmi_channels", Store.hdmiChannels(this))
+            .put("volume_control", false).put("fixed", true).put("output", "hdmi")
         // This device's own DAC (item 432): its volume the device's own, so Mandarin's is fixed; Android's output.
-        if (d == null && c != null) dac.put("own", true).put("device", OwnDac.name()).put("manufacturer", Build.MANUFACTURER ?: JSONObject.NULL)
+        else if (d == null && c != null) dac.put("own", true).put("device", OwnDac.name()).put("manufacturer", Build.MANUFACTURER ?: JSONObject.NULL)
             .put("volume_control", false).put("fixed", true).put("output", "android").put("android_outputs", OwnDac.outputs(this))
             .put("output_rate", OwnDac.outputRate()).put("follows", OwnDac.follows ?: JSONObject.NULL)
             .put("way", OwnDac.way?.key ?: JSONObject.NULL).put("focus", OwnDac.focusHeld).put("ways_tried", OwnDacWays.json(OwnDac.tried))
-        if (info != null) dac.put("uac", info.uac).put("speed", info.speed).put("volume_control", info.volumeControl).put("fixed", UsbDriver.fixed(this))
+        if (info != null && hdmi == null) dac.put("uac", info.uac).put("speed", info.speed).put("volume_control", info.volumeControl).put("fixed", UsbDriver.fixed(this))
             .put("dsd_mode", Store.usbDsd(this))
         if (c != null) dac.put("rates", JSONArray(c.rates)).put("bits", JSONArray(takenBits(c.bits))).put("dac_bits", JSONArray(c.bits))
             .put("dsd", JSONArray(c.dsd)).put("dsd_native", JSONArray(c.native)).put("dsd_dop", JSONArray(c.dop))
@@ -449,14 +502,14 @@ class DacService : Service() {
         // Which build it is, and that Mandarin can update it (POST /update, item 291): where that is.
         o.put("platform", "android").put("commit", BuildConfig.COMMIT).put("updates", true).put("update", Updater.json()).put("log", "/log")
         val s = UsbDriver.current
-        val own = ownSink?.playing?.takeIf { ownNow() }
+        val own = ownSink?.playing?.takeIf { ownNow() || hdmi != null }
         // To the device's own DAC: the rate Android's output runs at (item 433: what the DAC is fed), float words (32)
         // carrying the samples, never a software volume; untouched only where that is the track's own rate.
-        val out = if (own != null) OwnDac.fedRate(own.sampleRate) else 0
+        val out = if (own != null && hdmi == null) OwnDac.fedRate(own.sampleRate) else 0
         val dopM = dopSink?.multiple ?: 0
         if (own != null) o.put("now", JSONObject().put("rate", if (out > 0) out else own.sampleRate).put("track_rate", own.sampleRate).put("bits", if (dopM > 0) 24 else 32)
             .put("kind", if (dopM > 0) "dop" else "pcm").put("dsd", dopM).put("transport", if (ready) transport.stateNow() else "STOPPED").put("volume", "fixed").put("level", 100)
-            .put("untouched", if (out > 0) out == own.sampleRate else JSONObject.NULL).put("output", "android")
+            .put("untouched", if (out > 0) out == own.sampleRate else JSONObject.NULL).put("output", if (hdmi != null) "hdmi" else "android").put("channels", own.channelCount)
             .put("resampled_by", if (out > 0 && out != own.sampleRate) "android" else JSONObject.NULL))
         else o.put("now", if (s == null || !UsbDriver.active) JSONObject.NULL else JSONObject().put("rate", s.rate).put("bits", s.bits).put("kind", s.kind)
             .put("dsd", if (s.dsd) s.dsdMultiple else 0).put("transport", if (ready) transport.stateNow() else "STOPPED")

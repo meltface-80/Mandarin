@@ -72,11 +72,17 @@ object Store {
     fun ownDop(c: Context): Boolean = prefs(c).getBoolean("own_dop", false)
     fun setOwnDop(c: Context, on: Boolean) { prefs(c).edit().putBoolean("own_dop", on).apply() }
 
+    /** Where the Bridge plays to (item 551): "usb" (a USB DAC, else this device's own), or "hdmi" (Hdmi.kt). */
+    fun playTo(c: Context): String = prefs(c).getString("play_to", "usb") ?: "usb"
+    fun setPlayTo(c: Context, to: String) { prefs(c).edit().putString("play_to", if (to == "hdmi") "hdmi" else "usb").apply() }
+    /** The channels played over HDMI (item 551): "auto" (as the receiver or TV says), or "2", "6", "8". */
+    fun hdmiChannels(c: Context): String = prefs(c).getString("hdmi_channels", "auto")?.takeIf { it in Hdmi.CHOICES } ?: "auto"
+    fun setHdmiChannels(c: Context, v: String) { prefs(c).edit().putString("hdmi_channels", if (v in Hdmi.CHOICES) v else "auto").apply() }
+
     // --------------------------------------------------- USB (Mandarin's driver)
 
-    /** Always: the app plays through the driver alone (Mandarin's switch, Settings → Audio Devices → USB direct). */
-    @Suppress("UNUSED_PARAMETER")
-    fun usbDirect(c: Context): Boolean = true
+    /** The app plays through the driver alone (Mandarin's switch, Settings → Audio Devices → USB direct); not while HDMI is chosen and there (item 551). */
+    fun usbDirect(c: Context): Boolean = !Hdmi.on(c)
     @Suppress("UNUSED_PARAMETER")
     fun setUsbDirect(c: Context, on: Boolean) {}
     /** The DAC's USB volume as last set (0–100), or -1 (forgotten): the driver then starts low. */

@@ -61,7 +61,11 @@ class MainActivity : ComponentActivity() {
         val feed: NowPlaying.Feed?,
         val dacName: String?,
         val playedOnce: Boolean,
-        val name: String
+        val name: String,
+        /** Play to's (item 551): the HDMI output with something on it (null: none), where the Bridge plays to, Channels's setting. */
+        val hdmiOut: Hdmi.Out? = null,
+        val playTo: String = "usb",
+        val hdmiChannels: String = "auto"
     ) {
         fun nowPlaying(): NowPlaying = NowPlaying.of(playedOnce, transport, title, artist, album, art, feed, dacName)
     }
@@ -103,6 +107,8 @@ class MainActivity : ComponentActivity() {
         val d = s?.transport?.current
         val pm = getSystemService(PowerManager::class.java)
         val usb = UsbView(UsbDac.json(this))
+        val hdmiOut = Hdmi.find(this)
+        val hdmi = hdmiOut?.takeIf { Store.playTo(this) == "hdmi" }
         return Snapshot(
             service = s,
             usb = usb,
@@ -122,11 +128,14 @@ class MainActivity : ComponentActivity() {
             volume = UsbDriver.volume(),
             caps = s?.caps(),
             art = d?.art?.takeIf { it.isNotBlank() },
-            feed = UsbDriver.current?.let { o -> NowPlaying.Feed(o.rate, o.bits, if (o.dsd) o.dsdMultiple else 0, o.kind == "dop") } ?: s?.ownFeed(),
+            // To HDMI (item 551) first: what goes to the receiver or TV, whatever is on the USB port.
+            feed = (if (hdmi != null) s?.ownFeed() else null)
+                ?: UsbDriver.current?.let { o -> NowPlaying.Feed(o.rate, o.bits, if (o.dsd) o.dsdMultiple else 0, o.kind == "dop") } ?: s?.ownFeed(),
             // No DAC on the port: this device's own, where it is played (item 432).
-            dacName = UsbDac.device()?.let { u -> usb.name.ifBlank { u.productName ?: "USB DAC" } } ?: if (OwnDac.on(this)) OwnDac.name() else null,
+            dacName = hdmi?.name ?: UsbDac.device()?.let { u -> usb.name.ifBlank { u.productName ?: "USB DAC" } } ?: if (OwnDac.on(this)) OwnDac.name() else null,
             playedOnce = Store.playedOnce(this),
-            name = Store.friendlyName(this)
+            name = Store.friendlyName(this),
+            hdmiOut = hdmiOut, playTo = Store.playTo(this), hdmiChannels = Store.hdmiChannels(this)
         )
     }
 

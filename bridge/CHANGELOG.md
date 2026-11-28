@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.3.25
+
+- New - Mandarin Bridge for Android plays to a receiver or TV on its HDMI port (an Android TV box, a player with HDMI): chosen under Play to on its Settings, listed by the name Android gives it, with the channels it plays. 5.1 and 7.1 albums go to it as they are, every channel kept; Channels says what a soundbar or receiver behind a stereo TV plays. Now Playing says the channels ("5.1 · 24-bit / 96 kHz"), and the app is on an Android TV box's home screen
+- Improved - Mandarin Bridge is 0.3.25
+
 ## v0.3.24
 
 - Changed - Now Playing on the HDMI screen is drawn by the Bridge itself (mandarin-bridge --screen), no browser: the same cover, title, artist, album, how it goes out and progress, drawn with ffmpeg straight onto the screen. The Raspberry Pi image no longer carries cage and cog (WebKit, half a gigabyte), and the screen costs next to nothing while music plays

@@ -84,7 +84,7 @@
   "bridges.top.p1": "Conçu pour un FiiO R7 alimentant un petit DAC en USB. Le propre pilote USB de Mandarin prend le DAC à Android et l'alimente à la fréquence et à la profondeur propres à chaque piste, le DSD en natif ou en DoP : pas de mixeur, pas de rééchantillonnage. Il garde l'appareil éveillé pendant la lecture.",
   "bridges.top.p2": "Un ordinateur Debian, Ubuntu ou Raspberry Pi OS 64 bits à côté du DAC, qui joue avec le propre moteur audio de Mandarin. Une ligne l'installe ; il démarre au boot. Sa page est à <code>http://&lt;the computer&gt;:49494/</code>.",
   "bridges.top.p3": "Raspberry Pi OS Lite (64 bits) avec le Bridge dedans, pour un Pi 3, 4, 5 ou Zero 2 W : écrivez-la, branchez le DAC, allumez.",
-  "bridges.top.p4": "<a class=\"pill solid\" href=\"downloads.html#bridge\">⬇ Obtenir Mandarin Bridge v0.3.24</a>",
+  "bridges.top.p4": "<a class=\"pill solid\" href=\"downloads.html#bridge\">⬇ Obtenir Mandarin Bridge v0.3.25</a>",
   "bridges.top.p5": "<b>Mis à jour : via SlimProto, Mandarin envoie désormais à Mandarin Bridge un flux continu de PCM (le DSD part toujours en DSD).</b>",
   "bridges.top.p6": "Il trouve Mandarin tout seul sur le réseau (SlimProto, port 3483 ; celui pour Linux peut y être dirigé avec <code>--server</code>), et Mandarin lit tout le DAC à travers lui (chaque fréquence, profondeur et multiple DSD, rien à cocher) ; le <a href=\"signal-path.html\">chemin du signal</a> de Now playing dit ce qu'il envoie au DAC, dans ses propres mots. Sur <a href=\"mandarin-os.html\">Mandarin OS</a>, choisissez-le pendant l'installation de Mandarin OS, ou faites <b>Install</b> depuis l'onglet Settings de la page système.",
   "bridges.top.p7": "Un Bridge qui était un lecteur UPnP avant la v0.3.0 garde le nom et les réglages que Mandarin avait pour lui ; celui dont l'application est réinstallée reste l'appareil qu'il était.",
@@ -147,9 +147,9 @@
   "downloads.bridge.span1": "Intel ou AMD, pour une installation manuelle",
   "downloads.bridge.span2": "ARM (64 bits), pour une installation manuelle",
   "downloads.bridge.title": "Mandarin Bridge",
-  "downloads.bridge.v1": "v0.3.24 · Android 8.0 ou plus récent",
-  "downloads.bridge.v2": "v0.3.24 · Raspberry Pi 3, 4, 5, Zero 2 W",
-  "downloads.bridge.v3": "v0.3.24 · Debian, Ubuntu, Raspberry Pi OS 64 bits",
+  "downloads.bridge.v1": "v0.3.25 · Android 8.0 ou plus récent",
+  "downloads.bridge.v2": "v0.3.25 · Raspberry Pi 3, 4, 5, Zero 2 W",
+  "downloads.bridge.v3": "v0.3.25 · Debian, Ubuntu, Raspberry Pi OS 64 bits",
   "downloads.doc-title": "Téléchargements · Mandarin",
   "downloads.guides.b1": "Comment Mandarin trouve et nomme votre musique (PDF, en anglais)",
   "downloads.guides.span1": "Ajout, analyse, identification et correspondance, en termes simples",
@@ -1076,5 +1076,6 @@
   "whats-new.v1-3-9.li3": "<b>Corrigé :</b> la carte de partage de l'application porte le logo Mandarin, serveur éteint.",
   "whats-new.v1-3-9.p1": "Un album 5.1 ou 7.1 va à un lecteur qui le lit avec tous les canaux conservés, dans le bon ordre des enceintes ; tout autre lecteur reçoit du stéréo. Son <a href=\"signal-path.html\">chemin du signal</a> dit combien de canaux ont été envoyés.",
   "whats-new.v1-3-9.p2": "Mandarin Bridge 0.3.24 pour Linux et un Raspberry Pi 4 ou 5 joue vers le récepteur ou le téléviseur sur son port HDMI, listé par son propre nom avec les canaux qu'il lit (<a href=\"bridges.html#hdmi\">comment</a>).",
-  "whats-new.v1-3-9.p3": "Le Bridge dessine la pochette, le morceau et comment il est lu sur son écran HDMI ; sur Mandarin OS 0.1.17 aussi, avec le Bridge à côté de Mandarin (<a href=\"bridges.html#now-playing\">comment</a>)."
+  "whats-new.v1-3-9.p3": "Le Bridge dessine la pochette, le morceau et comment il est lu sur son écran HDMI ; sur Mandarin OS 0.1.17 aussi, avec le Bridge à côté de Mandarin (<a href=\"bridges.html#now-playing\">comment</a>).",
+  "bridges.hdmi.p3": "Sous Android (un boîtier Android TV ou un baladeur avec HDMI), choisissez le récepteur ou le téléviseur sous <b>Play to</b> dans les réglages de la Bridge, et <b>Channels</b> au même endroit : sinon, c'est un DAC USB branché qui est joué. Mandarin Bridge 0.3.25 ou plus récente."
 }

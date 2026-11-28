@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -131,6 +132,8 @@ internal fun StatusScreen(activity: MainActivity, s: MainActivity.Snapshot, cras
             u.error?.takeIf { u.permission }?.let { Note(it, danger = true) }
         }
 
+        PlayToSection(activity, s, again)
+
         OwnDacSection(activity, again)
 
         Section("Keep awake")
@@ -187,6 +190,32 @@ private fun copy(c: Context, label: String, text: String) {
     runCatching { (c.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText(label, text)) }
         .fold({ Toast.makeText(c, "Copied", Toast.LENGTH_SHORT).show() }, { Toast.makeText(c, "Couldn't copy: ${it.message}", Toast.LENGTH_SHORT).show() })
 }
+
+/**
+ * Play to (item 551, Hdmi.kt): where Android lists an HDMI output with a receiver or TV on it, it or the USB DAC (this
+ * device's own DAC where none is plugged in); played to HDMI, the channels sent, as the receiver or TV says or as chosen.
+ */
+@Composable private fun PlayToSection(activity: MainActivity, s: MainActivity.Snapshot, again: () -> Unit) {
+    val o = s.hdmiOut ?: return
+    Section("Play to")
+    fun changed() { DacService.current?.let { d -> d.main.post { if (d.ready) d.playToChanged() } }; again() }
+    Row(Modifier.padding(top = 6.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(s.playTo != "hdmi", { Store.setPlayTo(activity, "usb"); changed() }, { Text("USB DAC") })
+        FilterChip(s.playTo == "hdmi", { Store.setPlayTo(activity, "hdmi"); changed() }, { Text(o.name) })
+    }
+    if (s.playTo != "hdmi") { Note(HDMI_OFF); return }
+    Cap("Says it plays", Hdmi.layout(o.said) + if (o.rates.isEmpty()) "" else " · " + o.rates.joinToString(", ") { OwnDac.khz(it) } + " kHz")
+    Line("Channels", strong = true)
+    Row(Modifier.padding(top = 6.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for ((v, words) in listOf("auto" to "As the receiver or TV says", "2" to "Stereo (2)", "6" to "5.1 (6)", "8" to "7.1 (8)"))
+            FilterChip(s.hdmiChannels == v, { Store.setHdmiChannels(activity, v); changed() }, { Text(words) })
+    }
+    Cap("Sent by Mandarin", Hdmi.layout(Hdmi.channels(o.said, s.hdmiChannels)) + " · its volume the receiver's or TV's")
+    Note(HDMI_ON)
+}
+
+private const val HDMI_OFF = "A receiver or TV is on this device's HDMI port. Choose it to play to it: 5.1 and 7.1 albums go to it with every channel kept."
+private const val HDMI_ON = "Mandarin sends 5.1 and 7.1 albums as they are, every channel kept, in the order HDMI wants; anything else as stereo. A TV may say stereo with a soundbar or receiver behind it that plays more: choose what that plays under Channels. DSD goes as PCM."
 
 /**
  * This device's own DAC (item 432, OwnDac.kt): played when no DAC is on the USB port, on by itself on a music player's;

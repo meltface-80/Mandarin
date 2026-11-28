@@ -99,4 +99,10 @@ class NowPlayingTest {
         assertFalse(NowPlaying.sameCover("http://m/api/image/k1?size=600&e=1&s=a", "http://m/api/image/k2?size=600&e=1&s=a"))
         assertFalse("none is never the same", NowPlaying.sameCover("", ""))
     }
+
+    @Test fun moreThanTwoChannelsSaidFirst() {
+        assertEquals("5.1 · 24-bit / 96 kHz", NowPlaying.format(NowPlaying.Feed(96000, 24, channels = 6)))
+        assertEquals("7.1 · 24-bit / 48 kHz", NowPlaying.format(NowPlaying.Feed(48000, 24, channels = 8)))
+        assertEquals("24-bit / 96 kHz", NowPlaying.format(NowPlaying.Feed(96000, 24, channels = 2)))
+    }
 }
