@@ -115,6 +115,14 @@ test("Mandarin Bridge on HDMI: the receiver's channels said, a 5.1 album played 
   assert.ok(at >= 0, "the album's frames reached the receiver, six channels a frame");
   assert.deepEqual([0, 1, 2, 3, 4, 5].map(c => word(got, at + 100, c)), [0, 1, 4, 5, 2, 3].map(k => fileOrder[k]), "FL FR RL RR FC LFE: ALSA's order");
 
+  // Its Now Playing screen (item 546): the track as Mandarin said it, its length, and how it goes out.
+  const now = await until(async () => { const j = await (await fetch(BR + "/api/now")).json(); return j.state === "playing" && j.title === "Levels" && j; }, 15000);
+  assert.deepEqual([now.artist, now.album, now.channels, now.bits, now.rate, now.output, now.hdmi], ["Artist S", "Surround", 6, 24, 48000, "DENON-AVR (HDMI)", true], JSON.stringify(now));
+  assert.ok(Math.abs(now.duration - 4) < 0.1, "its length, from Mandarin: " + now.duration);
+  const screen = await (await fetch(BR + "/now")).text();
+  assert.match(screen, /<title>Now Playing — Mandarin Bridge<\/title>/);
+  assert.match(screen, /fetch\("\/api\/now"/);
+
   // A TV that would say stereo with a soundbar behind it, or the other way: the channels set on the Bridge's page.
   const set = await fetch(BR + "/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hdmi_channels: "2" }) });
   assert.equal(set.status, 200);
