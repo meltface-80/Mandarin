@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.3.24
+
+- Changed - Now Playing on the HDMI screen is drawn by the Bridge itself (mandarin-bridge --screen), no browser: the same cover, title, artist, album, how it goes out and progress, drawn with ffmpeg straight onto the screen. The Raspberry Pi image no longer carries cage and cog (WebKit, half a gigabyte), and the screen costs next to nothing while music plays
+- Improved - Mandarin Bridge is 0.3.24
+
 ## v0.3.23
 
 - New - Now Playing on the HDMI screen: the Raspberry Pi image shows the Bridge's own Now Playing full screen on a TV or the receiver's screen at boot (the cover, title, artist, album, how it goes out — "5.1 · 24-bit / 96 kHz · DENON-AVR (HDMI)" — and where in the track); any browser opens it at http://mandarin-bridge.local:49494/now

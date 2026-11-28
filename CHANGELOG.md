@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Changed - The Bridge draws its Now Playing on the HDMI screen itself (Bridge 0.3.24), no browser: the Raspberry Pi image is half a gigabyte lighter
 - New - Now Playing on the TV: a Raspberry Pi Bridge shows its own Now Playing full screen on the screen on its HDMI port (the cover, the track, how it goes out, where in it), at boot
 - New - Mandarin Bridge 0.3.22 for Linux and Raspberry Pi plays to a receiver or TV on HDMI, every channel of a 5.1 or 7.1 album in the right speaker order; its page sets the channels where a TV says stereo
 - New - Multichannel as it is: a 5.1 or 7.1 track goes to a player that plays that many channels with them kept (a Mandarin Bridge on HDMI, a multichannel Squeezelite saying mch=), the file itself where it can; any other player still gets stereo
