@@ -33,7 +33,7 @@ public sealed class ConfigCsharpTests
 
     private const string Defaults = """
         { "identify": true, "identify_tick_ms": 5000, "musicbrainz_url": null, "itunes_url": null, "mbpack_url": null, "mbpack_dir": null,
-          "loudness_tick_ms": 5000, "fanart_url": null, "deezer_url": null,
+          "loudness_tick_ms": 5000, "fanart_url": null, "deezer_url": null, "listenbrainz_url": null, "listenbrainz_labs_url": null,
           "wikipedia_url": null, "pitchfork_url": null, "qobuz_web_url": null,
           "tailscale_bin": "/usr/local/bin/musicdnet", "tailscale_dir": "/tmp/mandarin-config-test/tailscale", "tailscale_port": 3511, "tailscale_watchdog": null,
           "update_repo": null, "update_api": null, "update_check": true,
@@ -65,6 +65,7 @@ public sealed class ConfigCsharpTests
             ["INCLUDE_ZONES"] = "Kitchen,Study", ["EXCLUDE_ZONES"] = "Loft", ["SCAN_INTERVAL_HOURS"] = "12", ["MUSICDNET_BIN"] = "/opt/musicdnet",
             ["MUSICBRAINZ_URL"] = "http://127.0.0.1:9/mb", ["ITUNES_URL"] = "http://127.0.0.1:9/it", ["MBPACK_URL"] = "http://127.0.0.1:9/pack", ["MBPACK_DIR"] = "/packs",
             ["AUTOEQ_URL"] = "http://127.0.0.1:9/eq", ["FANART_URL"] = "http://127.0.0.1:9/fa", ["DEEZER_URL"] = "http://127.0.0.1:9/dz",
+            ["LISTENBRAINZ_URL"] = "http://127.0.0.1:9/lb", ["LISTENBRAINZ_LABS_URL"] = "http://127.0.0.1:9/lbl",
             ["WIKIPEDIA_URL"] = "http://127.0.0.1:9/wp", ["PITCHFORK_URL"] = "http://127.0.0.1:9/pf", ["QOBUZ_WEB_URL"] = "http://127.0.0.1:9/qw",
             ["IDENTIFY"] = "0", ["IDENTIFY_TICK_MS"] = "250", ["LOUDNESS_TICK_MS"] = "300", ["LOCAL_AUDIO"] = "0",
             ["UPDATE_REPO"] = "someone/elsewhere", ["UPDATE_API"] = "http://127.0.0.1:9/gh", ["UPDATE_CHECK"] = "false",
@@ -75,7 +76,7 @@ public sealed class ConfigCsharpTests
             { "music_dir": "/srv/music", "server_ip": "10.0.0.5", "sonos_hosts": ["10.0.0.9", "10.0.0.10"], "upnp_hosts": ["10.0.0.20"], "upnp_multicast": false,
               "sonos_include": ["Kitchen", "Study"], "sonos_exclude": ["Loft"], "scan_hours": 12, "tailscale_bin": "/opt/musicdnet",
               "musicbrainz_url": "http://127.0.0.1:9/mb", "itunes_url": "http://127.0.0.1:9/it", "mbpack_url": "http://127.0.0.1:9/pack", "mbpack_dir": "/packs",
-              "autoeq_url": "http://127.0.0.1:9/eq", "fanart_url": "http://127.0.0.1:9/fa", "deezer_url": "http://127.0.0.1:9/dz",
+              "autoeq_url": "http://127.0.0.1:9/eq", "fanart_url": "http://127.0.0.1:9/fa", "deezer_url": "http://127.0.0.1:9/dz", "listenbrainz_url": "http://127.0.0.1:9/lb", "listenbrainz_labs_url": "http://127.0.0.1:9/lbl",
               "wikipedia_url": "http://127.0.0.1:9/wp", "pitchfork_url": "http://127.0.0.1:9/pf", "qobuz_web_url": "http://127.0.0.1:9/qw",
               "identify": false, "identify_tick_ms": 250, "loudness_tick_ms": 300, "local_audio": false,
               "update_repo": "someone/elsewhere", "update_api": "http://127.0.0.1:9/gh", "update_check": false,

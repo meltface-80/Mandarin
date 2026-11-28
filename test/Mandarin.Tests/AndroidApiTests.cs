@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -74,8 +75,22 @@ public sealed partial class AndroidApiTests
         Needs.Server(); Needs.Ffmpeg();
         await using var s = await LibraryServer.Start(Fixtures.MakeLibrary());
         var first = (await s.Albums()).First(a => a.Str("title") == "Album One")["offset"]!.ToJsonString();
-        // Smart Picks are made in the background after the scan: waited for, so the recording holds the day's set.
-        for (var i = 0; i < 150 && (await s.GetJ("/api/smart-picks"))!["picks"]!.AsArray().Count == 0; i++) await Task.Delay(200);
+        // Smart Picks (item 550) are albums on Qobuz or Tidal, made against ListenBrainz (test/smart-picks.test.js); with no
+        // service here none are made, so today's two are put in as a build leaves them, once the first build has ended.
+        for (var i = 0; i < 150 && (await s.GetJ("/api/smart-picks"))!["building"]!.GetValue<bool>(); i++) await Task.Delay(200);
+        var today = (await s.GetJ("/api/smart-picks"))!["day"]!.GetValue<string>();
+        using (var db = new SqliteConnection("Data Source=" + Path.Combine(s.Server.DataDir, "musicd.db") + ";Pooling=False"))
+        {
+            db.Open();
+            foreach (var (rank, artist, album, title) in new[] { (1, "Labradford", "3001", "Mi Media Naranja"), (2, "Stars of the Lid", "3002", "Tired Sounds") })
+            {
+                using var cmd = db.CreateCommand();
+                cmd.CommandText = "INSERT INTO smart_daily(day, rank, artist, canon, mbid, service, album, title, image, reason, seeds) VALUES($d, $r, $a, $c, NULL, 'qobuz', $al, $t, NULL, 'Because you play Artist A', '[\"Artist A\"]')";
+                cmd.Parameters.AddWithValue("$d", today); cmd.Parameters.AddWithValue("$r", rank); cmd.Parameters.AddWithValue("$a", artist);
+                cmd.Parameters.AddWithValue("$c", artist.ToLowerInvariant()); cmd.Parameters.AddWithValue("$al", album); cmd.Parameters.AddWithValue("$t", title);
+                cmd.ExecuteNonQuery();
+            }
+        }
         var got = new JsonObject();
         foreach (var (name, asked) in Asked)
         {
@@ -91,7 +106,7 @@ public sealed partial class AndroidApiTests
         var picked = got["pick_unheard"]!["answer"]!.AsObject();
         Assert.True(list.Any(a => JsonNode.DeepEquals(a, picked["album"])), "Random Album's choice is one of the library's, as the list has it");
         picked["album"] = list[0]!.DeepClone();
-        // Smart Picks come in no fixed order (the least played, all alike here): kept by album name.
+        // Smart Picks kept by album name.
         var picks = got["smart_picks"]!["answer"]!["picks"]!.AsArray();
         var sorted = picks.OrderBy(p => p!["album"]!.GetValue<string>(), StringComparer.Ordinal).Select(p => p!.DeepClone()).ToArray();
         got["smart_picks"]!["answer"]!["picks"] = new JsonArray(sorted);

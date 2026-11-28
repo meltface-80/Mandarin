@@ -5,6 +5,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Mandarin.Server.Extras;
 using Microsoft.Data.Sqlite;
 
 namespace Mandarin.Server;
@@ -63,8 +64,10 @@ internal static partial class Library
     {
         ["enabled"] = Copy(Setting(c, "smartPicksEnabled", true)),
         ["hour"] = Copy(Setting(c, "smartPicksHour", 4)),
-        ["auto_add"] = false,
-        ["service_ready"] = true
+        // Where each day's picks go (item 550): library, later or ask; ready where Qobuz or Tidal is signed in.
+        ["dest"] = PickBuild.Dest(),
+        ["auto_add"] = PickBuild.Dest() != "ask",
+        ["service_ready"] = Jobs.Taste is { } t && PickResolve.Services(t.Catalogues, "").Count > 0
     };
     private static Task<bool> SmartPicksSettings(HttpContext ctx, Snapshot s, LibState st)
     {
@@ -83,6 +86,12 @@ internal static partial class Library
             SetSetting(c, "smartPicksHour", (long)Math.Truncate(h));
         }
         if (b.ContainsKey("enabled")) SetSetting(c, "smartPicksEnabled", Js.Truthy(b["enabled"]));
+        if (b.ContainsKey("dest"))
+        {
+            var d = b["dest"]?.GetValueKind() == JsonValueKind.String ? b["dest"]!.GetValue<string>() : "";
+            if (!PickBuild.Dests.Contains(d)) return await Send(ctx, new JsonObject { ["error"] = "dest must be library, later or ask" }, 400);
+            SetSetting(c, "smartPicksDest", d);
+        }
         var o = new JsonObject { ["ok"] = true };
         foreach (var (k, v) in SmartSettings(c).ToList()) o[k] = v?.DeepClone();
         return await Send(ctx, o);

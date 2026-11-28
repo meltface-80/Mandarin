@@ -260,30 +260,37 @@
     "answer": {
       "day": "\u003Cday\u003E",
       "enabled": true,
-      "service_ready": true,
-      "auto_add": false,
       "hour": 4,
+      "dest": "ask",
+      "service_ready": false,
+      "auto_add": false,
       "building": false,
       "picks": [
         {
-          "artist": "Artist A",
-          "album": "Album One",
-          "image": "\u003Cimage\u003E",
-          "reason": "Never played here",
-          "offset": 3,
-          "library_title": "Album One",
-          "library_subtitle": "Artist A",
-          "image_key": "\u003Cimage_key\u003E"
+          "artist": "Labradford",
+          "album": "Mi Media Naranja",
+          "image": null,
+          "reason": "Because you play Artist A",
+          "service": "qobuz",
+          "album_id": "3001",
+          "canon": "labradford",
+          "seeds": [
+            "Artist A"
+          ],
+          "added": false
         },
         {
-          "artist": "Artist B",
-          "album": "Hi Res",
-          "image": "\u003Cimage\u003E",
-          "reason": "Never played here",
-          "offset": 2,
-          "library_title": "Hi Res",
-          "library_subtitle": "Artist B",
-          "image_key": "\u003Cimage_key\u003E"
+          "artist": "Stars of the Lid",
+          "album": "Tired Sounds",
+          "image": null,
+          "reason": "Because you play Artist A",
+          "service": "qobuz",
+          "album_id": "3002",
+          "canon": "stars of the lid",
+          "seeds": [
+            "Artist A"
+          ],
+          "added": false
         }
       ]
     }
