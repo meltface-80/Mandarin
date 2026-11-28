@@ -25,7 +25,7 @@ class NowPlaying(
      * What the DAC is fed now (Mandarin's USB driver, or the device's own output): its rate and depth; [dsd], the DSD
      * multiple (0 for PCM); [dop], DSD as DoP; [from], the track's rate where Android resampled it to [rate] (item 433).
      */
-    class Feed(val rate: Int, val bits: Int, val dsd: Int = 0, val dop: Boolean = false, val from: Int = 0)
+    class Feed(val rate: Int, val bits: Int, val dsd: Int = 0, val dop: Boolean = false, val from: Int = 0, val channels: Int = 2)
 
     /** The placeholder's words when there is no track. */
     val idle: String get() = if (firstRun) NOTHING_YET else NOTHING
@@ -58,8 +58,13 @@ class NowPlaying(
         /** "Playing to SMSL SU-1", or that no DAC is plugged in. */
         fun dacLine(dac: String?): String = dac?.trim()?.takeIf { it.isNotEmpty() }?.let { "Playing to $it" } ?: NO_DAC
 
-        /** The badge: "24-bit / 192 kHz", "16-bit / 44.1 kHz"; "96 kHz", the depth unsaid; "DSD128", "DSD64 (DoP)"; null where nothing is fed. */
-        fun format(f: Feed): String? = when {
+        /**
+         * The badge: "24-bit / 192 kHz", "16-bit / 44.1 kHz"; "96 kHz", the depth unsaid; "DSD128", "DSD64 (DoP)"; null where
+         * nothing is fed. More than two channels (HDMI, item 551) first: "5.1 · 24-bit / 96 kHz".
+         */
+        fun format(f: Feed): String? = format2(f)?.let { if (f.channels > 2) Hdmi.layout(f.channels) + " · " + it else it }
+
+        private fun format2(f: Feed): String? = when {
             f.dsd > 0 -> "DSD${f.dsd}" + (if (f.dop) " (DoP)" else "")
             f.rate <= 0 -> null
             // Resampled by Android on the way (item 433): from the track's rate to the one the DAC gets.
