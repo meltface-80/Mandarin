@@ -131,6 +131,12 @@ test("Smart Picks: new artists near what you play, found on Qobuz, each with why
     assert.equal(saved.status, 200, JSON.stringify(saved));
     assert.match(saved.note, /being rebuilt/);
     assert.equal((await s.api("smart-picks/tune")).tune.adventure, 0);
+    // One pick's starting artist moved (its Tune button), each one's state said back as the server matches names.
+    const moved = await s.api("smart-picks/tune/artist", { name: "Artist A", as: "never", names: ["Artist A", "The Artist B"] });
+    assert.deepEqual(moved.states, { "Artist A": "never", "The Artist B": "none" });
+    assert.deepEqual((await s.api("smart-picks/tune?names=" + encodeURIComponent(JSON.stringify(["artist a"])))).states, { "artist a": "never" });
+    assert.equal((await s.api("smart-picks/tune?names=nope")).status, 400);
+    assert.equal((await s.api("smart-picks/tune/artist", { name: "Artist A", as: "none" })).tune.never.length, 0);
     await sleep(300);
     await until(async () => { const q = await s.api("smart-picks"); return !q.building && q.picks.length > 0; }, 30000, "the rebuild after Tune");
     await sleep(1500);
