@@ -147,3 +147,156 @@ test("too little listening: topped up with the most-owned artists not widely pla
   assert.deepEqual(choose({ albums, albumPlays: plays(albums[0], 1), hubs: ["famous"] }, 5).seeds.map((x) => [x.name, x.via]), [["Heard", "listening"], ["Owned", "owned"]]);
   assert.deepEqual(choose({ albums: [], albumPlays: [] }, 5).seeds, []);
 });
+
+// ---- Tune (Rouen's test/unit/smart-picks-tune.test.js) ----
+const lib = () => {
+  const one = (title, artist, genres, year) => al(title, artist, genres, year);
+  const albums = [
+    ...["Jarrett", "Garbarek", "Abercrombie", "Towner"].map((n, i) => one("J7 " + i, n, ["Jazz"], 1972 + i)),
+    ...["Wollny", "Brahem"].map((n, i) => one("J9 " + i, n, ["Jazz"], 1994 + i)),
+    ...["Part", "Reich", "Glass"].map((n, i) => one("C8 " + i, n, ["Classical"], 1981 + i)),
+    ...["Bolton", "Dayne"].map((n, i) => one("P8 " + i, n, ["Pop/Rock"], 1985 + i)),
+  ];
+  return { albums, albumPlays: albums.flatMap((a, i) => plays(a, 2 + (i % 3))) };
+};
+const seedsWith = (tune, cap = 6) => choose(lib(), cap, tune).seeds;
+
+test("Tune: untuned (Reset) is exactly the seeds before Tune; {} is As I listen; Adventure defaults to Far", { skip }, () => {
+  assert.deepEqual(seedsWith({}).map((s) => s.name), choose(lib(), 6).seeds.map((s) => s.name));
+  assert.deepEqual(picks({ tunes: [{}] }).tune[0], { window: 2, adventure: 4, genres: {}, decades: {}, more: [], never: [] });
+});
+
+test("Tune's Listening window: Recent favours this week's plays, All time weighs every play the same", { skip }, () => {
+  const recent = al("New", "Fresh", ["Jazz"], 2025);
+  const old = al("Old", "Veteran", ["Jazz"], 1975);
+  const o = (h) => scoreOf({ albums: [recent, old], albumPlays: [...plays(recent, 3, 1), ...plays(old, 4, 400)], halfLifeDays: h });
+  assert.ok(o(14).fresh.score > o(14).veteran.score);
+  assert.ok(o(null).fresh.score < o(null).veteran.score, "THE one: All time still weighed old plays less");
+});
+
+test("Tune's Genres: Never takes a genre's artists out altogether; More doubles its share, Less halves it", { skip }, () => {
+  assert.ok(!seedsWith({ genres: { "Pop/Rock": "never" } }, 11).some((s) => ["Bolton", "Dayne"].includes(s.name)));
+  const classical = (t) => seedsWith(t, 6).filter((s) => s.genre === "Classical").length;
+  assert.equal(classical({}), 2);
+  assert.equal(classical({ genres: { Classical: "more" } }), 3);
+  assert.equal(classical({ genres: { Classical: "less" } }), 1);
+});
+
+test("Tune's Never reaches artists owned but not played, by their own albums' genre and decade", { skip }, () => {
+  const played = al("Köln", "Jarrett", ["Jazz"], 1975);
+  const owned = [al("Hits", "Bolton", ["Pop/Rock"], 1987), al("Tell It", "Dayne", ["Pop/Rock"], 1988), al("Kind", "Davis", ["Jazz"], 1959), al("Blue", "Mitchell", ["Folk"], 1971)];
+  const o = { albums: [played, ...owned], albumPlays: plays(played, 2) };
+  const seeds = (t) => choose(o, 5, t).seeds.map((x) => x.name + ":" + x.via).sort();
+  assert.deepEqual(seeds({ genres: { "Pop/Rock": "never" }, decades: { "1950s": "never" } }), ["Jarrett:listening", "Mitchell:owned"]);
+  assert.equal(seeds({}).length, 5);
+});
+
+test("Tune's Decades: Never none; More dealt twice as often; Less every other round", { skip }, () => {
+  assert.ok(!seedsWith({ decades: { "1990s": "never" } }, 11).some((s) => ["Wollny", "Brahem"].includes(s.name)));
+  const jazzOnly = { genres: { Classical: "never", "Pop/Rock": "never" } };
+  const nineties = (t) => seedsWith(Object.assign({}, jazzOnly, t), 3).filter((s) => s.decade === "1990s").length;
+  assert.equal(nineties({}), 1);
+  assert.equal(nineties({ decades: { "1990s": "more" } }), 2);
+  assert.equal(nineties({ decades: { "1970s": "more", "1990s": "less" } }), 0);
+});
+
+test("Tune's Artists: More from X always a seed; Never start from X never one; one no longer in the library, none", { skip }, () => {
+  const more = seedsWith({ genres: { "Pop/Rock": "never" }, more: [{ name: "Dayne" }] }, 4);
+  assert.ok(more.some((s) => s.name === "Dayne" && s.via === "more"));
+  assert.equal(more.length, 4);
+  assert.ok(!seedsWith({ never: ["Jarrett"] }, 11).some((s) => s.name === "Jarrett"));
+  assert.ok(!seedsWith({ more: ["Nobody"] }, 4).some((s) => s.name === "Nobody"));
+});
+
+test("Adventure: Far is fewest seeds first; Close the most connected; between, a blend", { skip }, () => {
+  const c = (n, seeds, score) => ({ mbid: n, name: n, canon: n, score, seeds, seedNames: seeds });
+  const cands = [c("a", ["s1"], 10), c("b", ["s1", "s2", "s3"], 50), c("d", ["s1", "s2"], 30), c("e", ["s2"], 40)];
+  const r = picks({ ranks: [{ cands }, { cands, adventure: 4 }, { cands, adventure: 0 }, { cands, adventure: 2 }] }).rank.map((x) => x.join(""));
+  assert.equal(r[0], "eadb");
+  assert.equal(r[1], "eadb");
+  assert.equal(r[2], "bdea", "THE one: Close wasn't by connection and similarity");
+  assert.ok(r[3] !== r[2] && r[3] !== r[1]);
+  assert.equal(new Set(r[3]).size, 4);
+});
+
+test("a Tune is checked whole: a bad field refuses it all; an artist can't be both More and Never", { skip }, () => {
+  const t = picks({ tunes: [{ window: 5 }, { adventure: "far" }, { genres: { Jazz: "lots" } }, { decades: { 1975: "more" } },
+    { more: ["Jarrett"], never: ["jarrett"] }, { more: [{}] }, { decades: { "990s": "less", "0s": "never" } },
+    { window: 0, genres: { Jazz: "more", Classical: "as" }, decades: { unknown: "never" }, more: ["Jarrett", "Jarrett"] }] }).tune;
+  assert.match(t[0].error, /window must be 0-4/);
+  assert.match(t[1].error, /adventure/);
+  assert.match(t[2].error, /never, less, as or more/);
+  assert.match(t[3].error, /not a decade/);
+  assert.match(t[4].error, /both/);
+  assert.match(t[5].error, /not an artist/, "THE one: {} taken as an artist called \"undefined\"");
+  assert.deepEqual(t[6].decades, { "990s": "less", "0s": "never" });
+  assert.deepEqual(t[7], { window: 0, adventure: 4, genres: { Jazz: "more" }, decades: { unknown: "never" }, more: [{ canon: "jarrett", name: "Jarrett" }], never: [] });
+});
+
+test("one artist moved: More, Never or neither, never both", { skip }, () => {
+  const r = picks({ withs: [{ tune: { more: ["Jarrett"] }, name: "jarrett", as: "never" }, { tune: { never: ["Jarrett"] }, name: "Jarrett", as: "none" },
+    { tune: {}, name: "Jarrett", as: "always" }, { tune: {}, name: "  ", as: "more" }] }).with;
+  assert.deepEqual(r[0].more, []);
+  assert.deepEqual(r[0].never, [{ canon: "jarrett", name: "jarrett" }], "THE one: Never left the artist in More too");
+  assert.deepEqual(r[1].never, []);
+  assert.match(r[2].error, /more, never or none/);
+  assert.match(r[3].error, /not an artist/);
+});
+
+test("a Tune described for Why these picks: only what differs from As I listen", { skip }, () => {
+  const d = picks({ describes: [{ window: 4, genres: { Jazz: "more" } }, {}, { adventure: 1, more: ["A"], never: ["B", "C"] }] }).describe;
+  assert.deepEqual(d[0], ["Listening window: All time", "Jazz: More"]);
+  assert.deepEqual(d[1], []);
+  assert.deepEqual(d[2], ["Adventure: Near", "More from A", "Never start from B, C"]);
+});
+
+// ---- Listening, from Mandarin's own plays (PickListening.cs) ----
+test("an album played: every track of it in one run on one room; another album, a play of no album or 12 hours end the run", { skip }, () => {
+  const H = 3600 * 1000;
+  const p = (album, track, ts, zone = "Lounge") => ({ album, track, zone, ts });
+  const tracks = { 1: [11, 12, 13], 2: [21, 22] };
+  const r = picks({ albumPlays: [
+    { tracks, plays: [p(1, 11, 0), p(1, 13, 1 * H), p(1, 12, 2 * H)] },                         // out of order: played
+    { tracks, plays: [p(1, 11, 0), p(2, 21, 1 * H), p(1, 12, 2 * H), p(1, 13, 3 * H)] },       // another album between: not
+    { tracks, plays: [p(1, 11, 0), p(1, 12, 1 * H), p(1, 13, 14 * H)] },                        // 13 hours on: not
+    { tracks, plays: [p(1, 11, 0), p(1, 12, 1 * H), p(1, 13, 2 * H, "Kitchen")] },              // another room: not
+    { tracks, plays: [p(2, 21, 0), p(2, 22, H), p(2, 21, 2 * H), p(2, 22, 3 * H)] },            // twice through: two
+    { tracks, plays: [p(1, 11, 0), p(null, null, H), p(1, 12, 2 * H), p(1, 13, 3 * H)] },       // a play of no album between: not
+    { tracks, plays: [p(3, 31, 0)] },                                                            // tracks unknown: never
+  ] }).albumPlays;
+  assert.deepEqual(r[0], [[1, "Lounge", 2 * H]]);
+  assert.deepEqual(r[1], []);
+  assert.deepEqual(r[2], []);
+  assert.deepEqual(r[3], []);
+  assert.deepEqual(r[4], [[2, "Lounge", H], [2, "Lounge", 3 * H]]);
+  assert.deepEqual(r[5], []);
+  assert.deepEqual(r[6], []);
+});
+
+test("a track alone: no other track of its album on its room within 12 hours either side", { skip }, () => {
+  const H = 3600 * 1000;
+  const r = picks({ alones: [[
+    { album: 1, track: 11, zone: "L", ts: 0 }, { album: 1, track: 12, zone: "L", ts: H },       // an album's run: neither alone
+    { album: 2, track: 21, zone: "L", ts: 2 * H },                                               // alone
+    { album: 1, track: 13, zone: "K", ts: 3 * H },                                               // another room: alone
+    { album: 1, track: 11, zone: "L", ts: 30 * H },                                              // a day on: alone
+    { album: null, track: null, zone: "L", ts: 31 * H },                                         // no album: alone
+  ]] }).alone[0];
+  assert.deepEqual(r, [2 * H, 3 * H, 30 * H, 31 * H]);
+});
+
+// ---- Candidates (PickRank.cs; Rouen's rank.js) ----
+test("candidates keep every seed they came from; dealt round-robin by their first seed; the sentence under a pick", { skip }, () => {
+  const c = picks({ collects: [{ seedNames: { m1: "Keith Jarrett", m2: "Jan Garbarek" }, rows: [
+    { mbid: "x", name: "Labradford", score: 0.4, seed: "m1" }, { mbid: "x", name: "Labradford", score: 0.9, seed: "m2" },
+    { mbid: "x", name: "Labradford", score: 0.1, seed: "m1" }, { mbid: "y", name: "", score: 1, seed: "m1" }] }] }).collect[0];
+  assert.equal(c.length, 1, "a row with no name taken");
+  assert.equal(c[0].score, 0.9);
+  assert.deepEqual(c[0].seeds, ["m1", "m2"], "THE one (Rouen): a candidate arriving twice overwrote itself");
+  assert.deepEqual(c[0].seedNames, ["Keith Jarrett", "Jan Garbarek"]);
+  const k = (n, s) => ({ mbid: n, name: n, canon: n, score: 1, seeds: [s], seedNames: [] });
+  assert.deepEqual(picks({ diversifies: [[k("a1", "A"), k("a2", "A"), k("a3", "A"), k("b1", "B"), k("c1", "C")]] }).diversify[0],
+    ["a1", "b1", "c1", "a2", "a3"], "THE one (Rouen): five neighbours of one loud seed");
+  assert.deepEqual(picks({ reasons: [[], ["Keith Jarrett"], ["Keith Jarrett", "Jan Garbarek", "Arvo Pärt"]] }).reason,
+    ["Close to what you already listen to", "Because you play Keith Jarrett", "Because you play Keith Jarrett and Jan Garbarek"]);
+});
