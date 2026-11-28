@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.3.23
+
+- New - Now Playing on the HDMI screen: the Raspberry Pi image shows the Bridge's own Now Playing full screen on a TV or the receiver's screen at boot (the cover, title, artist, album, how it goes out — "5.1 · 24-bit / 96 kHz · DENON-AVR (HDMI)" — and where in the track); any browser opens it at http://mandarin-bridge.local:49494/now
+- Improved - Mandarin Bridge is 0.3.23
+
 ## v0.3.22
 
 - New - Mandarin Bridge for Linux and Raspberry Pi plays to HDMI: a receiver or TV on a Pi 4 or 5's HDMI port (or a computer's) is listed, named as it names itself, with what it says it plays (its ELD: channels, rates, depths); a USB DAC is still the one played to unless HDMI is chosen

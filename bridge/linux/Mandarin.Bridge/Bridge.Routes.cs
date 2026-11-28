@@ -17,6 +17,9 @@ internal sealed partial class Bridge
         if (p == "/dac.json" && r.Method == "GET") return Http.Response.Text(200, DacJson().ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }), Json);
         if (p == "/" && r.Method is "GET" or "HEAD") return Http.Response.Text(200, Web.Page, "text/html; charset=\"utf-8\"");
         if (p == "/api/state" && r.Method == "GET") return Http.Response.Text(200, State().ToJsonString(), Json);
+        // Its Now Playing screen, full screen on the HDMI output's screen (item 546: NowScreen.cs), and what it reads.
+        if (p == "/now" && r.Method is "GET" or "HEAD") return Http.Response.Text(200, NowScreen.Page, "text/html; charset=\"utf-8\"");
+        if (p == "/api/now" && r.Method == "GET") return Http.Response.Text(200, NowJson().ToJsonString(), Json);
         if (p == "/api/settings" && r.Method == "POST") return Settings(r);
         if (p == "/api/wifi" && wifi != null) return r.Method == "POST" ? Join(r) : Http.Response.Text(200, wifi.State().ToJsonString(), Json);
         if (p == "/update" && r.Method == "POST") return Updated(r);

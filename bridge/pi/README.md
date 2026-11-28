@@ -25,7 +25,9 @@ line changed, sets another.
 `build-image.sh`, on 64-bit ARM Linux (GitHub's ARM runner in `bridge-pi.yml`), as root:
 
 - takes the latest Raspberry Pi OS Lite (64-bit) and grows its root partition by a gigabyte;
-- installs ffmpeg in it;
+- installs ffmpeg in it, amixer (an HDMI output's receiver or TV read, item 545), and cage and cog for its Now Playing
+  screen (item 546: the Bridge's own /now page, full screen on a screen on its HDMI port, started at boot as its own
+  user, mandarin-now);
 - installs the Bridge, the engine and their systemd service, with `pi.conf` laid over it: run as root, so its page
   can set the Wi-Fi through NetworkManager (`--wifi`);
 - names it `mandarin-bridge` and lets its Wi-Fi start;

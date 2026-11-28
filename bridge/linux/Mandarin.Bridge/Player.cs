@@ -21,6 +21,8 @@ internal sealed class Player(string engine, string ffmpeg, Action<string> log)
     public string State { get; private set; } = "STOPPED";
     public string Uri { get; private set; } = "";
     public double Seconds { get; private set; }
+    /* The channels the DAC is open at (the engine's "format"): six for a 5.1 album on HDMI (item 546's screen says it). */
+    public int Channels { get; private set; }
     public double Rate { get; private set; }
     public string Format { get; private set; } = "";
     public string? Error { get; private set; }
@@ -125,7 +127,7 @@ internal sealed class Player(string engine, string ffmpeg, Action<string> log)
                     Seconds = Num(ev["seconds"]);
                     if (Num(ev["rate"]) > 0) Rate = Num(ev["rate"]);
                     break;
-                case "format": Rate = Num(ev["rate"]); Format = Str(ev["format"]); log($"[player] the DAC open at {Rate.ToString(CultureInfo.InvariantCulture)} Hz, {Format}"); break;
+                case "format": Rate = Num(ev["rate"]); Format = Str(ev["format"]); Channels = (int)Num(ev["channels"]); log($"[player] the DAC open at {Rate.ToString(CultureInfo.InvariantCulture)} Hz, {Format}"); break;
                 case "decoded": Decoded?.Invoke(Str(ev["uri"])); continue;
                 case "ended": State = "STOPPED"; Seconds = 0; Rate = 0; Format = ""; Changed?.Invoke(); Ended?.Invoke(); continue;
                 case "error": Error = Str(ev["message"]); TrackFailed = Str(ev["kind"]) == "track"; State = "STOPPED"; log("[player] " + Error); break;
