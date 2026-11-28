@@ -1,5 +1,10 @@
 # Mandarin OS changelog
 
+## v0.1.17
+
+- New - Now Playing on the box's own screen (item 547): where Mandarin Bridge is installed beside Mandarin and a TV or receiver is on the box's HDMI port, the Bridge's Now Playing shows full screen on it (the cover, the track, how it goes out, where in it). The box's own screen (where to find Mandarin, networkreset, passwordreset) is Ctrl+Alt+F1, Now Playing Ctrl+Alt+F7
+- New - The Bridge on the box plays to HDMI: amixer is on the box, for the Bridge to read what the receiver or TV plays (Bridge 0.3.22)
+
 ## v0.1.16
 
 - Fixed - An update to a new Mandarin OS could restart the box on the version it was running, again and again, with the new version never tried (item 532). On some computers the firmware, restarted warm, starts what it started before and doesn't take the new version written beside it; shut down and started, it does. The update's restart is now a cold reset, the firmware's own, as a shut down and start is. And where the computer still starts the version it was running, Mandarin OS says so on the system page (the new version written and ready; Update and restart, or shut the box down fully and start it) instead of looking as if nothing happened, and the next restart is a cold one too. A box on an earlier version updates with its own older updater: if it comes back on the same version, shut it down fully and start it

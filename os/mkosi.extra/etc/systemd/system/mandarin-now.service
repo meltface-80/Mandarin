@@ -1,0 +1,30 @@
+# Mandarin Bridge's Now Playing on Mandarin OS's own screen (item 547): where the Bridge is installed beside Mandarin
+# (chosen at setup), and a TV or receiver is on this computer's HDMI port, the Bridge's own /now page full screen
+# (cog under cage, as on its Raspberry Pi image: bridge/linux/mandarin-now.service), as its own user on the seventh
+# console, made the one shown. The box's own screen (mandarin-console.service: where to find Mandarin, networkreset,
+# passwordreset) stays on the first: Ctrl+Alt+F1 for it, Ctrl+Alt+F7 back. No Bridge: never started.
+[Unit]
+Description=Mandarin Bridge's Now Playing on the screen
+ConditionPathExists=/usr/lib/mandarin-bridge/mandarin-bridge
+After=mandarin-bridge.service systemd-user-sessions.service mandarin-console.service
+Wants=mandarin-bridge.service
+
+[Service]
+User=mandarin-now
+PAMName=login
+TTYPath=/dev/tty7
+TTYReset=yes
+TTYVHangup=yes
+StandardInput=tty
+StandardOutput=journal
+StandardError=journal
+UtmpIdentifier=tty7
+UtmpMode=user
+Environment=COG_PLATFORM_WL_VIEW_FULLSCREEN=1
+ExecStartPre=+/usr/bin/chvt 7
+ExecStart=/usr/bin/cage -s -- /usr/bin/cog --platform=wl http://127.0.0.1:49494/now
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target
