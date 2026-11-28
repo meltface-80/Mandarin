@@ -36,6 +36,8 @@ internal static class Screen
         url ??= $"http://127.0.0.1:{port.ToString(CultureInfo.InvariantCulture)}/api/now";
         static void Log(string line) => Console.Error.WriteLine(line);
         var dir = Directory.CreateTempSubdirectory("mandarin-screen").FullName;
+        ScreenFrame.Words = ScreenFrame.Has(ffmpeg, "drawtext");
+        if (!ScreenFrame.Words) Log("[screen] this ffmpeg can't draw text (no drawtext): the cover and the bar are drawn without the words");
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(3) };
         var stop = new ManualResetEventSlim();
         AppDomain.CurrentDomain.ProcessExit += (_, _) => stop.Set();
@@ -82,8 +84,9 @@ internal static class Screen
                     ? ScreenFrame.Playing(ffmpeg, l!, fb.PixFmt, dir, S("art") is { Length: > 0 } a ? a : null, S("title"), S("artist"), S("album"), how, Log)
                     : ScreenFrame.Idle(ffmpeg, l!, fb.PixFmt, dir, clock, name, waiting, Log);
                 if (frame != null) { shown = frame; work = (byte[])frame.Clone(); fb.Write(frame); key = want; place = l!.Place(S("title")); }
+                else if (once) break;   // the tests': one try
             }
-            if (playing && key == want && shown != null && work != null && glyphs != null)
+            if (playing && key == want && shown != null && work != null)
             {
                 double length = D("duration"), at = D("seconds") + (state == "playing" ? (DateTime.UtcNow - read).TotalSeconds : 0);
                 if (length > 0) at = Math.Min(at, length);
@@ -121,13 +124,14 @@ internal static class Screen
     }
 
     // The bar (its track faint, what has played in brass, or dim while paused) and the times under it, onto [f].
-    private static void Overlay(byte[] f, int bytes, ScreenLayout l, int barY, int timesY, byte[] glyphs, double at, double length, bool paused)
+    private static void Overlay(byte[] f, int bytes, ScreenLayout l, int barY, int timesY, byte[]? glyphs, double at, double length, bool paused)
     {
         (int R, int G, int B) ink = (0xF4, 0xEF, 0xE6), brass = (0xD4, 0xAD, 0x62);
         int x0 = l.TextX, w = l.TextW, filled = length > 0 ? (int)(w * at / length) : 0;
         for (int y = barY; y < barY + l.BarH; y++)
             for (int x = x0; x < x0 + w; x++)
                 Blend(f, bytes, l.W, x, y, x < x0 + filled ? (paused ? ink : brass) : ink, x < x0 + filled ? (paused ? 0.62 : 1) : 0.16);
+        if (glyphs == null) return;   // no drawtext: the bar alone
         Text(f, bytes, l, glyphs, Clock(at), x0, timesY);
         if (length > 0) { var total = Clock(length); Text(f, bytes, l, glyphs, total, x0 + w - total.Length * l.Cell, timesY); }
         void Text(byte[] f2, int b2, ScreenLayout lay, byte[] g, string s, int x, int y)

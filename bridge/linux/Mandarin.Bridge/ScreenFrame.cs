@@ -58,6 +58,9 @@ internal sealed record ScreenLayout(int W, int H)
 internal static class ScreenFrame
 {
     public const string Ink = "0xF4EFE6", Brass = "0xD4AD62", Back = "0x0D0E10";
+    /* Whether this ffmpeg draws text (drawtext: FreeType, and HarfBuzz from 6.1). Debian's and Mandarin OS's do; a
+       static build may not: then the cover, its colour and the bar are drawn without the words. */
+    public static bool Words { get; set; } = true;
     private static readonly string Fonts = "/usr/share/fonts/truetype/dejavu/";
 
     /* drawtext's font: DejaVu's file where it is (fonts-dejavu-core), else fontconfig's family. */
@@ -65,6 +68,7 @@ internal static class ScreenFrame
 
     private static string Text(string dir, string name, string text, string font, int size, string color, string x, int y)
     {
+        if (!Words) return "";
         File.WriteAllText(Path.Combine(dir, name), text);
         return $"drawtext={font}:textfile={Path.Combine(dir, name)}:fontsize={N(size)}:fontcolor={color}:x={x}:y={N(y)}";
     }
@@ -80,7 +84,7 @@ internal static class ScreenFrame
         words.Add(Text(dir, "artist", artist, Font("DejaVuSans-Bold.ttf", "Sans:bold"), l.ArtistSize, Brass, N(l.TextX), p.ArtistY));
         words.Add(Text(dir, "album", album, Font("DejaVuSans.ttf", "Sans"), l.AlbumSize, Ink + "@0.62", N(l.TextX), p.AlbumY));
         words.Add(Text(dir, "how", how, Font("DejaVuSans-Bold.ttf", "Sans:bold"), l.HowSize, Brass, N(l.TextX), p.HowY));
-        var text = string.Join(",", words);
+        var text = string.Join(",", words.Where(w => w.Length > 0).Append("null"));
         string size = $"{N(l.W)}x{N(l.H)}", sq = N(l.Cover);
         if (art != null)
         {
@@ -96,11 +100,11 @@ internal static class ScreenFrame
     /* Nothing playing: the time, the Bridge's name, what it waits for. */
     public static byte[]? Idle(string ffmpeg, ScreenLayout l, string pixfmt, string dir, string clock, string name, string waiting, Action<string> log)
     {
-        var vf = string.Join(",",
+        var vf = string.Join(",", new[] {
             Text(dir, "clock", clock, Font("DejaVuSerif.ttf", "Serif"), (int)(l.H * 0.18), Ink, "(w-text_w)/2", (int)(l.H * 0.28)),
             Text(dir, "name", name, Font("DejaVuSans-Bold.ttf", "Sans:bold"), (int)(l.H * 0.034), Brass, "(w-text_w)/2", (int)(l.H * 0.56)),
             Text(dir, "waiting", waiting, Font("DejaVuSans.ttf", "Sans"), (int)(l.H * 0.024), Ink + "@0.62", "(w-text_w)/2", (int)(l.H * 0.63)),
-            "format=" + pixfmt);
+            "format=" + pixfmt }.Where(f => f.Length > 0));
         return Run(ffmpeg, ["-f", "lavfi", "-i", $"color=c={Back}:s={N(l.W)}x{N(l.H)}", "-vf", vf], l, pixfmt, log);
     }
 
@@ -108,11 +112,27 @@ internal static class ScreenFrame
        font's own line (y_align=font, ffmpeg 6.1 on), so the colon sits between the digits, not at the top of its cell. */
     public static byte[]? Glyphs(string ffmpeg, ScreenLayout l, string dir, Action<string> log)
     {
+        if (!Words) return null;
         const string chars = "0123456789:";
         var align = YAlign(ffmpeg) ? ":y_align=font" : "";
         var draw = chars.Select((c, i) => Text(dir, "g" + i, c.ToString(), Font("DejaVuSansMono.ttf", "Monospace"), l.TimeSize, "white", N(i * l.Cell), 0) + align);
         var at = new ScreenLayout(chars.Length * l.Cell, l.TimeRow);
         return Run(ffmpeg, ["-f", "lavfi", "-i", $"color=c=black:s={N(at.W)}x{N(at.H)}", "-vf", string.Join(",", draw) + ",format=gray"], at, "gray", log);
+    }
+
+    /* Whether this ffmpeg has the filter [name]. */
+    public static bool Has(string ffmpeg, string name)
+    {
+        try
+        {
+            var psi = new ProcessStartInfo(ffmpeg) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+            foreach (var a in new[] { "-hide_banner", "-filters" }) psi.ArgumentList.Add(a);
+            using var p = Process.Start(psi);
+            var text = p?.StandardOutput.ReadToEnd() ?? "";
+            p?.WaitForExit();
+            return text.Contains(" " + name + " ", StringComparison.Ordinal);
+        }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { return false; }
     }
 
     /* Whether this ffmpeg's drawtext has y_align (6.1 on; 5.1, Debian 12's, places every glyph on the font's line itself). */

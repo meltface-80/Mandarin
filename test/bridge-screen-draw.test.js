@@ -4,7 +4,9 @@
  * /api/now says (a stand-in here, with a cover to fetch), drawn by ffmpeg into a file standing in for the framebuffer,
  * as many pixels and of the depth asked ("1920x1080x32", XRGB8888; "1280x720x16", RGB565). Read back: the cover where it
  * goes, its colour blurred behind; the progress bar's played part in brass, as far along as the track is, the rest
- * faint; the words drawn; and with nothing playing, the time and the Bridge's name on the dark background.
+ * faint; the words drawn; and with nothing playing, the time and the Bridge's name on the dark background. Where this
+ * ffmpeg draws no text (a static build without HarfBuzz, CI's), the screen is drawn without its words, and only the
+ * rest is looked for.
  */
 const test = require("node:test");
 const assert = require("node:assert");
@@ -13,9 +15,10 @@ const os = require("os");
 const path = require("path");
 const http = require("http");
 const { spawnSync, execFile } = require("child_process");
-const { haveFfmpeg, FFMPEG } = require("./fixtures");
+const { haveFfmpeg, haveDrawtext, FFMPEG } = require("./fixtures");
 
 const BRIDGE = path.join(__dirname, "..", "bridge", "linux", "bin", "mandarin-bridge");
+const words = haveFfmpeg() && haveDrawtext();
 const skip = !haveFfmpeg() ? "ffmpeg is not installed" : !fs.existsSync(BRIDGE) && !process.env.CI && "bridge/linux/build.sh not run";
 
 // A stand-in for the Bridge's /api/now, and a plain teal cover to fetch.
@@ -66,8 +69,8 @@ test("a track drawn: its cover, its colour blurred behind, the bar as far as it 
   assert.ok(barY > 0, "the bar's played part found");
   assert.ok(near(px(f, W, 4, tx + Math.floor(tw * 0.2), barY), [0xD4, 0xAD, 0x62], 6), "played to a fifth");
   assert.ok(!near(px(f, W, 4, tx + Math.floor(tw * 0.3), barY), [0xD4, 0xAD, 0x62], 40), "not to three tenths: faint");
-  const words = [...Array(400).keys()].filter(i => near(px(f, W, 4, tx + i, cy + Math.floor(cover * 0.25)), [0xF4, 0xEF, 0xE6], 60) || near(px(f, W, 4, tx + i, cy + Math.floor(cover * 0.37)), [0xD4, 0xAD, 0x62], 50));
-  assert.ok(words.length > 20, "its title and artist drawn: " + words.length);
+  const drawn = [...Array(400).keys()].filter(i => near(px(f, W, 4, tx + i, cy + Math.floor(cover * 0.25)), [0xF4, 0xEF, 0xE6], 60) || near(px(f, W, 4, tx + i, cy + Math.floor(cover * 0.37)), [0xD4, 0xAD, 0x62], 50));
+  if (words) assert.ok(drawn.length > 20, "its title and artist drawn: " + drawn.length);
 });
 
 test("nothing playing, on a 16-bit screen: the time and its name on the dark background", { skip, timeout: 60000 }, async (t) => {
@@ -81,6 +84,7 @@ test("nothing playing, on a 16-bit screen: the time and its name on the dark bac
   let ink = 0, brass = 0;
   for (let y = Math.floor(H * 0.28); y < H * 0.5; y += 2) for (let x = 0; x < W; x += 2) if (near(px(f, W, 2, x, y), [0xF4, 0xEF, 0xE6], 30)) ink++;
   for (let y = Math.floor(H * 0.56); y < H * 0.62; y++) for (let x = 0; x < W; x++) if (near(px(f, W, 2, x, y), [0xD4, 0xAD, 0x62], 30)) brass++;
+  if (!words) return;
   assert.ok(ink > 500, "the time, large: " + ink);
   assert.ok(brass > 100, "its name in brass: " + brass);
 });
