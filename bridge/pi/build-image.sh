@@ -44,9 +44,9 @@ for d in dev dev/pts proc sys; do mount --bind "/$d" "$R/$d"; done
 cp "$R/etc/resolv.conf" "$WORK/resolv.conf" 2>/dev/null || true
 cp --remove-destination /etc/resolv.conf "$R/etc/resolv.conf"
 
-echo "ffmpeg, amixer, and the Now Playing screen's cage and cog"
+echo "ffmpeg, amixer, and the Now Playing screen's fonts"
 chroot "$R" apt-get update -q
-chroot "$R" env DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends ffmpeg alsa-utils cage cog fonts-dejavu-core
+chroot "$R" env DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends ffmpeg alsa-utils fonts-dejavu-core
 chroot "$R" apt-get clean
 
 echo "Mandarin Bridge"
@@ -55,9 +55,9 @@ install -m 755 "$REPO/bridge/linux/bin/mandarin-bridge" "$REPO/engine/bin/mandar
 install -m 644 "$REPO/bridge/linux/mandarin-bridge.service" "$R/etc/systemd/system/mandarin-bridge.service"
 install -m 644 "$HERE/pi.conf" "$R/etc/systemd/system/mandarin-bridge.service.d/pi.conf"
 chroot "$R" systemctl enable mandarin-bridge
-# Its Now Playing on a screen on its HDMI port (item 546): its own user, allowed the screen and the input devices.
+# Its Now Playing on a screen on its HDMI port (items 546, 548: the Bridge draws it): its own user, allowed the screen.
 install -m 644 "$REPO/bridge/linux/mandarin-now.service" "$R/etc/systemd/system/mandarin-now.service"
-chroot "$R" id mandarin-now >/dev/null 2>&1 || chroot "$R" useradd --system --create-home --groups video,render,input --shell /usr/sbin/nologin mandarin-now
+chroot "$R" id mandarin-now >/dev/null 2>&1 || chroot "$R" useradd --system --no-create-home --groups video --shell /usr/sbin/nologin mandarin-now
 chroot "$R" systemctl enable mandarin-now
 # Its name on the network, and Wi-Fi allowed to start (Raspberry Pi OS keeps it off until a country is set).
 echo mandarin-bridge > "$R/etc/hostname"
@@ -68,7 +68,7 @@ rm -f "$R"/var/lib/systemd/rfkill/*wlan
 # It runs where it is put.
 chroot "$R" /usr/lib/mandarin-bridge/mandarin-bridge --version
 chroot "$R" ffmpeg -hide_banner -version | head -1
-chroot "$R" sh -c 'command -v cage && command -v cog && command -v amixer' 
+chroot "$R" sh -c 'command -v amixer && ls /usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf'
 
 if [ -f "$WORK/resolv.conf" ]; then cp --remove-destination "$WORK/resolv.conf" "$R/etc/resolv.conf"; fi
 sync
