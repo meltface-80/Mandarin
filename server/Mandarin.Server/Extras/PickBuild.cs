@@ -93,6 +93,21 @@ internal static class PickBuild
         return (albums, albumPlays, trackPlays);
     }
 
+    /** Each genre's and decade's part of your listening untuned (0–1), most first: what the Tune sheet offers. */
+    public static (List<(string Name, double Share)> Genres, List<(string Name, double Share)> Decades) Shares(Snapshot s)
+    {
+        var (albums, albumPlays, trackPlays) = Listening(s);
+        var scored = PickSeeds.Score(albums, albumPlays, trackPlays, new HashSet<string>(), NowMs).Values.Where(r => r.Score > 0).ToList();
+        static List<(string, double)> Norm(IEnumerable<KeyValuePair<string, double>> xs)
+        {
+            var sum = new Dictionary<string, double>();
+            foreach (var (k, v) in xs) sum[k] = sum.GetValueOrDefault(k) + v;
+            var total = sum.Values.Sum();
+            return total <= 0 ? [] : [.. sum.OrderByDescending(e => e.Value).ThenBy(e => e.Key, StringComparer.Ordinal).Select(e => (e.Key, e.Value / total))];
+        }
+        return (Norm(scored.SelectMany(r => r.Share)), Norm(scored.SelectMany(r => r.Decades)));
+    }
+
     private static HashSet<string> Set(string sql, params (string, object)[] ps)
     {
         var set = new HashSet<string>(StringComparer.Ordinal);

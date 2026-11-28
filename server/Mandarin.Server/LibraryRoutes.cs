@@ -53,6 +53,8 @@ internal static partial class Library
         ["/api/settings/waveform"] = WaveformSettings,
         ["/api/settings/acoustid-key"] = AcoustIdKeyState,
         ["/api/smart-picks"] = SmartPicks,
+        ["/api/smart-picks/why"] = SmartPicksWhy,     // item 550, SmartPicksRoutes.cs
+        ["/api/smart-picks/tune"] = SmartPicksTune,
         ["/api/album/extras"] = AlbumExtras,
         ["/api/album/more"] = AlbumMore,
         ["/api/album/booklets"] = AlbumBooklets,
@@ -104,6 +106,8 @@ internal static partial class Library
         ["/api/settings/acoustid-key"] = SaveAcoustIdKey,
         ["/api/smart-picks/rebuild"] = RebuildSmartPicks,
         ["/api/smart-picks/block"] = BlockSmartPicksArtist,
+        ["/api/smart-picks/tune"] = SaveSmartPicksTune,   // item 550, SmartPicksRoutes.cs
+        ["/api/smart-picks/tune/artist"] = SaveSmartPicksTuneArtist,
         ["/api/album/edit"] = SaveAlbumEdit,
         ["/api/album/edit/reset"] = ResetAlbumEdit,
         // Two copies merged into one album, taken apart, joined back, or looked at again (item 424, AlbumSplitRoutes.cs).
