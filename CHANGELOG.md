@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- New - Mandarin Bridge for Android plays to a receiver or TV over HDMI (an Android TV box, a player with HDMI): 5.1 and 7.1 as they are, chosen under Play to (Bridge 0.3.25)
+
 ## v1.3.9
 
 Multichannel to a receiver or TV over HDMI, with Now Playing on its screen; the phone's own albums dated offline.

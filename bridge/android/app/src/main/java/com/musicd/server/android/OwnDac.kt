@@ -205,6 +205,8 @@ internal object OwnDac {
         AudioDeviceInfo.TYPE_USB_HEADSET -> "USB headset"
         AudioDeviceInfo.TYPE_USB_ACCESSORY -> "USB accessory"
         AudioDeviceInfo.TYPE_HDMI -> "HDMI"
+        AudioDeviceInfo.TYPE_HDMI_ARC -> "HDMI ARC"
+        29 -> "HDMI eARC"   // TYPE_HDMI_EARC (Android 12)
         AudioDeviceInfo.TYPE_BLUETOOTH_A2DP -> "Bluetooth"
         AudioDeviceInfo.TYPE_TELEPHONY -> "telephony"
         else -> "type $type"
