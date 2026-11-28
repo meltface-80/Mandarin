@@ -3,7 +3,7 @@
 //   { fn: "picks", weights: [[age, halfLifeDays|null]], scores: [scoreInput], chooses: [{ input: scoreInput, cap, tune }],
 //     shares: [{ totals, room, cap }], collects: [{ rows, seedNames }], ranks: [{ cands, adventure }], diversifies: [cands],
 //     reasons: [names], tunes: [raw], withs: [{ tune, name, as }], describes: [tune], albumPlays: [{ plays, tracks }],
-//     alones: [plays] }
+//     alones: [plays], pages: [{ rows: [[row, ts]], size }] }
 //   scoreInput: { albums: [{ key, title, credits: [{ canon, name }], genres, year }], albumPlays: [{ key, ts }],
 //     trackPlays: [{ key, artists, ts }], hubs, now, pickKeys, halfLifeDays (null: All time) }
 using Mandarin.Server.Tags;
@@ -117,6 +117,18 @@ internal static class PicksCommand
             return PickListening.AlbumPlays(Plays(a["plays"]), Of).Select(p => (object?)new List<object?> { (double)p.AlbumId, p.Zone, p.Ts }).ToList();
         });
         o["alone"] = Each(job["alones"], p => PickListening.TracksAlone(Plays(p)).Select(x => (object?)x.Ts).ToList());
+        o["pages"] = Each(job["pages"], p0 =>
+        {
+            // The rows as plays_ts gives them: of a time on, by time (rowid where alike), up to a page; how many reads it took.
+            var p = O(p0);
+            var rows = L(p["rows"]).Select(r => ((long)N(L(r)[0]), N(L(r)[1]))).OrderBy(r => r.Item2).ThenBy(r => r.Item1).ToList();
+            var reads = 0;
+            var got = PickListening.ByTime((at, size) => { reads++; return rows.Where(r => r.Item2 >= at).Take(size).Select(r => (r.Item1, r.Item2, (double)r.Item1)).ToList(); }, (int)N(p["size"]));
+            var r = new JsObj();
+            r["rows"] = got.Select(x => (object?)x).ToList();
+            r["reads"] = (double)reads;
+            return r;
+        });
         return o;
     }
 }

@@ -294,7 +294,7 @@ const OPEN_HOME = `(async () => {
   return "open";
 })()`;
 
-/* Smart Picks: the day's picks made (the server makes them after the scan), the row's heading tapped, the cards up. */
+/* Smart Picks: the day's picks there (put in by the test), the row's heading tapped, the cards up. */
 const OPEN_PICKS = `(async () => {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const until = async (fn, ms = 30000) => { const t0 = Date.now(); while (!fn()) { if (Date.now() - t0 > ms) return false; await sleep(50); } return true; };
@@ -499,7 +499,13 @@ test("the page keeps the screens contract: each native screen's controls and rea
   const qobuz = fakeQobuz();
   await Promise.all([web.start(), qobuz.start()]);
   t.after(() => Promise.all([web.stop(), qobuz.stop()]));
-  const { lib, base, token, api } = await started(t, { sonosHosts: [ports.host(0)], pitchforkBaseUrl: web.base, qobuzBaseUrl: qobuz.base, qobuzSyncDelayMs: 100000 });
+  const { lib, base, token, api, ctx } = await started(t, { sonosHosts: [ports.host(0)], pitchforkBaseUrl: web.base, qobuzBaseUrl: qobuz.base, qobuzSyncDelayMs: 100000 });
+  // Smart Picks: today's two as a build leaves them, albums on Qobuz by artists new to the library (how they are made,
+  // against ListenBrainz and Qobuz, is test/smart-picks.test.js's); the screen is what is held here.
+  const day = (await api("smart-picks")).json.day;
+  const pick = ctx.db.raw.prepare("INSERT INTO smart_daily(day, rank, artist, canon, mbid, service, album, title, image, reason, seeds) VALUES(?, ?, ?, ?, NULL, 'qobuz', ?, ?, NULL, ?, ?)");
+  pick.run(day, 1, "Labradford", "labradford", "3001", "Mi Media Naranja", "Because you play Artist A", JSON.stringify(["Artist A"]));
+  pick.run(day, 2, "Stars of the Lid", "stars of the lid", "3002", "Tired Sounds", "Because you play Artist A", JSON.stringify(["Artist A"]));
   // Album One's booklet (one blue page), found in its folder when its page asks: the booklet screen's way in.
   fs.writeFileSync(path.join(lib.music, "Artist A", "Album One", "Booklet.pdf"), pdf(["0 0 1"]));
   const kitchen = await until(async () => ((await api("zones")).json.zones || []).find(z => z.display_name === "Kitchen"), 20000, "the Kitchen room");

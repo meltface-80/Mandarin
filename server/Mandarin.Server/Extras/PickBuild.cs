@@ -74,14 +74,20 @@ internal static class PickBuild
                 using var r = cmd.ExecuteReader();
                 while (r.Read()) { var a = r.GetInt64(0); if (!tracks.TryGetValue(a, out var l)) tracks[a] = l = []; l.Add(r.GetInt64(1)); }
             }
-            using (var cmd = c.CreateCommand())
+            // Every play counts (an old one half), so all are read: by time, a page at a time (PickListening.ByTime).
+            plays.AddRange(PickListening.ByTime((at, size) =>
             {
-                cmd.CommandText = "SELECT album_id, track_id, zone, ts, artist FROM plays ORDER BY ts";
+                using var cmd = c.CreateCommand();
+                cmd.CommandText = "SELECT rowid, album_id, track_id, zone, ts, artist FROM plays WHERE ts >= $t ORDER BY ts LIMIT $n";
+                cmd.Parameters.AddWithValue("$t", at);
+                cmd.Parameters.AddWithValue("$n", size);
+                var page = new List<(long Row, double Ts, (PickListening.Play P, string Artist) Item)>();
                 using var r = cmd.ExecuteReader();
                 while (r.Read())
-                    plays.Add((new PickListening.Play(r.IsDBNull(0) ? null : r.GetInt64(0), r.IsDBNull(1) ? null : r.GetInt64(1), r.IsDBNull(2) ? "" : r.GetString(2), r.GetDouble(3)),
-                        r.IsDBNull(4) ? "" : Convert.ToString(r.GetValue(4), CultureInfo.InvariantCulture) ?? ""));
-            }
+                    page.Add((r.GetInt64(0), r.GetDouble(4), (new PickListening.Play(r.IsDBNull(1) ? null : r.GetInt64(1), r.IsDBNull(2) ? null : r.GetInt64(2), r.IsDBNull(3) ? "" : r.GetString(3), r.GetDouble(4)),
+                        r.IsDBNull(5) ? "" : Convert.ToString(r.GetValue(5), CultureInfo.InvariantCulture) ?? "")));
+                return page;
+            }));
         }
         IReadOnlyCollection<long> Of(long id) => tracks.TryGetValue(id, out var l) ? l : [];
         var albumPlays = PickListening.AlbumPlays(plays.Select(x => x.P), Of)

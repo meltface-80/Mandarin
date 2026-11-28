@@ -48,4 +48,26 @@ internal static class PickListening
             return !byZoneAlbum[(p.Zone, p.AlbumId)].Any(o => !ReferenceEquals(o, p) && o.TrackId != p.TrackId && Math.Abs(o.Ts - p.Ts) <= PickSeeds.RunGapMs);
         }).ToList();
     }
+
+    /**
+     * Every row, by time, read a page at a time: read(from, size) gives up to size rows of time from on, in time's order
+     * (plays_ts: never one long read of the plays, PlayHistoryIndexTests). A page starts at the last one's time, the rows
+     * of that time already had passed over; a page all of one time is read again larger.
+     */
+    public static List<T> ByTime<T>(Func<double, int, List<(long Row, double Ts, T Item)>> read, int size = 5000)
+    {
+        var all = new List<T>();
+        var at = double.MinValue;
+        var seen = new HashSet<long>();
+        for (; ; )
+        {
+            var page = read(at, size);
+            foreach (var x in page) if (x.Ts != at || seen.Add(x.Row)) all.Add(x.Item);
+            if (page.Count < size) return all;
+            var last = page[^1].Ts;
+            if (last == at) { size *= 2; continue; }
+            at = last;
+            seen = page.Where(x => x.Ts == last).Select(x => x.Row).ToHashSet();
+        }
+    }
 }

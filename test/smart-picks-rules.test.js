@@ -300,3 +300,14 @@ test("candidates keep every seed they came from; dealt round-robin by their firs
   assert.deepEqual(picks({ reasons: [[], ["Keith Jarrett"], ["Keith Jarrett", "Jan Garbarek", "Arvo Pärt"]] }).reason,
     ["Close to what you already listen to", "Because you play Keith Jarrett", "Because you play Keith Jarrett and Jan Garbarek"]);
 });
+
+test("plays read by time a page at a time: every one once, a time shared across pages or longer than a page", () => {
+  const [a, b, c] = picks({ pages: [
+    { rows: [[1, 10], [2, 20], [3, 20], [4, 20], [5, 30], [6, 40]], size: 2 },
+    { rows: [[1, 10], [2, 20], [3, 20], [4, 20], [5, 20], [6, 20], [7, 50]], size: 2 },
+    { rows: [], size: 2 }] }).pages;
+  assert.deepEqual(a.rows, [1, 2, 3, 4, 5, 6], "a time across a page's end: none lost, none twice");
+  assert.deepEqual(b.rows, [1, 2, 3, 4, 5, 6, 7], "five plays of one time, pages of two: read again larger");
+  assert.deepEqual(c.rows, []);
+  assert.ok(a.reads > 1, "read in pages");
+});

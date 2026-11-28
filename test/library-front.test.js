@@ -145,6 +145,19 @@ test("the library in C# answers as the Node server did", { skip, timeout: 180000
       assert.deepStrictEqual(steady(cj), want.j, label + p + ": the same answer");
       return cj;
     };
+    // Smart Picks' settings (item 550): the Node server's keys as it said them, but service_ready, which says now whether
+    // Qobuz or Tidal is signed in (none here) where the Node server always said true; and dest, where picks go, new.
+    const sameSmartPicks = async (label, step = "/api/settings/smart-picks") => {
+      const c = await fetch(B + "/api/settings/smart-picks", { headers: H });
+      const cj = await c.json();
+      const want = await rec.want(label + step);
+      assert.equal(c.status, want.status, label + step + ": the same status");
+      const { dest, service_ready: ready, ...rest } = cj;
+      const { service_ready: _was, ...wantRest } = want.j;
+      assert.deepStrictEqual(steady(rest), wantRest, label + step + ": the Node server's keys the same");
+      assert.deepStrictEqual([dest, ready], ["ask", false], label + step + ": Ask, and no service signed in");
+      return cj;
+    };
     const battery = async (label) => {
       const qs = ["", "?sort=artist", "?sort=year&dir=desc", "?sort=year", "?sort=added&dir=desc", "?sort=random&seed=42", "?sort=plays&dir=desc",
         "?sort=lastplayed", "?genre=Rock", "?genre=!Rock&genre=Jazz", "?decade=1960", "?format=FLAC&rate=96000", "?bits=24", "?letter=A",
@@ -245,7 +258,9 @@ test("the library in C# answers as the Node server did", { skip, timeout: 180000
     const after = await same("/api/home/album-of-the-day");
     assert.deepEqual([after.album, after.played], [null, true]);
     // Settings kept and read (v0.8.7).
-    for (const p of ["/api/settings/display", "/api/settings/smart-picks", "/api/settings/home-rows"]) await same(p, "as set: ");
+    await same("/api/settings/display", "as set: ");
+    await sameSmartPicks("as set: ");   // in the recording's order
+    await same("/api/settings/home-rows", "as set: ");
     let r = await post("/api/settings/display", { enabled: false, seconds: "30" });
     assert.deepEqual(r, { ok: true, enabled: false, seconds: 30 });
     r = await post("/api/settings/display", { seconds: 99 });
@@ -256,7 +271,9 @@ test("the library in C# answers as the Node server did", { skip, timeout: 180000
     r = await post("/api/settings/home-rows", { rows: [{ id: "random" }, { id: "history", on: false }, { id: "nope" }, { id: "random" }] });
     assert.deepEqual(r.rows.slice(0, 4).map(x => x.id), ["downloads", "phone", "random", "history"], "the app's rows at the top, then as given");
     assert.equal((await fetch(B + "/api/settings/home-rows", { method: "POST", headers: JH, body: JSON.stringify({ rows: [{ id: "x" }] }) })).status, 400);
-    for (const p of ["/api/settings/display", "/api/settings/smart-picks", "/api/settings/home-rows"]) await same(p, "after saving: ");
+    await same("/api/settings/display", "after saving: ");
+    await sameSmartPicks("after saving: ");   // in the recording's order
+    await same("/api/settings/home-rows", "after saving: ");
     const fav = await same("/api/favourites");
     assert.deepEqual(fav.albums.map(a => a.offset), [ids[0], ids[2]], "hearts, newest first");
     const s = await same("/api/search?q=columbia");
