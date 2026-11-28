@@ -2,7 +2,7 @@
 
 ## v0.1.17
 
-- New - Now Playing on the box's own screen (item 547): where Mandarin Bridge is installed beside Mandarin and a TV or receiver is on the box's HDMI port, the Bridge's Now Playing shows full screen on it (the cover, the track, how it goes out, where in it). The box's own screen (where to find Mandarin, networkreset, passwordreset) is Ctrl+Alt+F1, Now Playing Ctrl+Alt+F7
+- New - Now Playing on the box's own screen (item 547): where Mandarin Bridge is installed beside Mandarin and a TV or receiver is on the box's HDMI port, the Bridge draws its Now Playing full screen on it (the cover, the track, how it goes out, where in it; Bridge 0.3.24, no browser on the box). The box's own screen (where to find Mandarin, networkreset, passwordreset) is Ctrl+Alt+F1, Now Playing Ctrl+Alt+F7
 - New - The Bridge on the box plays to HDMI: amixer is on the box, for the Bridge to read what the receiver or TV plays (Bridge 0.3.22)
 
 ## v0.1.16
