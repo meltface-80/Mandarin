@@ -73,7 +73,7 @@ internal sealed partial class Bridge
     // The DACs looked at again (every few seconds): one plugged in or taken out, the engine opened on the one now played to, and the change said.
     private void Look()
     {
-        dacs = Dacs.Find(opts.Asound, opts.Sys);
+        dacs = Dacs.Find(opts.Asound, opts.Sys, opts.Amixer);
         var d = Dac;
         // Its native DSD held back by the kernel (item 323): said once for each DAC, with the line that offers it.
         if (d?.KernelFix is { } fix && fix != toldFix) { toldFix = fix; log($"[bridge] {d.Name} takes DSD natively (its USB descriptor says so), but this computer's kernel offers it only as DoP. To have it natively: echo \"{fix}\" | sudo tee /etc/modprobe.d/mandarin-dsd.conf, then unplug the DAC and plug it in again (or restart)"); }
@@ -82,7 +82,7 @@ internal sealed partial class Bridge
         if (d != null)
         {
             var was = player.IsOpen;
-            player.Open(opts.Device.Length > 0 ? opts.Device : d.Location, nativeDsd);
+            player.Open(opts.Device.Length > 0 ? opts.Device : d.Location, nativeDsd, Channels(d));
             if (!was) slim.DacCame();
         }
         else player.Close();
@@ -105,6 +105,9 @@ internal sealed partial class Bridge
             wifi?.Watch(opts.SetupAfter);
         }
     }
+
+    /* The channels it is played (item 545): an HDMI output's as its receiver says, or as set; a USB DAC's two. */
+    public int Channels(Dac d) => d.Hdmi == null ? 2 : int.TryParse(store.HdmiChannels, out var n) ? n : d.Channels;
 
     /* The DSD this DAC is given, as the setting says: native words where it takes them (DoP for the rest), DoP only, or none. */
     private List<int> Dsd(Dac d) => store.DsdMode switch
@@ -144,6 +147,8 @@ internal sealed partial class Bridge
             // Its USB descriptor's word on raw DSD, and where the kernel holds it back, the line that offers it (item 323).
             dac["dsd_raw"] = d.RawDsd;
             dac["dsd_kernel_fix"] = d.KernelFix;
+            // An HDMI output (item 545): the channels it is played, what its receiver or TV says, and the setting.
+            if (d.Hdmi != null) { dac["hdmi"] = true; dac["channels"] = Channels(d); dac["hdmi_channels_said"] = d.Channels; dac["hdmi_channels"] = store.HdmiChannels; }
         }
         var now = player.Now();
         return new JsonObject

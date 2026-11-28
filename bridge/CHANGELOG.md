@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.3.22
+
+- New - Mandarin Bridge for Linux and Raspberry Pi plays to HDMI: a receiver or TV on a Pi 4 or 5's HDMI port (or a computer's) is listed, named as it names itself, with what it says it plays (its ELD: channels, rates, depths); a USB DAC is still the one played to unless HDMI is chosen
+- New - Multichannel on HDMI: a 5.1 or 7.1 album Mandarin keeps whole (Mandarin's item 544) goes out with every channel, in ALSA's speaker order (FL FR RL RR FC LFE SL SR), so the centre and LFE come from their own speakers
+- New - Channels on the Bridge's page for an HDMI output: as the receiver or TV says, or stereo, 5.1 or 7.1 whatever it says (a TV that says stereo with a Sonos soundbar behind it)
+- Improved - Mandarin Bridge is 0.3.22
+
 ## v0.3.21
 
 Everything since v0.3.15:

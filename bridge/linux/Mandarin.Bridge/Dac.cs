@@ -14,17 +14,19 @@ using System.Text.RegularExpressions;
 
 namespace Mandarin.Bridge;
 
-/* One USB DAC: its card, its names, and what it takes. */
+/* One USB DAC, or an HDMI output ([Hdmi]: ALSA's hdmi device for it, Hdmi.cs): its card, its names, what it takes. */
 internal sealed record Dac(string Card, int Device, string Name, string Maker, string UsbId, List<int> Rates, List<int> Bits,
-    string? NativeFormat, List<int> Native, List<int> Dop, bool RawDsd = false)
+    string? NativeFormat, List<int> Native, List<int> Dop, bool RawDsd = false, int Channels = 2, string? Hdmi = null)
 {
+    public int CardIndex { get; init; }
+
     /* Where its descriptor says it takes DSD as raw data and the kernel offers it none natively: the modprobe line
        (/etc/modprobe.d/) that has the kernel offer it, for this DAC alone (QUIRK_FLAG_DSD_RAW, bit 15); else null. */
     public string? KernelFix => RawDsd && Native.Count == 0 && UsbId.Split(':') is [{ Length: 4 } v, { Length: 4 } p]
         ? $"options snd-usb-audio vid=0x{v} pid=0x{p} quirk_flags=0x8000" : null;
 
-    public string Location => $"alsa:plughw:CARD={Card},DEV={Device}";
-    public string Key => UsbId.Length > 0 ? UsbId + "/" + Card : Card;
+    public string Location => Hdmi != null ? "alsa:" + Hdmi : $"alsa:plughw:CARD={Card},DEV={Device}";
+    public string Key => Hdmi != null ? "hdmi/" + Card + "/" + Device.ToString(CultureInfo.InvariantCulture) : UsbId.Length > 0 ? UsbId + "/" + Card : Card;
 
     /* The engine's word for its native DSD ("DSD_U32_BE:64,128"), "" for none. */
     public string EngineDsd => NativeFormat != null && Native.Count > 0 ? NativeFormat + ":" + string.Join(",", Native) : "";
@@ -66,10 +68,12 @@ internal static partial class Dacs
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return ""; }
     }
 
-    /* Every USB DAC the kernel lists under [root], its descriptor read under [sys]. */
-    public static List<Dac> Find(string root = "/proc/asound", string sys = "/sys")
+    /* Every USB DAC the kernel lists under [root], its descriptor read under [sys]; then each HDMI output with something
+       on it (read with [amixer], Hdmi.cs), after them: a USB DAC is the one played to unless another is chosen. */
+    public static List<Dac> Find(string root = "/proc/asound", string sys = "/sys", string? amixer = null)
     {
         var found = new List<Dac>();
+        var others = new List<(string Id, int Card)>();
         var lines = Read(Path.Combine(root, "cards")).Split('\n');
         for (var i = 0; i < lines.Length; i++)
         {
@@ -77,7 +81,7 @@ internal static partial class Dacs
             if (!m.Success) continue;
             var dir = Path.Combine(root, "card" + m.Groups[1].Value);
             var usbid = Read(Path.Combine(dir, "usbid")).Trim();
-            if (m.Groups[3].Value != "USB-Audio" && usbid.Length == 0) continue;
+            if (m.Groups[3].Value != "USB-Audio" && usbid.Length == 0) { others.Add((m.Groups[2].Value, int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture))); continue; }
             int[] pcms;
             try { pcms = [.. Directory.EnumerateFileSystemEntries(dir).Select(e => Playback().Match(Path.GetFileName(e))).Where(x => x.Success).Select(x => int.Parse(x.Groups[1].Value, CultureInfo.InvariantCulture)).Order()]; }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { continue; }
@@ -87,6 +91,7 @@ internal static partial class Dacs
             var maker = Regex.Replace(Regex.Replace(longName, @"\s+at usb-.*$", ""), @"\s*" + Regex.Escape(shortName) + "$", "").Trim();
             found.Add(Of(m.Groups[2].Value, pcms[0], shortName, maker, usbid, Read(Path.Combine(dir, "stream0"))) with { RawDsd = RawDsd(Descriptors(sys, m.Groups[1].Value)) });
         }
+        if (amixer != null) foreach (var (id, card) in others) found.AddRange(HdmiOf(id, card, amixer));
         return found;
     }
 
