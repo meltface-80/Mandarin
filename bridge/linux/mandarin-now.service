@@ -1,26 +1,23 @@
-# Mandarin Bridge's Now Playing on the screen on its HDMI port (item 546): its own page (/now, NowScreen.cs) full
-# screen, in cog (WPE WebKit) under cage (a Wayland compositor that shows one app, nothing else), as its own user on
-# the first console, so the TV or the receiver's screen shows what plays. No screen plugged in: cage waits, and it
-# is started again until there is one. Raspberry Pi image (bridge/pi) and Mandarin OS (os/) start it at boot.
+# Mandarin Bridge's Now Playing on the screen on its HDMI port (items 546, 548): the Bridge itself draws it
+# (mandarin-bridge --screen, Screen.cs) onto the framebuffer with ffmpeg, no browser, as its own user, on the first
+# console, which it puts in graphics mode while it runs. No screen plugged in: it waits for one. The Raspberry Pi image
+# (bridge/pi) starts it at boot.
 [Unit]
 Description=Mandarin Bridge's Now Playing screen
-After=mandarin-bridge.service systemd-user-sessions.service
+After=mandarin-bridge.service
 Wants=mandarin-bridge.service
 Conflicts=getty@tty1.service
 
 [Service]
 User=mandarin-now
-PAMName=login
+SupplementaryGroups=video
 TTYPath=/dev/tty1
 TTYReset=yes
 TTYVHangup=yes
 StandardInput=tty
 StandardOutput=journal
 StandardError=journal
-UtmpIdentifier=tty1
-UtmpMode=user
-Environment=COG_PLATFORM_WL_VIEW_FULLSCREEN=1
-ExecStart=/usr/bin/cage -s -- /usr/bin/cog --platform=wl http://127.0.0.1:49494/now
+ExecStart=/usr/lib/mandarin-bridge/mandarin-bridge --screen
 Restart=always
 RestartSec=5
 
