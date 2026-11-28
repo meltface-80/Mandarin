@@ -1,0 +1,25 @@
+# Mandarin Bridge's Now Playing on the screen on its HDMI port (items 546, 548): the Bridge itself draws it
+# (mandarin-bridge --screen, Screen.cs) onto the framebuffer with ffmpeg, no browser, as its own user, on the first
+# console, which it puts in graphics mode while it runs. No screen plugged in: it waits for one. The Raspberry Pi image
+# (bridge/pi) starts it at boot.
+[Unit]
+Description=Mandarin Bridge's Now Playing screen
+After=mandarin-bridge.service
+Wants=mandarin-bridge.service
+Conflicts=getty@tty1.service
+
+[Service]
+User=mandarin-now
+SupplementaryGroups=video
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+StandardInput=tty
+StandardOutput=journal
+StandardError=journal
+ExecStart=/usr/lib/mandarin-bridge/mandarin-bridge --screen
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

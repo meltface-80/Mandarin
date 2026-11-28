@@ -52,10 +52,13 @@ internal static class SlimDevices
         if (words.Contains("flc")) { mimes.Add("audio/flac"); containers.Add("flac"); }
         var dsd = words.Contains("dsf") || words.Contains("dff");
         if (dsd) { mimes.Add("audio/x-dsf"); mimes.Add("audio/x-dff"); containers.Add("dsd"); }
-        return Jv.Obj(("mimes", mimes), ("containers", containers), ("rates", rates),
+        var o = Jv.Obj(("mimes", mimes), ("containers", containers), ("rates", rates),
             ("bits", Profiles.Bits.Select(b => (object?)b).ToList()),
             ("dsd", dsd ? Profiles.Dsd.Select(d => (object?)d).ToList() : new List<object?>()),
             ("raw", Raw(pairs, words)));
+        // A multichannel Squeezelite's "mch=8" (item 544): it plays that many channels.
+        if (pairs.TryGetValue("mch", out var mch) && int.TryParse(mch, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var n) && n is > 2 and <= 8) o["channels"] = (double)n;
+        return o;
     }
 
     private static string Raw(IReadOnlyDictionary<string, string> pairs, IReadOnlyList<string> words) =>

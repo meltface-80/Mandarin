@@ -144,7 +144,7 @@ internal static partial class StreamPlans
         var channels = Jv.Or(Jv.Num(Jv.Get(t, "channels")), 2);
         var codec = Codec(t);
         if (!Jv.T(p) || !Jv.T(Jv.Get(p, "transcode")) || Jv.T(Jv.Get(p, "dsd")) || Jv.T(Jv.Get(p, "dsp")) || Jv.T(Jv.Get(p, "gain")) || Jv.T(Jv.Get(p, "upsampled"))) return p;
-        if (rate == 0 || bits == 0 || !Jv.Same(Jv.Get(p, "rate"), rate) || Jv.Num(Jv.Get(p, "bits")) < bits || channels > 2) return p;
+        if (rate == 0 || bits == 0 || !Jv.Same(Jv.Get(p, "rate"), rate) || Jv.Num(Jv.Get(p, "bits")) < bits || channels > OutChannels(p)) return p;
         var integer = Jv.Has(codec, "flac") || Jv.Has(codec, "alac") || Jv.Has(codec, "pcm") || Jv.Has(codec, "65534") || Jv.Has(codec, "monkey")
             || Jv.HasWord(codec, "ape") || Jv.Has(codec, "wavpack") || Jv.HasWord(codec, "wv") || Jv.HasWord(codec, "tta") || Jv.HasWord(codec, "tak")
             || Jv.Has(codec, "shorten") || Jv.HasWord(codec, "shn")
@@ -187,6 +187,7 @@ internal static partial class StreamPlans
         var rate = Jv.Or(Jv.Num(Jv.Get(t, "sampleRate")), 0);
         var bits = Jv.Or(Jv.Num(Jv.Get(t, "bitsPerSample")), 0);
         var channels = Jv.Or(Jv.Num(Jv.Get(t, "channels")), 2);
+        var keep = KeepsChannels(channels, target);   // more than two, to a device that plays them: as they are (item 544)
         var listed = Jv.Or(Jv.Get(target, "rates"), new List<object?>());
         if (listed is not List<object?> given) throw new JsError("(target.rates || []).map is not a function");
         var rates = new List<double>();
@@ -205,8 +206,8 @@ internal static partial class StreamPlans
         var modeSetting = Jv.Get(target, "mode");
         var mode = Jv.OneOf(modeSetting, "x2", "x4", "max") ? (string)modeSetting! : "original";
         var dsd = IsDsd(t);
-        // Native DSD (Stage 9.3): a DSF or DFF as it is, at a multiple of 44.1 kHz the device takes as DSD.
-        if (dsd && DsdFile(PathText(t)) && rate > 0 && DsdIncludes(Jv.Or(Jv.Get(target, "dsd"), new List<object?>()), Js.Round(rate / 44100)))
+        // Native DSD (Stage 9.3): a DSF or DFF as it is, at a multiple of 44.1 kHz the device takes as DSD; stereo only (item 543).
+        if (dsd && channels <= 2 && DsdFile(PathText(t)) && rate > 0 && DsdIncludes(Jv.Or(Jv.Get(target, "dsd"), new List<object?>()), Js.Round(rate / 44100)))
         {
             var ext = OwnExt(t);
             var mimes = Jv.Get(target, "dsdMimes");
@@ -219,7 +220,7 @@ internal static partial class StreamPlans
         var bitsOk = bits == 0 || bits <= maxBits;
 
         // Upsampling: only from a readable rate, within the file's family.
-        if (mode != "original" && rate > 0 && !dsd)
+        if (mode != "original" && rate > 0 && !dsd && !keep)
         {
             var ladder = rates.Where(r => Family(r) == Family(rate)).ToList();
             double? up;
@@ -237,8 +238,8 @@ internal static partial class StreamPlans
             }
         }
 
-        var dspOn = Biquad.Active(Jv.Get(target, "dsp"));
-        if (mime != null && rateOk && bitsOk && channels <= 2 && !dsd && !dspOn)
+        var dspOn = !keep && Biquad.Active(Jv.Get(target, "dsp"));
+        if (mime != null && rateOk && bitsOk && (channels <= 2 || keep) && !dsd && !dspOn)
             return Jv.Obj(("transcode", false), ("mime", mime), ("ext", OwnExt(t)), ("reason", "bit-perfect"));
         if (dspOn && mime != null && rateOk && bitsOk && channels <= 2 && !dsd)
             return WithDsp(Jv.Obj(("transcode", true), ("hq", true), ("mime", "audio/flac"), ("ext", "flac"), ("rate", rate), ("bits", processedBits), ("reason", "DSP")), target, rate);
@@ -248,7 +249,7 @@ internal static partial class StreamPlans
         {
             // Until native DSD: PCM at the top of the 44.1 ladder, up to 176.4 kHz.
             outRate = Top(rates.Where(r => Family(r) == 44100 && r <= 176400).ToList()) is { } d && d != 0 ? d : Top(rates)!.Value;
-            reason = $"DSD, played as PCM for {who}";
+            reason = channels > 2 ? $"{Js.Num(channels)}-channel DSD, played as stereo PCM for {who}" : $"DSD, played as PCM for {who}";
         }
         else if (rate == 0)
         {
@@ -259,7 +260,7 @@ internal static partial class StreamPlans
         {
             outRate = rate;
             reason = !bitsOk ? $"{Js.Num(bits)}-bit is above what {who} takes"
-                : channels > 2 ? $"{Js.Num(channels)} channels, folded down to stereo"
+                : channels > 2 && !keep ? $"{Js.Num(channels)} channels, folded down to stereo"
                 : $"a {Jv.Str(Jv.Or(Jv.Get(t, "codec"), "file"))} {who} cannot read";
         }
         else
@@ -270,7 +271,9 @@ internal static partial class StreamPlans
         }
         var changed = outRate != rate;
         var outBits = dspOn ? processedBits : Math.Min(maxBits, dsd || changed || bits > 16 || bits == 0 ? 24 : 16);
-        return (JsObj)Repack(WithDsp(Jv.Obj(("transcode", true), ("hq", true), ("mime", "audio/flac"), ("ext", "flac"), ("rate", outRate), ("bits", outBits), ("reason", reason)), target, rate), t)!;
+        var conv = Jv.Obj(("transcode", true), ("hq", true), ("mime", "audio/flac"), ("ext", "flac"), ("rate", outRate), ("bits", outBits), ("reason", reason));
+        if (keep) conv["channels"] = channels;
+        return (JsObj)Repack(WithDsp(conv, target, rate), t)!;
     }
 
     /* withDsp(p, target, inRate): the zone's DSP attached (when on), and the file's rate for the resample. */
@@ -337,7 +340,7 @@ internal static partial class StreamPlans
             "-vn",
             "-af", graph,
             "-ar", Jv.Str(rate),
-            "-ac", "2",
+            "-ac", Js.Num(OutChannels(p)),
             "-sample_fmt", Jv.Same(bits, 16.0) ? "s16" : "s32",
             "-bits_per_raw_sample", Jv.Str(bits),
             "-map_metadata", "0",
@@ -361,40 +364,7 @@ internal static partial class StreamPlans
             + (Jv.T(Jv.Get(p, "hq")) ? "-hq" : "")
             + (Jv.T(dsp) ? "-d" + Jv.Str(Jv.Get(dsp, "hash")) : "")
             + (Jv.T(gain) ? "-g" + Jv.Str(gain) : "")
-            + (Jv.T(Jv.Get(p, "exact")) ? "-x" : "");
-    }
-
-    // ---------------------------------------------------------------- playback.js
-
-    private static readonly (string Id, string Name)[] Services = [("qobuz", "Qobuz"), ("tidal", "Tidal")];
-
-    /* services.ofPath(p): "qobuz" or "tidal" for a streamed track's path, else null. */
-    public static string? ServiceOf(object? path)
-    {
-        var s = Jv.Str(Jv.Or(path, ""));
-        foreach (var (id, _) in Services) if (s.StartsWith(id + "://track/", StringComparison.Ordinal)) return id;
-        return null;
-    }
-
-    /*
-     * planFor(t, target, gain): a library row (path, codec, sample_rate,
-     * bits, channels) planned for a device, with its ReplayGain in it. A
-     * streamed track always goes through the transcode folder, as it comes.
-     */
-    public static object? PlanFor(object? t, object? target, object? gain)
-    {
-        var path = Jv.Get(t, "path");
-        var svc = ServiceOf(path);
-        var info = Jv.Obj(("path", svc != null ? Jv.Str(path) + ".flac" : path), ("codec", Jv.Get(t, "codec")), ("sampleRate", Jv.Get(t, "sample_rate")),
-            ("bitsPerSample", Jv.Get(t, "bits")), ("channels", Jv.Get(t, "channels")));
-        var tgt = Jv.T(target) ? target : null;
-        object? p = Plan(info, tgt);
-        if (svc != null && !Jv.T(Jv.Get(p, "transcode")))
-        {
-            var name = Services.First(s => s.Id == svc).Name;
-            p = Jv.Obj(("transcode", true), ("mime", "audio/flac"), ("ext", "flac"), ("rate", Jv.Or(Jv.Num(Jv.Get(t, "sample_rate")), 44100)),
-                ("bits", Jv.Or(Jv.Num(Jv.Get(t, "bits")), 16)), ("reason", "from " + name + ", as it comes"), ("streamed", true));
-        }
-        return Jv.T(gain) ? WithGain(p, info, tgt, gain) : p;
+            + (Jv.T(Jv.Get(p, "exact")) ? "-x" : "")
+            + (OutChannels(p) > 2 ? "-c" + Js.Num(OutChannels(p)) : "");
     }
 }

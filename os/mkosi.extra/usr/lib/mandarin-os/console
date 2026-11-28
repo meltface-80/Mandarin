@@ -22,6 +22,8 @@ while true; do
     printf '  Not on the network yet: is the cable in?\n\n'
   fi
   printf '  Mandarin is %s.\n\n' "$(systemctl is-active mandarin.service)"
+  # The Bridge's Now Playing on this screen (item 547): how to go between it and this.
+  if [ -x /usr/lib/mandarin-bridge/mandarin-bridge ]; then printf '  Now Playing is on this screen: Ctrl+Alt+F7. This page again: Ctrl+Alt+F1.\n\n'; fi
   printf '  Lost the box with a static address? Type  networkreset  and press Enter.\n'
   printf '  Forgot Mandarin'"'"'s password? Type  passwordreset  and press Enter.\n\n  > '
   if read -r -t 30 word; then

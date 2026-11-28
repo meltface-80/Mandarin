@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.3.24
+
+- Changed - Now Playing on the HDMI screen is drawn by the Bridge itself (mandarin-bridge --screen), no browser: the same cover, title, artist, album, how it goes out and progress, drawn with ffmpeg straight onto the screen. The Raspberry Pi image no longer carries cage and cog (WebKit, half a gigabyte), and the screen costs next to nothing while music plays
+- Improved - Mandarin Bridge is 0.3.24
+
+## v0.3.23
+
+- New - Now Playing on the HDMI screen: the Raspberry Pi image shows the Bridge's own Now Playing full screen on a TV or the receiver's screen at boot (the cover, title, artist, album, how it goes out — "5.1 · 24-bit / 96 kHz · DENON-AVR (HDMI)" — and where in the track); any browser opens it at http://mandarin-bridge.local:49494/now
+- Improved - Mandarin Bridge is 0.3.23
+
+## v0.3.22
+
+- New - Mandarin Bridge for Linux and Raspberry Pi plays to HDMI: a receiver or TV on a Pi 4 or 5's HDMI port (or a computer's) is listed, named as it names itself, with what it says it plays (its ELD: channels, rates, depths); a USB DAC is still the one played to unless HDMI is chosen
+- New - Multichannel on HDMI: a 5.1 or 7.1 album Mandarin keeps whole (Mandarin's item 544) goes out with every channel, in ALSA's speaker order (FL FR RL RR FC LFE SL SR), so the centre and LFE come from their own speakers
+- New - Channels on the Bridge's page for an HDMI output: as the receiver or TV says, or stereo, 5.1 or 7.1 whatever it says (a TV that says stereo with a Sonos soundbar behind it)
+- Improved - Mandarin Bridge is 0.3.22
+
 ## v0.3.21
 
 Everything since v0.3.15:

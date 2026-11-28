@@ -15,11 +15,14 @@ internal sealed class Player(string engine, string ffmpeg, Action<string> log)
     private readonly object gate = new();
     private Process? proc;
     private string device = "", dsd = "";
+    private int channels = 2;
 
     /* What the engine last said: its state, the track it is on, where in it, and the format the DAC is open at. */
     public string State { get; private set; } = "STOPPED";
     public string Uri { get; private set; } = "";
     public double Seconds { get; private set; }
+    /* The channels the DAC is open at (the engine's "format"): six for a 5.1 album on HDMI (item 546's screen says it). */
+    public int Channels { get; private set; }
     public double Rate { get; private set; }
     public string Format { get; private set; } = "";
     public string? Error { get; private set; }
@@ -38,24 +41,26 @@ internal sealed class Player(string engine, string ffmpeg, Action<string> log)
     /* Whether the engine records what it hands the DAC (its hello says so). */
     public bool CanCapture { get; private set; }
 
-    /* The engine on [location] (alsa:plughw:…, or file:… in the tests), with the DAC's native DSD [nativeDsd] ("" for DoP only). */
-    public void Open(string location, string nativeDsd)
+    /* The engine on [location] (alsa:plughw:…, alsa:hdmi:…, or file:… in the tests), with the DAC's native DSD [nativeDsd]
+       ("" for DoP only) and the channels it plays (more than two: an HDMI output's, item 545). */
+    public void Open(string location, string nativeDsd, int outChannels = 2)
     {
         lock (gate)
         {
-            if (proc != null && !proc.HasExited && location == device && nativeDsd == dsd) return;
+            if (proc != null && !proc.HasExited && location == device && nativeDsd == dsd && outChannels == channels) return;
             Close();
-            (device, dsd) = (location, nativeDsd);
+            (device, dsd, channels) = (location, nativeDsd, outChannels);
             var psi = new ProcessStartInfo(engine) { RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
             foreach (var a in new[] { "--device", location, "--ffmpeg", ffmpeg }) psi.ArgumentList.Add(a);
             if (nativeDsd.Length > 0) { psi.ArgumentList.Add("--dsd-native"); psi.ArgumentList.Add(nativeDsd); }
+            if (outChannels > 2) { psi.ArgumentList.Add("--channels"); psi.ArgumentList.Add(outChannels.ToString(System.Globalization.CultureInfo.InvariantCulture)); }
             try { proc = Process.Start(psi); }
             catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { Error = "the audio engine couldn't start: " + e.Message; log("[player] " + Error); return; }
             var p = proc!;
             new Thread(() => ReadEvents(p)) { IsBackground = true, Name = "engine-out" }.Start();
             new Thread(() => { string? l; while ((l = p.StandardError.ReadLine()) != null) log("[engine] " + l); }) { IsBackground = true, Name = "engine-err" }.Start();
             Send(new JsonObject { ["cmd"] = "gain", ["value"] = 1 });
-            log($"[player] the engine on {location}" + (nativeDsd.Length > 0 ? $", native DSD {nativeDsd}" : ""));
+            log($"[player] the engine on {location}" + (nativeDsd.Length > 0 ? $", native DSD {nativeDsd}" : "") + (outChannels > 2 ? $", {outChannels} channels" : ""));
         }
     }
 
@@ -122,7 +127,7 @@ internal sealed class Player(string engine, string ffmpeg, Action<string> log)
                     Seconds = Num(ev["seconds"]);
                     if (Num(ev["rate"]) > 0) Rate = Num(ev["rate"]);
                     break;
-                case "format": Rate = Num(ev["rate"]); Format = Str(ev["format"]); log($"[player] the DAC open at {Rate.ToString(CultureInfo.InvariantCulture)} Hz, {Format}"); break;
+                case "format": Rate = Num(ev["rate"]); Format = Str(ev["format"]); Channels = (int)Num(ev["channels"]); log($"[player] the DAC open at {Rate.ToString(CultureInfo.InvariantCulture)} Hz, {Format}"); break;
                 case "decoded": Decoded?.Invoke(Str(ev["uri"])); continue;
                 case "ended": State = "STOPPED"; Seconds = 0; Rate = 0; Format = ""; Changed?.Invoke(); Ended?.Invoke(); continue;
                 case "error": Error = Str(ev["message"]); TrackFailed = Str(ev["kind"]) == "track"; State = "STOPPED"; log("[player] " + Error); break;

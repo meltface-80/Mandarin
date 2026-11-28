@@ -24,8 +24,9 @@ internal sealed class Slim
 {
     public const int Port = 3483;
 
-    /* A track: its address, and what Mandarin said of it in its request's headers (its page shows them). */
-    public sealed record Item(string Uri, string Title, string Artist, string Album);
+    /* A track: its address, and what Mandarin said of it in its request's headers (its page and Now Playing screen show them):
+       its cover's signed address and its length in seconds too (item 546). */
+    public sealed record Item(string Uri, string Title, string Artist, string Album, string Art = "", double Duration = 0);
 
     private readonly Player player;
     private readonly Func<string> capabilities, name;
@@ -228,8 +229,14 @@ internal sealed class Slim
     {
         var lines = request.Split("\r\n");
         if (lines[0].Split(' ') is not [_, var path, ..]) return null;
-        return new Item(origin + path, Header(lines, "X-Mandarin-Title"), Header(lines, "X-Mandarin-Artist"), Header(lines, "X-Mandarin-Album"));
+        return new Item(origin + path, Header(lines, "X-Mandarin-Title"), Header(lines, "X-Mandarin-Artist"), Header(lines, "X-Mandarin-Album"),
+            Header(lines, "X-Mandarin-Art"), Clock(Header(lines, "X-Mandarin-Duration")));
     }
+
+    /* "0:04:12.000" (H:MM:SS, a DIDL's duration) in seconds; 0 for none. */
+    public static double Clock(string s) =>
+        s.Split(':') is { Length: 3 } p && int.TryParse(p[0], out var h) && int.TryParse(p[1], out var m)
+            && double.TryParse(p[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var sec) ? h * 3600 + m * 60 + sec : 0;
 
     private static string Header(string[] lines, string h) =>
         lines.FirstOrDefault(l => l.StartsWith(h + ":", StringComparison.OrdinalIgnoreCase)) is { } l ? Uri.UnescapeDataString(l[(h.Length + 1)..].Trim()) : "";
@@ -253,7 +260,8 @@ internal sealed class Slim
         lock (gate)
         {
             if (Current is not { } c) return;
-            Current = c with { Title = Header(lines, "X-Mandarin-Title"), Artist = Header(lines, "X-Mandarin-Artist"), Album = Header(lines, "X-Mandarin-Album") };
+            Current = c with { Title = Header(lines, "X-Mandarin-Title"), Artist = Header(lines, "X-Mandarin-Artist"), Album = Header(lines, "X-Mandarin-Album"),
+                Art = Header(lines, "X-Mandarin-Art"), Duration = Clock(Header(lines, "X-Mandarin-Duration")) };
             Joined++;
         }
     }

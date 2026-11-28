@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.3.9
+
+Multichannel to a receiver or TV over HDMI, with Now Playing on its screen; the phone's own albums dated offline.
+
+- New - Multichannel as it is: 5.1 and 7.1 go to a player that plays them with every channel kept; any other gets stereo
+- New - Mandarin Bridge for Linux and Raspberry Pi plays to a receiver or TV over HDMI, in the right speaker order (Bridge 0.3.24)
+- New - Now Playing on the TV: the Bridge draws it on its HDMI screen; on Mandarin OS 0.1.17 too, with the Bridge beside Mandarin
+- Fixed - A 5.1 DSD file plays on a DSD player, as stereo, where it failed
+- Fixed - The phone's own albums, the server off: the release date from the files' tags, and the playing track marked
+- Fixed - The app's share card has the Mandarin logo with the server off
+
 ## v1.3.8
 
 An even album page with a + to add Qobuz and Tidal albums, one Random albums set, and the page fixed on older iPads.

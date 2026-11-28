@@ -98,7 +98,7 @@ internal static class Items
             var up = Jv.T(p["dsdUp"]) ? 44100 * Jv.Num(p["dsdUp"]) : 0;   // made DSD from PCM: its rate, one bit (item 243)
             meta["sampleFrequency"] = up != 0 ? up : transcode ? p["rate"] : (double)(t.SampleRate ?? 0);
             meta["bitsPerSample"] = transcode ? p["bits"] : (double)(t.Bits ?? 0);
-            meta["nrAudioChannels"] = transcode ? 2.0 : (double)(t.Channels is > 0 ? t.Channels.Value : 2);
+            meta["nrAudioChannels"] = transcode ? StreamPlans.OutChannels(p) : (double)(t.Channels is > 0 ? t.Channels.Value : 2);   // kept multichannel's own (item 544)
         }
         return new PlayItem { Uri = uri, Meta = Didl.Build(uri, meta), Track = t, Plan = p, Gain = phoneGain };
     }

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title data-i18n="whats-new.doc-title">What's new in v1.3.8 · Mandarin</title>
-<meta name="description" content="Mandarin v1.3.8, since v1.3.7: an even album page with a + to add Qobuz and Tidal albums, one Random albums set, and the page fixed on older iPads.">
+<title data-i18n="whats-new.doc-title">What's new in v1.3.9 · Mandarin</title>
+<meta name="description" content="Mandarin v1.3.9, since v1.3.8: multichannel to a receiver or TV over HDMI, with Now Playing on its screen, and the phone's own albums dated offline.">
 <link rel="icon" href="mandarin-icon.png">
 <link rel="stylesheet" href="site.css">
 </head>
@@ -31,8 +31,28 @@
 </header>
 
 <main class="wrap page">
-  <h1 data-i18n="whats-new.h1">What's new in v1.3.8</h1>
-  <p class="lead" data-i18n="whats-new.lead">Mandarin v1.3.8, since v1.3.7, with Mandarin OS 0.1.16 and Mandarin Bridge v0.3.21. An even
+  <h1 data-i18n="whats-new.h1">What's new in v1.3.9</h1>
+  <p class="lead" data-i18n="whats-new.lead">Mandarin v1.3.9, since v1.3.8, with Mandarin OS 0.1.17 and Mandarin Bridge v0.3.24.
+     Multichannel to a receiver or TV over HDMI, with Now Playing on its screen; the phone's own albums dated offline.</p>
+<div class="newlist info-cards">
+    <div class="info-card"><h3 data-i18n="whats-new.v1-3-9.h31">Multichannel as it is</h3><p data-i18n="whats-new.v1-3-9.p1">A 5.1 or 7.1 album goes to a player that plays it with every channel kept, in the right speaker order; any other player gets stereo. Its <a href="signal-path.html">signal path</a> says how many channels were sent.</p></div>
+    <div class="info-card"><h3 data-i18n="whats-new.v1-3-9.h32">A receiver or TV over HDMI</h3><p data-i18n="whats-new.v1-3-9.p2">Mandarin Bridge 0.3.24 for Linux and a Raspberry Pi 4 or 5 plays to the receiver or TV on its HDMI port, listed by its own name with the channels it plays (<a href="bridges.html#hdmi">how</a>).</p></div>
+    <div class="info-card"><h3 data-i18n="whats-new.v1-3-9.h33">Now Playing on the TV</h3><p data-i18n="whats-new.v1-3-9.p3">The Bridge draws the cover, the track and how it plays on its HDMI screen; on Mandarin OS 0.1.17 too, with the Bridge beside Mandarin (<a href="bridges.html#now-playing">how</a>).</p></div>
+  </div>
+
+  <ul class="plain">
+    <li data-i18n="whats-new.v1-3-9.li1"><b>Fixed:</b> a 5.1 DSD file plays on a DSD player, as stereo, where it failed.</li>
+    <li data-i18n="whats-new.v1-3-9.li2"><b>Fixed:</b> the phone's own albums, with the server off, show their release date from the files' tags, and the playing track is marked.</li>
+    <li data-i18n="whats-new.v1-3-9.li3"><b>Fixed:</b> the app's share card has the Mandarin logo with the server off.</li>
+  </ul>
+
+  <div class="note" style="margin-top:22px" data-i18n="whats-new.v1-3-3.note1"><b>Updating:</b> the server from <b>Settings → Updates</b>, the Android app
+     beside it, each Mandarin Bridge from its own row. Mandarin OS updates itself from its system page; 0.1.3 and earlier
+     reinstall 0.1.17 once (<a href="mandarin-os.html#updating">how</a>). Every change is listed in the
+     <a href="https://github.com/meltface-80/Mandarin/blob/main/CHANGELOG.md">changelog</a>.</div>
+
+  <h2 data-i18n="whats-new.before-v1-3-8.title">Before: v1.3.8</h2>
+  <p data-i18n="whats-new.before-v1-3-8.p1">Mandarin v1.3.8, since v1.3.7, with Mandarin OS 0.1.16 and Mandarin Bridge v0.3.21. An even
      album page with a + to add Qobuz and Tidal albums, one Random albums set, and the page fixed on older iPads.</p>
   <ul class="plain">
     <li data-i18n="whats-new.v1-3-8.li1"><b>Changed:</b> an album's page is even: its title and artists centred, and the heart, <b>Play Now</b>, <b>Queue</b> and <b>⋯</b> on one row.</li>
@@ -42,10 +62,6 @@
     <li data-i18n="whats-new.v1-3-8.li5"><b>Fixed:</b> an album added to your Qobuz or Tidal favourites says so under the artist at once.</li>
   </ul>
 
-  <div class="note" style="margin-top:22px" data-i18n="whats-new.v1-3-3.note1"><b>Updating:</b> the server from <b>Settings → Updates</b>, the Android app
-     beside it, each Mandarin Bridge from its own row. Mandarin OS updates itself from its system page; 0.1.3 and earlier
-     reinstall 0.1.16 once (<a href="mandarin-os.html#updating">how</a>). Every change is listed in the
-     <a href="https://github.com/meltface-80/Mandarin/blob/main/CHANGELOG.md">changelog</a>.</div>
 
   <h2 data-i18n="whats-new.before-v1-3-7.title">Before: v1.3.7</h2>
   <p data-i18n="whats-new.before-v1-3-7.p1">Mandarin v1.3.7, since v1.3.6, with Mandarin OS 0.1.16 and Mandarin Bridge v0.3.21. Android

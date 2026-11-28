@@ -3,6 +3,7 @@
 // Set up and watched from its own web page.
 //
 //   mandarin-bridge [--port 49494] [--data DIR] [--engine PATH] [--ffmpeg PATH]
+//   mandarin-bridge --screen [--fb /dev/fb0] [--port 49494] [--ffmpeg PATH]   (its Now Playing on the HDMI screen: Screen.cs)
 //                   [--asound /proc/asound] [--device alsa:…|file:…] [--address IP] [--wifi [--nmcli PATH] [--setup-after 60]]
 //                   [--update-api https://api.github.com] [--curl PATH] [--server IP[:PORT]] [--sys /sys]
 //   mandarin-bridge --version
@@ -22,7 +23,7 @@ namespace Mandarin.Bridge;
 
 /* How the Bridge was started. */
 internal sealed record Options(int Port, string Data, string Engine, string Ffmpeg, string Asound, string Device, string? Address, string? Nmcli = null, int SetupAfter = 60,
-    string UpdateApi = "https://api.github.com", string? Server = null, string Sys = "/sys", string Curl = "curl");
+    string UpdateApi = "https://api.github.com", string? Server = null, string Sys = "/sys", string Curl = "curl", string Amixer = "amixer");
 
 internal static class Program
 {
@@ -42,9 +43,11 @@ internal static class Program
 
     private static int Main(string[] args)
     {
+        // Its Now Playing drawn on the screen on its HDMI port (item 548: Screen.cs), as mandarin-now.service runs it.
+        if (args.Length > 0 && args[0] == "--screen") return Screen.Run(args[1..]);
         int port = 49494;
         string? data = null, engine = null, address = null;
-        string ffmpeg = "ffmpeg", asound = "/proc/asound", device = "", sys = "/sys";
+        string ffmpeg = "ffmpeg", asound = "/proc/asound", device = "", sys = "/sys", amixer = "amixer";
         string? nmcli = null, server = null;
         var setupAfter = 60;
         var updateApi = "https://api.github.com";
@@ -69,6 +72,7 @@ internal static class Program
                 case "--curl": curl = Next(); break;
                 case "--server": server = Next(); break;
                 case "--sys": sys = Next(); break;   // where each DAC's USB descriptor is read (the tests' own, item 323)
+                case "--amixer": amixer = Next(); break;   // how an HDMI output's ELD is read (Hdmi.cs; the tests' own, item 545)
                 default: Console.Error.WriteLine("unknown argument " + args[i]); return 2;
             }
         }
@@ -83,7 +87,7 @@ internal static class Program
         TaskScheduler.UnobservedTaskException += (_, e) => Log("[crash] a task failed with no one waiting on it: " + e.Exception, "WARN");
         engine ??= FindEngine();
         if (engine == null) { Console.Error.WriteLine("mandarin-audio (Mandarin's audio engine) isn't here: pass --engine"); return 3; }
-        var bridge = new Bridge(new Options(port, data, engine, ffmpeg, asound, device, address, nmcli, setupAfter, updateApi, server, sys, curl), Log);
+        var bridge = new Bridge(new Options(port, data, engine, ffmpeg, asound, device, address, nmcli, setupAfter, updateApi, server, sys, curl, amixer), Log);
         bridge.Start();
         AppDomain.CurrentDomain.ProcessExit += (_, _) => { bridge.Stop(); done.Set(); };
         Console.CancelKeyPress += (_, e) => { e.Cancel = true; done.Set(); };

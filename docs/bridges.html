@@ -54,7 +54,7 @@
          power on.</p>
     </div>
   </div>
-  <p style="margin-top:16px" data-i18n="bridges.top.p4"><a class="pill solid" href="downloads.html#bridge">⬇ Get Mandarin Bridge v0.3.21</a></p>
+  <p style="margin-top:16px" data-i18n="bridges.top.p4"><a class="pill solid" href="downloads.html#bridge">⬇ Get Mandarin Bridge v0.3.24</a></p>
 
   <p style="margin-top:16px" data-i18n="bridges.top.p5"><b>Updated: over SlimProto, Mandarin now sends Mandarin Bridge a continuous stream of PCM (DSD still goes as DSD).</b></p>
   <p data-i18n="bridges.top.p6">It finds Mandarin on the network by itself (SlimProto, port 3483; a Linux one can be pointed at it with
@@ -96,7 +96,7 @@
   <h2 data-i18n="bridges.set-up-linux.title">Set up on Linux</h2>
   <p data-i18n="bridges.set-up-linux.p1">As root, on the computer the DAC is plugged into:</p>
   <div class="codebox"><button class="copy-btn" data-copy data-copied="Copied" data-i18n-attr="data-copied:site.copied" data-i18n="site.copy">Copy</button>
-<pre>curl -fsSL https://github.com/meltface-80/Mandarin/releases/download/mandarin-bridge-v0.3.21/install.sh | sudo sh</pre>
+<pre>curl -fsSL https://github.com/meltface-80/Mandarin/releases/download/mandarin-bridge-v0.3.24/install.sh | sudo sh</pre>
 </div>
   <p data-i18n="bridges.set-up-linux.p2">It installs the Bridge and the audio engine, ffmpeg where it isn't there, and a service that starts it at boot.
      Then switch it on in Mandarin's <b>Settings → Audio Devices</b>. Its page,
@@ -126,6 +126,21 @@
         <b>http://10.42.0.1:49494/</b>, choose your home network and give its password.</li>
     <li data-i18n="bridges.set-up-raspberry.li5">In Mandarin, <b>Settings → Audio Devices</b>: switch the Bridge on. It plays like any room.</li>
   </ol>
+
+  <h2 id="hdmi" data-i18n="bridges.hdmi.title">A receiver or TV over HDMI</h2>
+  <p data-i18n="bridges.hdmi.p1">On Linux or a Raspberry Pi 4 or 5, a receiver or TV on the HDMI port is a sound device like a DAC: the Bridge
+     lists it under <b>Play to</b> by its own name, with the channels it says it plays. Mandarin sends a 5.1 or 7.1
+     album to it as it is, every channel kept, in the speaker order HDMI wants; a player that plays two channels gets
+     stereo. DSP and upsampling, made for two channels, are left off a multichannel track, and Now playing's
+     <a href="signal-path.html">signal path</a> says how many channels were sent.</p>
+  <p data-i18n="bridges.hdmi.p2">Where a TV says stereo but a soundbar or receiver behind it plays more (a Sonos one, say), choose them under
+     <b>Channels</b> on the Bridge's page: 5.1 or 7.1 rather than <i>As the receiver or TV says</i>.</p>
+
+  <h2 id="now-playing" data-i18n="bridges.now-playing.title">Now Playing on its screen</h2>
+  <p data-i18n="bridges.now-playing.p1">The Raspberry Pi image shows Now Playing on the screen on its HDMI port by itself: the cover, the track, the
+     artist and album, how far it has played, and how it plays. On <a href="mandarin-os.html">Mandarin OS</a>, with
+     Mandarin Bridge installed beside Mandarin, it shows on the box's screen; <b>Ctrl+Alt+F1</b> shows the box's own
+     screen, <b>Ctrl+Alt+F7</b> goes back. Any browser opens it too, at <code>http://&lt;the Bridge&gt;:49494/now</code>.</p>
 
   <h2 id="updates" data-i18n="bridges.updates.title">Updated from Mandarin</h2>
   <div class="split">
