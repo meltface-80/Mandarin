@@ -56,6 +56,16 @@ async function showSmartPicks() {
   }
   setBanner(j.service_ready ? null
     : null, false);
+  // Why these picks and Tune (item 550: smart-picks-why.js, smart-picks-tune.js), before the picks.
+  const tools = document.createElement("div");
+  tools.className = "picks-tools";
+  for (const [key, label, open] of [["picks.why", "Why these picks", openPicksWhy], ["picks.tune", "Tune", openPicksTune]]) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "pick-block"; b.dataset.parity = key; b.textContent = label;
+    b.addEventListener("click", () => open());
+    tools.appendChild(b);
+  }
+  grid.appendChild(tools);
   const wrap = document.createElement("div");
   wrap.className = "pick-list";
   for (const p of picks) wrap.appendChild(smartPickCard(p, true));

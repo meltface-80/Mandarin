@@ -134,6 +134,7 @@ test("Smart Picks: new artists near what you play, found on Qobuz, each with why
     // One pick's starting artist moved (its Tune button), each one's state said back as the server matches names.
     const moved = await s.api("smart-picks/tune/artist", { name: "Artist A", as: "never", names: ["Artist A", "The Artist B"] });
     assert.deepEqual(moved.states, { "Artist A": "never", "The Artist B": "none" });
+    assert.deepEqual(moved.tune.never, ["Artist A"], "the sheet's view: names (Rouen's), the canon kept in the stored form");
     assert.deepEqual((await s.api("smart-picks/tune?names=" + encodeURIComponent(JSON.stringify(["artist a"])))).states, { "artist a": "never" });
     assert.equal((await s.api("smart-picks/tune?names=nope")).status, 400);
     assert.equal((await s.api("smart-picks/tune/artist", { name: "Artist A", as: "none" })).tune.never.length, 0);

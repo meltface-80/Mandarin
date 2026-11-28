@@ -1733,7 +1733,7 @@
 
         <div class="settings-block">
           <div class="settings-row">
-            <span class="settings-label" data-parity="settings-picks.name">Smart Picks <button data-parity="settings-picks.info" class="settings-info-btn" data-info="Five records from your own library each day, by acts next to the ones you have been playing (Deezer's related-artists lists), or from the least-played corners of the library when there is no history yet. Steady until tomorrow. Not for me keeps an artist out for good." aria-label="Info">ⓘ</button></span>
+            <span class="settings-label" data-parity="settings-picks.name">Smart Picks <button data-parity="settings-picks.info" class="settings-info-btn" data-info="Five albums a day by artists new to you, near the ones you play most (ListenBrainz's similar artists), found on Qobuz or Tidal. Why these picks says how they were chosen; Tune changes where they start from. Not for me keeps an artist out for good." aria-label="Info">ⓘ</button></span>
             <label class="switch" data-parity="settings-picks.enabled">
               <input type="checkbox" id="picks-enabled" aria-label="Smart Picks">
               <span class="switch-track"><span class="switch-thumb"></span></span>
@@ -1747,18 +1747,25 @@
             <span class="settings-label" data-parity="settings-picks.name">Build the day's picks at <button data-parity="settings-picks.info" class="settings-info-btn" data-info="The hour the daily build runs, in this server's local time (its time zone). If the server is off at that hour, the build runs the next time it starts." aria-label="Info">ⓘ</button></span>
             <select id="picks-hour" data-parity="settings-picks.hour" class="settings-select" aria-label="Smart Picks build hour"></select>
           </div>
-          <div class="settings-note" data-parity="settings-picks.note">Reads your library and play history on this server; only the related-artist lookups leave your network.</div>
+          <div class="settings-note" data-parity="settings-picks.note">Reads your library and play history on this server; only the lookups of similar artists (ListenBrainz, MusicBrainz) and their albums (Qobuz, Tidal) leave your network.</div>
         </div>
 
-        <div class="settings-block hidden">
+        <div class="settings-block">
           <div class="settings-row">
-            <span class="settings-label" data-parity="settings-picks.name">Add picks automatically <button data-parity="settings-picks.info" class="settings-info-btn" data-info="Favourites the day&#39;s picks in your Qobuz library as soon as they are chosen. Turn this off and each pick becomes Add / Not for me instead." aria-label="Info">ⓘ</button></span>
-            <label class="switch" data-parity="settings-picks.enabled">
-              <input type="checkbox" id="picks-autoadd" aria-label="Add picks automatically">
-              <span class="switch-track"><span class="switch-thumb"></span></span>
-            </label>
+            <span class="settings-label" data-parity="settings-picks.name">Where picks go <button data-parity="settings-picks.info" class="settings-info-btn" data-info="Ask: each pick waits for its ＋ Add. Library: each day's picks are added to your Qobuz or Tidal favourites, so they are in the library. Listen later: added, and put on Listen later too. A rebuild after Tune only shows, never adds." aria-label="Info">ⓘ</button></span>
+            <select id="picks-dest" data-parity="settings-picks.dest" class="settings-select" aria-label="Where Smart Picks go">
+              <option value="ask">Ask</option><option value="library">Library</option><option value="later">Listen later</option>
+            </select>
           </div>
           <div class="settings-note" id="picks-service-note" data-parity="settings-picks.note"></div>
+        </div>
+
+        <div class="settings-block">
+          <div class="settings-row">
+            <span class="settings-label" data-parity="settings-picks.name">Tune</span>
+            <button id="picks-tune" data-parity="settings-picks.tune" class="settings-update-btn" type="button">Tune</button>
+          </div>
+          <div class="settings-note" data-parity="settings-picks.note">How far back Smart Picks looks, how far it goes, and the genres, decades and artists it starts from.</div>
         </div>
 
         <div class="settings-block">

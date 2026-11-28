@@ -59,7 +59,7 @@ internal fun setPagePref(context: Context, name: String, value: String): WallPre
 }
 
 
-internal const val PICKS_INFO = "Five records from your own library each day, by acts next to the ones you have been playing (Deezer's related-artists lists), or from the least-played corners of the library when there is no history yet. Steady until tomorrow. Not for me keeps an artist out for good."
+internal const val PICKS_INFO = "Five albums a day by artists new to you, near the ones you play most (ListenBrainz's similar artists), found on Qobuz or Tidal. Why these picks says how they were chosen; Tune changes where they start from. Not for me keeps an artist out for good."
 internal const val HOUR_INFO = "The hour the daily build runs, in this server's local time (its time zone). If the server is off at that hour, the build runs the next time it starts."
 internal val UI_NAMES = listOf("Album & artist text", "Grid screen title", "Menu & Home Screen text", "Grid layout", "Tile size")
 internal val UI_INFO = listOf(
