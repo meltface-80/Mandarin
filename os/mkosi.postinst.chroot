@@ -14,6 +14,9 @@ useradd --system --uid 3500 --gid mandarin --groups audio --home-dir /data/Manda
 # data folder, carried from version to version, is its own. linux-install.sh keeps it.
 groupadd --system --gid 3503 mandarin-bridge
 useradd --system --uid 3503 --gid mandarin-bridge --home-dir /var/lib/mandarin-bridge --no-create-home --shell /usr/sbin/nologin mandarin-bridge
+# The Bridge's Now Playing screen's (item 547, mandarin-now.service), 3504: the screen, nothing else.
+groupadd --system --gid 3504 mandarin-now
+useradd --system --uid 3504 --gid mandarin-now --groups video --home-dir /nonexistent --no-create-home --shell /usr/sbin/nologin mandarin-now
 # A build of this checkout's (os/mandarin-from-source.sh) carries the key it was signed with; a release, the release key.
 KEY="$(cat /var/cache/mandarin-release/build.pub 2>/dev/null || true)"
 env MANDARIN_RELEASES=file:///var/cache/mandarin-release MANDARIN_VERSION="$V" ${KEY:+"MANDARIN_RELEASE_KEY=$KEY"} \
@@ -42,10 +45,11 @@ systemctl mask systemd-networkd.service systemd-networkd.socket systemd-networkd
 mkdir -p /efi
 systemctl enable mandarin-os-started.service mandarin-os-health.service mandarin-os-update-check.timer
 # Mandarin's one log, the journal's lines of Mandarin, its Bridge and the OS written into /data/Logs (item 425).
+systemctl enable mandarin-now.service
 systemctl enable mandarin-log.service mandarin-console.service mandarin-os-apply.service mandarin-os-check.service mandarin-os-maintain.timer mandarin-os-page.service mandarin-os-power.path \
   nftables.service smbd.service avahi-daemon.service wsdd2.service NetworkManager.service systemd-resolved.service systemd-timesyncd.service
 # What the upkeep must never remove.
-apt-mark manual $(dpkg-query -W -f '${Package}\n' | grep -E '^(linux-image-amd64|libsoxr0|libopus0|libmp3lame0|libgnutls30t64|libfreetype6|libharfbuzz0b|libfontconfig1|fonts-dejavu-core|libbz2-1.0|zlib1g|poppler-utils|python3|python3-numpy|libicu[0-9]+|libasound2t64|samba|avahi-daemon|wsdd2|network-manager|nftables|unattended-upgrades|curl|ca-certificates|openssl|jq|dialog|kbd|e2fsprogs|dosfstools|exfatprogs|systemd|systemd-boot|udev|dbus)$') >/dev/null
+apt-mark manual $(dpkg-query -W -f '${Package}\n' | grep -E '^(linux-image-amd64|libsoxr0|libopus0|libmp3lame0|libgnutls30t64|libfreetype6|libharfbuzz0b|libfontconfig1|fonts-dejavu-core|libbz2-1.0|zlib1g|poppler-utils|python3|python3-numpy|libicu[0-9]+|libasound2t64|alsa-utils|samba|avahi-daemon|wsdd2|network-manager|nftables|unattended-upgrades|curl|ca-certificates|openssl|jq|dialog|kbd|e2fsprogs|dosfstools|exfatprogs|systemd|systemd-boot|udev|dbus)$') >/dev/null
 # Only Debian's own sources (mkosi's build-time ones gone).
 rm -f /etc/apt/sources.list.d/mkosi.sources /etc/apt/sources.list
 apt-get clean

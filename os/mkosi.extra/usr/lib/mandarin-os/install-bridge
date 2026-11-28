@@ -16,6 +16,8 @@ fi
 # What its install.sh says, each line into the one log (item 425).
 if curl -fsSL --retry 5 "$url" | sh 2>&1 | oslog_lines INFO "[bridge] install:"; then
   oslog INFO "[bridge] Mandarin Bridge installed ($url)"
+  # Its Now Playing on this computer's screen (item 547), from now rather than the next start.
+  systemctl --no-block start mandarin-now.service 2>/dev/null || true
 else
   oslog ERROR "[bridge] Mandarin Bridge couldn't be installed (its install's lines above)"; exit 1
 fi
