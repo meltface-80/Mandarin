@@ -1,0 +1,206 @@
+// PickBuild.cs — today's Smart Picks made (item 550), Rouen's buildSmartPicksFor: your listening (PickListening: whole
+// albums played, tracks played on their own) scores the library's artists (PickSeeds) as Tune says (PickTune); 24 seeds
+// are chosen; ListenBrainz gives each seed's similar artists (PickSources); those you own, the famous, the ones you said
+// Not for me to and the ones shown in the last 120 days are left out; the rest ranked by Adventure and dealt across the
+// seeds (PickRank); the first five found on Qobuz or Tidal (PickResolve, 40 tried at most) are the picks, each with the
+// sentence that says why, and the build's Why these picks kept beside them. Where each goes is Settings' (smartPicksDest):
+// Library (favourited, so in the library), Listen later (favourited and on Listen later: a Qobuz or Tidal album is in the
+// library only as a favourite), or Ask (left on the Smart Picks screen to add). A rebuild after Tune never adds.
+using System.Globalization;
+using Mandarin.Server.Scan;
+using Mandarin.Server.Services;
+using Mandarin.Server.Tags;
+using Microsoft.Data.Sqlite;
+
+namespace Mandarin.Server.Extras;
+
+using Js = Mandarin.Server.Tags.Js;
+
+internal static class PickBuild
+{
+    public const int Seeds = 24, Pool = 150, Picks = 5, MaxTries = 40, SeenDays = 120;
+    private const double Day = 86400000;
+    public static readonly string[] Dests = ["library", "later", "ask"];
+
+    public static string Canon(string name) => Names.ArtistKey(name);
+    private static double NowMs => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+
+    /** The tables: the day's picks (any album, on any service) and the artists shown, for 120 days. */
+    public static void Ensure(SqliteConnection c)
+    {
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = @"CREATE TABLE IF NOT EXISTS smart_daily (day TEXT, rank INTEGER, artist TEXT, canon TEXT, mbid TEXT, service TEXT, album TEXT,
+            title TEXT, image TEXT, reason TEXT, seeds TEXT, PRIMARY KEY(day, rank));
+          CREATE TABLE IF NOT EXISTS smart_seen (canon TEXT PRIMARY KEY, ts INTEGER);";
+        cmd.ExecuteNonQuery();
+    }
+
+    public static PickTune.Tune Tune(Action<string>? log = null) => PickTune.Load(SavedSettings.Setting("smartPicksTune") is Undef ? null : SavedSettings.Setting("smartPicksTune"), Canon, log);
+    public static string Dest() => SavedSettings.Setting("smartPicksDest") is string d && Dests.Contains(d) ? d : "ask";
+
+    public sealed record Row(int Rank, string Artist, string Canon, string Service, string Album, string Title, string? Image, string Reason, List<string> SeedNames);
+
+    public static List<Row> Read(string day)
+    {
+        var rows = new List<Row>();
+        using var c = Db.Open();
+        Ensure(c);
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "SELECT rank, artist, canon, service, album, title, image, reason, seeds FROM smart_daily WHERE day = $d ORDER BY rank";
+        cmd.Parameters.AddWithValue("$d", day);
+        using var r = cmd.ExecuteReader();
+        string S(int i) => r.IsDBNull(i) ? "" : Convert.ToString(r.GetValue(i), CultureInfo.InvariantCulture) ?? "";
+        while (r.Read())
+            rows.Add(new Row(r.GetInt32(0), S(1), S(2), S(3), S(4), S(5), r.IsDBNull(6) ? null : S(6), S(7),
+                (JsJson.Parse(S(8) is { Length: > 0 } j ? j : "[]") as List<object?> ?? []).Select(x => Js.Str(x)).ToList()));
+        return rows;
+    }
+
+    /** The library as the seeds see it, and the plays. */
+    private static (List<PickSeeds.PAlbum> Albums, List<PickSeeds.AlbumPlay> AlbumPlays, List<PickSeeds.TrackPlay> TrackPlays) Listening(Snapshot s)
+    {
+        PickSeeds.Credit[] Credits(Album al) => al.ArtistNames.Select(n => new PickSeeds.Credit(Canon(n.Name), n.Name)).Where(c => c.Canon.Length > 0).ToArray();
+        var albums = s.Albums.Select(al => new PickSeeds.PAlbum(al.Id.ToString(CultureInfo.InvariantCulture), al.Title, Credits(al), [.. al.Genres], al.Year)).ToList();
+        var tracks = new Dictionary<long, List<long>>();
+        var plays = new List<(PickListening.Play P, string Artist)>();
+        using (var c = Db.Open())
+        {
+            using (var cmd = c.CreateCommand())
+            {
+                cmd.CommandText = "SELECT album_id, id FROM tracks";
+                using var r = cmd.ExecuteReader();
+                while (r.Read()) { var a = r.GetInt64(0); if (!tracks.TryGetValue(a, out var l)) tracks[a] = l = []; l.Add(r.GetInt64(1)); }
+            }
+            using (var cmd = c.CreateCommand())
+            {
+                cmd.CommandText = "SELECT album_id, track_id, zone, ts, artist FROM plays ORDER BY ts";
+                using var r = cmd.ExecuteReader();
+                while (r.Read())
+                    plays.Add((new PickListening.Play(r.IsDBNull(0) ? null : r.GetInt64(0), r.IsDBNull(1) ? null : r.GetInt64(1), r.IsDBNull(2) ? "" : r.GetString(2), r.GetDouble(3)),
+                        r.IsDBNull(4) ? "" : Convert.ToString(r.GetValue(4), CultureInfo.InvariantCulture) ?? ""));
+            }
+        }
+        IReadOnlyCollection<long> Of(long id) => tracks.TryGetValue(id, out var l) ? l : [];
+        var albumPlays = PickListening.AlbumPlays(plays.Select(x => x.P), Of)
+            .Select(p => new PickSeeds.AlbumPlay(p.AlbumId.ToString(CultureInfo.InvariantCulture), p.Ts)).ToList();
+        var artistOf = plays.GroupBy(x => x.P).ToDictionary(g => g.Key, g => g.First().Artist);
+        var trackPlays = PickListening.TracksAlone(plays.Select(x => x.P).ToList()).Select(p =>
+        {
+            var al = p.AlbumId is long id ? s.Find(id) : null;
+            var who = al != null ? Credits(al) : [new PickSeeds.Credit(Canon(artistOf[p]), artistOf[p])];
+            return new PickSeeds.TrackPlay(al?.Id.ToString(CultureInfo.InvariantCulture), who, p.Ts);
+        }).ToList();
+        return (albums, albumPlays, trackPlays);
+    }
+
+    private static HashSet<string> Set(string sql, params (string, object)[] ps)
+    {
+        var set = new HashSet<string>(StringComparer.Ordinal);
+        using var c = Db.Open();
+        Ensure(c);
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = sql;
+        foreach (var (k, v) in ps) cmd.Parameters.AddWithValue(k, v);
+        using var r = cmd.ExecuteReader();
+        while (r.Read()) for (var i = 0; i < r.FieldCount; i++) if (!r.IsDBNull(i)) set.Add(Canon(r.GetString(i)));
+        return set;
+    }
+
+    /**
+     * Today's picks made. [askOnly]: a rebuild after Tune, shown and never added. What it found is kept even when a
+     * service stops it part way. The build's numbers are logged.
+     */
+    public static async Task Run(Snapshot s, string day, PickSources src, Func<string, Catalogue?> catalogueOf, bool askOnly, Action<string> log)
+    {
+        var tune = Tune(log);
+        var hubs = await src.Hubs(Canon);
+        if (hubs.Count == 0) { log("[smart] ListenBrainz's chart of famous artists didn't come: no picks made, tried again later"); return; }
+        var (albums, albumPlays, trackPlays) = Listening(s);
+        var picked = Read(day).Concat(Enumerable.Range(1, 30).SelectMany(i => Read(Taste.DayKey(DateTime.Now.AddDays(-i)))))
+            .Select(r => s.Albums.FirstOrDefault(a => a.Key == r.Service + ":" + r.Album)?.Id.ToString(CultureInfo.InvariantCulture)).OfType<string>().ToHashSet();
+        var scored = PickSeeds.Score(albums, albumPlays, trackPlays, hubs, NowMs, picked, tune.HalfLifeDays);
+        var chosen = PickSeeds.Choose(scored, Seeds, PickTune.SeedTune(tune));
+        var mbidOf = new Dictionary<string, string>();
+        var noMbid = new List<string>();
+        foreach (var seed in chosen.Seeds)
+        {
+            if (await src.Mbid(seed.S.Name, Canon) is { } id) mbidOf[id] = seed.S.Name; else noMbid.Add(seed.S.Name);
+        }
+        var rows = await src.Similar([.. mbidOf.Keys]);
+        var library = s.Albums.SelectMany(a => a.ArtistNames.Select(n => Canon(n.Name))).ToHashSet();
+        var blocked = Set("SELECT canon, artist FROM smart_blocks");
+        var seen = Set("SELECT canon FROM smart_seen WHERE ts >= $t", ("$t", NowMs - SeenDays * Day));
+        var cands = PickRank.Collect(rows, mbidOf, Canon).Where(c => !PickRank.Excluded(c.Canon, library, hubs, blocked, seen));
+        var pool = PickRank.Diversify(PickRank.Rank(cands, tune.Adventure)).Take(Pool).ToList();
+        var services = PickResolve.Services(catalogueOf, Discography.Default());
+        var made = new List<Row>();
+        if (services.Count == 0) log("[smart] no picks: Smart Picks finds its albums on Qobuz or Tidal, and neither is signed in");
+        var tried = 0;
+        var ask = new Ask(null);
+        foreach (var c in pool)
+        {
+            if (made.Count >= Picks || tried >= MaxTries || services.Count == 0) break;
+            if (made.Any(m => m.Canon == c.Canon)) continue;
+            tried++;
+            PickResolve.Found? f;
+            try { f = await PickResolve.Find(c.Name, services, ask); }
+            catch (PickResolve.TooMany e) { log("[smart] " + e.Message + ": the picks found so far kept"); break; }
+            if (f == null) continue;
+            made.Add(new Row(made.Count, c.Name, c.Canon, f.Service, f.Id, f.Title, f.Image, PickRank.Reason(c.SeedNames), c.SeedNames));
+        }
+        Keep(day, made);
+        Taste.CachePut("smart-why", "why", PickWhy.Of(day, chosen, noMbid, NowMs, tune, made));
+        log($"[smart] {day}: {made.Count} picks from {chosen.Seeds.Count} seed artists ({mbidOf.Count} found on MusicBrainz), {pool.Count} candidates, {tried} looked for");
+        if (!askOnly) await Send(made, catalogueOf, Dest(), log);
+    }
+
+    private static void Keep(string day, List<Row> made)
+    {
+        using var c = Db.Open();
+        Ensure(c);
+        using var tx = c.BeginTransaction();
+        void Exec(string sql, params (string, object?)[] ps)
+        {
+            using var cmd = c.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = sql;
+            foreach (var (k, v) in ps) cmd.Parameters.AddWithValue(k, v ?? DBNull.Value);
+            cmd.ExecuteNonQuery();
+        }
+        Exec("DELETE FROM smart_daily WHERE day = $d", ("$d", day));
+        foreach (var m in made)
+        {
+            Exec("INSERT INTO smart_daily(day, rank, artist, canon, mbid, service, album, title, image, reason, seeds) VALUES($d, $r, $a, $c, NULL, $s, $al, $t, $i, $why, $seeds)",
+                ("$d", day), ("$r", m.Rank), ("$a", m.Artist), ("$c", m.Canon), ("$s", m.Service), ("$al", m.Album), ("$t", m.Title), ("$i", m.Image), ("$why", m.Reason),
+                ("$seeds", Js.Json(m.SeedNames.Select(x => (object?)x).ToList())));
+            Exec("INSERT INTO smart_seen(canon, ts) VALUES($c, $t) ON CONFLICT(canon) DO UPDATE SET ts = excluded.ts", ("$c", m.Canon), ("$t", NowMs));
+        }
+        Exec("DELETE FROM smart_daily WHERE day < $d", ("$d", Taste.DayKey(DateTime.Now.AddDays(-31))));
+        tx.Commit();
+    }
+
+    /** Each pick where Settings sends it: Library and Listen later favourite it (so it is in the library); Listen later marks it too. */
+    private static async Task Send(List<Row> made, Func<string, Catalogue?> catalogueOf, string dest, Action<string> log)
+    {
+        if (dest == "ask") return;
+        foreach (var m in made)
+        {
+            if (catalogueOf(m.Service) is not { } svc) continue;
+            try
+            {
+                await svc.SetFavouriteThere(m.Album, true);
+                await svc.SetFavouriteHere(m.Album, true);
+                if (dest == "later")
+                {
+                    using var c = Db.Open();
+                    using var cmd = c.CreateCommand();
+                    cmd.CommandText = "INSERT INTO listen_later(key, added_at) VALUES($k, $t) ON CONFLICT(key) DO NOTHING";
+                    cmd.Parameters.AddWithValue("$k", svc.Key + m.Album);
+                    cmd.Parameters.AddWithValue("$t", NowMs);
+                    cmd.ExecuteNonQuery();
+                }
+            }
+            catch (Exception e) { log($"[smart] {m.Artist} — {m.Title} not added to {svc.Name}: {e.Message}"); }
+        }
+    }
+}

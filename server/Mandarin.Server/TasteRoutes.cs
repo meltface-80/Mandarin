@@ -34,7 +34,7 @@ internal static partial class Library
         var given = (FromNode(b) as JsObj ?? new JsObj())["artist"];
         var artist = TJs.Trim(TJs.Truthy(given) ? TJs.Str(given) : "");
         if (artist.Length == 0) return await JsError(ctx, 400, "artist required");
-        try { Taste.Block(s, artist); }
+        try { Taste.Block(artist); }
         catch (Exception e) { return await JsError(ctx, 400, e.Message); }
         var o = new JsObj();
         o["ok"] = true;

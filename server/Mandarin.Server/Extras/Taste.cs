@@ -182,21 +182,6 @@ internal sealed partial class Taste(string? deezerBase, Action<string> log)
         return (on is Undef ? true : on, hour is Undef ? 4.0 : hour);
     }
 
-    private sealed record PickRow(double Rank, double? AlbumId, string? Reason);
-
-    private static List<PickRow> ReadPicks(string day)
-    {
-        var rows = new List<PickRow>();
-        using var c = Db.Open();
-        using var cmd = c.CreateCommand();
-        cmd.CommandText = "SELECT rank, album_id, reason FROM smart_picks WHERE day = $d ORDER BY rank";
-        cmd.Parameters.AddWithValue("$d", day);
-        using var r = cmd.ExecuteReader();
-        while (r.Read())
-            rows.Add(new PickRow(r.IsDBNull(0) ? 0 : r.GetDouble(0), r.IsDBNull(1) ? null : r.GetDouble(1), r.IsDBNull(2) ? null : Convert.ToString(r.GetValue(2), CultureInfo.InvariantCulture)));
-        return rows;
-    }
-
     private Task? smartBuilding;
     /* Made again while they were being made (v0.8.42): made again once that build ends. */
     private bool smartAgain;
@@ -209,7 +194,7 @@ internal sealed partial class Taste(string? deezerBase, Action<string> log)
      * was dropped (Make again did nothing; the Smart Picks test timed out on
      * a slow Mac, its rebuild landing on the build after the scan).
      */
-    public void Kick(Snapshot s, bool force)
+    public void Kick(Snapshot s, bool force, bool askOnly = false)
     {
         var (enabled, _) = SmartSettings();
         lock (gate)
@@ -217,12 +202,12 @@ internal sealed partial class Taste(string? deezerBase, Action<string> log)
             if (!Js.Truthy(enabled) || s.Count == 0) return;
             if (smartBuilding != null) { if (force) smartAgain = true; return; }
             var day = DayKey();
-            if (!force && ReadPicks(day).Count > 0) return;
+            if (!force && PickBuild.Read(day).Count > 0) return;
             var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             smartBuilding = done.Task;
             _ = Task.Run(async () =>
             {
-                try { await BuildPicks(s, day); }
+                try { if (Sources != null) await PickBuild.Run(s, day, Sources, Catalogues, askOnly, log); }
                 catch (Exception e) { log($"[smart] {e.Message}"); }
                 finally
                 {
@@ -239,159 +224,20 @@ internal sealed partial class Taste(string? deezerBase, Action<string> log)
         }
     }
 
-    /*
-     * Five records you OWN and have not been playing, by acts next to the ones
-     * you have: their neighbours from Deezer's related lists, seeded by what you
-     * played over the last three months; the rest from the least-played corners.
-     */
-    private async Task BuildPicks(Snapshot s, string day)
-    {
-        if (s.Count == 0) return;
-        var blocked = new HashSet<string>();
-        var recent = new HashSet<long>();
-        var count = new Dictionary<long, double>();
-        using (var c = Db.Open())
-        {
-            using (var cmd = c.CreateCommand())
-            {
-                cmd.CommandText = "SELECT canon FROM smart_blocks";
-                using var r = cmd.ExecuteReader();
-                while (r.Read()) if (!r.IsDBNull(0)) blocked.Add(Convert.ToString(r.GetValue(0), CultureInfo.InvariantCulture)!);
-            }
-            using (var cmd = c.CreateCommand())
-            {
-                cmd.CommandText = "SELECT DISTINCT album_id FROM plays WHERE ts >= $t AND album_id IS NOT NULL";
-                cmd.Parameters.AddWithValue("$t", NowMs - 180 * Day);
-                using var r = cmd.ExecuteReader();
-                while (r.Read()) recent.Add(Convert.ToInt64(r.GetValue(0), CultureInfo.InvariantCulture));
-            }
-        }
-        bool Eligible(Album al) => !recent.Contains(al.Id) && !al.ArtistNames.Any(n => blocked.Contains(n.N)) && !al.Compilation;
-        var picks = new List<(long AlbumId, string Reason)>();
-        var used = new HashSet<long>();
-        var seeds = Similar.PlayedArtists(Plays(NowMs - 90 * Day), Split, 8);
-        foreach (var seed in seeds)
-        {
-            if (picks.Count >= 5 || !Ready()) break;
-            List<object?> acts;
-            try { acts = await RelatedActs(seed.Name); } catch (Exception) { acts = []; }
-            foreach (var a0 in acts)
-            {
-                if (picks.Count >= 5) break;
-                var q = Names.Fold(a0 is JsObj a && !Js.IsNullish(a["name"]) ? Js.Str(a["name"]) : "");
-                var owned = s.Shown.Where(al => Eligible(al) && !used.Contains(al.Id) && (al.NArtist == q || al.ArtistNames.Any(n => n.N == q))).ToList();
-                if (owned.Count == 0) continue;
-                var al = owned[(int)(Library.Seeded(day + string.Join(",", owned.Select(x => x.Id.ToString(CultureInfo.InvariantCulture))), 7) % (uint)owned.Count)];
-                used.Add(al.Id);
-                picks.Add((al.Id, $"Because you have been playing {seed.Name}"));
-            }
-        }
-        // Fill with the least-played corners of the library.
-        if (picks.Count < 5)
-        {
-            using (var c = Db.Open())
-            using (var cmd = c.CreateCommand())
-            {
-                cmd.CommandText = "SELECT album_id, COUNT(*) AS n FROM plays WHERE album_id IS NOT NULL GROUP BY album_id";
-                using var r = cmd.ExecuteReader();
-                while (r.Read()) count[Convert.ToInt64(r.GetValue(0), CultureInfo.InvariantCulture)] = Convert.ToDouble(r.GetValue(1), CultureInfo.InvariantCulture);
-            }
-            double N(Album al) => count.TryGetValue(al.Id, out var n) ? n : 0;
-            var pool = Library.Sorted(s.Shown.Where(al => Eligible(al) && !used.Contains(al.Id)), (a, b) =>
-            {
-                var d = Lookups.Sgn(N(a) - N(b));
-                return d != 0 ? d : Math.Sign((long)Library.Seeded(day + a.NTitle, 3) - Library.Seeded(day + b.NTitle, 3));
-            });
-            var bottom = pool.Take(Math.Max(40, (int)Math.Ceiling(pool.Count / 4.0))).ToList();
-            bottom = Library.Sorted(bottom, (a, b) => Math.Sign((long)Library.Seeded(day + a.NTitle + a.NArtist, 11) - Library.Seeded(day + b.NTitle + b.NArtist, 11)));
-            foreach (var al in bottom)
-            {
-                if (picks.Count >= 5) break;
-                used.Add(al.Id);
-                var n = N(al);
-                picks.Add((al.Id, n > 0 ? $"Played {Js.Num(n)} time{(n == 1 ? "" : "s")}, and not for a while" : "Never played here"));
-            }
-        }
-        using (var c = Db.Open())
-        {
-            using var tx = c.BeginTransaction();
-            void Exec(string sql, params (string, object)[] ps)
-            {
-                using var cmd = c.CreateCommand();
-                cmd.Transaction = tx;
-                cmd.CommandText = sql;
-                foreach (var (k, v) in ps) cmd.Parameters.AddWithValue(k, v);
-                cmd.ExecuteNonQuery();
-            }
-            Exec("DELETE FROM smart_picks WHERE day = $d", ("$d", day));
-            for (var i = 0; i < picks.Count; i++)
-                Exec("INSERT OR REPLACE INTO smart_picks(day, rank, album_id, reason) VALUES($d, $r, $a, $why)", ("$d", day), ("$r", (double)i), ("$a", (double)picks[i].AlbumId), ("$why", picks[i].Reason));
-            Exec("DELETE FROM smart_picks WHERE day < $d", ("$d", DayKey(DateTimeOffset.FromUnixTimeMilliseconds((long)(NowMs - 7 * Day)).LocalDateTime)));
-            tx.Commit();
-        }
-        log($"[smart] {day}: {picks.Count} picks from {seeds.Count} seed artists");
-    }
+    /* Where Smart Picks' candidates come from (item 550, PickSources.cs), and the services its albums are found on. */
+    public PickSources? Sources { get; init; }
+    public Func<string, Mandarin.Server.Services.Catalogue?> Catalogues { get; init; } = _ => null;
 
-    /* GET /api/smart-picks: today's, made if they aren't. */
+    /* GET /api/smart-picks: today's, made if they aren't (PickJson.cs). */
     public JsObj PicksJson(Snapshot s)
     {
         var day = DayKey();
-        var rows = ReadPicks(day);
-        if (rows.Count == 0) Kick(s, false);
-        var (enabled, hour) = SmartSettings();
-        var o = new JsObj();
-        o["day"] = day;
-        o["enabled"] = enabled;
-        o["service_ready"] = true;
-        o["auto_add"] = false;
-        o["hour"] = hour;
-        o["building"] = rows.Count == 0 && SmartBuilding;
-        var picks = new List<object?>();
-        foreach (var r in rows)
-        {
-            var al = r.AlbumId is { } id ? s.Find(id) : null;
-            if (al == null) continue;
-            var p = new JsObj();
-            p["artist"] = al.Artist;
-            p["album"] = al.Title;
-            p["image"] = $"/api/image/{Lookups.Encode(al.ImageKey)}?size=400";
-            p["reason"] = r.Reason;
-            p["offset"] = (double)al.Id;
-            p["library_title"] = al.Title;
-            p["library_subtitle"] = al.Artist;
-            p["image_key"] = al.ImageKey; if (al.Versions != null) { p["versions"] = (double)al.Versions.Count; p["version"] = al.VersionLabel; }   // its versions (item 345)
-            picks.Add(p);
-        }
-        o["picks"] = picks;
-        return o;
+        if (PickBuild.Read(day).Count == 0) Kick(s, false);
+        return PickJson.Of(s, day, SmartBuilding, Catalogues);
     }
 
-    /* Never this artist again in Smart Picks; today's picks of theirs taken off. */
-    public static void Block(Snapshot s, string artist)
-    {
-        var canon = Names.Fold(artist);
-        if (canon.Length == 0) throw new JsError("unrecognisable artist name");
-        using var c = Db.Open();
-        using (var cmd = c.CreateCommand())
-        {
-            cmd.CommandText = "INSERT OR REPLACE INTO smart_blocks(canon, artist, ts) VALUES($c, $a, $t)";
-            cmd.Parameters.AddWithValue("$c", canon);
-            cmd.Parameters.AddWithValue("$a", artist);
-            cmd.Parameters.AddWithValue("$t", NowMs);
-            cmd.ExecuteNonQuery();
-        }
-        var day = DayKey();
-        foreach (var r in ReadPicks(day))
-        {
-            var al = r.AlbumId is { } id ? s.Find(id) : null;
-            if (al == null || !al.ArtistNames.Any(n => n.N == canon)) continue;
-            using var del = c.CreateCommand();
-            del.CommandText = "DELETE FROM smart_picks WHERE day = $d AND rank = $r";
-            del.Parameters.AddWithValue("$d", day);
-            del.Parameters.AddWithValue("$r", r.Rank);
-            del.ExecuteNonQuery();
-        }
-    }
+    /* Never this artist again in Smart Picks; today's picks of theirs taken off (PickJson.cs). */
+    public static void Block(string artist) => PickJson.Block(artist);
 
     // ------------------------------------------------------------ every ten minutes
 

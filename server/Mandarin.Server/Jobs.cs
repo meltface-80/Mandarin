@@ -99,7 +99,13 @@ internal static partial class Jobs
         Mb = new MusicBrainz(Text(cfg["musicbrainz_url"]), version);
         FanartBase = (Text(cfg["fanart_url"]) ?? Fanart.Base).TrimEnd('/');
         Days = new ReleaseDays(Text(cfg["musicbrainz_url"]), version, Log) { Ready = () => Holds("days") };
-        Taste = new Taste(Text(cfg["deezer_url"]), Log) { Ready = () => Holds("taste") };
+        Taste = new Taste(Text(cfg["deezer_url"]), Log)
+        {
+            Ready = () => Holds("taste"),
+            // Smart Picks (item 550): ListenBrainz and MusicBrainz for its candidates, Qobuz or Tidal for its albums.
+            Sources = new PickSources(Text(cfg["listenbrainz_url"]), Text(cfg["listenbrainz_labs_url"]), Mb, Log),
+            Catalogues = id => id == "qobuz" ? Qobuz : id == "tidal" ? Tidal : null,
+        };
         // Headphone profiles (v0.8.26): where AutoEq is.
         AutoEq = new AutoEq(Text(cfg["autoeq_url"]), Log);
         BuiltInKeys.Configure(Text(cfg["acoustid_built_in"]), Text(cfg["fanart_built_in"]));
