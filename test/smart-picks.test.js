@@ -91,8 +91,15 @@ async function setUp(lib, { chart = true } = {}) {
   const al = db.prepare("SELECT a.id, a.title FROM albums a WHERE a.title = 'Album One'").get();
   const tracks = db.prepare("SELECT id, title FROM tracks WHERE album_id = ? ORDER BY id").all(al.id);
   tracks.forEach((t, i) => ctx.features.insertPlay.run(al.id, t.id, t.title, "Artist A", al.title, "Lounge", Date.now() - 3600000 + i * 60000));
-  // Signed in last: signing in starts a build, which must see the plays.
+  // Looked at before Qobuz is signed in (as a library scanned first is): nothing built, and the day not kept as built.
+  await api("smart-picks");
+  await until(async () => !(await api("smart-picks")).building, 30000, "no build before sign-in");
+  // Signed in last: signing in builds today's picks (item 558), which must see the plays. The build is waited out, so
+  // what a test does next (an artist blocked, a table emptied, a rebuild) never lands under it.
+  const from = ctx.logs.length;
   assert.equal((await api("settings/qobuz/signin", { username: "tester@example.com", password: "pw" })).status, 200);
+  await until(() => ctx.logs.slice(from).some(l => /\[smart\] (\d{4}-\d\d-\d\d: \d+ picks|.*no picks made)/.test(l)), 30000, "the sign-in's build ended");
+  await until(async () => !(await api("smart-picks")).building, 30000, "no build under way");
   const build = async () => {
     assert.equal((await api("smart-picks/rebuild", {})).status, 200);
     await sleep(300);
