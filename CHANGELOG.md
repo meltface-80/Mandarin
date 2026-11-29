@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Changed - One heart for an album across its versions: a heart on your files' album or the same album on Qobuz or Tidal shows on every version, Favourites lists the album once (its main version), and taking the heart off takes it off every version
 - Changed - Smart Picks picks as Rouen does: artists new to you, near the ones you play most (albums played through count, single tracks a little), found through ListenBrainz's similar artists, the famous and the ones you said Not for me left out, each pick's album found on Qobuz or Tidal with the artist of yours it came from; an artist shown isn't shown again for 120 days
 - New - Smart Picks says how it chose (Why these picks: the artists it started from and why) and can be tuned (how far back, how adventurous, genres, decades, More from and Never start from an artist); where picks go: Ask, Library or Listen later
 - New - Smart Picks screen (web and app): Why these picks, Tune, and each pick's own Tune (More from or Never start from the artists it came from); Settings → Smart Picks has Where picks go and Tune, and says what Smart Picks now does
