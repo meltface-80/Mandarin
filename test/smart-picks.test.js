@@ -17,7 +17,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const http = require("http");
 const path = require("path");
-const { haveFfmpeg, makeLibrary } = require("./fixtures");
+const { haveFfmpeg, makeLibrary, gen } = require("./fixtures");
 const { FakeQobuz } = require("./fake-qobuz");
 const { signIn } = require("./auth-helper");
 
@@ -34,7 +34,10 @@ async function until(fn, ms = 30000, what = "") {
   }
 }
 
-// ListenBrainz and MusicBrainz in one: similar artists of mbid-a, the chart, and Artist A's id.
+// Artist A's MusicBrainz id as its files carry it (item 559): the library knows it without asking MusicBrainz.
+const TAGGED_A = "5b11f4ce-a62d-471e-81fc-a69a8278c7da";
+
+// ListenBrainz and MusicBrainz in one: similar artists of mbid-a (or Artist A's tagged id), the chart, and Artist A's id.
 function fakeBrainz({ chart = true } = {}) {
   const asked = [];
   const state = { mb: "ok" };   // "ok", or "down": MusicBrainz answering 503
@@ -50,7 +53,11 @@ function fakeBrainz({ chart = true } = {}) {
     const u = new URL(req.url, "http://x");
     asked.push(u.pathname + u.search);
     const send = (o, status = 200) => { res.writeHead(status, { "Content-Type": "application/json" }); res.end(JSON.stringify(o)); };
-    if (u.pathname.endsWith("/similar-artists/json")) return send(u.searchParams.getAll("artist_mbids").includes("mbid-a") ? near : []);
+    if (u.pathname.endsWith("/similar-artists/json")) {
+      const ids = u.searchParams.getAll("artist_mbids").flatMap(v => v.split(","));
+      const seed = ids.find(id => id === "mbid-a" || id === TAGGED_A);
+      return send(seed ? near.map(r => ({ ...r, reference_mbid: seed })) : []);
+    }
     if (u.pathname.endsWith("/1/stats/sitewide/artists")) return chart ? send({ payload: { artists: [{ artist_name: "Famous One" }] } }) : send({ error: "down" }, 503);
     if (u.pathname.endsWith("/artist")) {
       // MusicBrainz refuses fmt given twice (406), as it did every seed's lookup (item 557); and is down when told.
@@ -217,5 +224,30 @@ test("Smart Picks: MusicBrainz not answering stops the build, which is tried aga
     const p = await until(async () => { const q = await s.api("smart-picks"); return q.picks.length > 0 ? q : null; }, 30000, "the picks made on the next look");
     assert.equal(p.picks[0].artist, "Labradford", "ListenBrainz's nearest first");
     assert.equal(s.ctx.db.raw.prepare("SELECT value FROM cache WHERE ns = 'smart-built'").get().value, "true", "built: today kept");
+  } finally { await s.stop(); }
+});
+
+test("Smart Picks: an artist the library knows on MusicBrainz isn't looked up there, so a MusicBrainz turning lookups away still leaves picks (item 559)", { skip, timeout: 120000 }, async () => {
+  const lib = makeLibrary();
+  // Artist A's album tagged with its MusicBrainz id, as tagged or identified albums are: filed under that act.
+  for (let i = 1; i <= 3; i++) {
+    gen(path.join(lib.music, "Artist A", "Album One", `0${i} Song ${i}.flac`), {
+      freq: 200 * i, tags: { title: `Song ${i}`, artist: "Artist A", album: "Album One", track: i, date: "1997", genre: "Rock", MUSICBRAINZ_ARTISTID: TAGGED_A }
+    });
+  }
+  const s = await setUp(lib);
+  try {
+    // MusicBrainz busy all day (a library being identified): every lookup turned away.
+    s.brainz.state.mb = "down";
+    s.ctx.db.raw.prepare("DELETE FROM cache WHERE ns IN ('smart-built', 'smart-mbid')").run();
+    s.ctx.db.raw.prepare("DELETE FROM smart_daily").run();
+    s.ctx.db.raw.prepare("DELETE FROM smart_seen").run();
+    const before = s.brainz.asked.length;
+    const askedForA = () => s.brainz.asked.slice(before).some(q => /\/artist\?/.test(q) && /Artist(\+|%20| )A/.test(q));
+    const p = await s.build();
+    assert.equal(p.picks[0].artist, "Labradford", "picks made from Artist A's own id");
+    assert.deepEqual(p.picks[0].seeds, ["Artist A"]);
+    assert.equal(askedForA(), false, "MusicBrainz not asked for an artist the library knows (the others it can't place are)");
+    assert.ok(s.brainz.asked.some(q => q.includes("artist_mbids=" + TAGGED_A)), "ListenBrainz asked for the tagged id's neighbours");
   } finally { await s.stop(); }
 });

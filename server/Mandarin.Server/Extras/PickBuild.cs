@@ -171,8 +171,11 @@ internal static class PickBuild
         var mbidOf = new Dictionary<string, string>();
         var noMbid = new List<string>();
         string? resting = null;
+        // The ids the library holds first: MusicBrainz asked only for the artists it can't place (item 559).
+        var known = PickKnown.Mbids(s, Canon);
         foreach (var seed in chosen.Seeds)
         {
+            if (known.TryGetValue(seed.S.Canon, out var own)) { mbidOf[own] = seed.S.Name; continue; }
             // MusicBrainz resting (or down): the rest aren't asked, each would be turned away; those found go on (item 557).
             if (resting != null) { noMbid.Add(seed.S.Name); continue; }
             try { if (await src.Mbid(seed.S.Name, Canon) is { } id) mbidOf[id] = seed.S.Name; else noMbid.Add(seed.S.Name); }
