@@ -36,7 +36,19 @@ internal static class PickBuild
     }
 
     /** Today's build tried already, whatever it found. */
-    public static bool Tried(string day) => Taste.CacheGet("smart-built", day, 2 * Day) is true;
+    /**
+     * Whether today has been tried: built (true), or a build stopped by ListenBrainz or MusicBrainz not answering, which
+     * is tried again once [RetryMs] has gone (its time kept), by the next look or the timer (item 557).
+     */
+    public static bool Tried(string day) => Taste.CacheGet("smart-built", day, 2 * Day) switch { true => true, double at => NowMs < at, _ => false };
+    private const double RetryMs = 15 * 60000;
+
+    /** Today's build stopped by a source not answering: said, and tried again in a while. */
+    private static void Stopped(string day, string why, Action<string> log)
+    {
+        Taste.CachePut("smart-built", day, NowMs + RetryMs);
+        log($"[smart] {why}: no picks made, tried again in {RetryMs / 60000} min");
+    }
 
     public static PickTune.Tune Tune(Action<string>? log = null) => PickTune.Load(SavedSettings.Setting("smartPicksTune") is Undef ? null : SavedSettings.Setting("smartPicksTune"), Canon, log);
     public static string Dest() => SavedSettings.Setting("smartPicksDest") is string d && Dests.Contains(d) ? d : "ask";
@@ -136,11 +148,12 @@ internal static class PickBuild
      */
     public static async Task Run(Snapshot s, string day, PickSources src, Func<string, Catalogue?> catalogueOf, bool askOnly, Action<string> log)
     {
-        // Tried today (Rouen's built:<day>): an empty day isn't made again on every look at it, only when asked.
-        Taste.CachePut("smart-built", day, true);
+        // Tried (Rouen's built:<day>): an empty day isn't made again on every look at it; one its sources didn't answer for
+        // is tried again in a while (Stopped), until one is built.
+        Taste.CachePut("smart-built", day, NowMs + RetryMs);
         var tune = Tune(log);
         var hubs = await src.Hubs(Canon);
-        if (hubs.Count == 0) { log("[smart] ListenBrainz's chart of famous artists didn't come: no picks made, tried again later"); return; }
+        if (hubs.Count == 0) { Stopped(day, "ListenBrainz's chart of famous artists didn't come", log); return; }
         var (albums, albumPlays, trackPlays) = Listening(s);
         var picked = Read(day).Concat(Enumerable.Range(1, 30).SelectMany(i => Read(Taste.DayKey(DateTime.Now.AddDays(-i)))))
             .Select(r => s.ById.Values.FirstOrDefault(a => a.Key == r.Service + ":" + r.Album)?.Id.ToString(CultureInfo.InvariantCulture)).OfType<string>().ToHashSet();
@@ -148,10 +161,17 @@ internal static class PickBuild
         var chosen = PickSeeds.Choose(scored, Seeds, PickTune.SeedTune(tune));
         var mbidOf = new Dictionary<string, string>();
         var noMbid = new List<string>();
+        string? resting = null;
         foreach (var seed in chosen.Seeds)
         {
-            if (await src.Mbid(seed.S.Name, Canon) is { } id) mbidOf[id] = seed.S.Name; else noMbid.Add(seed.S.Name);
+            // MusicBrainz resting (or down): the rest aren't asked, each would be turned away; those found go on (item 557).
+            if (resting != null) { noMbid.Add(seed.S.Name); continue; }
+            try { if (await src.Mbid(seed.S.Name, Canon) is { } id) mbidOf[id] = seed.S.Name; else noMbid.Add(seed.S.Name); }
+            catch (PickSources.Unavailable e) { resting = e.Message; noMbid.Add(seed.S.Name); }
         }
+        if (resting != null && mbidOf.Count == 0 && chosen.Seeds.Count > 0) { Stopped(day, "MusicBrainz didn't answer (" + resting + ")", log); return; }
+        if (resting != null) log($"[smart] MusicBrainz stopped answering ({resting}): going on with the {mbidOf.Count} artists found");
+        Taste.CachePut("smart-built", day, true);
         var rows = await src.Similar([.. mbidOf.Keys]);
         var library = s.Albums.SelectMany(a => a.ArtistNames.Select(n => Canon(n.Name))).ToHashSet();
         var blocked = Set("SELECT canon, artist FROM smart_blocks");
