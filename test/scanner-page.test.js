@@ -50,7 +50,12 @@ const DRIVER = `(async () => {${OPEN}
   // The folders: Unidentified with its count, To confirm with its own.
   const folder = k => body.querySelector('[data-scan-folder="' + k + '"]');
   out.folders = ["unidentified", "proposed"].map(k => folder(k) && [folder(k).getAttribute("aria-label"), folder(k).querySelector(".scan-fico-n").textContent, folder(k).querySelector(".scan-sub").textContent]);
-  // All of it on one screen, once the pane has slid into place.
+  // All of it on one screen, once the pane has slid into place: the sheet's own slide (sheetUp) ended, however long
+  // a busy machine takes over it (item 556: read on the way up, the pane's top at 872 of 800, below the screen);
+  // the spinners, which never end, aren't waited for.
+  const sheet = document.querySelector("#settings-overlay > .settings-sheet");
+  const slides = sheet.getAnimations({ subtree: true }).filter(a => a.effect && a.effect.getTiming().iterations !== Infinity);
+  await Promise.race([Promise.all(slides.map(a => a.finished.catch(() => null))), sleep(30000)]);
   const end = () => Math.ceil(body.querySelector('[data-blk="cpu"]').getBoundingClientRect().bottom);
   for (let last = -1, i = 0; i < 40 && end() !== last; i++) { last = end(); await sleep(150); }
   out.bottom = end();
