@@ -84,7 +84,7 @@ data class CatalogueVersion(val service: String, val from: String, val id: Strin
     private val asVersion get() = AlbumVersion(AlbumSummary(0, title, "", null, quality, null, null, null), "", false, false,
         tracks = tracks, seconds = seconds, releaseYear = year.toIntOrNull(), from = from)
     /** Its row's name: its version's words, else its title. */
-    val name: String get() = version.ifEmpty { title }
+    val name: String get() = title
     /** Where it is from and its rate: "Qobuz · 24-bit / 96 kHz". */
     val format: String get() = asVersion.format
     /** "12 tracks · 43:45 · 2005", each where known. */
