@@ -116,8 +116,9 @@ class FakeQobuz {
           case "user/get": return json(200, { id: 4242, login: this.user.login });
           case "album/get": { const a = find(q.album_id); return a ? json(200, this.albumJson(a, true)) : json(404, { message: "No such album" }); }
           case "catalog/search": {
-            const s = String(q.query || "").toLowerCase();
-            const hits = this.albums.filter(a => (a.title + " " + a.artist).toLowerCase().includes(s));
+            // Every word of the query in the title or the artist, in any order, as Qobuz's own search finds them.
+            const words = String(q.query || "").toLowerCase().split(/\s+/).filter(Boolean);
+            const hits = this.albums.filter(a => { const t = (a.title + " " + a.artist).toLowerCase(); return words.every(w => t.includes(w)); });
             return json(200, { albums: { total: hits.length, items: hits.map(a => this.albumJson(a, false)) }, artists: { items: [{ id: 1, name: hits[0] ? hits[0].artist : "Nobody", image: null }] } });
           }
           case "album/getFeatured": return json(200, { albums: { total: this.albums.length, items: this.albums.map(a => this.albumJson(a, false)) } });

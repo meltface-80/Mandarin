@@ -74,3 +74,39 @@ data class AlbumVersion(val album: AlbumSummary, val label: String, val main: Bo
         const val FAILED = "Couldn't save that — try again"
     }
 }
+
+/**
+ * The album on Qobuz or Tidal that the library hasn't (item 555, GET /api/album/versions/catalogue): its row under the
+ * library's versions, ⊕ adding it to that service's favourites (⊖ where it is one already, the library not showing it).
+ */
+data class CatalogueVersion(val service: String, val from: String, val id: String, val title: String, val version: String, val year: String,
+                            val tracks: Int?, val seconds: Int?, val quality: String?, val image: String?, val favourite: Boolean) {
+    private val asVersion get() = AlbumVersion(AlbumSummary(0, title, "", null, quality, null, null, null), "", false, false,
+        tracks = tracks, seconds = seconds, releaseYear = year.toIntOrNull(), from = from)
+    /** Its row's name: its version's words, else its title. */
+    val name: String get() = version.ifEmpty { title }
+    /** Where it is from and its rate: "Qobuz · 24-bit / 96 kHz". */
+    val format: String get() = asVersion.format
+    /** "12 tracks · 43:45 · 2005", each where known. */
+    val facts: String get() = asVersion.facts
+
+    companion object {
+        fun parse(j: JSONObject) = CatalogueVersion(j.optString("service", ""), j.optString("from", ""), j.optString("id", ""), j.optString("title", ""),
+            j.optString("version", "").takeIf { !j.isNull("version") }.orEmpty(), j.optString("year", "").takeIf { !j.isNull("year") }.orEmpty(),
+            j.optInt("tracks", 0).takeIf { it > 0 }, j.optInt("seconds", 0).takeIf { it > 0 },
+            j.optString("quality", "").takeIf { !j.isNull("quality") && it.isNotEmpty() }, j.optString("image", "").takeIf { !j.isNull("image") && it.isNotEmpty() },
+            j.optBoolean("favourite", false))
+        fun list(j: JSONObject): List<CatalogueVersion> = j.optJSONArray("versions").let { a -> (0 until (a?.length() ?: 0)).mapNotNull { a?.optJSONObject(it) }.map(::parse) }
+
+        /** ⊕'s and ⊖'s words ([from]: "Qobuz"), aloud; and what is said once done. */
+        fun addWords(from: String) = "Add to $from favourites"
+        fun removeWords(from: String) = "Remove from $from favourites"
+        fun added(from: String) = "Added to your $from favourites"
+        fun removed(from: String) = "Taken off your $from favourites"
+        /** Where a library version is from, as its row says it. */
+        fun sourceName(source: String?): String = when (source) { null, "", "local" -> "Your files"; "qobuz" -> "Qobuz"; "tidal" -> "Tidal"; else -> source }
+    }
+}
+
+/** The album's versions on Qobuz and Tidal the library hasn't ([offset]: the album shown). */
+fun ServerClient.catalogueVersions(offset: Long): List<CatalogueVersion> = CatalogueVersion.list(getJson("/api/album/versions/catalogue?offset=$offset"))

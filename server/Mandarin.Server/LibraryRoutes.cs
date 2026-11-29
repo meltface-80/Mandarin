@@ -24,6 +24,8 @@ internal static partial class Library
         ["/api/shelf/albums"] = ShelfAlbums,
         ["/api/random-albums"] = RandomAlbums,
         ["/api/album"] = AlbumPage,
+        // Its versions on Qobuz and Tidal the library hasn't (item 555, LibraryRoutes.CatalogueVersions.cs).
+        ["/api/album/versions/catalogue"] = CatalogueVersions,
         ["/api/search"] = Search,
         ["/api/artists"] = Artists,
         ["/api/artist-albums"] = ArtistAlbums,

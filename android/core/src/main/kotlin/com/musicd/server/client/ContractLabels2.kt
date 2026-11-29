@@ -184,6 +184,8 @@ internal object ContractLabels2 {
         "album.version-play" to listOf("Play Now"),
         "album.version-make-main" to listOf("Make this the main version"),
         "album.version-main" to listOf("Make this the main version", "Saving…", "The main version", "Couldn't save that — try again"),
+        "album.version-add" to listOf("Add to {service} favourites"),
+        "album.version-remove" to listOf("Remove from {service} favourites"),
         "album.favourite" to listOf("Add to favourites", "Remove from favourites"),
         "album.service-add" to listOf("Add to {service} favourites"),
         "album.play-now" to listOf("Play Now"),

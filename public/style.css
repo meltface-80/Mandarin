@@ -3806,6 +3806,12 @@ input.vol-range::-moz-range-thumb {
   .pick-actions { flex-direction: row; width: 100%; }
   .pick-add, .pick-block { flex: 1 1 0; text-align: center; }
 }
+/* An album's versions on Qobuz and Tidal (item 555): ⊕ adds one to that service's favourites, ⊖ takes it off. */
+.album-version-fav { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border); background: var(--bg);
+  color: var(--accent); font-size: 22px; line-height: 1; cursor: pointer; }
+.album-version-fav.is-remove { color: var(--text-dim); }
+.album-version-fav:disabled { opacity: .5; cursor: default; }
+.album-version-row.is-catalogue { cursor: default; }
 /* Smart Picks' Why these picks and Tune (item 550, Rouen's): the two before the picks, and their sheets. */
 .picks-tools { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
 .picks-tools .pick-block { flex: 0 0 auto; color: var(--text); }
