@@ -15,7 +15,11 @@ internal static class NowPlaying
 
     public static async Task<JsonObject?> Of(SqliteConnection c, ZoneInfo z)
     {
-        var st = z.State;
+        // The zone's state read once, whole, for all of the answer (item 556): a renderer's word on what it plays
+        // (Verified, Fed) is written into the state that stands, under the hub's lock (Players.MandarinBridge.cs), and
+        // landing between the format badge and the signal path it could give a "fed" step, lossless, beside a badge
+        // without its tick.
+        var st = Steady(z.State);
         if (st.TrackUri.Length == 0 && st.Title.Length == 0) return null;
         var s = await Library.CurrentCopy();
         var t = st.TrackId != null && s != null ? Tracks.Of(c, s, st.TrackId.Value) : null;
@@ -50,6 +54,13 @@ internal static class NowPlaying
         // Every step of the way, for Now playing's lines and its Signal path sheet (SignalPath.cs, item 247); a renderer's.
         if (SignalPath.Of(z, st, t) is { } signal) o["signal"] = signal;
         return o;
+    }
+
+    /* [live] as it stands, copied under the hub's lock: what is written to it after is not half in this answer. */
+    private static ZoneState Steady(ZoneState live)
+    {
+        if (Hub.Current is not { } hub) return live;
+        lock (hub.Gate) return live.Clone();
     }
 
     /*

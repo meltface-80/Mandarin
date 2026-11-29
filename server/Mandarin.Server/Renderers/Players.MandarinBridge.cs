@@ -33,6 +33,7 @@ internal sealed partial class Players
         var fed = new Fed("Mandarin Bridge", now.Kind, now.Rate, now.Bits, now.Dsd, now.Volume, now.Level, now.Untouched, ok);
         if (ok && dsd == 0) { using var c = Db.Open(); Register.MarkVerified(c, p.Id, now.Rate, now.Bits != 0 ? now.Bits : item.Sent.Bits); }
         var bump = false;
+        lock (gate) p.Word = new DeviceWord(item.Uri, ok ? "yes" : "no", fed);
         lock (zm.Gate) { if (zm.State.TryGetValue(p.Id, out var cur) && cur.TrackUri == item.Uri) { cur.Verified = ok ? "yes" : "no"; cur.Fed = fed; bump = true; } }
         if (bump) zm.Bump();
         if (!ok)

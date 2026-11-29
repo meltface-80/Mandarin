@@ -40,6 +40,7 @@ internal sealed partial class Players
         // Its own API's word: the format, nothing of its volume or the samples (item 287).
         var fed = new Fed("its own API", "pcm", rate, bits, 0, null, 0, null, ok);
         var bump = false;
+        lock (gate) p.Word = new DeviceWord(item.Uri, ok ? "yes" : "no", fed);
         lock (zm.Gate) { if (zm.State.TryGetValue(p.Id, out var now) && now.TrackUri == item.Uri) { now.Verified = ok ? "yes" : "no"; now.Fed = fed; bump = true; } }
         if (bump) zm.Bump();
         if (!ok)

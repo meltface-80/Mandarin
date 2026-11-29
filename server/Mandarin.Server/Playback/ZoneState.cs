@@ -195,4 +195,8 @@ internal sealed class QueueView
  * whether it says the samples go to the DAC unchanged (null where it doesn't say); [Matches] whether that is the
  * format sent (the same rate and kind, words wide enough for the samples).
  */
+/* A renderer's word on what it plays, for one track ([Uri]): whether the format sent is confirmed ("yes" | "no"), and
+   what it feeds its DAC. One object, so it is read whole. */
+internal sealed record DeviceWord(string Uri, string Verified, Fed Fed);
+
 internal sealed record Fed(string By, string Kind, double Rate, double Bits, double Dsd, string? Volume, double Level, bool? Untouched, bool Matches);

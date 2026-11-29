@@ -69,19 +69,26 @@ test("the signal path says what the DAC is fed, as the Bridge reports it, and no
       await until(() => usb.state === "PLAYING" && (usb.meta || "").includes(title), 20000);
       usb.setPos(2.5);
       usb.hold();
-      return until(async () => {
+      // Every answer one state, whole (item 556): the badge's tick and the signal path's said of the same moment. The
+      // device's word, landing between the two, gave a "fed" step, lossless, beside a badge without its tick.
+      const torn = [];
+      const got = await until(async () => {
         const z = (await api("zone-state?zone=" + USB)).zone;
         const np = z && z.now_playing;
+        if (np && np.format && np.signal && /✓$/.test(np.format.text) !== /✓$/.test(np.signal.lines[0])) torn.push([np.format.text, np.signal.lines[0]]);
         const fed = np && np.line1 === title && np.signal && np.signal.steps.find(x => x.kind === "fed");
         return fed && { fed, np };
       }, 20000);
+      assert.deepEqual(torn, [], "the badge and the signal path of one moment");
+      return got;
     };
 
     // 16-bit samples padded to 32 bits, volume fixed, untouched: all of it said, in plain words (item 289), lossless, ticked.
     let { fed, np } = await said(one, 0, "Song 1", { bits: 32, volume: "fixed", level: 100, untouched: true });
     assert.deepEqual([fed.title, fed.quality], ["The DAC is fed", "lossless"]);
     assert.equal(fed.detail, "PCM 44.1 kHz, the 16-bit samples padded to 32 bits for the DAC, fixed volume: the samples untouched — as Mandarin Bridge reports it");
-    assert.match(np.format.text, /✓$/);
+    // The whole answer said where the tick is missing (item 556: once, on a busy machine, the step lossless and no tick).
+    assert.match(np.format.text, /✓$/, JSON.stringify({ format: np.format, lines: np.signal.lines, fed }));
     assert.equal(np.signal.lines[0], "FLAC 16/44.1 kHz · as it is ✓");
     for (const t of [np.format.text, ...np.signal.lines, ...np.signal.steps.map(x => x.title + " " + x.detail)]) assert.doesNotMatch(t, /bit-perfect|words/i, t);
 
