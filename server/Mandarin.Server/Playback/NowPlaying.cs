@@ -108,6 +108,8 @@ internal static class NowPlaying
         if (z.IsUpnp && st.Sent != null)
         {
             var s = st.Sent;
+            // A service's stream passed on as it came, below what was planned: said as it is (item 561).
+            if (Services.Catalogue.IsStreamed(t.Path)) { var (gr, gb) = Services.StreamGiven.Sent(t.Id, s.Rate, s.Bits); s = s with { Rate = gr, Bits = gb }; }
             static string Khz(double hz) => hz != 0 ? Tags.Js.Num(hz / 1000) : "";
             var tick = st.Confirmed ? " ✓" : "";
             // DSD as it is: the file itself, at its multiple.

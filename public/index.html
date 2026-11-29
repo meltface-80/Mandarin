@@ -1500,16 +1500,19 @@
           <h2 data-parity="settings-service.heading">Tidal</h2>
         </div>
         <div class="settings-block">
-          <div class="settings-block-title" data-parity="settings-service.title">Account <button data-parity="settings-service.info" class="settings-info-btn" data-info="Sign in with your Tidal account (a subscription that streams): Mandarin shows a link and a code, you sign in on tidal.com, and Mandarin keeps the sign-in token — never a password. Your Tidal favourite albums become albums in the library, and the Tidal browser (☰ → Tidal) plays anything in the catalogue. Every track is streamed from Tidal for the player as it is needed; nothing is downloaded. Mandarin uses Tidal's API the way the Lyrion Music Server plugin does." aria-label="Info">&#9432;</button></div>
+          <div class="settings-block-title" data-parity="settings-service.title">Account <button data-parity="settings-service.info" class="settings-info-btn" data-info="Sign in with your Tidal account (a subscription that streams): you sign in on tidal.com, paste back the address Tidal shows after it, and Mandarin keeps the sign-in token — never a password. Signed in so, Tidal streams its hi-res FLAC (up to 24/192); a sign-in by a link and a code, as Mandarin signed in before, gets CD quality at most: sign out and in again for hi-res. Your Tidal favourite albums become albums in the library, and the Tidal browser (☰ → Tidal) plays anything in the catalogue. Every track is streamed from Tidal for the player as it is needed; nothing is downloaded. Mandarin uses Tidal's API the way the Lyrion Music Server plugin does." aria-label="Info">&#9432;</button></div>
           <div id="tidal-signin-form">
             <div class="settings-token-row">
               <button id="tidal-signin" data-parity="settings-service.signin" class="settings-update-btn" type="button">Sign in on tidal.com</button>
             </div>
             <div id="tidal-pending" class="tidal-auth-pending" hidden>
-              <div class="settings-note" data-parity="settings-service.tidal-note">Open this link, sign in to Tidal there, and come back. Mandarin notices by itself.</div>
+              <div class="settings-note" data-parity="settings-service.tidal-note">Open this link and sign in to Tidal. Tidal then shows a page that can't be found: copy its address, paste it here and tap Done.</div>
               <a id="tidal-auth-link" data-parity="settings-service.tidal-link" class="tidal-auth-link" href="#" target="_blank" rel="noopener"></a>
-              <div id="tidal-auth-code" data-parity="settings-service.tidal-code" class="tidal-auth-code"></div>
-              <button id="tidal-signin-cancel" data-parity="settings-service.tidal-cancel" class="settings-update-btn" type="button">Cancel</button>
+              <input id="tidal-paste" data-parity="settings-service.tidal-paste" class="settings-token-input" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://tidal.com/android/login/auth?code=…" aria-label="The address Tidal showed after signing in">
+              <div class="settings-token-row">
+                <button id="tidal-paste-done" data-parity="settings-service.tidal-done" class="settings-update-btn" type="button">Done</button>
+                <button id="tidal-signin-cancel" data-parity="settings-service.tidal-cancel" class="settings-update-btn" type="button">Cancel</button>
+              </div>
             </div>
           </div>
           <div id="tidal-status" data-parity="settings-service.status" class="settings-token-status"></div>

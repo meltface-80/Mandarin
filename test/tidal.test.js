@@ -5,7 +5,10 @@
  * (its playlists and favourite tracks not), a CD album played to a Sonos
  * room from one address, a hi-res album from MPEG-DASH through the server
  * (24/48 to the room, the rows corrected to what Tidal streams), a token
- * refreshed when it stops working, the browser, and signing out.
+ * refreshed when it stops working, the browser, and signing out. Hi-res for
+ * a sign-in by the authorisation code (item 561): the link and code's gets
+ * CD, and is never asked for hi-res; a track Tidal gives at CD is that
+ * track's word, never the account's.
  */
 const ports = require("./ports");
 const test = require("node:test");
@@ -56,6 +59,8 @@ test("Tidal: the device sign-in, the library, CD and hi-res (DASH) to a room, a 
     const r = await fetch(B + "/api/" + p, body || method ? { method: method || "POST", headers: H, body: JSON.stringify(body || {}) } : { headers: H });
     return Object.assign({ status: r.status }, await r.json().catch(() => ({})));
   };
+  // A hi-res track's id here (item 561), once the favourites are in the library.
+  const hiTrack = async () => ctx.db.raw.prepare("SELECT id FROM tracks WHERE path = 'tidal://track/9001'").get().id;
   try {
     await until(async () => (await api("status")).index_count === 3);
     const kitchen = await until(async () => (await api("zones")).zones.find(z => z.display_name === "Kitchen"));
@@ -81,6 +86,7 @@ test("Tidal: the device sign-in, the library, CD and hi-res (DASH) to a room, a 
       assert.equal(ok.user.name, "Tess");
       assert.equal(ok.subscription, "HIFI_PLUS");
       assert.equal(ok.hires, true);
+      assert.equal(ok.hires_signin, false, "a Hi-Res subscription, signed in for CD (item 561)");
       assert.equal(ok.pending, undefined);
       const kept = ctx.db.setting("tidal");
       assert.equal(kept.token.access, tidal.access);
@@ -122,6 +128,38 @@ test("Tidal: the device sign-in, the library, CD and hi-res (DASH) to a room, a 
       await api("scan", {}, "POST");
       await until(async () => !(await api("status")).library_importing);
       assert.equal((await api("library/albums?sort=album")).albums.filter(a => a.source === "tidal").length, 2, "a scan leaves them alone");
+    });
+
+    await t.test("signed in by a link and a code: hi-res is never asked for, CD is (item 561)", async () => {
+      tidal.playbackCalls.length = 0;
+      const r = await fetch(`${B}/stream/t${await hiTrack()}.flac`, { headers: H });
+      assert.equal(r.status, 200);
+      await r.arrayBuffer();
+      assert.deepEqual(tidal.playbackCalls.map(c => c.quality), ["LOSSLESS"], "Tidal answers that sign-in at CD at most: not asked for more");
+    });
+
+    await t.test("signing in for hi-res: Tidal's sign-in, the address it shows pasted back (item 561)", async () => {
+      let p = await api("settings/tidal/signin", { hires: true });
+      assert.equal(p.status, 200, JSON.stringify(p));
+      const login = new URL(p.pending_hires.url);
+      assert.equal(login.origin + login.pathname, "https://login.tidal.com/authorize");
+      assert.deepEqual([login.searchParams.get("response_type"), login.searchParams.get("code_challenge_method"), login.searchParams.get("redirect_uri")],
+        ["code", "S256", "https://tidal.com/android/login/auth"]);
+      // Not the address Tidal shows: said, and nothing changes.
+      const wrong = await api("settings/tidal/signin", { url: "https://tidal.com/android/login/auth?state=na" });
+      assert.equal(wrong.status, 400);
+      assert.match(wrong.error, /no code/);
+      // The person signs in on login.tidal.com; Tidal sends the browser on, and that address is pasted back.
+      const back = tidal.authorize(p.pending_hires.url);
+      p = await api("settings/tidal/signin", { url: back });
+      assert.equal(p.status, 200, JSON.stringify(p));
+      assert.equal(p.connected, true);
+      assert.equal(p.hires_signin, true);
+      assert.equal(p.pending_hires, undefined);
+      const kept = ctx.db.setting("tidal");
+      assert.deepEqual([kept.token.access, kept.token.refresh, kept.token.pkce], [tidal.pkceAccess, tidal.pkceRefreshToken, true]);
+      // Its code used: pasted again, refused by Tidal (no new sign-in under way: said so).
+      assert.equal((await api("settings/tidal/signin", { url: back })).status, 410);
     });
 
     await t.test("the page: signed in shows the Tidal browser, an album grid, a tap opens the album's page", { skip: !findBrowser() && !process.env.CI && "no Chromium or Chrome (set CHROME_PATH)" }, async () => {
@@ -201,7 +239,7 @@ test("Tidal: the device sign-in, the library, CD and hi-res (DASH) to a room, a 
       assert.equal(d.status, 404);
     });
 
-    await t.test("an account Tidal gives CD to: asked once, then CD straight away, never upsampled", async () => {
+    await t.test("a track Tidal gives at CD: that track's word, not the account's — the next is asked for hi-res; never upsampled", async () => {
       tidal.denyHires = true;
       const t2 = ctx.db.raw.prepare("SELECT id FROM albums WHERE key = 'tidal:2002'").get();
       const [a, b] = ctx.db.raw.prepare("SELECT id FROM tracks WHERE album_id = ? ORDER BY disc_no, track_no").all(t2.id).map(x => x.id);
@@ -217,16 +255,15 @@ test("Tidal: the device sign-in, the library, CD and hi-res (DASH) to a room, a 
       // A room's own address (the 24/48 rule): what Tidal gives below it (CD) is copied as it comes, never upsampled.
       // (The fake serves the same bytes whatever the quality: the plan is what the server says it made.)
       await at(a); await at(b);
-      assert.deepEqual(tidal.playbackCalls.map(c => c.quality), ["HI_RES_LOSSLESS", "LOSSLESS"], "hi-res asked for once; CD from then on");
+      assert.deepEqual(tidal.playbackCalls.map(c => c.quality), ["HI_RES_LOSSLESS", "HI_RES_LOSSLESS"], "each asked for hi-res: CD for one track isn't CD for the account (item 561)");
       for (const tid of ["9001", "9002"]) {
         assert.ok(ctx.logs.some(l => new RegExp(`\\[stream\\] ${tid}: .*→ FLAC 16/44\\.1 kHz \\(as it comes\\)`).test(l)),
           `${tid} copied at CD: ` + ctx.logs.filter(l => l.includes(`[stream] ${tid}`)).join(" | "));
       }
-      assert.ok(ctx.logs.some(l => /\[tidal\] hi-res asked for, .* given: CD quality from here on/.test(l)), "said once");
+      assert.ok(ctx.logs.some(l => /\[tidal\] track 9001: hi-res asked for, LOSSLESS given$/.test(l)), "said for the track");
+      assert.ok(!ctx.logs.some(l => /CD quality from here on/.test(l)), "never for the account");
       // What Tidal gave was learnt (the rows now say CD); listed as hi-res again, as a new album of it would be.
       ctx.db.raw.prepare("UPDATE tracks SET sample_rate = 96000, bits = 24 WHERE id = ?").run(b);
-      // The setting touched: asked again, in case the account changed.
-      await api("settings/tidal", { quality: "hires" });
       tidal.denyHires = false;
       tidal.playbackCalls.length = 0;
       await at(b, "88200-24");
@@ -239,7 +276,10 @@ test("Tidal: the device sign-in, the library, CD and hi-res (DASH) to a room, a 
       assert.equal(s.status, 200, JSON.stringify(s));
       assert.deepEqual(s.albums.map(a => a.title), ["T Other"]);
       assert.equal(tidal.refreshes, 1);
-      assert.equal(ctx.db.setting("tidal").token.access, tidal.access, "the new token kept");
+      // The hi-res sign-in's token, refreshed by its own client (item 561): its id and secret, not the link and code's.
+      assert.equal(tidal.pkceRefreshes, 1);
+      assert.equal(ctx.db.setting("tidal").token.access, tidal.pkceAccess, "the new token kept");
+      assert.equal(ctx.db.setting("tidal").token.pkce, true, "still the hi-res sign-in");
     });
 
     // Item 266: two calls refused at once with a token that has stopped working, the second's refusal coming after

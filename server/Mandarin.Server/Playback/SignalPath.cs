@@ -90,9 +90,16 @@ internal static class SignalPath
         }
         else
         {
+            if (svc != null) { var (gr, gb) = Services.StreamGiven.Sent(t.Id, s.Rate, s.Bits); s = s with { Rate = gr, Bits = gb }; }   // as it came, below the plan (item 561)
             var words = s.Transcode ? $"{(s.Mime == "audio/wav" ? "WAV" : "FLAC")} {N(s.Bits)}/{Khz(s.Rate)} kHz"
                 : $"{Library.FormatName(t.Container, false) ?? (t.Codec ?? "").ToUpperInvariant()} {N(s.Bits)}/{Khz(s.Rate)} kHz";
-            var exact = !s.Transcode;
+            // A service's stream passed on as it came is as exact as a file sent as it is (item 561: it was said amber);
+            // one converted says from what, where nothing else here says so.
+            var given = svc != null ? Services.StreamGiven.Of(t.Id) : null;
+            var came = given is { Copied: true } && s.Upsampled == 0 && !s.Dsp && s.Gain == 0;
+            var exact = !s.Transcode || came;
+            if (given is { Copied: false } && s.Upsampled == 0 && (given.Rate != s.Rate || given.Bits != s.Bits))
+                steps.Add(Step("convert", "Converted", $"{N(given.Bits)}-bit {Khz(given.Rate)} kHz as {Service(svc!)} gave it → {N(s.Bits)}-bit {Khz(s.Rate)} kHz", "enhanced"));
             if (s.Upsampled != 0)
             {
                 // The filter, how far and what goes out, in a line (item 331); Mandarin's own dither (item 301), where the device asks it.
@@ -101,7 +108,7 @@ internal static class SignalPath
                     how += " · dither " + Upsample.Dither.Words(s.Dither, Upsample.Dither.Depth((int)s.Bits, s.RealBits)) + (s.RealBits > 0 && s.RealBits < s.Bits ? $" in {N(s.Bits)}-bit words" : "");
                 steps.Add(Step("upsample", "Upsampling", how, "enhanced"));
             }
-            else steps.Add(Step("output", "Output", $"{words}{(exact ? ", the file as it is" : "")}", exact ? "lossless" : "enhanced"));
+            else steps.Add(Step("output", "Output", $"{words}{(came ? ", the stream as it came" : exact ? ", the file as it is" : "")}", exact ? "lossless" : "enhanced"));
             output = words + (s.Upsampled != 0 ? $" ↑×{N(s.Upsampled)}" : "") + (exact ? " · as it is" : "");
         }
         // An MQA track sent untouched to a DAC that decodes it (item 418): a step, as what was done (nothing); Now playing's
@@ -153,8 +160,12 @@ internal static class SignalPath
     {
         var svc = StreamPlans.ServiceOf(t.Path);
         var name = Library.FormatName(t.Container, t.Lossless) ?? (t.Codec ?? "").ToUpperInvariant();
-        var rate = t.SampleRate is > 0 ? $" {Khz(t.SampleRate.Value)} kHz" : "";
-        var bits = t.Bits is > 0 ? $" {t.Bits}-bit" : "";
+        // A service's stream as it came, not as its lists said (item 561: Tidal's "hi-res" given at CD).
+        var given = svc != null ? Services.StreamGiven.Of(t.Id) : null;
+        var srcRate = given != null ? given.Rate : t.SampleRate ?? 0;
+        var srcBits = given != null ? given.Bits : t.Bits ?? 0;
+        var rate = srcRate > 0 ? $" {Khz(srcRate)} kHz" : "";
+        var bits = srcBits > 0 ? $" {N(srcBits)}-bit" : "";
         var chans = t.Channels is > 0 ? $" {t.Channels}ch" : "";
         return Step("source", "Source", $"{(svc != null ? Service(svc) + " · " : "")}{name}{bits}{rate}{chans}".Trim(), t.Lossless ? "lossless" : "lossy");
     }

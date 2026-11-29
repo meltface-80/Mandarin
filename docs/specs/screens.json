@@ -824,7 +824,7 @@
       }
     },
     "settings-service": {
-      "page": "Settings' Qobuz and Tidal (item 449), each one of Services' pages: Back to Services, its title; the account under its title and ⓘ and what is said of the sign-in: Qobuz's email and password and Sign in, Tidal's Sign in on tidal.com (then the link to open, the code and Cancel); once signed in, the stream quality chosen from a list, favourites in the library on or off, Update library now, Sign out, and what the library holds of the service",
+      "page": "Settings' Qobuz and Tidal (item 449), each one of Services' pages: Back to Services, its title; the account under its title and ⓘ and what is said of the sign-in: Qobuz's email and password and Sign in, Tidal's Sign in on tidal.com (then the link to open, where to paste the address Tidal shows after signing in, Done and Cancel: item 561, signed in for hi-res); once signed in, the stream quality chosen from a list, favourites in the library on or off, Update library now, Sign out, and what the library holds of the service",
       "native": ["android/app/src/main/java/com/musicd/server/android/SettingsServices.kt"],
       "preview": false,
       "items": {
@@ -838,7 +838,8 @@
         "signin": { "kind": "action", "label": ["Sign in", "Sign in on tidal.com", "…"], "when": "not signed in to the service" },
         "tidal-note": { "kind": "shows", "when": "a Tidal sign-in under way" },
         "tidal-link": { "kind": "action", "label": "{link}", "when": "a Tidal sign-in under way" },
-        "tidal-code": { "kind": "shows", "when": "a Tidal sign-in under way" },
+        "tidal-paste": { "kind": "action", "label": "The address Tidal showed after signing in", "when": "a Tidal sign-in under way" },
+        "tidal-done": { "kind": "action", "label": "Done", "when": "a Tidal sign-in under way" },
         "tidal-cancel": { "kind": "action", "label": "Cancel", "when": "a Tidal sign-in under way" },
         "name": { "kind": "shows", "each": true, "when": "signed in to the service" },
         "quality": { "kind": "action", "label": "{service} stream quality", "when": "signed in to the service" },

@@ -115,6 +115,7 @@ internal sealed partial class TidalCatalogue
         lock (signInGate) p = pending;
         if (p != null && !Js.Truthy(o["connected"]))
             o["pending"] = Obj(("url", p.Url), ("code", p.Code), ("expires_at", p.Expires), ("error", Or(p.Error, null)));
+        HiResStatus(o);   // the hi-res sign-in (TidalHiRes.cs, item 561)
     }
 
     /*
@@ -185,6 +186,7 @@ internal sealed partial class TidalCatalogue
         {
             pending?.Timer?.Dispose();
             pending = null;
+            hiresPending = null;
         }
     }
 
@@ -202,10 +204,9 @@ internal sealed partial class TidalCatalogue
         var u0 = Or(tu, new JsObj());
         var user = Obj(("id", userId), ("username", Or(P(u0, "username"), "")), ("email", Or(P(u0, "email"), "")), ("countryCode", Or(P(u0, "countryCode"), "US")),
             ("firstName", Or(P(u0, "firstName"), "")), ("nickname", Or(P(u0, "nickname"), "")));
-        Extras.SavedSettings.SetSetting(Id, Obj(("token", Obj(("access", t["access"]), ("refresh", t["refresh"]), ("expires", t["expires"]))),
+        Extras.SavedSettings.SetSetting(Id, Obj(("token", Obj(("access", t["access"]), ("refresh", t["refresh"]), ("expires", t["expires"]), ("pkce", Js.Truthy(t["pkce"])))),
             ("userId", userId), ("user", user), ("subscription", null), ("since", NowMs())));
         CancelSignIn();
-        HiresDenied = false;
         try
         {
             async Task<object?> Or0(Task<object?> ask) { try { return await ask; } catch (Exception) { return null; } }

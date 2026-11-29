@@ -36,7 +36,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -196,20 +195,34 @@ private fun ServiceBlock(service: String, client: () -> ServerClient?, info: (St
         } else if (a.pendingUrl.isNullOrEmpty()) {
             SetupButton("Sign in on tidal.com", busy, Modifier.parity("settings-service.signin", Contract.label("settings-service.signin", 1)).clickable(enabled = !busy) {
                 busy = true
-                change("/signin") { j -> busy = false; show(j); account?.pendingUrl?.let { open(context, it) } }
+                // For hi-res (item 561): Tidal's sign-in opened, its address afterwards pasted back below.
+                change("/signin", JSONObject().put("hires", true)) { j -> busy = false; show(j); account?.pendingUrl?.let { open(context, it) } }
             })
         } else {
-            // The sign-in under way (.tidal-auth-pending): the note, the link to open, the code to type there, Cancel.
+            // The sign-in under way (.tidal-auth-pending): the note, the link to open, where to paste the address Tidal shows
+            // after it, Done and Cancel (item 561).
             val url = a.pendingUrl.orEmpty()
+            var pasted by remember { mutableStateOf("") }
+            fun done() {
+                if (busy) return
+                if (pasted.isBlank()) { setupToast(context, "Paste the address Tidal showed after signing in"); return }
+                busy = true
+                change("/signin", JSONObject().put("url", pasted.trim()), 30_000) { j -> busy = false; pasted = ""; show(j) }
+            }
             val box = RoundedCornerShape(10.dp)
             Column(Modifier.padding(top = 16.dp, bottom = 10.dp).fillMaxWidth().clip(box).background(paletteColor(Palette.BG_ELEV_2)).border(1.dp, paletteColor(Palette.BORDER), box).padding(12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(ServiceSettings.TIDAL_NOTE, Modifier.parity("settings-service.tidal-note").fillMaxWidth(), color = paletteColor(Palette.TEXT_FAINT), fontSize = 12.sp, lineHeight = 17.4.sp)
                 Text(a.linkText, Modifier.parity("settings-service.tidal-link", Contract.label("settings-service.tidal-link", 0, a.linkText)).clickable { open(context, url) },
                     color = paletteColor(Palette.ACCENT_TEXT), fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.W600, textDecoration = TextDecoration.Underline, textAlign = TextAlign.Center)
-                Text(a.pendingCode, Modifier.parity("settings-service.tidal-code").clip(RoundedCornerShape(8.dp)).background(paletteColor(Palette.BG_ELEV)).padding(horizontal = 10.dp, vertical = 4.dp),
-                    color = paletteColor(Palette.TEXT), fontSize = 22.sp, lineHeight = 25.sp, fontFamily = FontFamily.Monospace, letterSpacing = 0.18.em)
-                SetupButton("Cancel", false, Modifier.parity("settings-service.tidal-cancel", Contract.label("settings-service.tidal-cancel")).clickable { change("/signin/cancel") { scope.launch { load() } } })
+                BasicTextField(pasted, { pasted = it }, Modifier.parity("settings-service.tidal-paste", Contract.label("settings-service.tidal-paste")).fillMaxWidth(), singleLine = true,
+                    textStyle = TextStyle(color = paletteColor(Palette.TEXT), fontSize = 13.sp, lineHeight = 18.sp), cursorBrush = SolidColor(paletteColor(Palette.ACCENT)),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { done() }),
+                    decorationBox = { inner -> FieldBox(pasted.isEmpty(), "https://tidal.com/android/login/auth?code=…", inner) })
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SetupButton("Done", busy, Modifier.parity("settings-service.tidal-done", Contract.label("settings-service.tidal-done")).clickable(enabled = !busy) { done() })
+                    SetupButton("Cancel", false, Modifier.parity("settings-service.tidal-cancel", Contract.label("settings-service.tidal-cancel")).clickable { change("/signin/cancel") { scope.launch { load() } } })
+                }
             }
         }
         val status = said ?: a.status

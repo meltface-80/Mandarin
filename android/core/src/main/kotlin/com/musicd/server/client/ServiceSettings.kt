@@ -56,10 +56,12 @@ object ServiceSettings {
         val user = j.optJSONObject("user")
         val who = user?.let { u -> u.optString("name").ifEmpty { u.optString("login") } }.orEmpty().ifEmpty { if (tidal) "your account" else "" }
         val sub = j.optString("subscription").let { if (tidal) it.replace('_', ' ').lowercase() else it }
-        val level = if (j.optBoolean("hires")) " · Hi-Res" else if (j.optBoolean("lossless")) " · CD quality" else ""
+        // Signed in by a link and a code (before item 561): Tidal streams CD at most to that sign-in, whatever the subscription.
+        val level = if (j.optBoolean("hires") && j.opt("hires_signin") == false) " · CD quality: sign out and in again for Hi-Res"
+            else if (j.optBoolean("hires")) " · Hi-Res" else if (j.optBoolean("lossless")) " · CD quality" else ""
         val status = when {
             on -> "Signed in as $who" + (if (sub.isNotEmpty()) " · $sub" else "") + level
-            pending != null -> pending.optString("error").ifEmpty { "Waiting for the sign-in on tidal.com…" }
+            pending != null -> pending.optString("error").ifEmpty { "Signing in on tidal.com…" }
             tidal -> ""
             else -> "Not signed in."
         }
@@ -85,10 +87,10 @@ object ServiceSettings {
     fun updated(service: String, j: JSONObject) = "${j.optJSONObject("result")?.optInt("albums") ?: 0} ${name(service)} albums in the library"
 
     const val QOBUZ_INFO = "Sign in with your Qobuz account (a subscription that streams). Mandarin keeps the sign-in token, never the password. Your Qobuz favourites and purchases become albums in the library, and the Qobuz browser (☰ → Qobuz) plays anything in the catalogue. Every track is streamed from Qobuz for the player as it is needed and every play is reported to Qobuz, as Qobuz's own apps do; nothing is downloaded. Mandarin uses Qobuz's API the way the Lyrion Music Server plugin does."
-    const val TIDAL_INFO = "Sign in with your Tidal account (a subscription that streams): Mandarin shows a link and a code, you sign in on tidal.com, and Mandarin keeps the sign-in token — never a password. Your Tidal favourite albums become albums in the library, and the Tidal browser (☰ → Tidal) plays anything in the catalogue. Every track is streamed from Tidal for the player as it is needed; nothing is downloaded. Mandarin uses Tidal's API the way the Lyrion Music Server plugin does."
+    const val TIDAL_INFO = "Sign in with your Tidal account (a subscription that streams): you sign in on tidal.com, paste back the address Tidal shows after it, and Mandarin keeps the sign-in token — never a password. Signed in so, Tidal streams its hi-res FLAC (up to 24/192); a sign-in by a link and a code, as Mandarin signed in before, gets CD quality at most: sign out and in again for hi-res. Your Tidal favourite albums become albums in the library, and the Tidal browser (☰ → Tidal) plays anything in the catalogue. Every track is streamed from Tidal for the player as it is needed; nothing is downloaded. Mandarin uses Tidal's API the way the Lyrion Music Server plugin does."
     const val QOBUZ_QUALITY_INFO = "The most Mandarin asks Qobuz for. Each player still gets what it takes: a Sonos room 24/48 at most, a streamer or a USB DAC up to its own rates, the phone what its DAC takes. Your subscription sets the ceiling too."
     const val TIDAL_QUALITY_INFO = "The most Mandarin asks Tidal for. CD is FLAC 16/44.1. Hi-Res asks for Tidal's hi-res FLAC (up to 24/192) where an album has it and your subscription allows; where Tidal answers with something else, CD quality is asked for instead. Each player still gets what it takes: a Sonos room 24/48 at most, a streamer or a USB DAC up to its own rates, the phone what its DAC takes."
     const val QOBUZ_IMPORT_INFO = "Every album in your Qobuz favourites and purchases, however many, as an album here: on the walls, in search, in Smart Picks and Listen later. Brought up to date every six hours and whenever you add a favourite from the Qobuz browser. Off until you switch it on. Off: none of them are in the library; switched on again, they are back at once."
     const val TIDAL_IMPORT_INFO = "Every album in your Tidal favourites, however many, as an album here: on the walls, in search, in Smart Picks and Listen later. Brought up to date every six hours and whenever you add a favourite from the Tidal browser. Off until you switch it on. Off: none of them are in the library; switched on again, they are back at once."
-    const val TIDAL_NOTE = "Open this link, sign in to Tidal there, and come back. Mandarin notices by itself."
+    const val TIDAL_NOTE = "Open this link and sign in to Tidal. Tidal then shows a page that can't be found: copy its address, paste it here and tap Done."
 }

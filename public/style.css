@@ -3531,11 +3531,8 @@ input.vol-range::-moz-range-thumb {
   color: var(--accent-text); font-size: 14px; font-weight: 600;
   text-decoration: underline; word-break: break-all; text-align: center;
 }
-.tidal-auth-code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 22px; letter-spacing: .18em; color: var(--text);
-  padding: 4px 10px; border-radius: 8px; background: var(--bg-elev);
-}
+/* The address Tidal showed after signing in, pasted back (item 561), the width of the block. */
+.tidal-auth-pending .settings-token-input { width: 100%; box-sizing: border-box; }
 
 /* ------------------------------------------------------------------ */
 /*  Old-Safari (<15) square-tile fallback                              */
