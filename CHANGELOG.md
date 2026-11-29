@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Changed - The MusicBrainz pack carries the artists (their names, aliases and MusicBrainz ids, and who each release credits): albums are filed under their artist from the pack, not by asking musicbrainz.org album by album, which kept it too busy to answer anything else while a big library was identified
 - New - An album's Versions tab lists the same album on Qobuz and Tidal too (by its artist and title, version words aside), even when the library has only your files' copy: ⊕ adds one to that service's favourites, and a version from Qobuz or Tidal has ⊖ to take it off (web and app)
 - Fixed - Smart Picks made none for the day when the library was read before Qobuz or Tidal was signed in (a new install, a restore): signing in to either now makes today's picks at once
 - Fixed - Smart Picks made no picks: its MusicBrainz lookups were refused (asked in a form MusicBrainz turns away), and when MusicBrainz was resting the day was given up; now a build MusicBrainz or ListenBrainz didn't answer for is tried again 15 minutes later

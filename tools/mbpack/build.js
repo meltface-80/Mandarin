@@ -22,6 +22,7 @@ const fs = require("fs");
 const path = require("path");
 const readline = require("readline");
 const Database = require("better-sqlite3");
+const { artists } = require("./artists");
 
 const PACK_FORMAT = 1;
 
@@ -40,7 +41,13 @@ const COLUMNS = {
   iso_3166_1: ["area", "code"],
   medium_format: ["id", "name", "parent", "child_order", "year", "has_discids", "description", "gid"],
   medium: ["id", "release", "position", "format", "name", "edits_pending", "last_updated", "track_count", "gid"],
-  track: ["id", "gid", "recording", "medium", "position", "number", "name", "artist_credit", "length", "edits_pending", "last_updated", "is_data_track"]
+  track: ["id", "gid", "recording", "medium", "position", "number", "name", "artist_credit", "length", "edits_pending", "last_updated", "is_data_track"],
+  // The artists (item 560): who each release credits, by MusicBrainz id, and the names and aliases they go by.
+  artist: ["id", "gid", "name", "sort_name", "begin_date_year", "begin_date_month", "begin_date_day", "end_date_year", "end_date_month",
+    "end_date_day", "type", "area", "gender", "comment", "edits_pending", "last_updated", "ended", "begin_area", "end_area"],
+  artist_alias: ["id", "artist", "name", "locale", "edits_pending", "last_updated", "type", "sort_name", "begin_date_year", "begin_date_month",
+    "begin_date_day", "end_date_year", "end_date_month", "end_date_day", "primary_for_locale", "ended"],
+  artist_credit_name: ["artist_credit", "position", "artist", "name", "join_phrase"]
 };
 const TABLES = Object.keys(COLUMNS);
 
@@ -86,7 +93,10 @@ const NEEDED = {
   iso_3166_1: ["area", "code"],
   medium_format: ["id", "name"],
   medium: ["id", "release", "position", "format"],
-  track: ["medium", "position", "name", "artist_credit", "length"]
+  track: ["medium", "position", "name", "artist_credit", "length"],
+  artist: ["id", "gid", "name", "comment"],
+  artist_alias: ["artist", "name"],
+  artist_credit_name: ["artist_credit", "position", "artist"]
 };
 
 /* One COPY text field: \N is nothing; \\ \t \n \r \b \f \v and \ooo / \xhh. */
@@ -157,7 +167,9 @@ async function build({ dump, schema, out, all = false, log = () => {} }) {
   tmp.pragma("synchronous = OFF");
   tmp.exec(`CREATE TABLE ac (id INTEGER PRIMARY KEY, name TEXT);
     CREATE TABLE med (id INTEGER PRIMARY KEY, rel INTEGER, pos INTEGER, fmt INTEGER);
-    CREATE TABLE trk (med INTEGER, pos INTEGER, name TEXT, ac INTEGER, len INTEGER);`);
+    CREATE TABLE trk (med INTEGER, pos INTEGER, name TEXT, ac INTEGER, len INTEGER);
+    CREATE TABLE rel (ac INTEGER);
+    CREATE TABLE acn (ac INTEGER, pos INTEGER, artist INTEGER);`);
   const batch = (stmt) => { const rows = []; return { add(r) { rows.push(r); if (rows.length >= 50000) this.flush(); }, flush: tmp.transaction(() => { for (const r of rows) stmt.run(r); rows.length = 0; }) }; };
 
   // Names of the small tables.
@@ -179,15 +191,18 @@ async function build({ dump, schema, out, all = false, log = () => {} }) {
   // all its releases'), and those the pack keeps.
   const relGroup = new IdArray();
   const kept = new Map();
+  const rels = batch(tmp.prepare("INSERT INTO rel VALUES (?)"));
   n = await eachRow(dump, "release", L.release, (r, c) => {
     const id = Number(r[c.id]);
     relGroup.set(id, Number(r[c.release_group]));
+    rels.add([Number(r[c.artist_credit])]);   // every release's credit: how many releases each artist is on
     const barcode = field(r[c.barcode]);
     const code = codeOf(barcode);
     if (!code && !all) return;
     kept.set(id, { gid: field(r[c.gid]), name: field(r[c.name]), ac: Number(r[c.artist_credit]), grp: Number(r[c.release_group]),
       status: statuses.get(Number(field(r[c.status]))) || null, barcode, code, note: field(r[c.comment]) || "", date: 0, country: null });
   });
+  rels.flush();
   log(`releases: ${n}, kept ${kept.size} (${took()})`);
 
   // Release dates: the release's earliest, and its group's earliest of all.
@@ -254,13 +269,17 @@ async function build({ dump, schema, out, all = false, log = () => {} }) {
     CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);
     CREATE TABLE groups (id INTEGER PRIMARY KEY, gid BLOB NOT NULL, title TEXT, note TEXT, type TEXT, first INTEGER);
     CREATE TABLE releases (id INTEGER PRIMARY KEY, gid BLOB NOT NULL, grp INTEGER, title TEXT, artist TEXT, note TEXT,
-      status TEXT, barcode TEXT, code TEXT, date INTEGER, country TEXT, format TEXT, tracks TEXT);`);
+      status TEXT, barcode TEXT, code TEXT, date INTEGER, country TEXT, format TEXT, tracks TEXT);
+    CREATE TABLE artists (id INTEGER PRIMARY KEY, gid BLOB NOT NULL, name TEXT, note TEXT, releases INTEGER);
+    CREATE TABLE artist_names (name TEXT NOT NULL COLLATE NOCASE, artist INTEGER NOT NULL);
+    CREATE TABLE release_artists (rel INTEGER NOT NULL, pos INTEGER NOT NULL, artist INTEGER NOT NULL);`);
   const addGroup = pack.prepare("INSERT INTO groups VALUES (?, ?, ?, ?, ?, ?)");
   pack.transaction(() => {
     for (const [id, g] of groups) addGroup.run(id, gidBlob(g.gid), g.name, g.note, [g.type].concat(g.more).filter(Boolean).join(" + ") || null, groupFirst.get(id) || null);
   })();
   groups.clear();
 
+  const keptAc = new Map([...kept].map(([id, k]) => [id, k.ac]));   // each packed release's credit, for its artists below
   const acName = tmp.prepare("SELECT name FROM ac WHERE id = ?").pluck();
   const addRel = pack.prepare("INSERT INTO releases VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
   // Tracks a release: [disc, no, title, seconds, artist (when not the release's)].
@@ -295,19 +314,20 @@ async function build({ dump, schema, out, all = false, log = () => {} }) {
   write(bare.map(id => [id, [], []]));
   written += bare.length;
   log(`releases written: ${written} (${took()})`);
+  const artistCount = await artists({ dump, L, tmp, pack, keptAc, log, took, eachRow, field, gidBlob, IdArray });
 
   pack.exec("CREATE INDEX releases_code ON releases (code); CREATE INDEX releases_gid ON releases (gid); CREATE INDEX groups_gid ON groups (gid);");
   const meta = pack.prepare("INSERT INTO meta VALUES (?, ?)");
   const read = f => { try { return fs.readFileSync(path.join(dump, f), "utf8").trim(); } catch (e) { return null; } };
   for (const [k, v] of [["format", PACK_FORMAT], ["built", new Date().toISOString()], ["dump", read("TIMESTAMP")],
     ["replication_sequence", read("REPLICATION_SEQUENCE")], ["schema_sequence", read("SCHEMA_SEQUENCE")],
-    ["releases", written], ["barcodes_only", all ? 0 : 1]]) meta.run(k, v == null ? null : String(v));
+    ["releases", written], ["barcodes_only", all ? 0 : 1], ["artists", artistCount]]) meta.run(k, v == null ? null : String(v));
   pack.exec("VACUUM");
   pack.close();
   tmp.close();
   fs.rmSync(work, { force: true });
   log(`done: ${out} ${Math.round(fs.statSync(out).size / 1048576)} MB (${took()})`);
-  return { releases: written };
+  return { releases: written, artists: artistCount };
 }
 
 module.exports = { build, columnsFrom, layout, field, codeOf, gidBlob, gidText, dateText, COLUMNS, PACK_FORMAT };
