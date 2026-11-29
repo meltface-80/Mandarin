@@ -188,6 +188,7 @@ class LibraryTest {
         client.albums(); client.album(client.albums().albums.first { it.title == "Album One" }.offset); client.artists()
         client.artistAlbums("Artist A"); client.search("album"); client.homeRows(); client.recentlyPlayed(); client.notPlayed(); client.albumOfTheDay()
         client.smartPicks(); client.genreCards(); client.favourites(); client.listenLater(); client.pickUnheard()
+        client.picksWhy(); client.picksTune()
         val recorded = golden.keySet().map { golden.getJSONObject(it).getString("path") }.toSet()
         assertEquals(recorded, asked.toSet())
     }

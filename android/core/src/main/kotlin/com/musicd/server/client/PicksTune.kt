@@ -13,7 +13,7 @@ private fun <T> JSONArray?.all(parse: (Any?) -> T?): List<T> = if (this == null)
 private fun JSONObject?.strings(): Map<String, String> = if (this == null) emptyMap() else keys().asSequence().associateWith { optString(it, "") }
 
 /** A number as the page writes it (JavaScript's): 90, 1.2, 0.1. */
-internal fun jsNum(d: Double): String = d.toString()   // TEMPORARY: broken on purpose to see PicksTuneTest fail in CI
+internal fun jsNum(d: Double): String = if (d % 1.0 == 0.0 && !d.isInfinite()) d.toLong().toString() else d.toString()
 
 /** [v] and [one] or [many] after it: "1 seed", "3 seeds". */
 private fun count(v: Int, one: String, many: String) = "$v " + if (v == 1) one else many
