@@ -237,7 +237,7 @@ test("the app's album tabs: centred, clear of Back, never a bar behind them; hel
   assert.match(phone, /clipRect\(top = l\.toFloat\(\)\) \{ this@drawWithContent\.drawContent\(\) \}/, "the page cut off at the line");
   assert.match(phone, /t\.offset <= info\.viewportStartOffset && list\.canScrollBackward/, "held once the tabs reach the top");
   assert.match(screen, /LazyColumn\(Modifier\.fillMaxSize\(\)\.clipUnderTabs\(held\)\.padding\(horizontal = 18\.dp\)/, "cut the whole width, before the page's side padding");
-  assert.match(screen, /phoneTabs\(tab, a\.versions\.size, tabsScroll\)[\s\S]*HeldTabs\(held, tab, a\.versions\.size, tabsScroll\)/, "the held row over the page, after it");
+  assert.match(screen, /phoneTabs\(tab, versions, tabsScroll\)[\s\S]*HeldTabs\(held, tab, versions, tabsScroll\)/, "the held row over the page, after it");
   // No Share, previous or next at the corner (item 373): Share card in the ⋯.
   assert.doesNotMatch(screen, /NavDiscs|parity\("album\.share"/);
   assert.match(fs.readFileSync(path.join(__dirname, "..", "android/app/src/main/java/com/musicd/server/android/AlbumHeadParts.kt"), "utf8"), /parity\("album\.share", Contract\.label\("album\.share"\)\)[\s\S]{0,40}onClick = \{ open = false; onPage\("share", null\) \}/);
