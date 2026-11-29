@@ -50,6 +50,7 @@ internal static partial class Library
                 case "GET" when p == "/api/backup": return await BackupList(ctx);
                 case "POST" when p == "/api/backup/file": return BodyFits(ctx) && await BackupFile(ctx, ts);
                 case "POST" when p == "/api/backup/save": return BodyFits(ctx) && await BackupSave(ctx, ts);
+                case "POST" when p == "/api/backup/schedule": return BodyFits(ctx) && await BackupSchedule(ctx);
                 case "GET" when parts.Length == 5 && p.StartsWith("/api/backup/download/", StringComparison.Ordinal) && Id(4) is { } dl: return await BackupDownload(ctx, dl);
                 case "DELETE" when parts.Length == 4 && parts[2] == "backup" && Id(3) is { } del:
                 {
@@ -124,6 +125,7 @@ internal static partial class Library
         o["version"] = AppVersion;
         o["parts"] = Backup.Parts.Select(x => (object?)x).ToList();
         o["db_bytes"] = dbBytes;
+        o["schedule"] = Backup.ScheduleJson(DataDir);   // item 553
         o["backups"] = Backups.List().Select(x => (object?)x).ToList();
         // The database as it was before a restore or a switch of builds, the database alone (Admin/Backup.Copies.cs).
         o["copies"] = Copies.List().Select(x => (object?)x).ToList();
@@ -180,7 +182,8 @@ internal static partial class Library
         if (Interlocked.Exchange(ref backupBusy, 1) == 1) return await JsError(ctx, 409, "A backup or restore is already running");
         try
         {
-            var meta = await SaveHere(Backup.PartsOf(Prop(b, "include")), Prop(b, "app"), Prop(b, "page"), ctx, ts, "manual", Prop(b, "label"), Backup.Passphrase(Prop(b, "passphrase")));
+            // Back up now (item 553): the whole of it, as the schedule's, never sealed.
+            var meta = await SaveHere(Backup.Everything(), Prop(b, "app"), Prop(b, "page"), ctx, ts, "manual", Prop(b, "label"));
             var o = new JsObj();
             o["ok"] = true;
             o["backup"] = meta;

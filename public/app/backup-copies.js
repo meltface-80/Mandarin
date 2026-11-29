@@ -48,6 +48,11 @@ function backupCopyDeleteQuestion(c, date) {
   return "Delete the copy of the database of " + date(c.created) + " from the server?";
 }
 
+/** The question before a copy is restored ([date]: a moment, whole). */
+function backupCopyRestoreQuestion(c, date) {
+  return "Put back the database as it was on " + date(c.created) + "? It replaces everything Mandarin knows; your account and sign-ins stay, and Mandarin restarts.";
+}
+
 /** What the page says while Mandarin restarts after a restore ([j]: its answer), the music folders kept included. */
 function backupRestartingNote(j, again) {
   return "Mandarin is restarting with the restored settings. This page reloads when it's back." +
