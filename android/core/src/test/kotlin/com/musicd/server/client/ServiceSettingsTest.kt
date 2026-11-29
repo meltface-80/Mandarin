@@ -30,7 +30,7 @@ class ServiceSettingsTest {
     @Test fun `Tidal's sign-in under way, gone wrong, and done`() {
         assertEquals("", ServiceSettings.parse("tidal", JSONObject("{}"), at).status)
         val waiting = ServiceSettings.parse("tidal", JSONObject("""{"pending":{"url":"https://link.tidal.com/ABCDE","code":"ABCDE"}}"""), at)
-        assertEquals("Waiting for the sign-in on tidal.com…", waiting.status)
+        assertEquals("Signing in on tidal.com…", waiting.status)
         assertEquals("link.tidal.com/ABCDE", waiting.linkText)
         assertEquals("ABCDE", waiting.pendingCode)
         assertTrue(waiting.again)
@@ -39,6 +39,11 @@ class ServiceSettingsTest {
         assertFalse(wrong.again)
         val on = ServiceSettings.parse("tidal", JSONObject("""{"connected":true,"subscription":"HIFI_PLUS","import":false,"pending":{"url":"x"}}"""), at)
         assertEquals("Signed in as your account · hifi plus", on.status)
+        // Signed in by a link and a code (item 561): CD at most, whatever the subscription — said so, with what to do.
+        val cdOnly = ServiceSettings.parse("tidal", JSONObject("""{"connected":true,"subscription":"HIFI_PLUS","hires":true,"hires_signin":false}"""), at)
+        assertEquals("Signed in as your account · hifi plus · CD quality: sign out and in again for Hi-Res", cdOnly.status)
+        val hiRes = ServiceSettings.parse("tidal", JSONObject("""{"connected":true,"subscription":"HIFI_PLUS","hires":true,"hires_signin":true}"""), at)
+        assertEquals("Signed in as your account · hifi plus · Hi-Res", hiRes.status)
         assertNull(on.pendingUrl)
         assertEquals("Off: your Tidal albums are not in the library. Switch on to show them.", on.importStatus)
         assertEquals("hires", on.quality)
