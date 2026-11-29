@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed - An album taken off your Qobuz or Tidal favourites no longer shows ✓ for a minute afterwards in the browser and the search: what was asked of the service while it was still taking it off (an album page's Versions, open meanwhile) is no longer kept
 - Fixed - A page opened while the library was still empty (its first scan running) is no longer reloaded once albums come: it fills itself as they come, and the reload threw away whatever was being done on it (an album being opened, the mini player being moved)
 - Fixed - Now playing's ✓ (the format confirmed by a Mandarin Bridge, the samples untouched) is no longer lost for a track when the Bridge's word on what it plays comes while the room is being read; the badge and the signal path are said of the same moment
 - New - History in the side menu, under Listen later (web and app): every track you've heard to the end, or nearly (90% unless you set it from 50% to 100%), newest first; an album heard through is one entry. Search it, sort it by when, artist or title, tap an entry to play it again (the album, or the track alone), and ✕ to take one off
