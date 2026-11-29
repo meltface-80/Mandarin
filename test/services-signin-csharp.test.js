@@ -514,6 +514,11 @@ test("Qobuz and Tidal whole: signing in and out, the token, playing and the stre
   });
 
   await t.test("Tidal's streams: CD from one address, hi-res from DASH fed to ffmpeg here, as the Node server's", async () => {
+    // Signed in for hi-res (item 561): a sign-in by the link and code is CD at most, and is never asked for hi-res;
+    // the hi-res client's tokens are, its streams kept under names of their own (the tier past 10).
+    const acc = JSON.parse(setting("tidal"));
+    Object.assign(acc.token, { access: tidal.pkceAccess, refresh: tidal.pkceRefreshToken, pkce: true });
+    ctx.db.setSetting("tidal", acc);
     await post("tidal/open", { album_id: "2001" });
     await post("tidal/open", { album_id: "2002" });
     const song = trackId("tidal://track/8001"), hiRes = trackId("tidal://track/9001");
@@ -536,7 +541,8 @@ test("Qobuz and Tidal whole: signing in and out, the token, playing and the stre
     assert.deepEqual(raw.prepare("SELECT sample_rate, bits FROM tracks WHERE path = 'tidal://track/9001'").get(), { sample_rate: 96000, bits: 24 });
   });
 
-  await t.test("an account Tidal gives CD to: asked for hi-res once, then CD, copied as it comes, the rows learnt; as the Node server", async () => {
+  // Signed in for hi-res, each track is asked for hi-res (item 561): Tidal's CD answer is that track's, learnt on its row.
+  await t.test("tracks Tidal gives at CD: each asked for hi-res, copied as it comes, the rows learnt; as the Node server", async () => {
     const one = trackId("tidal://track/9001"), two = trackId("tidal://track/9002");
     const reset = () => {
       raw.prepare("UPDATE tracks SET sample_rate = 96000, bits = 24 WHERE path IN ('tidal://track/9001', 'tidal://track/9002')").run();
@@ -562,7 +568,7 @@ test("Qobuz and Tidal whole: signing in and out, the token, playing and the stre
     try {
       const mine = await run(B);
       const theirs = await rec.want("an account Tidal gives CD to");
-      assert.deepEqual(mine.calls, ["9001:HI_RES_LOSSLESS", "9002:LOSSLESS"], "hi-res asked for once; CD from then on");
+      assert.deepEqual(mine.calls, ["9001:HI_RES_LOSSLESS", "9002:HI_RES_LOSSLESS"], "hi-res asked for each track, a CD answer not the account's");
       assert.deepEqual(mine.calls, theirs.calls);
       assert.deepEqual([mine.a.by, mine.a.status, mine.b.status], ["C#", 200, 200]);
       assert.deepEqual(mine.files.map(fileName), theirs.files, "kept under the same names");

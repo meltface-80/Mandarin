@@ -204,8 +204,9 @@ internal sealed partial class TidalCatalogue
         var u0 = Or(tu, new JsObj());
         var user = Obj(("id", userId), ("username", Or(P(u0, "username"), "")), ("email", Or(P(u0, "email"), "")), ("countryCode", Or(P(u0, "countryCode"), "US")),
             ("firstName", Or(P(u0, "firstName"), "")), ("nickname", Or(P(u0, "nickname"), "")));
-        Extras.SavedSettings.SetSetting(Id, Obj(("token", Obj(("access", t["access"]), ("refresh", t["refresh"]), ("expires", t["expires"]), ("pkce", Js.Truthy(t["pkce"])))),
-            ("userId", userId), ("user", user), ("subscription", null), ("since", NowMs())));
+        var token = Obj(("access", t["access"]), ("refresh", t["refresh"]), ("expires", t["expires"]));
+        if (Js.Truthy(t["pkce"])) token["pkce"] = true;   // the hi-res sign-in's tokens (item 561); the link and code's kept as ever
+        Extras.SavedSettings.SetSetting(Id, Obj(("token", token), ("userId", userId), ("user", user), ("subscription", null), ("since", NowMs())));
         CancelSignIn();
         try
         {
