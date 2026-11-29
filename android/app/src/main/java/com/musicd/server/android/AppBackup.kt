@@ -2,9 +2,6 @@ package com.musicd.server.android
 
 import android.content.Context
 import android.net.Uri
-import android.provider.DocumentsContract
-import android.provider.OpenableColumns
-import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
@@ -16,20 +13,16 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Backup & restore in the app (v0.6.14).
+ * Backup & restore in the app (v0.6.14; one whole backup on the server since item 553).
  *
  * The app's own settings ([export], [import]): downloads, USB DAC, this phone's
  * DSP and volume levelling, the music and download folders. Never the server's
  * address, the sign-in, or what the app keeps for itself (its play queue for
- * the server, download records).
+ * the server, download records). Back up now sends them with the backup the
+ * server makes; a restore that hands them back has them applied here.
  *
- * A backup from the app is one file, saved where you choose (Android's own
- * "save as"): the server makes it (its settings, the players', your collection,
- * the keys, the whole database if chosen) with this app's settings and this
- * screen's settings in it. Restoring sends the file to the server, which
- * applies its part and hands back the app's and the screen's, applied here.
- * A backup sealed with a passphrase (v0.9.0) is restored with it: sent beside
- * the file, the server opens the keys with it.
+ * And one of the server's backups saved to a file on this phone ([download]),
+ * where you choose (Android's own "save as").
  */
 object AppBackup {
     private const val TAG = "AppBackup"
@@ -93,51 +86,6 @@ object AppBackup {
 
     fun fileName(): String = "mandarin-backup-" + SimpleDateFormat("yyyy-MM-dd-HHmm", Locale.ROOT).format(Date()) + ".tar.gz"
 
-    /*
-     * The backup files this install has saved (v0.6.18), listed on the page
-     * beside the server's own, with Restore and Delete: where each is and
-     * what it holds. One that has gone (deleted outside the app, the card
-     * removed) drops off the list when it is read.
-     */
-    private const val FILES_PREFS = "backups"
-    private fun saveFiles(c: Context, arr: JSONArray) { c.getSharedPreferences(FILES_PREFS, Context.MODE_PRIVATE).edit().putString("files", arr.toString()).apply() }
-    fun files(c: Context, prune: Boolean = true): JSONArray {
-        val all = runCatching { JSONArray(c.getSharedPreferences(FILES_PREFS, Context.MODE_PRIVATE).getString("files", "[]")) }.getOrDefault(JSONArray())
-        if (!prune) return all
-        val kept = JSONArray()
-        for (i in 0 until all.length()) {
-            val f = all.getJSONObject(i)
-            if (displayName(c, Uri.parse(f.optString("uri"))) != null) kept.put(f)
-        }
-        if (kept.length() != all.length()) saveFiles(c, kept)
-        return kept
-    }
-    fun remember(c: Context, uri: Uri, meta: JSONObject) {
-        val arr = files(c, prune = false)
-        val out = JSONArray()
-        for (i in 0 until arr.length()) { val f = arr.getJSONObject(i); if (f.optString("uri") != uri.toString()) out.put(f) }
-        out.put(meta.put("uri", uri.toString()).put("name", displayName(c, uri) ?: fileName()))
-        saveFiles(c, out)
-    }
-    fun forget(c: Context, uri: Uri) {
-        val arr = files(c, prune = false)
-        val out = JSONArray()
-        for (i in 0 until arr.length()) { val f = arr.getJSONObject(i); if (f.optString("uri") != uri.toString()) out.put(f) }
-        saveFiles(c, out)
-    }
-    /** The file's name as Android shows it; null when it can't be reached any more. */
-    fun displayName(c: Context, uri: Uri): String? = runCatching {
-        c.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cur ->
-            if (cur.moveToFirst()) cur.getString(0) else null
-        }
-    }.getOrNull()
-    /** The file deleted (where its folder lets us) and off the list either way. */
-    fun deleteFile(c: Context, uri: Uri): Boolean {
-        val gone = runCatching { DocumentsContract.deleteDocument(c.contentResolver, uri) }.getOrDefault(false)
-        forget(c, uri)
-        return gone
-    }
-
     private fun connect(c: Context, path: String): HttpURLConnection {
         val base = Store.active(c)?.baseUrl ?: throw IOException("No server")
         val token = Store.token(c) ?: throw IOException("Not signed in")
@@ -153,61 +101,15 @@ object AppBackup {
         runCatching { JSONObject(conn.errorStream.bufferedReader().readText()).optString("error") }.getOrNull()
             ?.takeIf { it.isNotBlank() } ?: "The server said ${conn.responseCode}"
 
-    /** The server's backup (with this app's settings and the screen's) into [uri]. */
-    fun saveTo(c: Context, uri: Uri, request: JSONObject): JSONObject {
-        // The app's settings unless left unticked.
-        if (!request.optBoolean("noApp")) request.put("app", export(c))
-        request.remove("noApp")
-        val conn = connect(c, "/api/backup/file")
-        try {
-            conn.requestMethod = "POST"
-            conn.doOutput = true
-            conn.setRequestProperty("Content-Type", "application/json")
-            conn.outputStream.use { it.write(request.toString().toByteArray()) }
-            if (conn.responseCode != 200) return JSONObject().put("ok", false).put("error", errorOf(conn))
-            // What the file holds, as the server says up front (v0.6.18).
-            val meta = runCatching { JSONObject(conn.getHeaderField("X-Mandarin-Backup") ?: "{}") }.getOrDefault(JSONObject())
-            var bytes = 0L
-            val out = c.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("Couldn't write the file")
-            out.use { o -> conn.inputStream.use { i -> bytes = i.copyTo(o, 64 * 1024) } }
-            if (!meta.has("created")) meta.put("created", System.currentTimeMillis())
-            remember(c, uri, JSONObject(meta.toString()).put("bytes", bytes))
-            return JSONObject().put("ok", true).put("bytes", bytes).put("created", meta.optLong("created"))
-        } finally { conn.disconnect() }
-    }
-
-    /**
-     * One of the server's backups ([id]) saved into [uri] on this phone (the app's Settings → Backup & restore, item 92), and
-     * listed with this phone's files ([meta]: what it holds, as the server's list says it).
-     */
-    fun download(c: Context, id: String, uri: Uri, meta: JSONObject): JSONObject {
+    /** One of the server's backups ([id]) saved into [uri] on this phone (the app's Settings → Backup & restore, item 92). */
+    fun download(c: Context, id: String, uri: Uri): JSONObject {
         val conn = connect(c, "/api/backup/download/" + URLEncoder.encode(id, "UTF-8"))
         try {
             if (conn.responseCode != 200) return JSONObject().put("ok", false).put("error", errorOf(conn))
             var bytes = 0L
             val out = c.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("Couldn't write the file")
             out.use { o -> conn.inputStream.use { i -> bytes = i.copyTo(o, 64 * 1024) } }
-            remember(c, uri, JSONObject(meta.toString()).put("bytes", bytes))
             return JSONObject().put("ok", true).put("bytes", bytes)
-        } finally { conn.disconnect() }
-    }
-
-    /** The backup at [uri] sent to the server (with its [passphrase] when sealed); the app's part applied here. */
-    fun restoreFrom(c: Context, uri: Uri, parts: String, passphrase: String? = null): JSONObject {
-        val conn = connect(c, "/api/backup/restore?parts=" + URLEncoder.encode(parts, "UTF-8"))
-        try {
-            conn.requestMethod = "POST"
-            conn.doOutput = true
-            conn.setChunkedStreamingMode(64 * 1024)
-            conn.setRequestProperty("Content-Type", "application/gzip")
-            // A header is one byte a character: the passphrase as base64 of its UTF-8.
-            if (!passphrase.isNullOrEmpty()) conn.setRequestProperty("X-Mandarin-Passphrase", Base64.encodeToString(passphrase.toByteArray(Charsets.UTF_8), Base64.NO_WRAP))
-            val input = c.contentResolver.openInputStream(uri) ?: throw IOException("Couldn't read the file")
-            input.use { i -> conn.outputStream.use { o -> i.copyTo(o, 64 * 1024) } }
-            if (conn.responseCode != 200) return JSONObject().put("ok", false).put("error", errorOf(conn))
-            val res = JSONObject(conn.inputStream.bufferedReader().readText())
-            res.optJSONObject("app")?.let { res.put("app_result", import(c, it)); res.remove("app") }
-            return res
         } finally { conn.disconnect() }
     }
 }

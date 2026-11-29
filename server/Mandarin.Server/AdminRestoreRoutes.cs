@@ -43,7 +43,9 @@ internal static partial class Library
         try
         {
             if (f == null) return await Finish(ctx, RestoreCopy(id));
-            return await Finish(ctx, await RestoreFile(f, Backup.PartsOf(Prop(b, "include")), ctx, ts, Prop(b, "passphrase") is string { Length: > 0 } pass ? pass : null));
+            // All the backup holds (item 553), unless the parts are named (a test's, or an app from before).
+            var include = Prop(b, "include") is var named && TJs.Truthy(named) ? Backup.PartsOf(named) : Backup.Everything(device: true);
+            return await Finish(ctx, await RestoreFile(f, include, ctx, ts, Prop(b, "passphrase") is string { Length: > 0 } pass ? pass : null));
         }
         catch (Exception e)
         {

@@ -207,20 +207,25 @@ internal static partial class Backup
     public sealed class Store(string dataDir)
     {
         private const int KeepManual = 10, KeepAuto = 5;
-        public readonly string Dir = Path.Combine(dataDir, "backups");
+        // Where new ones go (the folder chosen, item 553), and the data folder's own, where those from before stay listed.
+        public readonly string Dir = FolderOf(dataDir);
+        private readonly string home = Path.Combine(dataDir, "backups");
+        private string[] Dirs => Dir == home ? [Dir] : [Dir, home];
 
         public List<JsObj> List()
         {
-            string[] names;
-            // In name order, as Node's readdir gives them (libuv sorts): ties keep it.
-            try { names = Directory.GetFiles(Dir).Select(Path.GetFileName).OfType<string>().Where(n => RecordName().IsMatch(n)).OrderBy(n => n, StringComparer.Ordinal).ToArray(); }
-            catch (IOException) { return []; }
-            catch (UnauthorizedAccessException) { return []; }
             var list = new List<JsObj>();
-            foreach (var n in names)
+            foreach (var dir in Dirs)
             {
-                try { if (JsJson.Parse(System.IO.File.ReadAllText(Path.Combine(Dir, n))) is JsObj o) list.Add(o); }
-                catch (Exception e) when (e is JsError or IOException) { /* unreadable: left out */ }
+                string[] names;
+                // In name order, as Node's readdir gives them (libuv sorts): ties keep it.
+                try { names = Directory.GetFiles(dir).Select(Path.GetFileName).OfType<string>().Where(n => RecordName().IsMatch(n)).OrderBy(n => n, StringComparer.Ordinal).ToArray(); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { continue; }
+                foreach (var n in names)
+                {
+                    try { if (JsJson.Parse(System.IO.File.ReadAllText(Path.Combine(dir, n))) is JsObj o && !list.Any(x => Js.StrictEq(x["id"], o["id"]))) list.Add(o); }
+                    catch (Exception e) when (e is JsError or IOException) { /* unreadable: left out */ }
+                }
             }
             return Library.Sorted(list, (a, b) =>
             {
@@ -231,8 +236,7 @@ internal static partial class Backup
         public string? File(string id)
         {
             if (!IdRx().IsMatch(id)) return null;
-            var f = Path.Combine(Dir, id + ".tar.gz");
-            return System.IO.File.Exists(f) ? f : null;
+            return Dirs.Select(d => Path.Combine(d, id + ".tar.gz")).FirstOrDefault(System.IO.File.Exists);
         }
         public string NewId(string kind) => $"{kind}-{Stamp()}-{Convert.ToHexString(RandomNumberGenerator.GetBytes(3)).ToLowerInvariant()}";
         public string PathFor(string id) { Directory.CreateDirectory(Dir); return Path.Combine(Dir, id + ".tar.gz"); }
@@ -246,16 +250,17 @@ internal static partial class Backup
         {
             if (!IdRx().IsMatch(id)) return false;
             var gone = false;
-            foreach (var ext in new[] { ".tar.gz", ".json" })
-            {
-                var f = Path.Combine(Dir, id + ext);
-                if (System.IO.File.Exists(f)) { System.IO.File.Delete(f); gone = true; }
-            }
+            foreach (var dir in Dirs)
+                foreach (var ext in new[] { ".tar.gz", ".json" })
+                {
+                    var f = Path.Combine(dir, id + ext);
+                    if (System.IO.File.Exists(f)) { System.IO.File.Delete(f); gone = true; }
+                }
             return gone;
         }
         private void Prune(string kind)
         {
-            var keep = kind == "auto" ? KeepAuto : KeepManual;
+            var keep = kind switch { "auto" => KeepAuto, "scheduled" => KeepScheduled, _ => KeepManual };
             foreach (var m in List().Where(m => Js.StrictEq(m["kind"], kind)).Skip(keep)) Remove(Js.Str(m["id"]));
         }
     }
