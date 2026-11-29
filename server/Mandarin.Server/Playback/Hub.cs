@@ -84,7 +84,7 @@ internal sealed partial class Hub
     private readonly double startedAt;
     public bool Stopped;
     // The hooks (zones.js's "played" and "queue-low" events).
-    public event Action<string, ZoneState>? OnPlayed, OnQueueLow;
+    public event Action<string, ZoneState>? OnPlayed, OnQueueLow, OnListened;   // OnListened: heard for Listening History (item 552)
 
     public Hub(HubConfig config, Action<string> log)
     {
@@ -113,6 +113,7 @@ internal sealed partial class Hub
         var hub = new Hub(config, log) { Store = new QueueStore(log) };
         Current = hub;
         History.Wire(hub);
+        ListenHistory.Wire(hub);   // Listening History (item 552)
         await hub.RestoreQueues();
         hub.StartSonos();
         hub.Devices.Start();
@@ -189,7 +190,7 @@ internal sealed partial class Hub
      */
     public void ApplyState(string uid, ZoneState prev, ZoneState next)
     {
-        bool changed, lowFired = false, played = false;
+        bool changed, lowFired = false, played = false, listened = false;
         lock (Gate)
         {
             next.LoadingSince = ZoneState.LoadingFrom(prev, next);
@@ -213,11 +214,20 @@ internal sealed partial class Hub
             {
                 next.PlayedLogged = false;
                 next.LowFired = false;
+                next.ListenedLogged = false;
             }
             else
             {
                 next.PlayedLogged = prev.PlayedLogged;
                 next.LowFired = prev.LowFired;
+                next.ListenedLogged = prev.ListenedLogged;
+            }
+            // Heard for Listening History (item 552): its share of the track played (ListenHistory.Share, 90% unless set).
+            if (next.State == "playing" && !next.ListenedLogged && next.TrackUri.Length > 0 && next.Duration > 0 &&
+                next.Position >= next.Duration * ListenHistory.Share)
+            {
+                next.ListenedLogged = true;
+                listened = true;
             }
             if (next.State == "playing" && !next.PlayedLogged && next.TrackUri.Length > 0 &&
                 next.Position >= Math.Min(30, Math.Max(5, (next.Duration > 0 ? next.Duration : 60) / 2)))
@@ -238,6 +248,7 @@ internal sealed partial class Hub
         // A Sonos queue kept here whose length changed (added to here or from the Sonos app): read again now.
         if (prev.QueueLength != next.QueueLength && next.OnQueue && !Phones.IsPhoneId(uid) && !IsUpnp(uid)) QueueChanged(uid);
         if (played) OnPlayed?.Invoke(uid, next);
+        if (listened) OnListened?.Invoke(uid, next);
         if (lowFired) OnQueueLow?.Invoke(uid, next);
     }
 

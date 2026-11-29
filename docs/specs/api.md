@@ -5,7 +5,7 @@ Written by `node tools/api-map.js write` from the C# sources (`server/Mandarin.S
 where the code decides it away from the address (the handler says). "…" ends an address the route takes
 the rest of; a pattern is as the code writes it. What each answers is said beside its handler.
 
-204 routes.
+208 routes.
 
 | Method | Address | Who may ask | Answered in |
 |---|---|---|---|
@@ -81,6 +81,8 @@ the rest of; a pattern is as the code writes it. What each answers is said besid
 | GET | `/api/filters/tags` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/group-outputs` | signed in | `PlaybackRoutes.cs` |
 | GET | `/api/health` | open | `LibraryRoutes.cs` |
+| GET | `/api/history` | signed in | `LibraryRoutes.cs` |
+| POST | `/api/history/remove` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/home/album-of-the-day` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/home/genre-groups` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/home/history` | signed in | `LibraryRoutes.cs` |
@@ -158,6 +160,8 @@ the rest of; a pattern is as the code writes it. What each answers is said besid
 | POST | `/api/settings/default-service` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/settings/display` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/settings/display` | signed in | `LibraryRoutes.cs` |
+| GET | `/api/settings/history` | signed in | `LibraryRoutes.cs` |
+| POST | `/api/settings/history` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/settings/home-rows` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/settings/home-rows` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/settings/shelf` | signed in | `LibraryRoutes.cs` |

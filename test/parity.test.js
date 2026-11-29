@@ -295,6 +295,17 @@ const OPEN_HOME = `(async () => {
 })()`;
 
 /* Smart Picks: the day's picks there (put in by the test), the row's heading tapped, the cards up. */
+// Listening History (item 552): from the side menu, its list drawn.
+const OPEN_HISTORY = `(async () => {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const until = async (fn, ms = 30000) => { const t0 = Date.now(); while (!fn()) { if (Date.now() - t0 > ms) return false; await sleep(50); } return true; };
+  if (!(await until(() => document.querySelectorAll("#home-library .album").length > 1 && /Kitchen/.test((document.getElementById("mt-kicker") || {}).textContent || "")))) return "no Home";
+  window.__showListenHistory();
+  if (!(await until(() => document.querySelectorAll(".history-page .history-row").length > 1))) return "no list";
+  await sleep(300);
+  return "open";
+})()`;
+
 const OPEN_PICKS = `(async () => {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const until = async (fn, ms = 30000) => { const t0 = Date.now(); while (!fn()) { if (Date.now() - t0 > ms) return false; await sleep(50); } return true; };
@@ -451,6 +462,7 @@ const SCREENS = {
   // Home and what opens from it first, before any screen's check plays an album: today's album is still on Home, so its badge is checked too.
   "home": { open: OPEN_HOME, root: "body", shared: ["mini-player", "nav"] },
   "picks": { open: OPEN_PICKS, root: "body", shared: ["mini-player", "nav"] },
+  "history": { open: OPEN_HISTORY, root: ".history-page" },
   "picks-why": { open: OPEN_PICK_SHEET("picks.why", "picks-why.seed"), root: ".lib-sheet-backdrop" },
   "picks-tune": { open: OPEN_PICK_SHEET("picks.tune", "picks-tune.window"), root: ".lib-sheet-backdrop" },
   "pick-tune": { open: OPEN_PICK_SHEET("picks.pick-tune", "pick-tune.more"), root: ".lib-sheet-backdrop" },
@@ -530,6 +542,14 @@ test("the page keeps the screens contract: each native screen's controls and rea
     left: [{ name: "Various", score: 0.1, hub: false }], picks: [{ artist: "Labradford", seeds: ["Artist A"] }, { artist: "Stars of the Lid", seeds: ["Artist A"] }],
     tuned: ["Adventure: Near"], numbers: { halfLifeDays: 90, track: 0.1, hub: 0.25, minShare: 0.05 } };
   ctx.db.raw.prepare("INSERT INTO cache(ns, key, value, ts) VALUES('smart-why', 'why', ?, ?) ON CONFLICT(ns, key) DO UPDATE SET value = excluded.value, ts = excluded.ts").run(JSON.stringify(why), Date.now());
+  // Listening History (item 552): Album One heard through, and a track of Hi Res heard alone, as the hub keeps them.
+  await api("history");   // its table made
+  const one = ctx.db.raw.prepare("SELECT id FROM albums WHERE title = 'Album One'").get().id, hi = ctx.db.raw.prepare("SELECT id FROM albums WHERE title = 'Hi Res'").get().id;
+  const heard = ctx.db.raw.prepare("INSERT INTO listened(album_id, track_id, title, artist, album, zone, ts) VALUES(?, NULL, ?, ?, ?, 'Lounge', ?)");
+  const now = Date.now();
+  heard.run(one, "Song 1", "Artist A", "Album One", now - 7200000);
+  heard.run(one, "Song 2", "Artist A", "Album One", now - 7000000);
+  heard.run(hi, "Hi 1", "Artist B", "Hi Res", now - 3600000);
   // Album One's booklet (one blue page), found in its folder when its page asks: the booklet screen's way in.
   fs.writeFileSync(path.join(lib.music, "Artist A", "Album One", "Booklet.pdf"), pdf(["0 0 1"]));
   const kitchen = await until(async () => ((await api("zones")).json.zones || []).find(z => z.display_name === "Kitchen"), 20000, "the Kitchen room");
