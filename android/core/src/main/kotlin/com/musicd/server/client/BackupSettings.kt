@@ -51,7 +51,7 @@ object BackupSettings {
             else -> "Before a change"
         } + " · on the server"
         b.kind == "auto" -> "Before restore"
-        b.kind == "scheduled" -> "Backup"
+        b.kind == "scheduled" -> "Daily backup"
         else -> "Backup"
     }
 
