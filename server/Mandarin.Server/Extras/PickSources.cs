@@ -97,11 +97,17 @@ internal sealed class PickSources(string? listenBrainzApi, string? listenBrainzL
         if (key.Length == 0) return null;
         if (Taste.CacheGet("smart-mbid", key, 90 * Day) is string kept) return kept.Length > 0 ? kept : null;
         object? got;
-        try { got = await mb.Get("artist", ("query", "artist:\"" + MusicBrainz.Quote(name) + "\""), ("fmt", "json"), ("limit", 5.0)); }
-        catch (Exception e) { log($"[smart] MusicBrainz for {name}: {e.Message}"); return null; }
+        // MusicBrainz.Get asks for JSON itself: fmt given twice is refused (406, item 557).
+        try { got = await mb.Get("artist", ("query", "artist:\"" + MusicBrainz.Quote(name) + "\""), ("limit", 5.0)); }
+        catch (LookupError e) when (e.Paused || e.Status is 0 or 429 or >= 500) { throw new Unavailable(e.Message); }
+        catch (LookupError e) { log($"[smart] MusicBrainz for {name}: {e.Message}"); return null; }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException) { throw new Unavailable(e.Message); }
         var hit = L(O(got)["artists"]).Select(O).FirstOrDefault(a => canon(S(a["name"])) == key);
         var id = hit == null ? "" : S(hit["id"]);
         Taste.CachePut("smart-mbid", key, id);
         return id.Length > 0 ? id : null;
     }
+
+    /** MusicBrainz isn't answering now (resting after a 503, or down): asking for the next artist would be turned away too. */
+    public sealed class Unavailable(string message) : Exception(message);
 }
