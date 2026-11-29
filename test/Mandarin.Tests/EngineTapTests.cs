@@ -274,6 +274,40 @@ public sealed class EngineTapTests
         finally { Directory.Delete(dir, true); }
     }
 
+    [Test]
+    public async Task A_stop_seen_on_its_own_before_the_play_again_still_begins_the_recording()
+    {
+        // Mandarin's restart on a busy machine (item 556): the engine's playback thread sees the stop before the play,
+        // and lets the device go between them, where on an idle one the two come as one. The device opened again for the
+        // play is a new stream the recording begins on; the tests' device (a file) once stayed "open" when let go, so
+        // nothing reopened it, the recording heard of no stream and stood armed ("the device never started playing").
+        Need();
+        var dir = Directory.CreateTempSubdirectory("engine-tap-stop-").FullName;
+        try
+        {
+            var track = Noise(dir, "t.flac", 2.0, 44100, "s16");
+            var cap = Path.Combine(dir, "cap");
+            await using var e = new Engine("file:" + Path.Combine(dir, "out.raw"));
+            e.Tell(new { cmd = "play", uri = track, offset = 0 });
+            await e.Until(x => (string?)x["ev"] == "pos" && (double)x["seconds"]! > 0.4, what: "the track under way");
+            var asked = e.Count;
+            e.Tell(new { cmd = "capture", dir = cap, seconds = 3, part = 1, after_flush = true });
+            Assert.True((await e.Until(x => (string?)x["answer"] == "start", from: asked))["ok"]!.GetValue<bool>());
+            // The stop, seen and the device let go, before the play comes.
+            var stopped = e.Count;
+            e.Tell(new { cmd = "stop" });
+            await e.Until(x => (string?)x["ev"] == "pos" && (string?)x["state"] == "STOPPED", what: "stopped", from: stopped);
+            await Task.Delay(600);
+            e.Tell(new { cmd = "play", uri = track, offset = 0 });
+            var done = await e.Until(x => Capture(x, "done") || Capture(x, "failed"), 20000, "the recording done");
+            Assert.Equal("the stream ended", (string?)done["reason"]);
+            var got = new List<byte>();
+            foreach (var n in done["parts"]!.AsArray().Select(x => (int)x!["n"]!)) got.AddRange(Wav(Path.Combine(cap, $"capture-{n}.wav")).Data);
+            Assert.True(got.ToArray().AsSpan().SequenceEqual(Pcm32(track)), "the track played again, every byte from its first");
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
     private static Task<bool> Saw(Engine e, Func<JsonObject, bool> match, int from) =>
         e.Until(match, 1, from: from).ContinueWith(t => t.IsCompletedSuccessfully, TaskScheduler.Default);
 }
