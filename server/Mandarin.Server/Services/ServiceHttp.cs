@@ -257,6 +257,12 @@ internal sealed class AnswerCache
     private sealed record Entry(double At, double Ttl, object? Value, long? Version);
     private readonly object gate = new();
     private readonly OrderedDictionary<string, Entry> map = new(StringComparer.Ordinal);
+    // Each clear starts a new generation: an answer asked for before it (a favourite's list, the change on its way to
+    // the service) isn't kept after it, or the list from before the change was believed for a minute (item 562).
+    private long generation;
+
+    /* The generation now: read before a call is made, given back to Set when its answer is kept. */
+    public long Generation { get { lock (gate) return generation; } }
 
     public bool TryGet(string key, long? version, out object? value)
     {
@@ -272,14 +278,15 @@ internal sealed class AnswerCache
         return false;
     }
 
-    public void Set(string key, double ttl, object? value, long? version = null)
+    public void Set(string key, double ttl, object? value, long? version = null, long? asked = null)
     {
         lock (gate)
         {
+            if (asked is long g && g != generation) return;   // asked before a clear: what it says may be gone
             map[key] = new Entry(ServiceHttp.NowMs(), ttl, value, version);
             if (map.Count > 2000) map.RemoveAt(0);
         }
     }
 
-    public void Clear() { lock (gate) map.Clear(); }
+    public void Clear() { lock (gate) { map.Clear(); generation++; } }
 }
