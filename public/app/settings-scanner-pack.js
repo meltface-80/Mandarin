@@ -1,7 +1,7 @@
 /* Settings → Library Scanner's MusicBrainz pack (v0.6.4; out of settings-scanner.js in item 411): what is downloaded
  * and from when, Download, Update or Remove, the download's progress asked for every second, and where the pack is
  * kept, chosen among the server's folders (its mounted drives and shares, and each folder's own). */
-const PACK_INFO = "Every MusicBrainz release with a barcode, with its tracks, kept on the server and refreshed weekly. Barcodes are matched here first, without asking musicbrainz.org; anything the pack lacks is asked for as before. It can live on any drive the server can write to (Folder…); a pack already downloaded is moved there.";
+const PACK_INFO = "Every MusicBrainz release, with its tracks, kept on the server and refreshed weekly. Albums are matched here first, by barcode or by title and artist, without asking musicbrainz.org; anything the pack lacks is asked for as before. It can live on any drive the server can write to (Folder…); a pack already downloaded is moved there.";
 async function packAct(what) {
   if (scanBusy) return;
   scanBusy = true;
