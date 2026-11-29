@@ -42,6 +42,7 @@ app/album-editor-version.js
 app/album-editor-split.js
 app/album-detail.js
 app/album-versions.js
+app/album-catalogue-versions.js
 app/album-tabs.js
 app/album-tracks.js
 app/album-works.js

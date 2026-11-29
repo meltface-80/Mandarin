@@ -39,7 +39,9 @@ internal static partial class Library
         var al = s.Find(Num(Q(ctx, "offset")));
         if (al == null) return await Send(ctx, new System.Text.Json.Nodes.JsonObject { ["error"] = "That album is no longer in the library — rescan to refresh" }, 409);
         var mine = VersionKeys(s, al).ToHashSet(StringComparer.Ordinal);   // this album's versions in the library
-        var kept = s.ById.Values.Select(a => a.Key).ToHashSet(StringComparer.Ordinal);   // every album, a service's hidden ones too
+        // Your favourites on each service, as the library keeps them (Library.cs): an album's row stays after it is let go.
+        var kept = new HashSet<string>(StringComparer.Ordinal);
+        using (var c = Db.Open()) foreach (var r in Rows(c, "SELECT key FROM cache WHERE ns IN ('qobuz-kept', 'tidal-kept')")) if (r[0] is string k) kept.Add(k);
         var outp = new List<object?>();
         foreach (var svc in Import.Services().Where(x => x.Connected()))
         {

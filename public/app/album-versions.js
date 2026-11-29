@@ -68,6 +68,8 @@ function renderVersions(j) {
   if (!pane) return;
   pane.innerHTML = "";
   pane.classList.toggle("hidden", list.length < 2);
+  window.__albumVersions = list;
+  drawCatalogueVersions(j, list);   // the services' versions the library hasn't, under these (item 555, album-catalogue-versions.js)
   if (list.length < 2) return;
   const head = document.createElement("div");
   head.className = "album-versions-head";
@@ -103,11 +105,12 @@ function renderVersions(j) {
       if (v.current) tags.insertAdjacentHTML("beforeend", '<span class="album-version-tag is-viewing">Viewing</span>');
       words.appendChild(tags);
     }
-    row.append(art, words, buildOverflowMenu([
+    const remove = versionRemoveButton(v);   // ⊖: a Qobuz or Tidal version taken off your favourites (item 555)
+    row.append(art, words, ...(remove ? [remove] : []), buildOverflowMenu([
       { label: "Play Now", key: "album.version-play", onClick: () => invokeVersion(v) },
       v.main ? null : { label: "Make this the main version", key: "album.version-make-main", onClick: () => makeMainVersion(v.offset) }
     ], { label: "Version actions", key: "album.version-more" }));
-    if (!v.current) row.addEventListener("click", (e) => { if (!e.target.closest(".overflow-wrap")) showVersion(v); });
+    if (!v.current) row.addEventListener("click", (e) => { if (!e.target.closest(".overflow-wrap, .album-version-fav")) showVersion(v); });
     pane.appendChild(row);
   }
 }

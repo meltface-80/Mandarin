@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -56,6 +57,7 @@ import com.musicd.server.client.Album
 import com.musicd.server.client.AlbumExtras
 import com.musicd.server.client.albumDate
 import com.musicd.server.client.AlbumVersion
+import com.musicd.server.client.CatalogueVersion
 import com.musicd.server.client.ArtistAct
 import com.musicd.server.client.NavList
 import com.musicd.server.client.Contract
@@ -229,19 +231,53 @@ internal fun LazyListScope.aboutHead(a: Album, extras: AlbumExtras?, onPage: (St
  * rate, its tracks, length and year, the main one's and the one open's tags; a tap shows it in this page's place
  * ([onOpen]); its ⋯ plays it ([onPlay]) or makes it the main version ([onMain]).
  */
-internal fun LazyListScope.albumVersions(a: Album, client: () -> ServerClient?, onOpen: (AlbumVersion) -> Unit, onPlay: (AlbumVersion) -> Unit, onMain: (AlbumVersion) -> Unit) {
-    val list = a.versions
+internal fun LazyListScope.albumVersions(a: Album, catalogue: List<CatalogueVersion>, client: () -> ServerClient?, onOpen: (AlbumVersion) -> Unit, onPlay: (AlbumVersion) -> Unit,
+                                         onMain: (AlbumVersion) -> Unit, onFav: (FavAsk) -> Unit) {
+    // An album of one version has the tab where Qobuz or Tidal has it (item 555): its own row first, then theirs.
+    val list = if (a.versions.size > 1) a.versions else listOf(AlbumVersion(a.album, "", true, true, from = CatalogueVersion.sourceName(a.album.source)))
     item {
         Row(Modifier.parity("album.versions").fillMaxWidth().padding(top = 16.dp, bottom = 6.dp), verticalAlignment = Alignment.Bottom) {
-            Text(AlbumVersion.head(list.size), Modifier.weight(1f), color = paletteColor(Palette.MODAL_TEXT), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(AlbumVersion.head(list.size + catalogue.size), Modifier.weight(1f), color = paletteColor(Palette.MODAL_TEXT), fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text(AlbumVersion.HEAD_NOTE, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
         }
     }
-    itemsIndexed(list, key = { _, v -> "v" + v.album.offset }) { _, v -> VersionRow(v, client, onOpen, onPlay, onMain) }
+    itemsIndexed(list, key = { _, v -> "v" + v.album.offset }) { _, v -> VersionRow(v, client, onOpen, onPlay, onMain, onFav) }
+    itemsIndexed(catalogue, key = { _, c -> "c" + c.service + c.id }) { _, c -> CatalogueRow(c, client, onFav) }
+}
+
+/** ⊕ or ⊖ asked for: [service]'s album [id] made a favourite or not ([on]); [from] its name; [version] the library's version taken off, if one. */
+internal data class FavAsk(val service: String, val id: String, val on: Boolean, val from: String, val version: AlbumVersion? = null)
+
+/** ⊕ or ⊖ (the page's .album-version-fav): [modifier] carrying its key and its tap. */
+@Composable
+private fun FavDisc(add: Boolean, modifier: Modifier) {
+    Box(modifier.size(40.dp).clip(CircleShape).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape), contentAlignment = Alignment.Center) {
+        Text(if (add) "⊕" else "⊖", color = if (add) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 22.sp, lineHeight = 24.sp)
+    }
+}
+
+/** The album on Qobuz or Tidal the library hasn't (item 555): its cover, name, where from, its facts; ⊕ (⊖ where a favourite already). */
+@Composable
+private fun CatalogueRow(c: CatalogueVersion, client: () -> ServerClient?, onFav: (FavAsk) -> Unit) {
+    val dim = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(Modifier.parity("album.version-catalogue").fillMaxWidth().padding(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        val art = rememberImage(c.image, client)
+        Box(Modifier.size(88.dp).clip(RoundedCornerShape(7.dp)).background(paletteColor(Palette.BG_ELEV_2))) {
+            art?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+        }
+        Column(Modifier.weight(1f)) {
+            Text(c.name, color = paletteColor(Palette.MODAL_TEXT), fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            if (c.format.isNotEmpty()) Text(c.format, Modifier.padding(top = 4.dp), color = paletteColor(Palette.MODAL_TEXT), fontSize = 14.sp, fontWeight = FontWeight.W600)
+            if (c.facts.isNotEmpty()) Text(c.facts, Modifier.padding(top = 3.dp), color = dim, fontSize = 13.sp)
+        }
+        if (c.favourite) FavDisc(false, Modifier.parity("album.version-remove", Contract.label("album.version-remove", 0, c.from)).clickable { onFav(FavAsk(c.service, c.id, false, c.from)) })
+        else FavDisc(true, Modifier.parity("album.version-add", Contract.label("album.version-add", 0, c.from)).clickable { onFav(FavAsk(c.service, c.id, true, c.from)) })
+    }
+    HorizontalDivider(color = paletteColor(Palette.PANEL_HAIRLINE))
 }
 
 @Composable
-private fun VersionRow(v: AlbumVersion, client: () -> ServerClient?, onOpen: (AlbumVersion) -> Unit, onPlay: (AlbumVersion) -> Unit, onMain: (AlbumVersion) -> Unit) {
+private fun VersionRow(v: AlbumVersion, client: () -> ServerClient?, onOpen: (AlbumVersion) -> Unit, onPlay: (AlbumVersion) -> Unit, onMain: (AlbumVersion) -> Unit, onFav: (FavAsk) -> Unit) {
     val brass = MaterialTheme.colorScheme.primary
     val dim = MaterialTheme.colorScheme.onSurfaceVariant
     var menu by remember { mutableStateOf(false) }
@@ -262,6 +298,13 @@ private fun VersionRow(v: AlbumVersion, client: () -> ServerClient?, onOpen: (Al
                 if (v.current) Text(AlbumVersion.VIEWING_TAG.uppercase(), Modifier.border(1.dp, brass, RoundedCornerShape(999.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
                     color = brass, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
+        }
+        // ⊖: a version from Qobuz or Tidal taken off your favourites there (item 555).
+        val src = v.album.source
+        val sid = v.album.serviceId
+        if (src != null && src != "local" && sid != null) {
+            val from = CatalogueVersion.sourceName(src)
+            FavDisc(false, Modifier.parity("album.version-remove", Contract.label("album.version-remove", 0, from)).clickable { onFav(FavAsk(src, sid, false, from, v)) })
         }
         Box {
             Icon(painterResource(R.drawable.np_more), contentDescription = Contract.label("album.version-more"),
