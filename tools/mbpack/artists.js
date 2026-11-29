@@ -21,6 +21,10 @@
  * @returns {Promise<number>}
  */
 async function artists({ dump, L, tmp, pack, keptAc, log, took, eachRow, field, gidBlob, IdArray }) {
+  // A dump without them (a test's few tables): a pack without artists, as before item 560; the server asks musicbrainz.org.
+  const fs = require("fs"), path = require("path");
+  const missing = ["artist", "artist_alias", "artist_credit_name"].filter(t => !fs.existsSync(path.join(dump, t)));
+  if (missing.length) { log(`artists: none (the dump has no ${missing.join(", ")})`); return 0; }
   const acns = { rows: [], stmt: tmp.prepare("INSERT INTO acn VALUES (?, ?, ?)") };
   const flushAcn = tmp.transaction(() => { for (const r of acns.rows) acns.stmt.run(r); acns.rows.length = 0; });
   await eachRow(dump, "artist_credit_name", L.artist_credit_name, (r, c) => {
