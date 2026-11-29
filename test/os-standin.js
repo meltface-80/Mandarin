@@ -79,7 +79,8 @@ exit 0`);
   await new Promise(r => mandarin.listen(0, "127.0.0.1", r));
   const port = ports.port(), base = "http://127.0.0.1:" + port;
   const page = spawn("python3", [SERVER], { env: Object.assign({}, process.env, { PATH: bin + ":" + process.env.PATH, MANDARIN_OS_ROOT: root,
-    MANDARIN_OS_PORT: String(port), MANDARIN_OS_WAIT: "2", MANDARIN_URL: "http://127.0.0.1:" + mandarin.address().port }), stdio: ["ignore", "ignore", "pipe"] });
+    MANDARIN_OS_PORT: String(port), MANDARIN_OS_WAIT: "2", MANDARIN_URL: "http://127.0.0.1:" + mandarin.address().port }), stdio: ["ignore", "ignore", "pipe"],
+    detached: true });   // a group of its own: what it starts (a reinstall's script) is stopped with it
   let stderr = "";
   page.stderr.on("data", d => { stderr += d; });
   for (let i = 0; i < 100; i++) {
@@ -90,9 +91,14 @@ exit 0`);
     calls: () => (fs.existsSync(log) ? fs.readFileSync(log, "utf8") : ""),
     stderr: () => stderr,
     async stop() {
-      page.kill();
+      // Gone before its folder is, with what it started: a reinstall's script (reinstall-mandarin, from a thread of the
+      // page's) outlived the page and still wrote in it — fetching what it would put back — so the folder was found not
+      // empty as it was taken away (ENOTEMPTY, item 563).
+      const gone = page.exitCode !== null || page.signalCode !== null ? Promise.resolve() : new Promise(r => page.once("exit", r));
+      try { process.kill(-page.pid, "SIGKILL"); } catch (e) { page.kill("SIGKILL"); }
+      await Promise.race([gone, new Promise(r => setTimeout(r, 5000))]);
       mandarin.close();
-      fs.rmSync(dir, { recursive: true, force: true });
+      fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   };
 }
