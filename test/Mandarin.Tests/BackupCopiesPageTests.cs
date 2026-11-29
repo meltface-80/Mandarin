@@ -28,10 +28,8 @@ public sealed class BackupCopiesPageTests
           };
           window.__confirmDialog = q => { out.asked = q; return Promise.resolve(true); };
           window.__serverAwayScreen = (t, m) => { out.away = [t, m]; };
+          // Restore…: asked, then put back (item 553: no panel, no parts to tick; a copy is the database alone).
           c.querySelector('[data-act="restore"]').click();
-          await until(() => c.querySelector('[data-act="go"]'));
-          out.ticks = [...c.querySelectorAll(".backup-restore input[data-part]")].map(i => i.dataset.part);
-          c.querySelector('[data-act="go"]').click();
           await until(() => out.away);
           return out;
         })()
@@ -64,8 +62,7 @@ public sealed class BackupCopiesPageTests
         Assert.EndsWith(" · on the server", (string?)r["title"]);
         Assert.Equal("The whole database only: no settings", (string?)r["parts"]);
         Assert.Equal(["Restore…", "Delete"], r["buttons"]!.AsArray().Select(x => (string?)x).OfType<string>().ToArray());
-        Assert.Equal(["database"], r["ticks"]!.AsArray().Select(x => (string?)x).OfType<string>().ToArray());
-        Assert.Contains("The whole database replaces everything Mandarin knows", (string?)r["asked"]);
+        Assert.Contains("It replaces everything Mandarin knows", (string?)r["asked"]);
         Assert.Equal("Restoring…", (string?)r["away"]![0]);
         Assert.Equal("Mandarin is restarting with the restored settings. This page reloads when it's back. The backup's music folders (/music/1tb/Music) aren't on this computer: " +
             $"this one's ({lib.Music}) kept. Its albums are matched to the same files here by the next scan.", (string?)r["away"]![1]);

@@ -136,10 +136,18 @@ public sealed class BackupSealedTests
         var authSecret = (string?)db.Setting("authSecret");
         Assert.True(!string.IsNullOrEmpty(authSecret), "the server's signing secret");
 
-        var saved = await s.Api("backup/save", new { include = new { database = true }, passphrase = Pass });
-        Assert.True(saved.Status == 200, saved.Text);
-        Assert.True(saved.J["backup"].Bool("sealed"));
-        var id = saved.J["backup"].Str("id") ?? saved.J["backup"]!["id"]!.ToJsonString();
+        // Sealed as Mandarin sealed one kept on the server before item 553 (none is sealed since): the file, its record beside it.
+        using var sealReq = new StringContent(Http.Json(new { include = new { database = true }, passphrase = Pass }), Encoding.UTF8, "application/json");
+        var made = await Bytes.Post(s.Base + "/api/backup/file", sealReq, s.H);
+        Assert.Equal(200, made.Status);
+        var said = JsonNode.Parse(made.Header("x-mandarin-backup")!)!;
+        Assert.True(said.Bool("sealed"));
+        var id = "manual-20261101-000000-abcdef";
+        var kept = Path.Combine(s.Lib.Data, "backups");
+        Directory.CreateDirectory(kept);
+        await File.WriteAllBytesAsync(Path.Combine(kept, id + ".tar.gz"), made.Body);
+        await File.WriteAllTextAsync(Path.Combine(kept, id + ".json"), new JsonObject { ["id"] = id, ["kind"] = "manual", ["label"] = "a phone",
+            ["created"] = said["created"]?.DeepClone(), ["version"] = said["version"]?.DeepClone(), ["parts"] = said["parts"]?.DeepClone(), ["bytes"] = made.Body.Length, ["sealed"] = true }.ToJsonString());
         var listed = (await s.Api("backup")).J["backups"].Items().First(b => (b.Str("id") ?? b!["id"]!.ToJsonString()) == id);
         Assert.True(listed.Bool("sealed"), "the list says so: the page asks for the passphrase");
 
