@@ -3,6 +3,7 @@
 ## Unreleased
 
 - New - History in the side menu, under Listen later (web and app): every track you've heard to the end, or nearly (90% unless you set it from 50% to 100%), newest first; an album heard through is one entry. Search it, sort it by when, artist or title, tap an entry to play it again (the album, or the track alone), and ✕ to take one off
+- Fixed - Smart Picks made no picks while MusicBrainz was busy (as it is all night while a big library is identified, turning lookups away): the artists it starts from are found by the MusicBrainz ids your albums already carry, then ListenBrainz (by the artist and a track of theirs), and MusicBrainz only for those neither can place; the log says where each came from
 - New - An album's Versions tab lists the same album on Qobuz and Tidal too (by its artist and title, version words aside), even when the library has only your files' copy: ⊕ adds one to that service's favourites, and a version from Qobuz or Tidal has ⊖ to take it off (web and app)
 - Fixed - Smart Picks made none for the day when the library was read before Qobuz or Tidal was signed in (a new install, a restore): signing in to either now makes today's picks at once
 - Fixed - Smart Picks made no picks: its MusicBrainz lookups were refused (asked in a form MusicBrainz turns away), and when MusicBrainz was resting the day was given up; now a build MusicBrainz or ListenBrainz didn't answer for is tried again 15 minutes later

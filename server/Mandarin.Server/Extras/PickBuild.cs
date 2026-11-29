@@ -171,13 +171,22 @@ internal static class PickBuild
         var mbidOf = new Dictionary<string, string>();
         var noMbid = new List<string>();
         string? resting = null;
+        // The ids the library holds first: MusicBrainz asked only for the artists it can't place (item 559).
+        var known = PickKnown.Mbids(s, Canon);
+        int fromLibrary = 0, fromKept = 0, fromListenBrainz = 0, fromMusicBrainz = 0;
         foreach (var seed in chosen.Seeds)
         {
+            if (known.TryGetValue(seed.S.Canon, out var own)) { mbidOf[own] = seed.S.Name; fromLibrary++; continue; }
+            if (src.KeptMbid(seed.S.Name, Canon) is { } kept) { mbidOf[kept] = seed.S.Name; fromKept++; continue; }
+            // ListenBrainz next, by the artist and a track of theirs (item 559): MusicBrainz is the whole server's, and busy.
+            if (PickKnown.TrackOf(seed.S.Name) is { } track && await src.MbidFromListenBrainz(seed.S.Name, track, Canon) is { } heard)
+            { mbidOf[heard] = seed.S.Name; fromListenBrainz++; continue; }
             // MusicBrainz resting (or down): the rest aren't asked, each would be turned away; those found go on (item 557).
             if (resting != null) { noMbid.Add(seed.S.Name); continue; }
-            try { if (await src.Mbid(seed.S.Name, Canon) is { } id) mbidOf[id] = seed.S.Name; else noMbid.Add(seed.S.Name); }
+            try { if (await src.Mbid(seed.S.Name, Canon) is { } id) { mbidOf[id] = seed.S.Name; fromMusicBrainz++; } else noMbid.Add(seed.S.Name); }
             catch (PickSources.Unavailable e) { resting = e.Message; noMbid.Add(seed.S.Name); }
         }
+        log($"[smart] the starting artists' MusicBrainz ids: {fromLibrary} from the library, {fromKept} kept from before, {fromListenBrainz} from ListenBrainz, {fromMusicBrainz} from MusicBrainz, {noMbid.Count} not found");
         if (resting != null && mbidOf.Count == 0 && chosen.Seeds.Count > 0) { Stopped(day, "MusicBrainz didn't answer (" + resting + ")", log); return; }
         if (resting != null) log($"[smart] MusicBrainz stopped answering ({resting}): going on with the {mbidOf.Count} artists found");
         Taste.CachePut("smart-built", day, true);
