@@ -18,6 +18,8 @@ const assert = require("node:assert");
 const http = require("http");
 const path = require("path");
 const { haveFfmpeg, makeLibrary, gen } = require("./fixtures");
+const fs = require("fs");
+const { build: buildPack } = require("../tools/mbpack/build");
 const { FakeQobuz } = require("./fake-qobuz");
 const { signIn } = require("./auth-helper");
 
@@ -36,6 +38,8 @@ async function until(fn, ms = 30000, what = "") {
 
 // Artist A's MusicBrainz id as its files carry it (item 559): the library knows it without asking MusicBrainz.
 const TAGGED_A = "5b11f4ce-a62d-471e-81fc-a69a8278c7da";
+// Artist A in the MusicBrainz pack (item 560): its id, and a namesake more releases credit.
+const PACK_A = "6c22a5df-b73e-482f-92ad-b7ab9389d8eb", PACK_NAMESAKE = "7d33b6e0-c84f-4930-a3be-c8bca49ae9fc";
 
 // ListenBrainz and MusicBrainz in one: similar artists of mbid-a (or Artist A's tagged id), the chart, and Artist A's id.
 function fakeBrainz({ chart = true } = {}) {
@@ -57,7 +61,7 @@ function fakeBrainz({ chart = true } = {}) {
     const send = (o, status = 200) => { res.writeHead(status, { "Content-Type": "application/json" }); res.end(JSON.stringify(o)); };
     if (u.pathname.endsWith("/similar-artists/json")) {
       const ids = u.searchParams.getAll("artist_mbids").flatMap(v => v.split(","));
-      const seed = ids.find(id => id === "mbid-a" || id === TAGGED_A);
+      const seed = ids.find(id => id === "mbid-a" || id === TAGGED_A || id === PACK_A);
       return send(seed ? near.map(r => ({ ...r, reference_mbid: seed })) : []);
     }
     if (u.pathname.endsWith("/1/metadata/lookup/")) {
@@ -274,6 +278,53 @@ test("Smart Picks: an artist the library can't place is found by ListenBrainz fr
     const asked = s.brainz.asked.slice(before);
     assert.ok(asked.some(q => q.startsWith("/1/metadata/lookup/") && /artist_name=Artist(\+|%20)A/.test(q) && /recording_name=Song(\+|%20)\d/.test(q)), "ListenBrainz asked by a track played: " + JSON.stringify(asked));
     assert.equal(asked.some(q => /\/artist\?/.test(q) && /Artist(\+|%20| )A/.test(q)), false, "MusicBrainz not asked for Artist A");
-    assert.ok(s.ctx.logs.some(l => /starting artists' MusicBrainz ids: 0 from the library, 0 kept from before, 1 from ListenBrainz/.test(l)), "the log says where the id came from");
+    assert.ok(s.ctx.logs.some(l => /starting artists' MusicBrainz ids: 0 from the library, 0 from the MusicBrainz pack, 0 kept from before, 1 from ListenBrainz/.test(l)), "the log says where the id came from");
+  } finally { await s.stop(); }
+});
+
+/* A MusicBrainz pack of two artists named Artist A: the one credited on the release with barcode 17, and a namesake two releases credit. */
+async function artistPack(out) {
+  const dir = fs.mkdtempSync(out + "-dump");
+  const N = "\\N";
+  const t = (name, rows) => fs.writeFileSync(path.join(dir, name), rows.map(r => r.join("\t")).join("\n") + (rows.length ? "\n" : ""));
+  const G = n => `${String(n).padStart(8, "0")}-0000-4000-8000-000000000000`;
+  t("artist_credit", [[1, "Artist A", 1, 1, "2000", 0, G(1)], [2, "Artist A", 1, 1, "2000", 0, G(2)]]);
+  t("release_group_primary_type", [[1, "Album", N, 1, N, G(3)]]);
+  for (const n of ["release_group_secondary_type", "release_group_secondary_type_join", "iso_3166_1", "release_country", "artist_alias"]) t(n, []);
+  t("release_status", [[1, "Official", N, 1, N, G(4)]]);
+  t("medium_format", [[1, "CD", N, 0, 1982, "t", N, G(5)]]);
+  t("release_group", [[10, G(10), "Album One", 1, 1, "", 0, "2000"], [11, G(11), "Other", 2, 1, "", 0, "2000"]]);
+  t("release", [[100, G(100), "Album One", 1, 10, 1, N, N, N, "0000000000017", "", 0, -1, "2000"],
+    [101, G(101), "Other", 2, 11, 1, N, N, N, "0000000000024", "", 0, -1, "2000"], [102, G(102), "Other Too", 2, 11, 1, N, N, N, "0000000000031", "", 0, -1, "2000"]]);
+  t("release_unknown_country", []);
+  t("medium", [[500, 100, 1, 1, "", 0, "2000", 1, G(500)]]);
+  t("track", [[1, G(1001), 1, 500, 1, "1", "Song 1", 1, 1000, 0, "2000", "f"]]);
+  const artist = (id, gid) => [id, gid, "Artist A", "Artist A", N, N, N, N, N, N, 1, N, N, "", 0, "2000", "f", N, N];
+  t("artist", [artist(31, PACK_A), artist(32, PACK_NAMESAKE)]);
+  t("artist_credit_name", [[1, 0, 31, "Artist A", ""], [2, 0, 32, "Artist A", ""]]);
+  await buildPack({ dump: dir, out });
+}
+
+test("Smart Picks: a starting artist found in the MusicBrainz pack by its album's barcode, before its name, MusicBrainz not asked (item 560)", { skip, timeout: 120000 }, async () => {
+  const lib = makeLibrary();
+  fs.mkdirSync(lib.data, { recursive: true });
+  await artistPack(path.join(lib.data, "mbpack.sqlite"));
+  const s = await setUp(lib);
+  try {
+    // MusicBrainz turning every lookup away, ListenBrainz placing no one by a track: the pack alone can say.
+    s.brainz.state.mb = "down";
+    s.ctx.db.raw.prepare("DELETE FROM cache WHERE ns IN ('smart-built', 'smart-mbid')").run();
+    s.ctx.db.raw.prepare("DELETE FROM smart_daily").run();
+    s.ctx.db.raw.prepare("DELETE FROM smart_seen").run();
+    // Artist A's album carries the barcode the pack credits to its Artist A (not the namesake its name alone finds).
+    s.ctx.db.raw.prepare("UPDATE albums SET barcode = '0000000000017' WHERE artist = 'Artist A'").run();
+    const before = s.brainz.asked.length;
+    const p = await s.build();
+    assert.equal(p.picks[0].artist, "Labradford", "picks made from the pack's id for Artist A");
+    const asked = s.brainz.asked.slice(before);
+    assert.ok(asked.some(q => q.includes("artist_mbids=" + PACK_A)), "ListenBrainz asked for the barcode's artist: " + JSON.stringify(asked));
+    assert.ok(!asked.some(q => q.includes(PACK_NAMESAKE)), "never the namesake");
+    assert.equal(asked.some(q => /\/artist\?/.test(q) && /Artist(\+|%20| )A/.test(q)), false, "MusicBrainz not asked for Artist A");
+    assert.ok(s.ctx.logs.some(l => /starting artists' MusicBrainz ids: 0 from the library, 1 from the MusicBrainz pack/.test(l)), "the log says so");
   } finally { await s.stop(); }
 });

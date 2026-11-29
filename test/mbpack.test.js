@@ -56,6 +56,14 @@ function writeDump(dir) {
     [4, G(1004), 4, 501, 2, "2", "Ritual", 1, N, 0, "2000", "f"],
     [5, G(1005), 5, 502, 1, "1", "Whole album", 1, 4000000, 0, "2000", "f"],
     [6, G(1006), 6, 503, 1, "1", "Not packed", 1, 1, 0, "2000", "f"]]);
+  // The artists (item 560): Yes on its releases; Paul Simon and Art Garfunkel on theirs; Steven Wilson credited on a
+  // track alone, and Nobody on nothing, so neither is kept.
+  const artist = (id, gid, name, note) => [id, gid, name, name, N, N, N, N, N, N, 1, N, N, note, 0, "2000", "f", N, N];
+  t("artist", [artist(31, G(31), "Yes", "UK progressive rock band"), artist(32, G(32), "Steven Wilson", ""), artist(33, G(33), "Paul Simon", ""),
+    artist(34, G(34), "Art Garfunkel", ""), artist(35, G(35), "Nobody", "")]);
+  const alias = (id, of, name) => [id, of, name, N, 0, "2000", N, name, N, N, N, N, N, N, "f", "f"];
+  t("artist_alias", [alias(1, 33, "Paul Frederic Simon"), alias(2, 31, "YES"), alias(3, 35, "No One")]);
+  t("artist_credit_name", [[1, 0, 31, "Yes", ""], [2, 0, 32, "Steven Wilson", ""], [3, 0, 33, "Simon", " & "], [3, 1, 34, "Garfunkel", ""]]);
   fs.writeFileSync(path.join(dir, "TIMESTAMP"), "2026-10-01 00:00:00+00\n");
 }
 
@@ -67,6 +75,29 @@ test("COPY text fields and barcodes", () => {
   assert.equal(codeOf("none"), null);
   const cols = columnsFrom("CREATE TABLE release_country ( -- replicate (verbose)\n  release INTEGER NOT NULL, -- PK\n  country INTEGER,\n  CHECK (x > 0)\n);\n");
   assert.deepEqual(cols.release_country, ["release", "country"]);
+});
+
+test("the pack's artists: each one a release credits, by its names and aliases, and each packed release's credited artists (item 560)", async () => {
+  const Database = require("better-sqlite3");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mbpack-"));
+  writeDump(dir);
+  const out = path.join(dir, "mbpack.sqlite");
+  const r = await build({ dump: dir, out });
+  assert.equal(r.artists, 3, "Yes, Paul Simon, Art Garfunkel: Steven Wilson (a track's alone) and Nobody left out");
+  const db = new Database(out, { readonly: true });
+  const hex = b => Buffer.from(b).toString("hex");
+  const artists = db.prepare("SELECT id, gid, name, note, releases FROM artists ORDER BY id").all();
+  assert.deepEqual(artists.map(a => [a.id, a.name, a.note, a.releases]),
+    [[31, "Yes", "UK progressive rock band", 3], [33, "Paul Simon", null, 1], [34, "Art Garfunkel", null, 1]], "how many releases credit each");
+  assert.equal(hex(artists[0].gid), G(31).replace(/-/g, ""));
+  const named = n => db.prepare("SELECT artist FROM artist_names WHERE name = ?").pluck().all(n);
+  assert.deepEqual(named("yes"), [31], "found by its name whatever the case, its alias \"YES\" not listed twice");
+  assert.deepEqual(named("Paul Frederic Simon"), [33], "by an alias");
+  assert.deepEqual(named("No One"), [], "an artist not kept has no names");
+  assert.deepEqual(db.prepare("SELECT rel, pos, artist FROM release_artists ORDER BY rel, pos").raw().all(), [[100, 0, 31], [101, 0, 31]],
+    "the packed releases' artists (Simon & Garfunkel's has no barcode: not packed)");
+  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'artists'").pluck().get(), "3");
+  db.close();
 });
 
 test("the pack: built from a dump, read by the scan", { skip: rules }, async (t) => {
@@ -81,6 +112,7 @@ test("the pack: built from a dump, read by the scan", { skip: rules }, async (t)
   t.after(() => mb.stop());
   const p = await scoreAsync({ fn: "mbpack", file: out, barcodes: ["0081227934019", "081227934019", "81227934019", "0075679082424", "123"],
     releases: [G(100), G(101), G(102)], mb: mb.baseUrl,
+    artists: ["Yes", "yes", "Paul Frederic Simon", "Steven Wilson", ""], leads: ["0081227934019", "075679082424", "123"],
     // The scan's MusicBrainz, the pack first.
     first: [{ barcode: "081227934019" }, { release: G(100) }, { barcode: "999" }, { release: G(102) }, { search: ["Tales From Topographic Oceans", "Yes"] }] });
   assert.equal(p.opened, true);
@@ -92,6 +124,12 @@ test("the pack: built from a dump, read by the scan", { skip: rules }, async (t)
 
   const [rel, old, none] = p.releases;
   assert.equal(rel.title, "Tales From Topographic Oceans");
+  // Its act's id from the pack (item 560): identify files the album under it without asking musicbrainz.org.
+  assert.equal(rel.artist_mbid, G(31));
+  assert.equal(rel.artist_note, "UK progressive rock band");
+  assert.deepEqual(p.artists, [{ mbid: G(31), note: "UK progressive rock band" }, { mbid: G(31), note: "UK progressive rock band" },
+    { mbid: G(33), note: null }, null, null], "by name, case aside, or alias; Steven Wilson isn't on a release");
+  assert.deepEqual(p.leads, [G(31), G(31), null], "a barcode's lead act, either form of it");
   assert.equal(rel.group_mbid, G(10));
   assert.equal(rel.group_note, "Steven Wilson remix");
   assert.equal(rel.edition, "2016\tremix");

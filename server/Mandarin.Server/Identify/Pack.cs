@@ -225,6 +225,7 @@ internal sealed partial class MbPack
         o["group_mbid"] = GidText(gGid);
         o["title"] = Js.Truthy(gTitle) ? gTitle : Or(title, "");
         o["artist"] = Or(artist, "");
+        if (LeadArtist(b) is var (am, an)) { o["artist_mbid"] = am; o["artist_note"] = an; }   // its act's id, where the pack carries it (item 560)
         o["year"] = YearOf(first);
         o["date"] = DateText(first);
         o["release_title"] = Or(title, "");
@@ -242,20 +243,12 @@ internal sealed partial class MbPack
         return o;
     }
 
-    public void Close()
-    {
-        lock (gate)
-        {
-            if (closed) return;
-            closed = true;
-            try { db.Dispose(); } catch (Exception) { /* closed */ }
-        }
-    }
 }
 
 /* MusicBrainz, asking the pack first for a barcode or a release (withPack): what the pack has needs no request. */
 internal sealed class PackFirst(MusicBrainz mb, Func<MbPack?> pack) : IReleases
 {
+    public MbPack? Pack => pack();   // the pack now, or null (item 560: identify's act ids, read from it first)
     public readonly MusicBrainz Mb = mb;
     public int PackHits;
 

@@ -123,6 +123,9 @@ internal static class ScoreCalls
             o["info"] = pack.Info();
             o["barcodes"] = L(job["barcodes"]).Select(c => (object?)pack.ByBarcode(c).Select(x => (object?)x).ToList()).ToList();
             o["releases"] = L(job["releases"]).Select(m => (object?)pack.Release(m)).ToList();
+            // The artists (item 560): by name or alias, and a barcode's lead act.
+            o["artists"] = L(job["artists"]).Select(n => pack.ArtistByName(Js.Str(n)) is var (id, note) ? (object?)new JsObj { ["mbid"] = id, ["note"] = note } : null).ToList();
+            o["leads"] = L(job["leads"]).Select(c => (object?)pack.LeadArtistByBarcode(c)).ToList();
             if (job["mb"] is string mb)
             {
                 var both = new PackFirst(new MusicBrainz(mb, "0"), () => pack);

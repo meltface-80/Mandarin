@@ -1,9 +1,9 @@
 // Identifier.Artists.cs — the act's own id for albums identified before item 330 (item 333). A match keeps the release's
 // lead act's MusicBrainz id since item 330 (MusicBrainz.CandidateOf: artist_mbid, artist_note), and the library files an
 // album by it (ArtistRows.cs), so two acts of one name are two artists; a match made before kept the release alone.
-// Each such applied match is asked of MusicBrainz once, its release looked up again on the web (the pack keeps no act's
-// id), the act's id and MusicBrainz's word for it kept in the match, and the album filed under that act at once. The
-// names with the most albums go first: a name with one album is never two acts. It takes turns with identifying new
+// Each such applied match is asked once, its release read from the MusicBrainz pack where it carries the act (item 560),
+// else looked up again on the web; the act's id and MusicBrainz's word for it kept in the match, and the album filed
+// under that act at once. The names with the most albums go first: a name with one album is never two acts. It takes turns with identifying new
 // albums, and waits whenever they would (the hours allowed, MusicBrainz not answering). The library is read again once a
 // minute at most while albums are filed, and once the last is (item 335: it was read again, and the album edits'
 // backup written, for every album, every few seconds through a whole library).
@@ -54,8 +54,9 @@ internal sealed partial class Identifier
         MatchRow? row;
         using (var c = Db.Open()) row = Row(c, al.Key);
         if (row?.Mbid is not string mbid || !IsRelease(mbid)) return;
-        JsObj? rel;
-        try { rel = await Mb.Mb.Release(mbid); }   // the web's: the pack keeps the act's name alone
+        // The pack's, where it carries the act (item 560); else the web's (a pack from before keeps the act's name alone).
+        var rel = Mb.Pack?.Release(mbid) is { } packed && Js.Truthy(packed["artist_mbid"]) ? packed : null;
+        try { rel ??= await Mb.Mb.Release(mbid); }
         // Refused or not known for this release alone (400, 404): kept as asked, not taken for MusicBrainz away (item 341).
         catch (LookupError e) when (e.Status is >= 400 and < 500 and not 429) { rel = null; }
         await Writing(async () =>
