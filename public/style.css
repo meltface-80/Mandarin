@@ -5601,13 +5601,13 @@ html .topbar .icon-btn.wall-sort-btn { width: auto; min-width: 44px; padding: 0 
 }
 .menu-head .power-open:hover, .menu-head .power-open[aria-expanded="true"] { background: #b71c1c; border-color: #b71c1c; }
 
-/* Backup & restore (v0.6.14). */
-.backup-parts { display: grid; gap: 8px; margin: 6px 0 12px; }
-.backup-part { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
-.backup-part input { margin-top: 3px; accent-color: var(--accent); width: 18px; height: 18px; flex: 0 0 auto; }
-.backup-part span { display: flex; flex-direction: column; }
-.backup-part b { font-weight: 600; color: var(--text); }
-.backup-part small, .backup-item small { color: var(--text-dim); font-size: 12.5px; line-height: 1.35; }
+/* Backup & restore (v0.6.14; one whole backup on a schedule since item 553). */
+.backup-when { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; align-items: center; margin: 4px 0 12px; }
+.backup-when.hidden { display: none; }
+.backup-field { display: contents; }
+.backup-field span { color: var(--text-dim); font-size: 13.5px; }
+.backup-field input { min-width: 0; }
+.backup-item small { color: var(--text-dim); font-size: 12.5px; line-height: 1.35; }
 .backup-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .backup-list { display: grid; gap: 10px; margin-top: 10px; }
 .backup-item { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
@@ -5617,11 +5617,7 @@ html .topbar .icon-btn.wall-sort-btn { width: auto; min-width: 44px; padding: 0 
 .backup-item-actions a.settings-update-btn { text-decoration: none; display: inline-flex; align-items: center; }
 .backup-restore { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
 .backup-restore.hidden { display: none; }
-.backup-file-restore { border-top: 0; padding-top: 0; }
-/* A backup's passphrase (v0.9.0): to seal one, and to open a sealed one on restore. */
-.backup-pass { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; }
-.backup-pass span { display: flex; flex-direction: column; }
-.backup-pass small { color: var(--text-dim); font-size: 12.5px; line-height: 1.35; }
+/* A sealed backup's passphrase (one made before item 553), asked on restore. */
 .backup-restore .backup-pass-in { display: block; margin: 0 0 10px; }
 
 /* The Qobuz browser's album page (v0.6.23): playing from it, and its tracks. */

@@ -8,10 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,6 +18,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,9 +31,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -46,70 +48,84 @@ import com.musicd.server.client.ServerClient
 import com.musicd.server.client.SettingsKept
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Date
 
 /*
- * Settings → Backup & restore natively (the group T of old/plan-android-native.md, T9; bug list item 92), as the
- * page's (docs/specs/screens.json, settings-backup; settings-backup.js): Back up, its parts ticked, a passphrase, to a file
- * on this phone (Android's own "save as", AppBackup.saveTo) or to the server; Restore, from a file on this phone (Android's
- * "open") or from any backup in the list, the server's and this phone's, newest first, each with Restore… (its parts
- * ticked, a sealed one's passphrase, Restore now, asked first), Download (the server's, saved to this phone) and Delete
- * (asked first). This screen's settings travel with a backup and come back with a restore (handed to and from the page,
- * where they live); the app's are AppBackup's. A restore is made on the app's lane of changes (ServerWrites, item 85),
- * and once the server is back from its restart the app starts again on what was restored, as the page reloads.
+ * Settings → Backup & restore natively (the group T of old/plan-android-native.md, T9; bug list item 92; one whole backup
+ * since item 553), as the page's (docs/specs/screens.json, settings-backup; settings-backup.js): Back up every day, off
+ * until switched on, and while on its time of day and its folder, each kept on the server as it is changed; Back up now,
+ * the whole of it with this screen's settings and the app's; Restore, every backup the server keeps and its copies of the
+ * database, newest first, each with Restore… (all it holds, asked first; a sealed one, made before item 553, asks its
+ * passphrase, then Restore now), Download (a backup, saved to this phone, not a copy) and Delete (asked first). A restore
+ * is made beside the app's lane of changes (ServerWrites, item 85), and once the server is back from its restart the app
+ * starts again on what was restored, as the page reloads.
  */
 
-/** Settings' Backup & restore ([client]: the server's, [onBack]: back to Settings). */
-/** The server's backups and what a backup holds: kept as last read (item 198). */
+/** The server's backups, its schedule and its copies of the database: kept as last read (item 198). */
 private const val BACKUPS = "/api/backup"
+private const val SCHEDULE = "/api/backup/schedule"
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Settings' Backup & restore ([client]: the server's, [onBack]: back to Settings). */
 @Composable
 internal fun SettingsBackup(client: () -> ServerClient?, onBack: () -> Unit) {
     val context = LocalContext.current
     val activity = context as? MainActivity
     val scope = rememberCoroutineScope()
-    // As last seen, then the server's (item 198): before, no parts to tick and no backups until the server answered.
+    // As last seen, then the server's (item 198): before, no switch and no backups until the server answered.
     var info by remember { mutableStateOf(SettingsKept.last(BACKUPS)) }
-    var phone by remember { mutableStateOf(JSONArray()) }
-    var ticked by remember { mutableStateOf(BackupSettings.backupParts(true).toSet()) }
-    var pass by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    // The restore panel open (a backup's key, or FILE for one from a file), its ticks and its passphrase; the question asked.
+    var keeping by remember { mutableStateOf(false) }
+    // The folder as typed, and whether it is being typed (the server's answer drawn into it only while it isn't).
+    var dir by remember { mutableStateOf(BackupSettings.folder(info?.optJSONObject("schedule"))) }
+    var typing by remember { mutableStateOf(false) }
+    // A sealed backup's panel open (its key) and its passphrase; the question asked; the ⓘ's help.
     var open by remember { mutableStateOf<String?>(null) }
-    var panelTicked by remember { mutableStateOf(emptySet<String>()) }
     var panelPass by remember { mutableStateOf("") }
     var ask by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
     var tip by remember { mutableStateOf<String?>(null) }
     val dates = remember { java.text.SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(java.util.Locale.getDefault(), "yMMMdhhmm"), java.util.Locale.getDefault()) }
     val date = { ms: Long -> dates.format(Date(ms)) }
-    // The phone's own backups read beside the server's, not after them.
     suspend fun load() {
-        coroutineScope {
-            launch { phone = withContext(Dispatchers.IO) { runCatching { AppBackup.files(context) }.getOrDefault(JSONArray()) } }
-            val c = client() ?: return@coroutineScope
-            withContext(Dispatchers.IO) { runCatching { c.getJson(BACKUPS) }.getOrNull() }?.let { info = it }
-        }
+        val c = client() ?: return
+        withContext(Dispatchers.IO) { runCatching { c.getJson(BACKUPS) }.getOrNull() }?.let { info = it; if (!typing) dir = BackupSettings.folder(it.optJSONObject("schedule")) }
     }
     LaunchedEffect(Unit) { load() }
     LaunchedEffect(tip) { val t = tip ?: return@LaunchedEffect; delay(minOf(25_000L, 4_000L + t.split(Regex("\\s+")).size * 220L)); tip = null }
-    fun want(parts: List<String>, set: Set<String>) = parts.filter { it in set }
     // A restore or a delete asked first (the page's yes-or-no sheet), [yes] once answered so.
     fun askFirst(question: String, yes: () -> Unit) { ask = question to yes }
+
+    // A change to the schedule kept (the page's saveSchedule): the server's answer drawn, or what is wrong with it said.
+    fun keep(change: JSONObject) {
+        val c = client() ?: return
+        keeping = true
+        val made = ServerWrites.write { c.post(SCHEDULE, change) }
+        scope.launch {
+            ServerWrites.await(made).onSuccess { j ->
+                j.optJSONObject("schedule")?.let { s ->
+                    info = JSONObject((info ?: JSONObject()).toString()).put("schedule", s)
+                    if (!typing) dir = BackupSettings.folder(s)
+                    note = BackupSettings.scheduled(s)
+                }
+            }.onFailure {
+                setupToast(context, com.musicd.server.client.Failure.said(it, "Couldn't keep that"))
+                if (!typing) dir = BackupSettings.folder(info?.optJSONObject("schedule"))
+            }
+            keeping = false
+        }
+    }
+    fun keepDir() { if (dir.trim() != BackupSettings.folder(info?.optJSONObject("schedule"))) keep(JSONObject().put("dir", dir.trim())) }
 
     // A restore's answer (the page's finishRestore): this phone's screen settings and the app's put back, then
     // the app starts again on them, once the server is back from its restart where it restarts.
     fun finish(j: JSONObject) {
-        val said = BackupSettings.restoreSaid(j)
-        if (!j.optBoolean("ok")) { busy = false; said?.let { setupToast(context, it) }; return }
+        if (!j.optBoolean("ok")) { busy = false; BackupSettings.restoreSaid(j)?.let { setupToast(context, it) }; return }
         j.optJSONObject("page")?.let { BackupPage.restore(it) }
-        j.optJSONObject("app")?.let { runCatching { AppBackup.import(context, it) } }
+        j.optJSONObject("app")?.let { a -> runCatching { AppBackup.import(context, a) }.getOrNull()?.let { j.put("app_result", it) } }
+        val said = BackupSettings.restoreSaid(j)
         scope.launch {
             if (j.optBoolean("restarting")) {
                 note = "Restoring… Mandarin is restarting with the restored settings. The app starts again when it's back." + (said?.let { " $it" } ?: "")
@@ -125,64 +141,64 @@ internal fun SettingsBackup(client: () -> ServerClient?, onBack: () -> Unit) {
             (context as? Activity)?.recreate()
         }
     }
-    // A restore made beside the lane ([made]: the call; item 390: a long one held every change after it), its answer finished here.
-    fun restore(made: () -> JSONObject) {
-        busy = true; open = null
-        val f = ServerWrites.aside { runCatching(made).getOrElse { JSONObject().put("ok", false).put("error", com.musicd.server.client.Failure.said(it, "Restore failed")) } }
-        scope.launch { ServerWrites.await(f).onSuccess(::finish).onFailure { busy = false; setupToast(context, "Couldn't reach the server") } }
+    // A restore of all [b] holds made beside the lane (item 390: a long one held every change after it), asked first; a sealed
+    // one's passphrase asked before that, in its panel.
+    fun restore(b: BackupEntry) {
+        if (b.sealed && open != keyOf(b)) { open = keyOf(b); panelPass = ""; return }
+        askFirst(BackupSettings.restoreQuestion(b, date)) {
+            val p = if (b.sealed) panelPass else ""
+            val c = client() ?: return@askFirst
+            busy = true; open = null
+            val f = ServerWrites.aside {
+                runCatching { c.post("/api/backup/restore/" + Uri.encode(b.id), if (p.isNotEmpty()) JSONObject().put("passphrase", p) else JSONObject(), 600_000) }
+                    .getOrElse { JSONObject().put("ok", false).put("error", com.musicd.server.client.Failure.said(it, "Restore failed")) }
+            }
+            scope.launch { ServerWrites.await(f).onSuccess(::finish).onFailure { busy = false; setupToast(context, "Couldn't reach the server") } }
+        }
     }
-    fun openPanel(key: String, parts: List<String>) { open = if (open == key) null else key; panelTicked = parts.toSet(); panelPass = "" }
 
     Box(Modifier.fillMaxSize()) {
         SettingsFrame {
             SettingsHead(Modifier.parity("settings-backup.back", Contract.label("settings-backup.back")).clip(CircleShape).clickable(onClick = onBack), R.drawable.np_back,
                 "Backup & restore", Modifier.parity("settings-backup.heading"))
             Block {
-                BackupTitle("Back up", Modifier.parity("settings-backup.info", Contract.label("settings-backup.info", 0, "Back up")).clickable { tip = BackupSettings.BACKUP_INFO })
-                val parts = BackupSettings.backupParts(true)
-                if (info != null) PartTicks(parts.map { it to BackupSettings.partName(it, info?.optLong("db_bytes")) }, BackupSettings.HINT, ticked) { p -> ticked = if (p in ticked) ticked - p else ticked + p }
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Column {
-                        Text("Passphrase", Modifier.parity("settings-backup.pass-name"), color = paletteColor(Palette.TEXT), fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.W700)
-                        Text(BackupSettings.PASS_HINT, Modifier.parity("settings-backup.pass-hint"), color = paletteColor(Palette.TEXT_DIM), fontSize = 12.5.sp, lineHeight = 16.875.sp)
-                    }
-                    BasicTextField(pass, { pass = it }, Modifier.parity("settings-backup.pass", Contract.label("settings-backup.pass")).fillMaxWidth(), singleLine = true,
-                        textStyle = PASS_STYLE.copy(color = paletteColor(Palette.TEXT)), cursorBrush = SolidColor(paletteColor(Palette.ACCENT)), visualTransformation = PASS_HIDDEN,
-                        keyboardOptions = PASS_KEYS, decorationBox = { inner -> PassBox(pass.isEmpty(), "8 characters or more", inner) })
+                val sch = info?.optJSONObject("schedule")
+                val on = sch?.optBoolean("on") == true
+                SetupRow("Back up every day", Modifier.parity("settings-backup.title"),
+                    Modifier.parity("settings-backup.info", Contract.label("settings-backup.info", 0, "Back up every day")).clickable { tip = BackupSettings.BACKUP_INFO }) {
+                    Toggle(on, Modifier.parity("settings-backup.auto", Contract.label("settings-backup.auto")).clickable(enabled = sch != null && !keeping) {
+                        keep(JSONObject().put("on", !on))
+                    }, known = sch != null)
                 }
-                FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SetupButton("Back up to a file on this phone", busy, Modifier.parity("settings-backup.to-file", Contract.label("settings-backup.to-file")).clickable(enabled = !busy) {
-                        val w = want(parts, ticked)
-                        if (w.isEmpty()) { setupToast(context, "Tick something to back up"); return@clickable }
-                        val a = activity ?: return@clickable
-                        busy = true; note = "Choose where to save the backup…"
-                        scope.launch {
-                            val page = if ("page" in w) BackupPage.ask() else null
-                            val req = JSONObject().put("include", JSONArray(BackupSettings.serverParts(w))).put("noApp", "app" !in w)
-                            if (pass.isNotEmpty()) req.put("passphrase", pass)
-                            page?.let { req.put("page", it) }
-                            a.chooseBackupFile(AppBackup.fileName()) { uri ->
-                                if (uri == null) { busy = false; note = ""; return@chooseBackupFile }
-                                note = "Backing up…"
-                                scope.launch {
-                                    val r = withContext(Dispatchers.IO) { runCatching { AppBackup.saveTo(context, uri, req) }.getOrElse { JSONObject().put("ok", false).put("error", com.musicd.server.client.Failure.said(it, "Backup failed")) } }
-                                    busy = false
-                                    if (r.optBoolean("ok")) { note = BackupSettings.backedUp(r.optLong("bytes"), r.optLong("created", System.currentTimeMillis()), date); load() }
-                                    else { note = ""; setupToast(context, r.optString("error").ifEmpty { "Backup failed" }) }
-                                }
-                            }
+                // While it is on (.backup-when): its time of day and its folder, their names in a column of their own.
+                if (on) Row(Modifier.padding(top = 10.dp, bottom = 4.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val at = sch?.optString("at").orEmpty().ifEmpty { "03:00" }
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.height(37.dp), contentAlignment = Alignment.CenterStart) {
+                            Text("At", Modifier.parity("settings-backup.at-name"), color = paletteColor(Palette.TEXT_DIM), fontSize = 13.5.sp, lineHeight = 18.sp)
                         }
-                    })
-                    SetupButton("Back up to the server", busy, Modifier.parity("settings-backup.to-server", Contract.label("settings-backup.to-server")).clickable(enabled = !busy) {
-                        val w = want(parts, ticked)
-                        if (w.isEmpty()) { setupToast(context, "Tick something to back up"); return@clickable }
+                        Box(Modifier.height(34.dp), contentAlignment = Alignment.CenterStart) {
+                            Text("In the folder", Modifier.parity("settings-backup.dir-name"), color = paletteColor(Palette.TEXT_DIM), fontSize = 13.5.sp, lineHeight = 18.sp)
+                        }
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TimeBox(at, Modifier.parity("settings-backup.at", Contract.label("settings-backup.at")).clickable(enabled = !keeping) {
+                            pickTime(context, at) { t -> keep(JSONObject().put("at", t)) }
+                        })
+                        BasicTextField(dir, { dir = it }, Modifier.parity("settings-backup.dir", Contract.label("settings-backup.dir")).fillMaxWidth()
+                            .onFocusChanged { typing = it.isFocused; if (!it.isFocused) keepDir() }, singleLine = true,
+                            textStyle = PASS_STYLE.copy(color = paletteColor(Palette.TEXT)), cursorBrush = SolidColor(paletteColor(Palette.ACCENT)),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { keepDir() }),
+                            decorationBox = { inner -> FieldBox(dir.isEmpty(), "Mandarin's data folder", inner) })
+                    }
+                }
+                Row(Modifier.padding(top = 12.dp)) {
+                    SetupButton("Back up now", busy, Modifier.parity("settings-backup.to-server", Contract.label("settings-backup.to-server")).clickable(enabled = !busy) {
                         val c = client() ?: return@clickable
                         busy = true; note = "Backing up…"
                         scope.launch {
-                            val body = JSONObject().put("include", JSONArray(BackupSettings.serverParts(w)))
-                            if (pass.isNotEmpty()) body.put("passphrase", pass)
-                            if ("page" in w) body.put("page", BackupPage.ask())
-                            if ("app" in w) body.put("app", AppBackup.export(context))
+                            // The whole of it on the server, with this screen's settings and the app's (the page sends its own).
+                            val body = JSONObject().put("page", BackupPage.ask()).put("app", AppBackup.export(context))
                             val r = withContext(Dispatchers.IO) { runCatching { c.post("/api/backup/save", body, 600_000) } }
                             busy = false
                             r.onSuccess { j -> val b = j.optJSONObject("backup"); note = BackupSettings.backedUp(b?.optLong("bytes") ?: 0, b?.optLong("created") ?: 0, date); load() }
@@ -190,48 +206,28 @@ internal fun SettingsBackup(client: () -> ServerClient?, onBack: () -> Unit) {
                         }
                     })
                 }
-                Spacer(Modifier.height(6.dp))
-                if (note.isNotEmpty()) Text(note, Modifier.parity("settings-backup.note"), color = paletteColor(Palette.TEXT_FAINT), fontSize = 12.sp, lineHeight = 17.4.sp)
+                if (note.isNotEmpty()) Text(note, Modifier.parity("settings-backup.note").padding(top = 6.dp), color = paletteColor(Palette.TEXT_FAINT), fontSize = 12.sp, lineHeight = 17.4.sp)
             }
             Block {
                 BackupTitle("Restore", Modifier.parity("settings-backup.info", Contract.label("settings-backup.info", 0, "Restore")).clickable { tip = BackupSettings.RESTORE_INFO })
-                SetupButton("Restore from a file on this phone…", busy, Modifier.parity("settings-backup.from-file", Contract.label("settings-backup.from-file")).clickable(enabled = !busy) {
-                    openPanel(FILE, BackupSettings.backupParts(true))
-                })
-                if (open == FILE) RestorePanel {
-                    RestoreChoices(BackupSettings.backupParts(true), panelTicked, { panelTicked = it }, BackupSettings.FILE_PASS, panelPass, { panelPass = it }, 1) { w ->
-                        askFirst(BackupSettings.restoreQuestion(w)) {
-                            val p = panelPass
-                            activity?.openBackupFile { uri -> if (uri != null) restore { AppBackup.restoreFrom(context, uri, w.joinToString(","), p) } }
-                        }
-                    }
-                }
-                val list = BackupSettings.list(info, phone)
-                Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (info != null && list.isEmpty()) Text(BackupSettings.empty(true), Modifier.parity("settings-backup.empty").padding(top = 6.dp), color = paletteColor(Palette.TEXT_FAINT), fontSize = 12.sp, lineHeight = 17.4.sp)
+                val list = BackupSettings.list(info)
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (info != null && list.isEmpty()) Text(BackupSettings.EMPTY, Modifier.parity("settings-backup.empty").padding(top = 6.dp), color = paletteColor(Palette.TEXT_FAINT), fontSize = 12.sp, lineHeight = 17.4.sp)
                     for (b in list) BackupItem(b, date, open == keyOf(b), busy,
-                        onRestore = { openPanel(keyOf(b), BackupSettings.restoreParts(b, true)) },
-                        onDownload = { download(activity, context, b, scope) { load() } },
+                        onRestore = { restore(b) },
+                        onDownload = { download(activity, context, b, scope) },
                         onDelete = {
                             askFirst(BackupSettings.deleteQuestion(b, date)) {
                                 scope.launch {
-                                    withContext(Dispatchers.IO) { runCatching { if (b.onPhone) AppBackup.deleteFile(context, Uri.parse(b.uri)) else client()?.deleteBackup(b.id) } }
+                                    withContext(Dispatchers.IO) { runCatching { client()?.deleteBackup(b.id) } }
                                     load()
                                 }
                             }
                         }) {
-                        RestoreChoices(BackupSettings.restoreParts(b, true), panelTicked, { panelTicked = it }, if (b.sealed) BackupSettings.SEALED else null, panelPass, { panelPass = it }, 0) { w ->
-                            askFirst(BackupSettings.restoreQuestion(w)) {
-                                val p = panelPass
-                                if (b.onPhone) restore { AppBackup.restoreFrom(context, Uri.parse(b.uri), w.joinToString(","), p) }
-                                else restore {
-                                    val c = client() ?: throw IllegalStateException("No server")
-                                    val body = JSONObject().put("include", JSONArray(w))
-                                    if (p.isNotEmpty()) body.put("passphrase", p)
-                                    c.post("/api/backup/restore/" + Uri.encode(b.id), body, 600_000)
-                                }
-                            }
-                        }
+                        BasicTextField(panelPass, { panelPass = it }, Modifier.parity("settings-backup.restore-pass", Contract.label("settings-backup.restore-pass")).padding(bottom = 10.dp).fillMaxWidth(),
+                            singleLine = true, textStyle = PASS_STYLE.copy(color = paletteColor(Palette.TEXT)), cursorBrush = SolidColor(paletteColor(Palette.ACCENT)),
+                            visualTransformation = PASS_HIDDEN, keyboardOptions = PASS_KEYS, decorationBox = { inner -> FieldBox(panelPass.isEmpty(), BackupSettings.SEALED, inner) })
+                        SetupButton("Restore now", busy, Modifier.parity("settings-backup.go", Contract.label("settings-backup.go")).clickable(enabled = !busy) { restore(b) })
                     }
                 }
             }
@@ -241,48 +237,30 @@ internal fun SettingsBackup(client: () -> ServerClient?, onBack: () -> Unit) {
     }
 }
 
-private const val FILE = "file"
-private fun keyOf(b: BackupEntry) = if (b.onPhone) "phone:" + b.uri else "server:" + b.id
+private fun keyOf(b: BackupEntry) = b.where + ":" + b.id
 
-/** One backup's card: where, when and what, Restore… (its panel under it while open), Download (the server's, not a copy of the database: item 410) and Delete. */
+/**
+ * One backup's card: what, when and the rest, Restore… (a sealed one's passphrase and Restore now under it while open),
+ * Download (a backup, not a copy of the database: item 410) and Delete; a copy says what it holds.
+ */
 @Composable
 private fun BackupItem(b: BackupEntry, date: (Long) -> String, opened: Boolean, busy: Boolean, onRestore: () -> Unit, onDownload: () -> Unit, onDelete: () -> Unit,
                        panel: @Composable () -> Unit) {
-    BackupCard(BackupSettings.title(b, date), BackupSettings.meta(b, date), BackupSettings.partsLine(b), actions = {
+    BackupCard(BackupSettings.title(b, date), BackupSettings.meta(b, date), if (b.isCopy) BackupSettings.COPY_PARTS else null, actions = {
         SetupButton("Restore…", busy, Modifier.parity("settings-backup.restore", Contract.label("settings-backup.restore")).clickable(enabled = !busy, onClick = onRestore))
-        if (!b.onPhone && !b.isCopy) SetupButton("Download", false, Modifier.parity("settings-backup.download", Contract.label("settings-backup.download")).clickable(onClick = onDownload))
+        if (!b.isCopy) SetupButton("Download", false, Modifier.parity("settings-backup.download", Contract.label("settings-backup.download")).clickable(onClick = onDownload))
         SetupButton("Delete", busy, Modifier.parity("settings-backup.delete", Contract.label("settings-backup.delete")).clickable(enabled = !busy, onClick = onDelete))
     }, panel = if (opened) panel else null)
 }
 
-/**
- * A restore's choices (the page's openRestorePanel): the parts it holds, each ticked, a sealed one's passphrase ([passHint];
- * none when not sealed), and Restore now (Choose the file… for one from a file, [go] 1); [onGo] with the parts ticked.
- */
-@Composable
-private fun RestoreChoices(parts: List<String>, ticked: Set<String>, onTicked: (Set<String>) -> Unit, passHint: String?, pass: String, onPass: (String) -> Unit, go: Int,
-                           onGo: (List<String>) -> Unit) {
-    val context = LocalContext.current
-    PartTicks(parts.map { it to BackupSettings.partName(it, null) }, BackupSettings.HINT, ticked) { p -> onTicked(if (p in ticked) ticked - p else ticked + p) }
-    if (passHint != null) BasicTextField(pass, onPass, Modifier.parity("settings-backup.restore-pass", Contract.label("settings-backup.restore-pass")).padding(bottom = 10.dp).fillMaxWidth(),
-        singleLine = true, textStyle = PASS_STYLE.copy(color = paletteColor(Palette.TEXT)), cursorBrush = SolidColor(paletteColor(Palette.ACCENT)), visualTransformation = PASS_HIDDEN,
-        keyboardOptions = PASS_KEYS, decorationBox = { inner -> PassBox(pass.isEmpty(), passHint, inner) })
-    SetupButton(Contract.label("settings-backup.go", go), false, Modifier.parity("settings-backup.go", Contract.label("settings-backup.go", go)).clickable {
-        val w = parts.filter { it in ticked }
-        if (w.isEmpty()) setupToast(context, "Tick something to restore") else onGo(w)
-    })
-}
-
-/** One of the server's backups saved to this phone (Android's "save as"), then listed with this phone's files ([then]). */
-private fun download(activity: MainActivity?, context: android.content.Context, b: BackupEntry, scope: kotlinx.coroutines.CoroutineScope, then: suspend () -> Unit) {
+/** One of the server's backups saved to this phone, where you choose (Android's "save as"). */
+private fun download(activity: MainActivity?, context: android.content.Context, b: BackupEntry, scope: kotlinx.coroutines.CoroutineScope) {
     val a = activity ?: return
     a.chooseBackupFile(AppBackup.fileName()) { uri ->
         if (uri == null) return@chooseBackupFile
-        val meta = JSONObject().put("created", b.created).put("version", b.version).put("sealed", b.sealed).put("parts", JSONArray(b.parts))
         scope.launch {
-            val r = withContext(Dispatchers.IO) { runCatching { AppBackup.download(context, b.id, uri, meta) }.getOrElse { JSONObject().put("ok", false).put("error", it.message) } }
+            val r = withContext(Dispatchers.IO) { runCatching { AppBackup.download(context, b.id, uri) }.getOrElse { JSONObject().put("ok", false).put("error", it.message) } }
             setupToast(context, if (r.optBoolean("ok")) "Saved: " + BackupSettings.bytes(r.optLong("bytes")) else r.optString("error").ifEmpty { "Couldn't save the backup" })
-            then()
         }
     }
 }
@@ -297,9 +275,9 @@ private fun BackupTitle(text: String, info: Modifier) {
     }
 }
 
-/** A passphrase field's look (.settings-token-input): 34 tall, 8 round on the raised ground, 10 in, its [hint] faint while [empty]. */
+/** A field's look (.settings-token-input): 34 tall, 8 round on the raised ground, 10 in, its [hint] faint while [empty]. */
 @Composable
-private fun PassBox(empty: Boolean, hint: String, inner: @Composable () -> Unit) {
+private fun FieldBox(empty: Boolean, hint: String, inner: @Composable () -> Unit) {
     val shape = RoundedCornerShape(8.dp)
     Box(Modifier.fillMaxWidth().height(34.dp).clip(shape).background(paletteColor(Palette.BG_ELEV_2)).border(1.dp, paletteColor(Palette.BORDER), shape).padding(horizontal = 10.dp),
         contentAlignment = Alignment.CenterStart) {

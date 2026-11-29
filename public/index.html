@@ -1854,19 +1854,26 @@
           <h2 data-parity="settings-backup.heading">Backup &amp; restore</h2>
         </div>
         <div class="settings-block">
-          <div class="settings-block-title" data-parity="settings-backup.title">Back up <button data-parity="settings-backup.info" class="settings-info-btn" data-info="Choose what goes in. Settings are only the ones you changed. Players are every Sonos room, renderer and phone with its own name, output, DSP and volume levelling. Your collection is favourites, Listen later and album edits. The whole database is everything Mandarin knows, play history included. The API keys part carries the Qobuz and Tidal sign-ins and the server's Tailscale identity, so a restore onto a fresh install is the same node on your tailnet: the same address, no signing in again, and the app still reaches it away from home. A backup never holds your password or other devices' sign-ins. Without a passphrase the keys and sign-ins are in the file as they are, so keep it as you would keep them; with one, they are sealed (AES-256) and only that passphrase opens them. It works away from home too, over Tailscale; the whole database is a large file over mobile data." aria-label="Info">&#9432;</button></div>
-          <div class="backup-parts" id="backup-parts"></div>
-          <label class="backup-pass"><span><b data-parity="settings-backup.pass-name">Passphrase</b><small data-parity="settings-backup.pass-hint">Optional. Seals the API keys, the Qobuz and Tidal sign-ins and the server's Tailscale identity, in the keys part or the whole database. Restoring those asks for it, and nothing opens them without it: keep it safe.</small></span>
-            <input type="password" data-parity="settings-backup.pass" aria-label="Passphrase" class="settings-token-input" id="backup-pass" placeholder="8 characters or more" autocomplete="new-password" minlength="8"></label>
+          <div class="settings-row">
+            <span class="settings-label" data-parity="settings-backup.title">Back up every day <button data-parity="settings-backup.info" class="settings-info-btn" data-info="A backup is the whole of Mandarin: your settings, players, collection, the Qobuz and Tidal sign-ins and whether each one's library is shown, and the whole database, play history included. Off until you switch it on; then one is made each day at the time you set, and the last 7 are kept. Choose a folder on another drive (your music drive, say) so the backups outlast a reinstall. A backup holds the sign-ins as they are, so keep the folder as you would keep them." aria-label="Info">&#9432;</button></span>
+            <label class="switch" data-parity="settings-backup.auto">
+              <input type="checkbox" id="backup-auto" aria-label="Back up every day">
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+          <div class="backup-when hidden" id="backup-when">
+            <label class="backup-field"><span data-parity="settings-backup.at-name">At</span>
+              <input type="time" data-parity="settings-backup.at" aria-label="Time of day" class="settings-token-input" id="backup-at"></label>
+            <label class="backup-field"><span data-parity="settings-backup.dir-name">In the folder</span>
+              <input type="text" data-parity="settings-backup.dir" aria-label="Folder" class="settings-token-input" id="backup-dir" placeholder="Mandarin's data folder" spellcheck="false" autocomplete="off"></label>
+          </div>
           <div class="backup-actions">
-            <button data-parity="settings-backup.to-file" class="settings-update-btn" type="button" id="backup-to-file" hidden>Back up to a file on this phone</button>
-            <button data-parity="settings-backup.to-server" class="settings-update-btn" type="button" id="backup-to-server">Back up to the server</button>
+            <button data-parity="settings-backup.to-server" class="settings-update-btn" type="button" id="backup-to-server">Back up now</button>
           </div>
           <div class="settings-note" data-parity="settings-backup.note" id="backup-note"></div>
         </div>
         <div class="settings-block">
-          <div class="settings-block-title" data-parity="settings-backup.title">Restore <button data-parity="settings-backup.info" class="settings-info-btn" data-info="Restoring puts back the parts you tick, as they were when the backup was made, for every device. A backup of how things are now is kept here first (Before restore), so a restore can be undone. Mandarin restarts afterwards and this page reloads. The copies of the database kept before a restore or a switch of builds are listed too: the database alone, no settings. A backup from another computer whose music folders aren't on this one keeps this one's, and the next scan finds its albums' files here." aria-label="Info">&#9432;</button></div>
-          <button data-parity="settings-backup.from-file" class="settings-update-btn" type="button" id="restore-from-file" hidden>Restore from a file on this phone…</button>
+          <div class="settings-block-title" data-parity="settings-backup.title">Restore <button data-parity="settings-backup.info" class="settings-info-btn" data-info="Restoring puts back everything the backup holds, as it was when it was made, for every device. A backup of how things are now is kept first (Before restore), so a restore can be undone. Mandarin restarts afterwards and this page reloads. After a reinstall, choose the same folder again above and its backups are listed here. A backup from another computer whose music folders aren&#39;t on this one keeps this one&#39;s. The copies of the database kept before a restore or a switch of builds are listed too." aria-label="Info">&#9432;</button></div>
           <div class="backup-list" id="backup-list"></div>
         </div>
       </div>

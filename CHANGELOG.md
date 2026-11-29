@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Changed - Backup & restore is one backup, the whole of Mandarin (settings, players, your collection, the Qobuz and Tidal sign-ins and whether each one's library is shown, and the whole database), kept on the server: Back up every day (off until you switch it on) at a time you set, into a folder you choose, the last 7 kept, or Back up now. Restore puts back everything a backup holds, so a restore after a reinstall shows your Qobuz and Tidal libraries again; a backup sealed with a passphrase before still asks for it
 - New - An album's Versions tab lists the same album on Qobuz and Tidal too (by its artist and title, version words aside), even when the library has only your files' copy: ⊕ adds one to that service's favourites, and a version from Qobuz or Tidal has ⊖ to take it off (web and app)
 - Fixed - Smart Picks made none for the day when the library was read before Qobuz or Tidal was signed in (a new install, a restore): signing in to either now makes today's picks at once
 - Fixed - Smart Picks made no picks: its MusicBrainz lookups were refused (asked in a form MusicBrainz turns away), and when MusicBrainz was resting the day was given up; now a build MusicBrainz or ListenBrainz didn't answer for is tried again 15 minutes later

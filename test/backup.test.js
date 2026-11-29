@@ -244,7 +244,10 @@ test("kept on the server: saved, listed, downloaded, restored by id, deleted; a 
     assert.match(dl.headers.get("content-disposition"), /^attachment; filename="mandarin-backup-manual-\d{4}-\d\d-\d\d-\d{6}\.tar\.gz"$/);
     const got = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "mbk-")), "dl.tar.gz");
     fs.writeFileSync(got, Buffer.from(await dl.arrayBuffer()));
-    assert.equal(readBackup(got).parts.manifest.app, "mandarin", "read as written");
+    // Every backup kept is the whole of it since item 553, the database too: read out beside it.
+    const read = readBackup(got, got + ".db");
+    assert.equal(read.parts.manifest.app, "mandarin", "read as written");
+    assert.ok(read.parts.manifest.parts.includes("database"), "the whole of it, whatever was asked (item 553)");
     ctx.db.setSetting("smartPicksHour", 3);
     const re = await (await fetch(BASE + "/api/backup/restore/" + s.backup.id, { method: "POST", headers: H,
       body: JSON.stringify({ include: { settings: true, page: true } }) })).json();
