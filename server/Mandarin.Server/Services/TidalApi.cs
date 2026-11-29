@@ -133,11 +133,14 @@ internal sealed partial class TidalApi(string? baseUrl, string? imagesUrl, strin
             {
                 var t = token();
                 if (!Js.Truthy(t) || !Js.Truthy(P(t, "refresh"))) throw new ServiceError("Not signed in to Tidal", 401);
-                var (status, j) = await AuthPost("/v1/oauth2/token", ("scope", Scope), ("grant_type", "refresh_token"), ("refresh_token", Js.Str(P(t, "refresh"))));
+                // A hi-res sign-in's token refreshed by the client it was given to (TidalApi.Pkce.cs, item 561).
+                var (status, j) = Js.Truthy(P(t, "pkce")) ? await PkceRefresh(Js.Str(P(t, "refresh")))
+                    : await AuthPost("/v1/oauth2/token", ("scope", Scope), ("grant_type", "refresh_token"), ("refresh_token", Js.Str(P(t, "refresh"))));
                 if (!Js.Truthy(P(j, "access_token")))
                     throw new ServiceError(Js.Str(Or(Or(P(j, "error_description"), P(j, "error")), $"Tidal refused a new token ({status})")), 401);
                 var next = TokensOf(j);
                 if (!Js.Truthy(next["refresh"])) next["refresh"] = P(t, "refresh");
+                if (Js.Truthy(P(t, "pkce"))) next["pkce"] = true;
                 onToken(next);
                 return next;
             });

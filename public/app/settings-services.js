@@ -158,13 +158,15 @@ if (qobuzDisconnect) {
 if (!EMBED) loadQobuzStatus();   // not in the Shelf's frame (embed-flag.js)
 
 // ----- Tidal (v0.6.24): Settings → Services -------------------------------
-// Signed in on tidal.com: Mandarin shows a link and a code, and asks the
-// server every two seconds whether the sign-in has landed.
+// Signed in on tidal.com for hi-res (item 561): Mandarin opens Tidal's sign-in,
+// and the address Tidal shows after it (a page meant for its app) is pasted
+// back here. A sign-in by a link and a code, as before, got CD at most.
 const tidalSignin     = document.getElementById("tidal-signin");
 const tidalForm       = document.getElementById("tidal-signin-form");
 const tidalPending    = document.getElementById("tidal-pending");
 const tidalAuthLink   = document.getElementById("tidal-auth-link");
-const tidalAuthCode   = document.getElementById("tidal-auth-code");
+const tidalPaste      = document.getElementById("tidal-paste");
+const tidalPasteDone  = document.getElementById("tidal-paste-done");
 const tidalCancel     = document.getElementById("tidal-signin-cancel");
 const tidalSigned     = document.getElementById("tidal-signed");
 const tidalQuality    = document.getElementById("tidal-quality");
@@ -185,12 +187,12 @@ function paintTidal(j) {
   if (tidalPending) tidalPending.hidden = !pending;
   if (pending) {
     if (tidalAuthLink) { tidalAuthLink.href = pending.url; tidalAuthLink.textContent = pending.url.replace(/^https?:\/\//, ""); }
-    if (tidalAuthCode) tidalAuthCode.textContent = pending.code || "";
   }
   if (tidalSigned) tidalSigned.hidden = !on;
   if (tidalStatus) tidalStatus.textContent = on
-    ? ("Signed in as " + ((j.user && (j.user.name || j.user.login)) || "your account") + (j.subscription ? " · " + j.subscription.replace(/_/g, " ").toLowerCase() : "") + (j.hires ? " · Hi-Res" : j.lossless ? " · CD quality" : ""))
-    : pending ? (pending.error ? pending.error : "Waiting for the sign-in on tidal.com…") : "";
+    ? ("Signed in as " + ((j.user && (j.user.name || j.user.login)) || "your account") + (j.subscription ? " · " + j.subscription.replace(/_/g, " ").toLowerCase() : "")
+      + (j.hires && j.hires_signin === false ? " · CD quality: sign out and in again for Hi-Res" : j.hires ? " · Hi-Res" : j.lossless ? " · CD quality" : ""))
+    : pending ? (pending.error ? pending.error : "Signing in on tidal.com…") : "";
   if (tidalQuality && on) tidalQuality.value = j.quality || "hires";
   if (tidalImport && on) tidalImport.checked = j.import !== false;
   if (tidalImportSt && on) {
@@ -205,8 +207,8 @@ function paintTidal(j) {
   }
   if (tidalTopbarBtn) tidalTopbarBtn.classList.toggle("hidden", !on);
   if (tidalMenuItem)  tidalMenuItem.classList.toggle("hidden", !on);
-  // While a sign-in is pending, or an import runs, look again shortly.
-  const again = (pending && !pending.error) || (on && j.importing);
+  // While an import runs, look again shortly (the sign-in lands with Done).
+  const again = on && j.importing;
   clearTimeout(tidalPoll);
   if (again) tidalPoll = setTimeout(loadTidalStatus, 2000);
 }
@@ -219,13 +221,27 @@ async function loadTidalStatus() {
 if (tidalSignin) tidalSignin.addEventListener("click", async () => {
   tidalSignin.disabled = true;
   try {
-    const r = await fetch("/api/settings/tidal/signin", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    const r = await fetch("/api/settings/tidal/signin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hires: true }) });
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || "Couldn't start the sign-in");
     paintTidal(j);
     if (j.pending && j.pending.url) window.open(j.pending.url, "_blank", "noopener");
   } catch (e) { settingsToast(e.message, "error"); }
   finally { tidalSignin.disabled = false; }
+});
+// The address Tidal showed after signing in, pasted back: signed in.
+if (tidalPasteDone) tidalPasteDone.addEventListener("click", async () => {
+  const url = (tidalPaste && tidalPaste.value || "").trim();
+  if (!url) { settingsToast("Paste the address Tidal showed after signing in", "error"); return; }
+  tidalPasteDone.disabled = true;
+  try {
+    const r = await fetch("/api/settings/tidal/signin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || "Couldn't sign in");
+    if (tidalPaste) tidalPaste.value = "";
+    paintTidal(j);
+  } catch (e) { settingsToast(e.message, "error"); }
+  finally { tidalPasteDone.disabled = false; }
 });
 if (tidalCancel) tidalCancel.addEventListener("click", async () => {
   await fetch("/api/settings/tidal/signin/cancel", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => {});

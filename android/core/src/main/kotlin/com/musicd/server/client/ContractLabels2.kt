@@ -15,6 +15,8 @@ internal object ContractLabels2 {
         "settings-service.password" to listOf("Qobuz password"),
         "settings-service.signin" to listOf("Sign in", "Sign in on tidal.com", "…"),
         "settings-service.tidal-link" to listOf("{link}"),
+        "settings-service.tidal-paste" to listOf("The address Tidal showed after signing in"),
+        "settings-service.tidal-done" to listOf("Done"),
         "settings-service.tidal-cancel" to listOf("Cancel"),
         "settings-service.quality" to listOf("{service} stream quality"),
         "settings-service.import" to listOf("Favourites and purchases in the library", "Favourites in the library"),
