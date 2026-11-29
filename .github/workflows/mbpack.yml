@@ -10,7 +10,9 @@ on:
   schedule:
     - cron: "17 4 * * 4"   # Thursdays: the dumps come out on Wednesdays and Saturdays
   workflow_dispatch:
+  # A change to the builder, once on dev: a branch's pushes never publish (the servers download what is published).
   push:
+    branches: [dev]
     paths: ["tools/mbpack/**", ".github/workflows/mbpack.yml"]
 
 permissions:
@@ -55,7 +57,8 @@ jobs:
                 mbdump/artist_credit mbdump/release mbdump/release_group \
                 mbdump/release_group_primary_type mbdump/release_group_secondary_type mbdump/release_group_secondary_type_join \
                 mbdump/release_status mbdump/release_country mbdump/release_unknown_country mbdump/iso_3166_1 \
-                mbdump/medium_format mbdump/medium mbdump/track
+                mbdump/medium_format mbdump/medium mbdump/track \
+                mbdump/artist mbdump/artist_alias mbdump/artist_credit_name
           cp dump/TIMESTAMP dump/SCHEMA_SEQUENCE dump/REPLICATION_SEQUENCE dump/mbdump/
           curl -sSf --retry 5 --retry-all-errors --max-time 120 -o dump/CreateTables.sql \
             https://raw.githubusercontent.com/metabrainz/musicbrainz-server/master/admin/sql/CreateTables.sql
@@ -91,7 +94,7 @@ jobs:
           set -e
           if ! gh release view mbpack >/dev/null 2>&1; then
             gh release create mbpack --prerelease --latest=false --title "MusicBrainz pack (for identification)" \
-              --notes "Every MusicBrainz release with a barcode, with its tracks, for Mandarin's identification scan. Built weekly from the MusicBrainz data dump (CC0, https://musicbrainz.org/doc/MusicBrainz_Database). Not a Mandarin release." \
+              --notes "Every MusicBrainz release with a barcode, with its tracks and artists, for Mandarin's identification scan and Smart Picks. Built weekly from the MusicBrainz data dump (CC0, https://musicbrainz.org/doc/MusicBrainz_Database). Not a Mandarin release." \
               --target "${GITHUB_SHA}"
           fi
           # The .gz first, so the .json never names a file not there yet.
