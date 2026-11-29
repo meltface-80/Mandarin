@@ -108,6 +108,33 @@ internal sealed class PickSources(string? listenBrainzApi, string? listenBrainzL
         return id.Length > 0 ? id : null;
     }
 
+    /** A seed's id found before (by ListenBrainz or MusicBrainz), kept 90 days; null where none is kept. */
+    public string? KeptMbid(string name, Func<string, string> canon) =>
+        canon(name) is { Length: > 0 } key && Taste.CacheGet("smart-mbid", key, 90 * Day) is string { Length: > 0 } kept ? kept : null;
+
+    /**
+     * A seed's MusicBrainz id from ListenBrainz (item 559): its name with a track of theirs, matched as ListenBrainz
+     * matches listens (/1/metadata/lookup), so MusicBrainz, the whole server's, isn't asked. Only an answer crediting the
+     * same name counts; none, or no answer, and MusicBrainz is asked after all.
+     */
+    public async Task<string?> MbidFromListenBrainz(string name, string track, Func<string, string> canon)
+    {
+        var key = canon(name);
+        if (key.Length == 0 || track.Length == 0) return null;
+        object? got;
+        try { got = await Lookups.Json(api + "/1/metadata/lookup/?artist_name=" + Uri.EscapeDataString(name) + "&recording_name=" + Uri.EscapeDataString(track), [], 15000); }
+        catch (Exception e) when (e is LookupError or HttpRequestException or TaskCanceledException or IOException)
+        {
+            log($"[smart] ListenBrainz for {name}: {e.Message}");
+            return null;
+        }
+        var o = O(got);
+        var id = L(o["artist_mbids"]).Select(S).FirstOrDefault(x => x.Length > 0);
+        if (id == null || canon(S(o["artist_credit_name"])) != key) return null;
+        Taste.CachePut("smart-mbid", key, id);
+        return id;
+    }
+
     /** MusicBrainz isn't answering now (resting after a 503, or down): asking for the next artist would be turned away too. */
     public sealed class Unavailable(string message) : Exception(message);
 }
