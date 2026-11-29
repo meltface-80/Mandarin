@@ -84,6 +84,7 @@ internal sealed partial class QobuzCatalogue
         var offer = AndP(u["subscription"], "offer");
         Server.Log($"[qobuz] signed in as {new Personal(Js.Str(u["login"]))}{(Js.Truthy(offer) ? " (" + Js.Str(offer) + ")" : "")}");
         await Changed();
+        await Extras.Taste.AfterSignIn();
         return Status();
     }
 }
@@ -228,6 +229,7 @@ internal sealed partial class TidalCatalogue
         Api.Cache.Clear();
         Server.Log($"[tidal] signed in as {new Personal(Js.Str(Or(Or(user["email"], user["username"]), userId)))}");
         await Changed();
+        await Extras.Taste.AfterSignIn();
         if (Settings().Import && Jobs.Holds("import")) Import.Later(this);
         return Status();
     }

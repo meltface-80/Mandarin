@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed - Smart Picks made none for the day when the library was read before Qobuz or Tidal was signed in (a new install, a restore): signing in to either now makes today's picks at once
 - Fixed - Smart Picks made no picks: its MusicBrainz lookups were refused (asked in a form MusicBrainz turns away), and when MusicBrainz was resting the day was given up; now a build MusicBrainz or ListenBrainz didn't answer for is tried again 15 minutes later
 - Changed - One heart for an album across its versions: a heart on your files' album or the same album on Qobuz or Tidal shows on every version, Favourites lists the album once (its main version), and taking the heart off takes it off every version
 - Changed - Smart Picks picks as Rouen does: artists new to you, near the ones you play most (albums played through count, single tracks a little), found through ListenBrainz's similar artists, the famous and the ones you said Not for me left out, each pick's album found on Qobuz or Tidal with the artist of yours it came from; an artist shown isn't shown again for 120 days
