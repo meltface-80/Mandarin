@@ -37,6 +37,7 @@ async function until(fn, ms = 30000, what = "") {
 // ListenBrainz and MusicBrainz in one: similar artists of mbid-a, the chart, and Artist A's id.
 function fakeBrainz({ chart = true } = {}) {
   const asked = [];
+  const state = { mb: "ok" };   // "ok", or "down": MusicBrainz answering 503
   const near = [
     { artist_mbid: "x1", name: "Labradford", score: 0.9, reference_mbid: "mbid-a" },
     { artist_mbid: "x2", name: "Famous One", score: 0.8, reference_mbid: "mbid-a" },
@@ -51,10 +52,15 @@ function fakeBrainz({ chart = true } = {}) {
     const send = (o, status = 200) => { res.writeHead(status, { "Content-Type": "application/json" }); res.end(JSON.stringify(o)); };
     if (u.pathname.endsWith("/similar-artists/json")) return send(u.searchParams.getAll("artist_mbids").includes("mbid-a") ? near : []);
     if (u.pathname.endsWith("/1/stats/sitewide/artists")) return chart ? send({ payload: { artists: [{ artist_name: "Famous One" }] } }) : send({ error: "down" }, 503);
-    if (u.pathname.endsWith("/artist")) return send({ artists: /Artist A/.test(u.searchParams.get("query") || "") ? [{ id: "mbid-a", name: "Artist A" }] : [] });
+    if (u.pathname.endsWith("/artist")) {
+      // MusicBrainz refuses fmt given twice (406), as it did every seed's lookup (item 557); and is down when told.
+      if (u.searchParams.getAll("fmt").length > 1) return send({ error: "Not acceptable" }, 406);
+      if (state.mb === "down") return send({ error: "Your requests are exceeding the allowable rate limit" }, 503);
+      return send({ artists: /Artist A/.test(u.searchParams.get("query") || "") ? [{ id: "mbid-a", name: "Artist A" }] : [] });
+    }
     send({}, 404);
   });
-  return { asked, srv, start: () => new Promise(r => srv.listen(0, "127.0.0.1", () => r("http://127.0.0.1:" + srv.address().port))), stop: () => new Promise(r => srv.close(r)) };
+  return { asked, state, srv, start: () => new Promise(r => srv.listen(0, "127.0.0.1", () => r("http://127.0.0.1:" + srv.address().port))), stop: () => new Promise(r => srv.close(r)) };
 }
 
 async function setUp(lib, { chart = true } = {}) {
@@ -70,7 +76,7 @@ async function setUp(lib, { chart = true } = {}) {
   try {
   const { createServer } = require("./server");
   srv = createServer({ port: PORT, musicDir: lib.music, dataDir: lib.data, serverIp: "127.0.0.1", upnpMulticast: false, identify: false,
-    qobuzBaseUrl: qobuz.base, qobuzSyncDelayMs: 100000, mbBaseUrl: base, listenBrainzUrl: base, listenBrainzLabsUrl: base });
+    qobuzBaseUrl: qobuz.base, qobuzSyncDelayMs: 100000, mbBaseUrl: base, mbRestMs: 300, listenBrainzUrl: base, listenBrainzLabsUrl: base });
   const ctx = await srv.start();
   const token = await signIn(B);
   const H = { Authorization: "Bearer " + token, "Content-Type": "application/json" };
@@ -179,5 +185,30 @@ test("Smart Picks: no chart from ListenBrainz, no picks (never a guess)", { skip
     await sleep(3000);
     assert.deepEqual(s.ctx.logs.filter(l => /\[smart\] \d{4}-\d\d-\d\d: \d+ picks/.test(l)), []);
     assert.deepEqual((await s.api("smart-picks")).picks, []);
+  } finally { await s.stop(); }
+});
+
+test("Smart Picks: MusicBrainz not answering stops the build, which is tried again later the same day (item 557)", { skip, timeout: 120000 }, async () => {
+  const lib = makeLibrary();
+  const s = await setUp(lib);
+  try {
+    // The build made at sign-in, MusicBrainz down: stopped, said, today not kept as built.
+    s.brainz.state.mb = "down";
+    s.ctx.db.raw.prepare("DELETE FROM cache WHERE ns IN ('smart-built', 'smart-mbid')").run();
+    s.ctx.db.raw.prepare("DELETE FROM smart_daily").run();
+    s.ctx.db.raw.prepare("DELETE FROM smart_seen").run();   // the sign-in's picks let go, to be made again
+    assert.equal((await s.api("smart-picks/rebuild", {})).status, 200);
+    await until(() => s.ctx.logs.some(l => /MusicBrainz didn't answer .*: no picks made, tried again in 15 min/.test(l)), 30000, "the build stopped");
+    assert.deepEqual((await s.api("smart-picks")).picks, []);
+    const built = s.ctx.db.raw.prepare("SELECT value FROM cache WHERE ns = 'smart-built'").get();
+    assert.ok(Number(built.value) > Date.now(), "today kept to be tried again, not as built: " + built.value);
+    // MusicBrainz back (its rest after the 503 over: a test's short one) and the while gone: an ordinary look at Smart
+    // Picks builds today's picks.
+    s.brainz.state.mb = "ok";
+    await sleep(700);
+    s.ctx.db.raw.prepare("UPDATE cache SET value = ? WHERE ns = 'smart-built'").run(String(Date.now() - 1));
+    const p = await until(async () => { const q = await s.api("smart-picks"); return q.picks.length > 0 ? q : null; }, 30000, "the picks made on the next look");
+    assert.equal(p.picks[0].artist, "Labradford", "ListenBrainz's nearest first");
+    assert.equal(s.ctx.db.raw.prepare("SELECT value FROM cache WHERE ns = 'smart-built'").get().value, "true", "built: today kept");
   } finally { await s.stop(); }
 });
