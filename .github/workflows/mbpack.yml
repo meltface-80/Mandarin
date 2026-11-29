@@ -1,8 +1,11 @@
-# The MusicBrainz pack (v0.6.4): every release with a barcode, with its
-# tracks, as one SQLite file the identification scan reads instead of asking
-# musicbrainz.org. Built here each week from MusicBrainz's data dump (CC0,
-# data.metabrainz.org) and attached to the rolling "mbpack" pre-release;
-# installs download it from Settings. A pre-release, and never "latest", so
+# The MusicBrainz pack (v0.6.4): every release, with its tracks, artists and
+# an index of their titles (item 560b), as one SQLite file the identification
+# scan reads instead of asking musicbrainz.org. Built here each week from
+# MusicBrainz's data dump (CC0, data.metabrainz.org) and attached to the
+# rolling "mbpack" pre-release; installs download it from Settings. Too big
+# for one file on GitHub (2 GB a file), it is published in parts
+# (mbpack-1-all.json names them); the releases with a barcode alone go on
+# being published as one file (mbpack-1.json), for servers before 560b. A pre-release, and never "latest", so
 # the server's updater (releases/latest) never mistakes it for a release.
 name: MusicBrainz pack
 
@@ -69,22 +72,20 @@ jobs:
       - name: Build the pack
         run: |
           set -e
-          node --max-old-space-size=8192 tools/mbpack/build.js --dump=dump/mbdump --schema=dump/CreateTables.sql --out=mbpack.sqlite
+          node --max-old-space-size=12288 tools/mbpack/build.js --dump=dump/mbdump --schema=dump/CreateTables.sql --out=mbpack-all.sqlite --all
           rm -rf dump
+          node tools/mbpack/barcoded.js --from=mbpack-all.sqlite --out=mbpack.sqlite
           F=$(node -p "require('./tools/mbpack/build').PACK_FORMAT")
           mkdir -p out
           gzip -6 -c mbpack.sqlite > out/mbpack-$F.sqlite.gz
-          node -e '
-            const fs = require("fs"), crypto = require("crypto"), Database = require("better-sqlite3");
-            const F = process.argv[1];
-            const db = new Database("mbpack.sqlite", { readonly: true });
-            const meta = Object.fromEntries(db.prepare("SELECT key, value FROM meta").all().map(r => [r.key, r.value]));
-            const gz = "out/mbpack-" + F + ".sqlite.gz";
-            const sha = crypto.createHash("sha256").update(fs.readFileSync(gz)).digest("hex");
-            fs.writeFileSync("out/mbpack-" + F + ".json", JSON.stringify(Object.assign(meta, {
-              file: "mbpack-" + F + ".sqlite.gz", gz_size: fs.statSync(gz).size, size: fs.statSync("mbpack.sqlite").size, sha256: sha }), null, 1) + "\n");
-          ' "$F"
-          cat out/mbpack-$F.json
+          node tools/mbpack/manifest.js --pack=mbpack.sqlite --gz=out/mbpack-$F.sqlite.gz --out=out/mbpack-$F.json
+          rm mbpack.sqlite
+          # Every release: in parts under GitHub's 2 GB a file, put together again by the server as it downloads them.
+          gzip -6 -c mbpack-all.sqlite > mbpack-all.sqlite.gz
+          split -b 1900M -d -a 1 mbpack-all.sqlite.gz out/mbpack-$F-all.sqlite.gz.part
+          node tools/mbpack/manifest.js --pack=mbpack-all.sqlite --gz=mbpack-all.sqlite.gz --parts=out/mbpack-$F-all.sqlite.gz.part --out=out/mbpack-$F-all.json
+          rm mbpack-all.sqlite mbpack-all.sqlite.gz
+          cat out/*.json
           ls -la out
 
       - name: Publish to the "mbpack" pre-release
@@ -97,6 +98,7 @@ jobs:
               --notes "Every MusicBrainz release with a barcode, with its tracks and artists, for Mandarin's identification scan and Smart Picks. Built weekly from the MusicBrainz data dump (CC0, https://musicbrainz.org/doc/MusicBrainz_Database). Not a Mandarin release." \
               --target "${GITHUB_SHA}"
           fi
-          # The .gz first, so the .json never names a file not there yet.
-          gh release upload mbpack out/*.gz --clobber
+          gh release edit mbpack --notes "Every MusicBrainz release, with its tracks and artists, for Mandarin's identification scan and Smart Picks: in parts (mbpack-1-all.json names them); mbpack-1.sqlite.gz holds the releases with a barcode alone. Built weekly from the MusicBrainz data dump (CC0, https://musicbrainz.org/doc/MusicBrainz_Database). Not a Mandarin release."
+          # The packs first, so a .json never names a file not there yet.
+          gh release upload mbpack out/*.gz out/*.part* --clobber
           gh release upload mbpack out/*.json --clobber

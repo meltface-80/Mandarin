@@ -1,8 +1,10 @@
 "use strict";
 /*
- * build.js — the MusicBrainz pack (v0.6.4): every release with a barcode,
- * with its tracks, in one small SQLite file, so the identification scan can
- * look a barcode up on this machine instead of asking musicbrainz.org.
+ * build.js — the MusicBrainz pack (v0.6.4): every release (--all; those
+ * with a barcode alone without it), with its tracks and artists and each by
+ * its title's words (item 560b, words.js), in one SQLite file, so the
+ * identification scan can look an album up on this machine, by its barcode
+ * or its title, instead of asking musicbrainz.org.
  *
  * Built from MusicBrainz's own data dump (CC0), by .github/workflows/mbpack.yml
  * on GitHub's machines; installs only download the result. Run by hand:
@@ -23,6 +25,7 @@ const path = require("path");
 const readline = require("readline");
 const Database = require("better-sqlite3");
 const { artists } = require("./artists");
+const { wordsKey } = require("./words");
 
 const PACK_FORMAT = 1;
 
@@ -272,7 +275,8 @@ async function build({ dump, schema, out, all = false, log = () => {} }) {
       status TEXT, barcode TEXT, code TEXT, date INTEGER, country TEXT, format TEXT, tracks TEXT);
     CREATE TABLE artists (id INTEGER PRIMARY KEY, gid BLOB NOT NULL, name TEXT, note TEXT, releases INTEGER);
     CREATE TABLE artist_names (name TEXT NOT NULL COLLATE NOCASE, artist INTEGER NOT NULL);
-    CREATE TABLE release_artists (rel INTEGER NOT NULL, pos INTEGER NOT NULL, artist INTEGER NOT NULL);`);
+    CREATE TABLE release_artists (rel INTEGER NOT NULL, pos INTEGER NOT NULL, artist INTEGER NOT NULL);
+    CREATE TABLE title_words (key TEXT NOT NULL, rel INTEGER NOT NULL);`);
   const addGroup = pack.prepare("INSERT INTO groups VALUES (?, ?, ?, ?, ?, ?)");
   pack.transaction(() => {
     for (const [id, g] of groups) addGroup.run(id, gidBlob(g.gid), g.name, g.note, [g.type].concat(g.more).filter(Boolean).join(" + ") || null, groupFirst.get(id) || null);
@@ -282,6 +286,8 @@ async function build({ dump, schema, out, all = false, log = () => {} }) {
   const keptAc = new Map([...kept].map(([id, k]) => [id, k.ac]));   // each packed release's credit, for its artists below
   const acName = tmp.prepare("SELECT name FROM ac WHERE id = ?").pluck();
   const addRel = pack.prepare("INSERT INTO releases VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+  // Each release by its title's words (item 560b: an album with no barcode found here, not on musicbrainz.org).
+  const addWords = pack.prepare("INSERT INTO title_words VALUES (?, ?)");
   // Tracks a release: [disc, no, title, seconds, artist (when not the release's)].
   const flushRel = (relId, discs, tracks) => {
     const k = kept.get(relId);
@@ -292,6 +298,8 @@ async function build({ dump, schema, out, all = false, log = () => {} }) {
     for (const f of discs) { const name = formats.get(f) || "?"; fmt.set(name, (fmt.get(name) || 0) + 1); }
     const format = [...fmt].map(([name, c]) => (c > 1 ? c + "×" : "") + name).join(" + ") || null;
     addRel.run(relId, gidBlob(k.gid), k.grp, k.name, artist, k.note, k.status, k.barcode, k.code, k.date || null, k.country, format, JSON.stringify(tracks));
+    const key = wordsKey(k.name);
+    if (key) addWords.run(key, relId);
     kept.delete(relId);
   };
   const rows = tmp.prepare("SELECT m.rel, m.id, m.pos AS disc, m.fmt, t.pos, t.name, t.ac, t.len FROM med m LEFT JOIN trk t ON t.med = m.id ORDER BY m.rel, m.pos, m.id, t.pos").raw();
@@ -316,12 +324,13 @@ async function build({ dump, schema, out, all = false, log = () => {} }) {
   log(`releases written: ${written} (${took()})`);
   const artistCount = await artists({ dump, L, tmp, pack, keptAc, log, took, eachRow, field, gidBlob, IdArray });
 
-  pack.exec("CREATE INDEX releases_code ON releases (code); CREATE INDEX releases_gid ON releases (gid); CREATE INDEX groups_gid ON groups (gid);");
+  pack.exec("CREATE INDEX releases_code ON releases (code); CREATE INDEX releases_gid ON releases (gid); CREATE INDEX groups_gid ON groups (gid); " +
+    "CREATE INDEX title_words_key ON title_words (key);");
   const meta = pack.prepare("INSERT INTO meta VALUES (?, ?)");
   const read = f => { try { return fs.readFileSync(path.join(dump, f), "utf8").trim(); } catch (e) { return null; } };
   for (const [k, v] of [["format", PACK_FORMAT], ["built", new Date().toISOString()], ["dump", read("TIMESTAMP")],
     ["replication_sequence", read("REPLICATION_SEQUENCE")], ["schema_sequence", read("SCHEMA_SEQUENCE")],
-    ["releases", written], ["barcodes_only", all ? 0 : 1], ["artists", artistCount]]) meta.run(k, v == null ? null : String(v));
+    ["releases", written], ["barcodes_only", all ? 0 : 1], ["artists", artistCount], ["title_index", 1]]) meta.run(k, v == null ? null : String(v));
   pack.exec("VACUUM");
   pack.close();
   tmp.close();
