@@ -74,6 +74,7 @@ internal sealed partial class QobuzApi(string? baseUrl, Func<string?> token)
         var url = BaseUrl + call + "?" + string.Join("&", q);
         var key = url + "|" + (tok ?? "");
         if (ttl > 0 && !fresh && Cache.TryGet(key, version, out var kept)) return kept;
+        var asked = Cache.Generation;
         var headers = new List<(string, string)> { ("X-App-Id", appId) };
         if (!string.IsNullOrEmpty(tok)) headers.Add(("X-User-Auth-Token", tok));
         var (status, text) = await ServiceHttp.Get(url, headers, 15000);
@@ -83,7 +84,7 @@ internal sealed partial class QobuzApi(string? baseUrl, Func<string?> token)
             var said = Or(AndP(j, "message") is var m && Js.Truthy(m) ? m : AndP(j, "error"), null);
             throw new ServiceError(Js.Truthy(said) ? Js.Str(said) : $"Qobuz answered {status}", status == 401 ? 401 : 502);
         }
-        if (ttl > 0) Cache.Set(key, ttl, j, version);
+        if (ttl > 0) Cache.Set(key, ttl, j, version, asked);
         return j;
     }
 
@@ -160,11 +161,13 @@ internal sealed partial class QobuzApi(string? baseUrl, Func<string?> token)
     /* The purchases' ids (api.js purchaseIds): kept a minute, as the favourites' are. */
     public Task<object?> PurchaseIds(bool fresh, long? version) => Get("purchase/getUserPurchasesIds", [], 60e3, fresh, version);
 
-    /* The favourite on Qobuz itself (api.js setFavourite): every answer kept forgotten first. */
-    public Task<object?> SetFavourite(string albumId, bool on)
+    /* The favourite on Qobuz itself (api.js setFavourite): every answer kept forgotten first, and again once Qobuz has
+       done it — what was asked for while it hadn't (an album's Versions, a list's marks) said the favourites before (item 562). */
+    public async Task<object?> SetFavourite(string albumId, bool on)
     {
         Cache.Clear();
-        return Get(on ? "favorite/create" : "favorite/delete", [("album_ids", albumId)]);
+        try { return await Get(on ? "favorite/create" : "favorite/delete", [("album_ids", albumId)]); }
+        finally { Cache.Clear(); }
     }
 
     // ------------------------------------------------------------ the import (v0.8.45)
