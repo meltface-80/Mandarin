@@ -13,9 +13,10 @@
 //   - Tidal: playbackinfo, one address (CD, or AAC on a lesser account) or
 //     MPEG-DASH (its hi-res FLAC: an initialisation piece and numbered
 //     segments, fetched one after another and fed to ffmpeg as one stream, no
-//     address of this server's in between); an account Tidal answers a hi-res
-//     ask with CD for is asked for CD from then on; and the rows corrected to
-//     what Tidal really streams a track at.
+//     address of this server's in between); hi-res asked for only when signed
+//     in for it and the device takes it as it is (items 561, 561b), a CD
+//     answer that track's alone; and the rows corrected to what Tidal really
+//     streams a track at.
 using System.Text;
 using System.Text.RegularExpressions;
 using Mandarin.Server.Scan;
@@ -264,9 +265,8 @@ internal sealed partial class TidalCatalogue
 
     /*
      * Where a track's audio is (index.js resolve). A hi-res ask Tidal answers
-     * with something other than hi-res (an account without it) is asked again
-     * at CD quality, as the plugin does, and the account asked for CD from
-     * then on.
+     * with no stream is asked again at CD quality, as the plugin does; one it
+     * answers at CD is that track's word, learnt on its row (item 561).
      */
     public override async Task<Resolved> Resolve(StreamTrack t, JsObj p)
     {
