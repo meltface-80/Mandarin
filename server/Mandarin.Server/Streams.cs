@@ -209,7 +209,8 @@ internal static partial class Streams
         {
             // Nothing of a service plays without the account, made already or not; a device fetching it is a play (reported, on Qobuz).
             if (!svc.Connected()) { ctx.Response.StatusCode = 403; ctx.Response.Headers["X-Mandarin-Answered"] = "C#"; return true; }
-            if (HttpMethods.IsGet(ctx.Request.Method)) svc.Played(new Services.StreamTrack(id, t.Path, t.Rate, t.Bits, t.Duration), p);
+            // Reported at the format it is asked for: CD where hi-res wouldn't go to the device as it is (item 561b).
+            if (HttpMethods.IsGet(ctx.Request.Method)) { var st = new Services.StreamTrack(id, t.Path, t.Rate, t.Bits, t.Duration); svc.Played(st, Services.DeviceCeiling.For(st, ConvPlan.Of(p))); }
             // Named by the stream quality setting where a file is named by its time.
             mtime = (long)svc.Tier();
         }

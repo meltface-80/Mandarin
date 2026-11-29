@@ -7,7 +7,8 @@
  *     one no longer a favourite goes back to transient (off the walls);
  *   - playing a Qobuz album to a room: the stream is asked for with a signed
  *     request, fetched into the transcode cache (copied as it comes at CD
- *     quality; a hi-res one converted to 24/48 for Sonos), and the room gets
+ *     quality; a hi-res one Sonos can't take as it is asked for at CD and
+ *     passed on as it comes, never downsampled: item 561b), and the room gets
  *     FLAC; the next track is made ready behind it;
  *   - every play is reported: Start when the device fetches, End when the
  *     next track starts;
@@ -163,14 +164,16 @@ test("Qobuz: sign in, the library, playing with reports, transient albums", { sk
       await until(() => qobuz.reports.some(x => x.which === "start" && x.event.track_id === 5002));
     });
 
-    await t.test("a hi-res album to a Sonos room: the 24/96 tier asked for, 24/48 sent", async () => {
+    await t.test("a hi-res album to a Sonos room: CD asked for (24/96 isn't for Sonos as it is), passed on as it comes (item 561b)", async () => {
       const q2 = (await api("library/albums?sort=album")).albums.find(a => a.title === "Q Hi-Res");
       qobuz.fileUrlCalls.length = 0;
       room.fetches.length = 0;
       await api("play", { offset: q2.offset, zone_or_output_id: kitchen.zone_id, kind: "play_now" });
-      const f = await until(() => room.fetches.find(x => x.done && probe(x.body)));
-      assert.deepEqual(probe(f.body), { rate: 48000, channels: 2, bits: 24 });
-      assert.equal(qobuz.fileUrlCalls[0].format_id, 7);
+      await until(() => room.fetches.find(x => x.done));
+      assert.equal(qobuz.fileUrlCalls[0].format_id, 6, "CD: Qobuz gives its hi-res or CD, nothing between, and 24/96 would be converted down");
+      // (The fake serves the file whatever is asked: what the server says it did is what is checked.)
+      const id = qobuz.fileUrlCalls[0].track_id;
+      assert.ok(ctx.logs.some(l => new RegExp(`\\[stream\\] ${id}: .*→ FLAC 16/44\\.1 kHz \\(as it comes\\)`).test(l)), ctx.logs.filter(l => l.includes("[stream] " + id)).join(" | "));
     });
 
     await t.test("the browser: search, an album's tracks, played without being kept", async () => {

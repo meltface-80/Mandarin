@@ -10,7 +10,7 @@
   "label": "signed out: settings/tidal",
   "v": {
    "status": 200,
-   "text": "{\"connected\":false,\"configured\":true,\"available\":true,\"quality\":\"hires\",\"import\":false,\"importing\":false,\"last_import\":null,\"kept\":0}"
+   "text": "{\"connected\":false,\"configured\":true,\"available\":true,\"quality\":\"hires\",\"import\":false,\"importing\":false,\"last_import\":null,\"kept\":0,\"hires_signin\":false}"
   }
  },
  {
@@ -73,20 +73,20 @@
   "label": "signed in: settings/tidal",
   "v": {
    "status": 200,
-   "text": "{\"connected\":true,\"configured\":true,\"available\":true,\"quality\":\"hires\",\"import\":false,\"importing\":false,\"last_import\":null,\"kept\":0,\"user\":{\"login\":\"tester@example.com\",\"name\":\"Tess\",\"id\":7001,\"country\":\"GB\"},\"subscription\":\"HIFI_PLUS\",\"hires\":true,\"lossless\":true}"
+   "text": "{\"connected\":true,\"configured\":true,\"available\":true,\"quality\":\"hires\",\"import\":false,\"importing\":false,\"last_import\":null,\"kept\":0,\"user\":{\"login\":\"tester@example.com\",\"name\":\"Tess\",\"id\":7001,\"country\":\"GB\"},\"subscription\":\"HIFI_PLUS\",\"hires\":true,\"lossless\":true,\"hires_signin\":false}"
   }
  },
  {
   "label": "the quality: tidal cd",
   "v": {
-   "text": "{\"connected\":true,\"configured\":true,\"available\":true,\"quality\":\"cd\",\"import\":false,\"importing\":false,\"last_import\":null,\"kept\":0,\"user\":{\"login\":\"tester@example.com\",\"name\":\"Tess\",\"id\":7001,\"country\":\"GB\"},\"subscription\":\"HIFI_PLUS\",\"hires\":true,\"lossless\":true}",
+   "text": "{\"connected\":true,\"configured\":true,\"available\":true,\"quality\":\"cd\",\"import\":false,\"importing\":false,\"last_import\":null,\"kept\":0,\"user\":{\"login\":\"tester@example.com\",\"name\":\"Tess\",\"id\":7001,\"country\":\"GB\"},\"subscription\":\"HIFI_PLUS\",\"hires\":true,\"lossless\":true,\"hires_signin\":false}",
    "written": "{\"quality\":\"cd\",\"import\":false}"
   }
  },
  {
   "label": "the quality: tidal hires",
   "v": {
-   "text": "{\"connected\":true,\"configured\":true,\"available\":true,\"quality\":\"hires\",\"import\":false,\"importing\":false,\"last_import\":null,\"kept\":0,\"user\":{\"login\":\"tester@example.com\",\"name\":\"Tess\",\"id\":7001,\"country\":\"GB\"},\"subscription\":\"HIFI_PLUS\",\"hires\":true,\"lossless\":true}",
+   "text": "{\"connected\":true,\"configured\":true,\"available\":true,\"quality\":\"hires\",\"import\":false,\"importing\":false,\"last_import\":null,\"kept\":0,\"user\":{\"login\":\"tester@example.com\",\"name\":\"Tess\",\"id\":7001,\"country\":\"GB\"},\"subscription\":\"HIFI_PLUS\",\"hires\":true,\"lossless\":true,\"hires_signin\":false}",
    "written": "{\"quality\":\"hires\",\"import\":false}"
   }
  },
@@ -115,7 +115,7 @@
   "label": "off: tidal",
   "v": {
    "status": 200,
-   "text": "{\"connected\":true,\"configured\":true,\"available\":true,\"quality\":\"hires\",\"import\":false,\"importing\":false,\"last_import\":null,\"kept\":0,\"user\":{\"login\":\"tester@example.com\",\"name\":\"Tess\",\"id\":7001,\"country\":\"GB\"},\"subscription\":\"HIFI_PLUS\",\"hires\":true,\"lossless\":true}"
+   "text": "{\"connected\":true,\"configured\":true,\"available\":true,\"quality\":\"hires\",\"import\":false,\"importing\":false,\"last_import\":null,\"kept\":0,\"user\":{\"login\":\"tester@example.com\",\"name\":\"Tess\",\"id\":7001,\"country\":\"GB\"},\"subscription\":\"HIFI_PLUS\",\"hires\":true,\"lossless\":true,\"hires_signin\":false}"
   }
  },
  {
@@ -1254,7 +1254,7 @@
    "r": {
     "status": 200,
     "by": null,
-    "text": "{\"connected\":true,\"configured\":true,\"available\":true,\"quality\":\"hires\",\"import\":true,\"importing\":true,\"last_import\":null,\"kept\":0,\"user\":{\"login\":\"tester@example.com\",\"name\":\"Tess\",\"id\":7001,\"country\":\"GB\"},\"subscription\":\"HIFI_PLUS\",\"hires\":true,\"lossless\":true}",
+    "text": "{\"connected\":true,\"configured\":true,\"available\":true,\"quality\":\"hires\",\"import\":true,\"importing\":true,\"last_import\":null,\"kept\":0,\"user\":{\"login\":\"tester@example.com\",\"name\":\"Tess\",\"id\":7001,\"country\":\"GB\"},\"subscription\":\"HIFI_PLUS\",\"hires\":true,\"lossless\":true,\"hires_signin\":false}",
     "j": {
      "connected": true,
      "configured": true,
@@ -1272,7 +1272,8 @@
      },
      "subscription": "HIFI_PLUS",
      "hires": true,
-     "lossless": true
+     "lossless": true,
+     "hires_signin": false
     }
    },
    "st": {
