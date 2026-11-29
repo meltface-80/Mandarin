@@ -203,6 +203,8 @@ internal sealed partial class Taste(string? deezerBase, Action<string> log)
             if (smartBuilding != null) { if (force) smartAgain = true; return; }
             var day = DayKey();
             if (!force && (PickBuild.Read(day).Count > 0 || PickBuild.Tried(day))) return;
+            // Neither Qobuz nor Tidal signed in: no build looked for on each look or after each scan (item 558).
+            if (!force && PickResolve.Services(Catalogues, Mandarin.Server.Services.Discography.Default()).Count == 0) return;
             var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             smartBuilding = done.Task;
             _ = Task.Run(async () =>
@@ -222,6 +224,12 @@ internal sealed partial class Taste(string? deezerBase, Action<string> log)
                 }
             });
         }
+    }
+
+    /* Qobuz or Tidal signed in (Services/Accounts.cs): today's picks made, where none were for want of one (item 558). */
+    public static async Task AfterSignIn()
+    {
+        if (Jobs.Holds("taste") && Jobs.Taste is { } t && await Library.CurrentCopy() is { } s) t.Kick(s, false);
     }
 
     /* Where Smart Picks' candidates come from (item 550, PickSources.cs), and the services its albums are found on. */

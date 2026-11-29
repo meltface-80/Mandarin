@@ -148,6 +148,15 @@ internal static class PickBuild
      */
     public static async Task Run(Snapshot s, string day, PickSources src, Func<string, Catalogue?> catalogueOf, bool askOnly, Action<string> log)
     {
+        // Neither Qobuz nor Tidal signed in (a library scanned before either was): nothing asked, and the day not kept, so
+        // signing in to one makes it (Taste.AfterSignIn; item 558).
+        var services = PickResolve.Services(catalogueOf, Discography.Default());
+        if (services.Count == 0)
+        {
+            Taste.CachePut("smart-built", day, false);
+            log("[smart] no picks: Smart Picks finds its albums on Qobuz or Tidal, and neither is signed in");
+            return;
+        }
         // Tried (Rouen's built:<day>): an empty day isn't made again on every look at it; one its sources didn't answer for
         // is tried again in a while (Stopped), until one is built.
         Taste.CachePut("smart-built", day, NowMs + RetryMs);
@@ -178,14 +187,12 @@ internal static class PickBuild
         var seen = Set("SELECT canon FROM smart_seen WHERE ts >= $t", ("$t", NowMs - SeenDays * Day));
         var cands = PickRank.Collect(rows, mbidOf, Canon).Where(c => !PickRank.Excluded(c.Canon, library, hubs, blocked, seen));
         var pool = PickRank.Diversify(PickRank.Rank(cands, tune.Adventure)).Take(Pool).ToList();
-        var services = PickResolve.Services(catalogueOf, Discography.Default());
         var made = new List<Row>();
-        if (services.Count == 0) log("[smart] no picks: Smart Picks finds its albums on Qobuz or Tidal, and neither is signed in");
         var tried = 0;
         var ask = new Ask(null);
         foreach (var c in pool)
         {
-            if (made.Count >= Picks || tried >= MaxTries || services.Count == 0) break;
+            if (made.Count >= Picks || tried >= MaxTries) break;
             if (made.Any(m => m.Canon == c.Canon)) continue;
             tried++;
             PickResolve.Found? f;
