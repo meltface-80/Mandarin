@@ -472,6 +472,7 @@
         "tidal": { "kind": "action", "label": "Tidal", "when": "signed in to Tidal" },
         "shelf": { "kind": "action", "label": "Shelf", "when": "online" },
         "later": { "kind": "action", "label": "Listen later" },
+        "history": { "kind": "action", "label": "History" },
         "rescan": { "kind": "action", "label": "Rescan library" },
         "rescan-sub": { "kind": "shows", "when": "the server has said how old the library is" },
         "export": { "kind": "action", "label": "Export library" },
@@ -1000,6 +1001,23 @@
         "bridge-why": { "kind": "shows", "each": true, "when": "a Mandarin Bridge whose update failed or waits on the device: what it said of it; whose check failed: why (item 437)" },
         "notes-head": { "kind": "shows", "each": true, "when": "an update found with its notes" },
         "notes": { "kind": "shows", "each": true, "when": "an update found with its notes" }
+      }
+    },
+    "history": {
+      "page": "Listening History (item 552), from the side menu's History: Back, its title; a search (title, artist, album) and the sort (newest first, oldest first, artist, title); every track heard to its share, newest first, an album's tracks heard one after another as that album's one entry: its cover, its title, its artist and how many tracks (a track: its artist and album), when, and ✕ to take it off; tapped, it plays again (the album, or the track alone); what's said when there's nothing yet or nothing matches; and how much of a track is heard before it counts (50% to 100%, 90% unless set)",
+      "native": ["android/app/src/main/java/com/musicd/server/android/HistoryScreen.kt"],
+      "preview": false,
+      "items": {
+        "search": { "kind": "action", "label": "Search the history" },
+        "sort": { "kind": "action", "label": "Sort" },
+        "entry": { "kind": "action", "label": "Play {title} again", "each": true, "when": "something heard" },
+        "title": { "kind": "shows", "each": true, "when": "something heard" },
+        "sub": { "kind": "shows", "each": true, "when": "something heard" },
+        "when": { "kind": "shows", "each": true, "when": "something heard" },
+        "remove": { "kind": "action", "label": "Remove from history", "each": true, "when": "something heard" },
+        "empty": { "kind": "shows", "when": "nothing heard yet, or nothing matching" },
+        "share-name": { "kind": "shows" },
+        "share": { "kind": "action", "label": "How much of a track is heard before it counts" }
       }
     },
     "settings-backup": {

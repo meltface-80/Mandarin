@@ -21,6 +21,7 @@ app/smart-picks-why.js
 app/smart-picks-tune.js
 app/album-heart.js
 app/walls.js
+app/listen-history.js
 app/library-view-sync.js
 app/library-window.js
 app/library-wall.js

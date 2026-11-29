@@ -226,6 +226,10 @@
         if (window.__showListenLater) window.__showListenLater();
         return;
       }
+      if (action === "history") {   // Listening History (item 552, listen-history.js)
+        if (window.__showListenHistory) window.__showListenHistory();
+        return;
+      }
       if (action === "shelf") {
         // A page of its own. Marked as opened from here, so its "‹ Remote"
         // goes back to this page as it was left rather than loading it again.
