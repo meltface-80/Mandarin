@@ -256,7 +256,7 @@ internal static partial class Library
         var o = new JsonObject { ["offset"] = al.Id, ["title"] = al.Title, ["subtitle"] = al.Artist, ["image_key"] = al.ImageKey, ["source"] = al.Service };
         if (al.Service != null) { var sid = AlbumIdOf(al.Key, al.Service); o["service_id"] = sid; o[al.Service + "_id"] = sid; }
         var marks = s.Marks;
-        if (marks.Fav.ContainsKey(al.Key)) o["favourite"] = true;
+        if (HeartedAt(s, al) != null) o["favourite"] = true;   // any of its versions hearted (item 554, Library.Hearts.cs)
         if (marks.Later.ContainsKey(al.Key)) o["later"] = true;
         if (!string.IsNullOrEmpty(q.Quality)) o["quality"] = q.Quality;
         if (q.Hires) o["hires"] = true;
