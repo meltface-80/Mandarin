@@ -32,7 +32,10 @@ internal static class PickKnown
         return counts.ToDictionary(kv => kv.Key, kv => kv.Value.OrderByDescending(x => x.Value).ThenBy(x => x.Key, StringComparer.Ordinal).First().Key, StringComparer.Ordinal);
     }
 
-    /** A track of [name]'s for ListenBrainz to place them by: the last one played, else one the library has. */
+    /**
+     * A track of [name]'s for ListenBrainz to place them by: one played this past year (the plays read by their time's
+     * index, never all of them: PlayHistoryIndexTests), else one the library has.
+     */
     public static string? TrackOf(string name)
     {
         try
@@ -40,13 +43,14 @@ internal static class PickKnown
             using var c = Db.Open();
             foreach (var sql in new[]
             {
-                "SELECT title FROM plays WHERE artist = $n COLLATE NOCASE AND title IS NOT NULL AND title <> '' ORDER BY ts DESC LIMIT 1",
+                "SELECT title FROM plays WHERE ts >= $t AND artist = $n COLLATE NOCASE AND title IS NOT NULL AND title <> '' LIMIT 1",
                 "SELECT t.title FROM tracks t JOIN albums a ON a.id = t.album_id WHERE a.artist = $n COLLATE NOCASE AND t.title IS NOT NULL AND t.title <> '' LIMIT 1",
             })
             {
                 using var cmd = c.CreateCommand();
                 cmd.CommandText = sql;
                 cmd.Parameters.AddWithValue("$n", name);
+                if (sql.Contains("$t", StringComparison.Ordinal)) cmd.Parameters.AddWithValue("$t", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - 365L * 86_400_000);
                 if (cmd.ExecuteScalar() is string t && t.Length > 0) return t;
             }
         }
