@@ -4,6 +4,9 @@
 // whole's. Where that isn't published (before the first build of item 560b), mbpack-1.json's one file, the releases
 // with a barcode alone, is fetched as before; and a pack of those alone is replaced by one of every release as soon
 // as one is published, though built the same day.
+using Mandarin.Server.Scan;
+using Mandarin.Server.Tags;
+
 namespace Mandarin.Server.Identify;
 
 using Js = Mandarin.Server.Tags.Js;
