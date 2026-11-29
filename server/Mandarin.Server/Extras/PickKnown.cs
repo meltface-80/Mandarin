@@ -33,6 +33,25 @@ internal static class PickKnown
     }
 
     /**
+     * [name]'s MusicBrainz id by the barcode of an album of theirs the library has (a Qobuz or Tidal one's too, which carry
+     * their UPC), as the MusicBrainz pack credits it (item 560); null where none of theirs carries one the pack knows.
+     */
+    public static string? ByBarcode(string name, Identify.MbPack pack)
+    {
+        try
+        {
+            using var c = Db.Open();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = "SELECT barcode FROM albums WHERE artist = $n COLLATE NOCASE AND barcode IS NOT NULL AND barcode <> '' LIMIT 5";
+            cmd.Parameters.AddWithValue("$n", name);
+            using var r = cmd.ExecuteReader();
+            while (r.Read()) if (pack.LeadArtistByBarcode(r.GetString(0)) is { } id) return id;
+        }
+        catch (SqliteException) { /* none to give */ }
+        return null;
+    }
+
+    /**
      * A track of [name]'s for ListenBrainz to place them by: one played this past year (the plays read by their time's
      * index, never all of them: PlayHistoryIndexTests), else one the library has.
      */
