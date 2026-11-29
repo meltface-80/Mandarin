@@ -31,4 +31,26 @@ internal static class PickKnown
         }
         return counts.ToDictionary(kv => kv.Key, kv => kv.Value.OrderByDescending(x => x.Value).ThenBy(x => x.Key, StringComparer.Ordinal).First().Key, StringComparer.Ordinal);
     }
+
+    /** A track of [name]'s for ListenBrainz to place them by: the last one played, else one the library has. */
+    public static string? TrackOf(string name)
+    {
+        try
+        {
+            using var c = Db.Open();
+            foreach (var sql in new[]
+            {
+                "SELECT title FROM plays WHERE artist = $n COLLATE NOCASE AND title IS NOT NULL AND title <> '' ORDER BY ts DESC LIMIT 1",
+                "SELECT t.title FROM tracks t JOIN albums a ON a.id = t.album_id WHERE a.artist = $n COLLATE NOCASE AND t.title IS NOT NULL AND t.title <> '' LIMIT 1",
+            })
+            {
+                using var cmd = c.CreateCommand();
+                cmd.CommandText = sql;
+                cmd.Parameters.AddWithValue("$n", name);
+                if (cmd.ExecuteScalar() is string t && t.Length > 0) return t;
+            }
+        }
+        catch (SqliteException) { /* none to give: ListenBrainz isn't asked */ }
+        return null;
+    }
 }

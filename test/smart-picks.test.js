@@ -40,7 +40,9 @@ const TAGGED_A = "5b11f4ce-a62d-471e-81fc-a69a8278c7da";
 // ListenBrainz and MusicBrainz in one: similar artists of mbid-a (or Artist A's tagged id), the chart, and Artist A's id.
 function fakeBrainz({ chart = true } = {}) {
   const asked = [];
-  const state = { mb: "ok" };   // "ok", or "down": MusicBrainz answering 503
+  // mb: "ok", or "down": MusicBrainz answering 503. lookup: "ok", ListenBrainz placing Artist A by a track of theirs
+  // (item 559), or "none": ListenBrainz placing no one, so MusicBrainz is asked.
+  const state = { mb: "ok", lookup: "none" };
   const near = [
     { artist_mbid: "x1", name: "Labradford", score: 0.9, reference_mbid: "mbid-a" },
     { artist_mbid: "x2", name: "Famous One", score: 0.8, reference_mbid: "mbid-a" },
@@ -57,6 +59,10 @@ function fakeBrainz({ chart = true } = {}) {
       const ids = u.searchParams.getAll("artist_mbids").flatMap(v => v.split(","));
       const seed = ids.find(id => id === "mbid-a" || id === TAGGED_A);
       return send(seed ? near.map(r => ({ ...r, reference_mbid: seed })) : []);
+    }
+    if (u.pathname.endsWith("/1/metadata/lookup/")) {
+      const a = u.searchParams.get("artist_name"), t = u.searchParams.get("recording_name");
+      return send(state.lookup === "ok" && a === "Artist A" && t ? { artist_credit_name: "Artist A", artist_mbids: ["mbid-a"], recording_name: t } : {});
     }
     if (u.pathname.endsWith("/1/stats/sitewide/artists")) return chart ? send({ payload: { artists: [{ artist_name: "Famous One" }] } }) : send({ error: "down" }, 503);
     if (u.pathname.endsWith("/artist")) {
@@ -249,5 +255,25 @@ test("Smart Picks: an artist the library knows on MusicBrainz isn't looked up th
     assert.deepEqual(p.picks[0].seeds, ["Artist A"]);
     assert.equal(askedForA(), false, "MusicBrainz not asked for an artist the library knows (the others it can't place are)");
     assert.ok(s.brainz.asked.some(q => q.includes("artist_mbids=" + TAGGED_A)), "ListenBrainz asked for the tagged id's neighbours");
+  } finally { await s.stop(); }
+});
+
+test("Smart Picks: an artist the library can't place is found by ListenBrainz from a track played, MusicBrainz not asked (item 559)", { skip, timeout: 120000 }, async () => {
+  const lib = makeLibrary();
+  const s = await setUp(lib);
+  try {
+    // MusicBrainz turning every lookup away; ListenBrainz placing Artist A by a track of theirs.
+    s.brainz.state.mb = "down";
+    s.brainz.state.lookup = "ok";
+    s.ctx.db.raw.prepare("DELETE FROM cache WHERE ns IN ('smart-built', 'smart-mbid')").run();
+    s.ctx.db.raw.prepare("DELETE FROM smart_daily").run();
+    s.ctx.db.raw.prepare("DELETE FROM smart_seen").run();
+    const before = s.brainz.asked.length;
+    const p = await s.build();
+    assert.equal(p.picks[0].artist, "Labradford", "picks made from ListenBrainz's id for Artist A");
+    const asked = s.brainz.asked.slice(before);
+    assert.ok(asked.some(q => q.startsWith("/1/metadata/lookup/") && /artist_name=Artist(\+|%20)A/.test(q) && /recording_name=Song(\+|%20)\d/.test(q)), "ListenBrainz asked by a track played: " + JSON.stringify(asked));
+    assert.equal(asked.some(q => /\/artist\?/.test(q) && /Artist(\+|%20| )A/.test(q)), false, "MusicBrainz not asked for Artist A");
+    assert.ok(s.ctx.logs.some(l => /starting artists' MusicBrainz ids: 0 from the library, 0 kept from before, 1 from ListenBrainz/.test(l)), "the log says where the id came from");
   } finally { await s.stop(); }
 });
