@@ -28,7 +28,7 @@ internal static class SignalPath
 
     private static JsonObject Renderer(ZoneInfo z, ZoneState st, SentInfo s, PlayTrack t)
     {
-        var steps = new JsonArray { Source(t) };
+        var steps = new JsonArray { Source(t, s.Promised) };
         string? how = null, making = null;
         var extras = new List<string>();
         var svc = StreamPlans.ServiceOf(t.Path);
@@ -90,16 +90,21 @@ internal static class SignalPath
         }
         else
         {
-            if (svc != null) { var (gr, gb) = Services.StreamGiven.Sent(t.Id, s.Rate, s.Bits); s = s with { Rate = gr, Bits = gb }; }   // as it came, below the plan (item 561)
+            if (svc != null) { var (gr, gb) = Services.StreamGiven.Sent(t.Id, s.Promised, s.Rate, s.Bits); s = s with { Rate = gr, Bits = gb }; }   // as it came, below the plan (item 561)
             var words = s.Transcode ? $"{(s.Mime == "audio/wav" ? "WAV" : "FLAC")} {N(s.Bits)}/{Khz(s.Rate)} kHz"
                 : $"{Library.FormatName(t.Container, false) ?? (t.Codec ?? "").ToUpperInvariant()} {N(s.Bits)}/{Khz(s.Rate)} kHz";
             // A service's stream passed on as it came is as exact as a file sent as it is (item 561: it was said amber);
             // one converted says from what, where nothing else here says so.
-            var given = svc != null ? Services.StreamGiven.Of(t.Id) : null;
-            var came = given is { Copied: true } && s.Upsampled == 0 && !s.Dsp && s.Gain == 0;
+            var given = svc != null ? Services.StreamGiven.Of(t.Id, s.Promised) : null;
+            // As it came: its rate and depth, nothing done to it — copied, or only put into FLAC (Tidal's hi-res, MPEG-DASH's pieces).
+            var came = given != null && given.Rate == s.Rate && given.Bits == s.Bits && s.Upsampled == 0 && !s.Dsp && s.Gain == 0;
             var exact = !s.Transcode || came;
-            if (given is { Copied: false } && s.Upsampled == 0 && (given.Rate != s.Rate || given.Bits != s.Bits))
-                steps.Add(Step("convert", "Converted", $"{N(given.Bits)}-bit {Khz(given.Rate)} kHz as {Service(svc!)} gave it → {N(s.Bits)}-bit {Khz(s.Rate)} kHz", "enhanced"));
+            // A file brought down to what the device takes, or a stream converted from what the service gave (item 561b).
+            if (Converted(t, s))
+            {
+                var (fr, fb) = given != null ? (given.Rate, given.Bits) : (t.SampleRate ?? 0, (double)(t.Bits ?? 0));
+                steps.Add(Step("convert", "Converted", $"{N(fb)}-bit {Khz(fr)} kHz{(given != null ? $" as {Service(svc!)} gave it" : "")} → {N(s.Bits)}-bit {Khz(s.Rate)} kHz", "enhanced"));
+            }
             if (s.Upsampled != 0)
             {
                 // The filter, how far and what goes out, in a line (item 331); Mandarin's own dither (item 301), where the device asks it.
@@ -108,7 +113,7 @@ internal static class SignalPath
                     how += " · dither " + Upsample.Dither.Words(s.Dither, Upsample.Dither.Depth((int)s.Bits, s.RealBits)) + (s.RealBits > 0 && s.RealBits < s.Bits ? $" in {N(s.Bits)}-bit words" : "");
                 steps.Add(Step("upsample", "Upsampling", how, "enhanced"));
             }
-            else steps.Add(Step("output", "Output", $"{words}{(came ? ", the stream as it came" : exact ? ", the file as it is" : "")}", exact ? "lossless" : "enhanced"));
+            else steps.Add(Step("output", "Output", $"{words}{(came ? (given!.Copied ? ", the stream as it came" : ", the stream as it came, put into FLAC") : exact ? ", the file as it is" : "")}", exact ? "lossless" : "enhanced"));
             output = words + (s.Upsampled != 0 ? $" ↑×{N(s.Upsampled)}" : "") + (exact ? " · as it is" : "");
         }
         // An MQA track sent untouched to a DAC that decodes it (item 418): a step, as what was done (nothing); Now playing's
@@ -118,7 +123,7 @@ internal static class SignalPath
         if (Keeping(z) is var (step, behind) && step != null) { steps.Add(step); if (behind != null) making = behind; }
         // What the device reports feeding its DAC, as it reports it (item 287).
         if (st.Fed is { } fed) steps.Add(Fed(fed, s));
-        if (st.Confirmed) output += " ✓";
+        if (st.Confirmed && !Converted(t, s)) output += " ✓";   // the samples converted: no tick, whatever the device says of them (item 561b)
         // A stream never made DSD although the device is set to it.
         // Tidal's alone (item 440): a Qobuz track is made DSD as a file is.
         if (svc != null && !StreamPlans.Upsamplable(t.Path) && Renderers.Players.TargetFor(z.DeviceId ?? z.ZoneId)?["dsd_out"] is double up && up > 0)
@@ -156,12 +161,24 @@ internal static class SignalPath
         return (Step("keeping", "Processing", $"Falling behind, at {x}: slower than it plays", "lossy"), $"Falling behind: made at {x}");
     }
 
-    private static JsonObject Source(PlayTrack t)
+    /*
+     * Whether what a renderer is sent of [t] isn't its own samples at their rate and depth, Mandarin's upsampling and DSD
+     * aside (they are steps of their own): a file brought down to what the device takes, or a service's stream converted
+     * from what it gave (item 561b). A 16-bit file padded to 24 bits keeps its samples: not converted.
+     */
+    public static bool Converted(PlayTrack t, SentInfo s)
+    {
+        if (!s.Transcode || s.Upsampled != 0 || s.Dsd != 0) return false;
+        if (StreamPlans.ServiceOf(t.Path) != null) return Services.StreamGiven.Of(t.Id, s.Promised) is { Copied: false } g && (g.Rate != s.Rate || g.Bits != s.Bits);
+        return t.SampleRate is > 0 && (t.SampleRate != s.Rate || (t.Bits is > 0 && t.Bits > s.Bits));
+    }
+
+    private static JsonObject Source(PlayTrack t, bool promised)
     {
         var svc = StreamPlans.ServiceOf(t.Path);
         var name = Library.FormatName(t.Container, t.Lossless) ?? (t.Codec ?? "").ToUpperInvariant();
         // A service's stream as it came, not as its lists said (item 561: Tidal's "hi-res" given at CD).
-        var given = svc != null ? Services.StreamGiven.Of(t.Id) : null;
+        var given = svc != null ? Services.StreamGiven.Of(t.Id, promised) : null;
         var srcRate = given != null ? given.Rate : t.SampleRate ?? 0;
         var srcBits = given != null ? given.Bits : t.Bits ?? 0;
         var rate = srcRate > 0 ? $" {Khz(srcRate)} kHz" : "";

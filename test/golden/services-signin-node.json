@@ -293,7 +293,7 @@
   }
  },
  {
-  "label": "streamed: 24/96 to Sonos, converted to 24/48",
+  "label": "streamed: 24/96 to Sonos, asked for at CD, as it comes",
   "v": {
    "first": [
     200,
@@ -311,7 +311,7 @@
    ],
    "file": "<id>-3-48000-24.flac",
    "asks": [
-    "6001:7:true"
+    "6001:6:true"
    ],
    "tpl": [
     "-hide_banner",
@@ -324,22 +324,8 @@
     "-map",
     "0:a:0",
     "-vn",
-    "-af",
-    "aresample=resampler=soxr:precision=28:osr=48000:dither_method=triangular",
-    "-ar",
-    "48000",
-    "-ac",
-    "2",
-    "-sample_fmt",
-    "s32",
-    "-bits_per_raw_sample",
-    "24",
-    "-map_metadata",
-    "0",
     "-c:a",
-    "flac",
-    "-compression_level",
-    "5",
+    "copy",
     "-f",
     "flac",
     "<out>"
@@ -598,7 +584,7 @@
   }
  },
  {
-  "label": "streamed: 24/96 to Sonos from DASH, converted to 24/48",
+  "label": "streamed: 24/96 to Sonos, asked for at CD, as it comes",
   "v": {
    "first": [
     200,
@@ -627,22 +613,8 @@
     "-map",
     "0:a:0",
     "-vn",
-    "-af",
-    "aresample=resampler=soxr:precision=28:osr=48000:dither_method=triangular",
-    "-ar",
-    "48000",
-    "-ac",
-    "2",
-    "-sample_fmt",
-    "s32",
-    "-bits_per_raw_sample",
-    "24",
-    "-map_metadata",
-    "0",
     "-c:a",
-    "flac",
-    "-compression_level",
-    "5",
+    "copy",
     "-f",
     "flac",
     "<out>"
@@ -709,8 +681,8 @@
     "9002:HI_RES_LOSSLESS"
    ],
    "files": [
-    "<id>-12-48000-24.flac",
-    "<id>-12-48000-24.flac"
+    "<id>-12-96000-24.flac",
+    "<id>-12-96000-24.flac"
    ],
    "rows": [
     {

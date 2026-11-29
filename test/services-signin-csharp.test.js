@@ -452,9 +452,10 @@ test("Qobuz and Tidal whole: signing in and out, the token, playing and the stre
     assert.deepEqual(probe(x.mine.bytes), { rate: 44100, channels: 2, bits: 16 });
     assert.ok(x.mine.bytes.equals(fs.readFileSync(cd[0])), "the FLAC frames as Qobuz sent them");
     assert.deepEqual(x.mine.asks, ["5001:6:true"]);
-    x = await streamed(`/stream/t${hiRes}.flac`, "24/96 to Sonos, converted to 24/48");
-    assert.deepEqual(probe(x.mine.bytes), { rate: 48000, channels: 2, bits: 24 });
-    assert.deepEqual(x.mine.asks, ["6001:7:true"]);
+    // Hi-res Sonos can't take as it is (24/48 at most): asked for at CD, passed on as it came, never brought down (item 561b).
+    x = await streamed(`/stream/t${hiRes}.flac`, "24/96 to Sonos, asked for at CD, as it comes");
+    assert.ok(x.mine.bytes.equals(fs.readFileSync(hi[0])), "copied as Qobuz sent it (the fake sends its file whatever is asked)");
+    assert.deepEqual(x.mine.asks, ["6001:6:true"]);
     x = await streamed(`/stream/t${hiRes}.96000-24.flac`, "24/96 to a streamer that takes it, as it comes");
     assert.deepEqual(probe(x.mine.bytes), { rate: 96000, channels: 2, bits: 24 });
     assert.deepEqual(x.mine.asks, ["6001:7:true"]);
@@ -528,14 +529,17 @@ test("Qobuz and Tidal whole: signing in and out, the token, playing and the stre
     tidal.playbackCalls.length = 0;
     tidal.dashFetches.length = 0;
     clear();
-    // From DASH: the C# server's own run first, the Node server's loopback address never asked.
-    const first = await fetchStream(B, `/stream/t${hiRes}.flac`);
+    // From DASH, for a device that takes 24/96 as it is: the C# server's own run first, the Node server's loopback address never asked.
+    const first = await fetchStream(B, `/stream/t${hiRes}.96000-24.flac`);
     assert.deepEqual([first.status, first.by], [200, "C#"]);
     await until(() => fs.readdirSync(made).some(f => f.endsWith(".flac")), 20000, "kept");
     assert.ok(tidal.dashFetches.some(f => f.piece === "init.mp4") && tidal.dashFetches.some(f => f.piece === "1.m4s"), "the pieces fetched: " + JSON.stringify(tidal.dashFetches));
     assert.deepEqual(tidal.playbackCalls.map(c => c.quality), ["HI_RES_LOSSLESS"]);
-    x = await streamed(`/stream/t${hiRes}.flac`, "24/96 to Sonos from DASH, converted to 24/48");
-    assert.deepEqual(probe(x.mine.bytes), { rate: 48000, channels: 2, bits: 24 });
+    // Sonos (24/48 at most): asked for at CD, one address, passed on as it came (item 561b).
+    tidal.playbackCalls.length = 0;
+    x = await streamed(`/stream/t${hiRes}.flac`, "24/96 to Sonos, asked for at CD, as it comes");
+    assert.ok(x.mine.bytes.equals(fs.readFileSync(hi[0])), "copied as Tidal sent it (the fake sends its file whatever is asked)");
+    assert.deepEqual(tidal.playbackCalls.map(c => c.quality), ["LOSSLESS"]);
     x = await streamed(`/stream/t${hiRes}.96000-24.flac`, "24/96 to a streamer, from DASH");
     assert.deepEqual(probe(x.mine.bytes), { rate: 96000, channels: 2, bits: 24 });
     assert.deepEqual(raw.prepare("SELECT sample_rate, bits FROM tracks WHERE path = 'tidal://track/9001'").get(), { sample_rate: 96000, bits: 24 });
@@ -557,9 +561,9 @@ test("Qobuz and Tidal whole: signing in and out, the token, playing and the stre
       // What was learnt of the account before forgotten: a setting written (each server's own).
       if (base === B) await post("settings/tidal", { quality: "hires" }); else ctx.tidal.hiresDenied = false;
       tidal.playbackCalls.length = 0;
-      const a = await fetchStream(base, `/stream/t${one}.flac`);
+      const a = await fetchStream(base, `/stream/t${one}.orig.flac`);   // as it is: hi-res asked for, nothing promised
       await until(() => fs.readdirSync(made).filter(f => f.endsWith(".flac")).length >= 1, 20000, "the first");
-      const b = await fetchStream(base, `/stream/t${two}.flac`);
+      const b = await fetchStream(base, `/stream/t${two}.orig.flac`);
       await until(() => fs.readdirSync(made).filter(f => f.endsWith(".flac")).length >= 2, 20000, "the second");
       const files = fs.readdirSync(made).filter(f => f.endsWith(".flac")).sort();
       return { a, b, calls: tidal.playbackCalls.map(c => c.track_id + ":" + c.quality), files, bytes: files.map(f => fs.readFileSync(path.join(made, f))),

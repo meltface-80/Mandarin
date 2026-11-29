@@ -84,12 +84,12 @@ internal abstract partial class Catalogue
     {
         var svc = Of(ct.Path) ?? throw new JsError("Cannot read properties of null (reading 'resolve')");
         var t = Row(ct.Id) ?? new StreamTrack(ct.Id, ct.Path, 0, 0, 0);
-        var r = await svc.Resolve(t with { Path = ct.Path }, p.ToJs());
+        var r = await svc.Resolve(t with { Path = ct.Path }, DeviceCeiling.For(t, p));   // as_is: CD asked for where hi-res won't go as it is (item 561b)
         var flac = (r.Mime.Length > 0 ? r.Mime : "audio/flac").Contains("flac", StringComparison.Ordinal);
         var same = r.Rate == p.Rate && r.Bits == p.Bits;
         var below = !p.Hq && r.Rate <= p.Rate && r.Bits <= p.Bits;
         var copy = p.Dsp == null && p.Gain == 0 && flac && (same || below) && !Upsample.MadeAsPlayed.Takes(p);   // made by Mandarin's own upsampler: never copied (item 440)
-        StreamGiven.Record(ct.Id, r.Rate, r.Bits, copy);   // what came, for the signal path (item 561)
+        StreamGiven.Record(ct.Id, p.Hq, r.Rate, r.Bits, copy);   // what came, for the signal path (item 561)
         return (r.Src, copy ? p with { Copy = true, Rate = (long)r.Rate, Bits = (int)r.Bits } : p, r.Pieces);
     }
 
@@ -129,7 +129,7 @@ internal sealed partial class QobuzCatalogue
         var trackRate = t.SampleRate != 0 ? t.SampleRate : 44100;
         var trackBits = t.Bits != 0 ? t.Bits : 16;
         var cd = trackRate <= 48000 && trackBits <= 16;
-        if (cd || s.Quality == "cd") return Flac;
+        if (cd || s.Quality == "cd" || !DeviceCeiling.AsIs(p)) return Flac;
         // Above CD and wanted above CD: the hi-res tier the device's rate falls in.
         // A Sonos (24/48) gets the 96 kHz tier and the 24/48 rule from there.
         if (want > 96000 && s.Quality == "hires192") return HiRes192;
@@ -253,10 +253,10 @@ internal sealed partial class TidalCatalogue
      * subscription without hi-res, or a sign-in by the link and code (Tidal answers its client with CD at most), is
      * asked for CD; a track Tidal gives at CD is that track's word, never the account's (item 561).
      */
-    private string QualityFor(StreamTrack t)
+    private string QualityFor(StreamTrack t, JsObj p)
     {
         var hires = (t.Bits != 0 ? t.Bits : 16) > 16 || (t.SampleRate != 0 ? t.SampleRate : 44100) > 48000;
-        if (Settings().Quality != "hires" || !hires || !HiResSignedIn()) return Lossless;
+        if (Settings().Quality != "hires" || !hires || !HiResSignedIn() || !DeviceCeiling.AsIs(p)) return Lossless;
         var sub = P(Or(Account(), new JsObj()), "subscription");
         if (Js.Truthy(sub) && Js.Truthy(P(sub, "highestSoundQuality")) && !Js.Str(P(sub, "highestSoundQuality")).Contains("HI_RES", StringComparison.Ordinal)) return Lossless;
         return HiResLossless;
@@ -272,7 +272,7 @@ internal sealed partial class TidalCatalogue
     {
         var id = TrackIdOf(t.Path) ?? throw new JsError("not a Tidal track");
         if (!Connected()) throw new ServiceError("Not signed in to Tidal", 401);
-        var quality = QualityFor(t);
+        var quality = QualityFor(t, p);
         var askedHi = quality == HiResLossless;
         var j = await Api.PlaybackInfo(id, quality);
         var m = DecodeManifest(j);

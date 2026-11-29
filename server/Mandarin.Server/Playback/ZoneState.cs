@@ -31,6 +31,9 @@ internal sealed record SentInfo(bool Transcode, double Rate, double Bits, double
     public double Headroom { get; init; }
     // An MQA track sent untouched to a DAC that decodes MQA (item 418, Mqa/MqaPlan.cs).
     public bool Mqa { get; init; }
+    // Its address promised the device a rate and depth (Playback/Items.cs: a renderer's ".96000-24."): what a service
+    // gives below them is converted to them, not passed on as it came (item 561b).
+    public bool Promised { get; init; }
 }
 
 internal sealed class ZoneState

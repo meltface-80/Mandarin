@@ -3,8 +3,9 @@
  * Tidal (v0.6.24), against a fake on loopback (test/fake-tidal.js): signing
  * in on "tidal.com" with a link and a code, the favourites into the library
  * (its playlists and favourite tracks not), a CD album played to a Sonos
- * room from one address, a hi-res album from MPEG-DASH through the server
- * (24/48 to the room, the rows corrected to what Tidal streams), a token
+ * room from one address, a hi-res album asked for at CD for the room (it
+ * takes 24/48: item 561b), and from MPEG-DASH through the server where
+ * 24/96 goes as it is (the rows corrected to what Tidal streams), a token
  * refreshed when it stops working, the browser, and signing out. Hi-res for
  * a sign-in by the authorisation code (item 561): the link and code's gets
  * CD, and is never asked for hi-res; a track Tidal gives at CD is that
@@ -223,13 +224,20 @@ test("Tidal: the device sign-in, the library, CD and hi-res (DASH) to a room, a 
       await until(() => tidal.fetches.length >= 2, 20000);   // the next made ready behind it
     });
 
-    await t.test("a hi-res album to a Sonos room: DASH through the server, 24/48 sent, the rows corrected", async () => {
+    await t.test("a hi-res album: CD for a Sonos room (it takes 24/48), DASH through the server where 24/96 goes as it is, the rows corrected", async () => {
       const t2 = (await api("library/albums?sort=album")).albums.find(a => a.title === "T Hi-Res");
       tidal.playbackCalls.length = 0;
       room.fetches.length = 0;
       await api("play", { offset: t2.offset, zone_or_output_id: kitchen.zone_id, kind: "play_now" });
-      const f = await until(() => room.fetches.find(x => x.done && probe(x.body)), 30000);
-      assert.deepEqual(probe(f.body), { rate: 48000, channels: 2, bits: 24 });
+      await until(() => room.fetches.find(x => x.done), 30000);
+      // Tidal gives its hi-res or CD, nothing between: CD as it comes, never 24/96 brought down (item 561b).
+      assert.equal(tidal.playbackCalls[0].quality, "LOSSLESS");
+      assert.ok(ctx.logs.some(l => /\[stream\] 9001: .*→ FLAC 16\/44\.1 kHz \(as it comes\)/.test(l)), ctx.logs.filter(l => l.includes("[stream] 9001")).join(" | "));
+      // A device that takes 24/96 (the address's own rate and depth): hi-res, as Tidal streams it.
+      tidal.playbackCalls.length = 0;
+      const r = await fetch(`${B}/stream/t${await hiTrack()}.96000-24.flac`, { headers: H });
+      assert.equal(r.status, 200);
+      assert.deepEqual(probe(Buffer.from(await r.arrayBuffer())), { rate: 96000, channels: 2, bits: 24 });
       assert.equal(tidal.playbackCalls[0].quality, "HI_RES_LOSSLESS");
       assert.ok(tidal.dashFetches.some(x => x.piece === "init.mp4") && tidal.dashFetches.some(x => x.piece === "1.m4s"), "the pieces fetched: " + JSON.stringify(tidal.dashFetches));
       const row = ctx.db.raw.prepare("SELECT sample_rate, bits FROM tracks WHERE path = 'tidal://track/9001'").get();
@@ -252,13 +260,15 @@ test("Tidal: the device sign-in, the library, CD and hi-res (DASH) to a room, a 
         assert.equal(r.status, 200, `t${id} ${seg || ""}`);
         await r.arrayBuffer();
       };
-      // A room's own address (the 24/48 rule): what Tidal gives below it (CD) is copied as it comes, never upsampled.
-      // (The fake serves the same bytes whatever the quality: the plan is what the server says it made.)
-      await at(a); await at(b);
+      // Each as it is (nothing promised: hi-res goes as it is): what Tidal gives below it (CD) is copied as it comes,
+      // never upsampled. (The fake serves the same bytes whatever the quality: the plan is what the server says it made.)
+      const from = ctx.logs.length;
+      await at(a, "orig"); await at(b, "orig");
       assert.deepEqual(tidal.playbackCalls.map(c => c.quality), ["HI_RES_LOSSLESS", "HI_RES_LOSSLESS"], "each asked for hi-res: CD for one track isn't CD for the account (item 561)");
+      const made = ctx.logs.slice(from);
       for (const tid of ["9001", "9002"]) {
-        assert.ok(ctx.logs.some(l => new RegExp(`\\[stream\\] ${tid}: .*→ FLAC 16/44\\.1 kHz \\(as it comes\\)`).test(l)),
-          `${tid} copied at CD: ` + ctx.logs.filter(l => l.includes(`[stream] ${tid}`)).join(" | "));
+        assert.ok(made.some(l => new RegExp(`\\[stream\\] ${tid}: .*→ FLAC 16/44\\.1 kHz \\(as it comes\\)`).test(l)),
+          `${tid} copied at CD: ` + made.filter(l => l.includes(`[stream] ${tid}`)).join(" | "));
       }
       assert.ok(ctx.logs.some(l => /\[tidal\] track 9001: hi-res asked for, LOSSLESS given$/.test(l)), "said for the track");
       assert.ok(!ctx.logs.some(l => /CD quality from here on/.test(l)), "never for the account");
@@ -266,7 +276,7 @@ test("Tidal: the device sign-in, the library, CD and hi-res (DASH) to a room, a 
       ctx.db.raw.prepare("UPDATE tracks SET sample_rate = 96000, bits = 24 WHERE id = ?").run(b);
       tidal.denyHires = false;
       tidal.playbackCalls.length = 0;
-      await at(b, "88200-24");
+      await at(b, "192000-24");   // an address not made yet, above the track's rate: it goes as it is
       assert.equal(tidal.playbackCalls.length && tidal.playbackCalls[0].quality, "HI_RES_LOSSLESS", "hi-res asked for again");
     });
 
