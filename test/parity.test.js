@@ -308,6 +308,20 @@ const OPEN_PICKS = `(async () => {
   return "open";
 })()`;
 
+/* Smart Picks' sheets (item 550): the screen opened, then Why these picks, Tune, or the first pick's own Tune tapped. */
+const OPEN_PICK_SHEET = (button, ready) => `(async () => {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const until = async (fn, ms = 30000) => { const t0 = Date.now(); while (!fn()) { if (Date.now() - t0 > ms) return false; await sleep(50); } return true; };
+  const opened = await ${OPEN_PICKS};
+  if (opened !== "open") return opened;
+  const b = document.querySelector('[data-parity~="${button}"]');
+  if (!b) return "no ${button}";
+  b.click();
+  if (!(await until(() => !!document.querySelector('.lib-sheet [data-parity~="${ready}"]')))) return "no ${ready}";
+  await sleep(600);
+  return "open";
+})()`;
+
 /* Random Album's choice: the tile in the strip tapped, the disc's turn waited out, the album offered. */
 const OPEN_RANDOM_PICK = `(async () => {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -437,6 +451,9 @@ const SCREENS = {
   // Home and what opens from it first, before any screen's check plays an album: today's album is still on Home, so its badge is checked too.
   "home": { open: OPEN_HOME, root: "body", shared: ["mini-player", "nav"] },
   "picks": { open: OPEN_PICKS, root: "body", shared: ["mini-player", "nav"] },
+  "picks-why": { open: OPEN_PICK_SHEET("picks.why", "picks-why.seed"), root: ".lib-sheet-backdrop" },
+  "picks-tune": { open: OPEN_PICK_SHEET("picks.tune", "picks-tune.window"), root: ".lib-sheet-backdrop" },
+  "pick-tune": { open: OPEN_PICK_SHEET("picks.pick-tune", "pick-tune.more"), root: ".lib-sheet-backdrop" },
   "random-pick": { open: OPEN_RANDOM_PICK, root: "#random-pick-overlay" },
   "now-playing": { open: OPEN_NOW_PLAYING, root: "#album-modal .modal-panel" },
   "queue": { open: OPEN_QUEUE, root: "#album-modal .modal-panel" },
@@ -506,6 +523,13 @@ test("the page keeps the screens contract: each native screen's controls and rea
   const pick = ctx.db.raw.prepare("INSERT INTO smart_daily(day, rank, artist, canon, mbid, service, album, title, image, reason, seeds) VALUES(?, ?, ?, ?, NULL, 'qobuz', ?, ?, NULL, ?, ?)");
   pick.run(day, 1, "Labradford", "labradford", "3001", "Mi Media Naranja", "Because you play Artist A", JSON.stringify(["Artist A"]));
   pick.run(day, 2, "Stars of the Lid", "stars of the lid", "3002", "Tired Sounds", "Because you play Artist A", JSON.stringify(["Artist A"]));
+  // And their Why, as the build keeps it (PickWhy.cs): a seed of each kind, one tuned, the next in line.
+  const why = { day, at: Date.now(), slots: [["Rock", 1]], seeds: [
+    { name: "Artist A", genre: "Rock", decade: "1960s", via: "listening", score: 1.2, albumPlays: 2, recentPlays: 1, tracks: 1, hub: false, albums: [{ title: "Album One", plays: 2 }], used: true },
+    { name: "Artist B", genre: "Jazz", decade: "unknown", via: "owned", score: 0.5, albumPlays: 0, recentPlays: 0, tracks: 0, hub: true, albums: [], used: false }],
+    left: [{ name: "Various", score: 0.1, hub: false }], picks: [{ artist: "Labradford", seeds: ["Artist A"] }, { artist: "Stars of the Lid", seeds: ["Artist A"] }],
+    tuned: ["Adventure: Near"], numbers: { halfLifeDays: 90, track: 0.1, hub: 0.25, minShare: 0.05 } };
+  ctx.db.raw.prepare("INSERT INTO cache(ns, key, value, ts) VALUES('smart-why', 'why', ?, ?) ON CONFLICT(ns, key) DO UPDATE SET value = excluded.value, ts = excluded.ts").run(JSON.stringify(why), Date.now());
   // Album One's booklet (one blue page), found in its folder when its page asks: the booklet screen's way in.
   fs.writeFileSync(path.join(lib.music, "Artist A", "Album One", "Booklet.pdf"), pdf(["0 0 1"]));
   const kitchen = await until(async () => ((await api("zones")).json.zones || []).find(z => z.display_name === "Kitchen"), 20000, "the Kitchen room");

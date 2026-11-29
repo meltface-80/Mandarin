@@ -31,6 +31,9 @@ public sealed partial class AndroidApiTests
         ("home_album_of_the_day", "/api/home/album-of-the-day?keep=1"),
         // Home's other rows (bug list item 57).
         ("smart_picks", "/api/smart-picks"),
+        // Its Why these picks and Tune (item 550; core's PicksTune.kt).
+        ("smart_picks_why", "/api/smart-picks/why"),
+        ("smart_picks_tune", "/api/smart-picks/tune"),
         ("genres", "/api/filters/genres"),
         ("genre_groups", "/api/home/genre-groups"),
         ("favourites", "/api/favourites"),
@@ -90,6 +93,18 @@ public sealed partial class AndroidApiTests
                 cmd.Parameters.AddWithValue("$c", artist.ToLowerInvariant()); cmd.Parameters.AddWithValue("$al", album); cmd.Parameters.AddWithValue("$t", title);
                 cmd.ExecuteNonQuery();
             }
+            // And their Why, as the build keeps it (PickWhy.cs): a seed played, one owned and not found, one next in line.
+            using var why = db.CreateCommand();
+            why.CommandText = "INSERT INTO cache(ns, key, value, ts) VALUES('smart-why', 'why', $v, $t)";
+            why.Parameters.AddWithValue("$v", """
+                {"day":"x","at":1764322200000,"slots":[["Rock",1]],"seeds":[
+                 {"name":"Artist A","genre":"Rock","decade":"1960s","via":"listening","score":1.2,"albumPlays":2,"recentPlays":1,"tracks":3,"hub":true,"albums":[{"title":"Album One","plays":2}],"used":true},
+                 {"name":"Artist B","genre":"Jazz","decade":"unknown","via":"owned","score":0.5,"albumPlays":0,"recentPlays":0,"tracks":0,"hub":false,"albums":[],"used":false}],
+                 "left":[{"name":"Various","score":0.1,"hub":false}],"picks":[{"artist":"Labradford","seeds":["Artist A"]}],
+                 "tuned":["Adventure: Near"],"numbers":{"halfLifeDays":90,"track":0.1,"hub":0.25,"minShare":0.05}}
+                """);
+            why.Parameters.AddWithValue("$t", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+            why.ExecuteNonQuery();
         }
         var got = new JsonObject();
         foreach (var (name, asked) in Asked)

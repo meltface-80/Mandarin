@@ -295,6 +295,108 @@
       ]
     }
   },
+  "smart_picks_why": {
+    "path": "/api/smart-picks/why",
+    "answer": {
+      "why": {
+        "day": "x",
+        "at": 1764322200000,
+        "slots": [
+          [
+            "Rock",
+            1
+          ]
+        ],
+        "seeds": [
+          {
+            "name": "Artist A",
+            "genre": "Rock",
+            "decade": "1960s",
+            "via": "listening",
+            "score": 1.2,
+            "albumPlays": 2,
+            "recentPlays": 1,
+            "tracks": 3,
+            "hub": true,
+            "albums": [
+              {
+                "title": "Album One",
+                "plays": 2
+              }
+            ],
+            "used": true
+          },
+          {
+            "name": "Artist B",
+            "genre": "Jazz",
+            "decade": "unknown",
+            "via": "owned",
+            "score": 0.5,
+            "albumPlays": 0,
+            "recentPlays": 0,
+            "tracks": 0,
+            "hub": false,
+            "albums": [],
+            "used": false
+          }
+        ],
+        "left": [
+          {
+            "name": "Various",
+            "score": 0.1,
+            "hub": false
+          }
+        ],
+        "picks": [
+          {
+            "artist": "Labradford",
+            "seeds": [
+              "Artist A"
+            ]
+          }
+        ],
+        "tuned": [
+          "Adventure: Near"
+        ],
+        "numbers": {
+          "halfLifeDays": 90,
+          "track": 0.1,
+          "hub": 0.25,
+          "minShare": 0.05
+        }
+      }
+    }
+  },
+  "smart_picks_tune": {
+    "path": "/api/smart-picks/tune",
+    "answer": {
+      "tune": {
+        "window": 2,
+        "adventure": 4,
+        "genres": {},
+        "decades": {},
+        "more": [],
+        "never": []
+      },
+      "genres": [],
+      "decades": [],
+      "windows": [
+        "Recent",
+        "6 weeks",
+        "3 months",
+        "A year",
+        "All time"
+      ],
+      "adventures": [
+        "Close",
+        "Near",
+        "Middle",
+        "Wide",
+        "Far"
+      ],
+      "states": {}
+    }
+  },
   "genres": {
     "path": "/api/filters/genres",
     "answer": {

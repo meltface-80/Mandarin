@@ -67,6 +67,9 @@ internal fun PicksScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerC
     var picks by remember { mutableStateOf<List<Pick>>(emptyList()) }
     var banner by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
     var loaded by remember { mutableStateOf(false) }
+    // The sheet over the screen (item 550): "why", "tune", or "pick" with [sheetArtist] for a pick's own Tune; "" for none.
+    var sheet by remember { mutableStateOf("") }
+    var sheetArtist by remember { mutableStateOf("") }
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
     BackHandler(onBack = onBack)
     // Failed, asked again when the server answers again or in a while (item 157).
@@ -100,11 +103,24 @@ internal fun PicksScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerC
         LazyColumn(Modifier.fillMaxSize(), contentPadding = WALL_PADDING) {
             // The heading, with the page's 14 under it (its list's), then the cards 14 apart.
             item { WallHead("Smart Picks", prefs.copy(layout = "list"), if (loaded) banner else null) }
+            // Why these picks and Tune, before the picks (the page's .picks-tools).
+            if (picks.isNotEmpty()) item {
+                Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PickPill(Contract.label("picks.why"), Modifier.parity("picks.why", Contract.label("picks.why")).clip(RoundedCornerShape(999.dp)).clickable { sheet = "why" })
+                    PickPill(Contract.label("picks.tune"), Modifier.parity("picks.tune", Contract.label("picks.tune")).clip(RoundedCornerShape(999.dp)).clickable { sheet = "tune" })
+                }
+            }
             items(picks.size, key = { picks[it].artist + "|" + picks[it].album }) { i ->
-                PickCardFull(picks[i], client, onOpen = { offset -> onAlbum(offset, zone) }, onBlock = { block(picks[i]) }, onSaid = ::toast)
+                PickCardFull(picks[i], client, onOpen = { offset -> onAlbum(offset, zone) }, onBlock = { block(picks[i]) }, onSaid = ::toast,
+                    onTune = { sheetArtist = picks[i].artist; sheet = "pick" })
             }
         }
         WallBack(onBack)
+        when (sheet) {
+            "why" -> PicksWhySheet(client, onClose = { sheet = "" })
+            "tune" -> PicksTuneSheet(client, onClose = { sheet = "" }, onSaid = ::toast)
+            "pick" -> PickTuneSheet(sheetArtist, client, onClose = { sheet = "" }, onAll = { sheet = "tune" })
+        }
         Column(Modifier.align(Alignment.BottomCenter)) {
             MiniPlayer(zone, room, client, onOpen = { onNowPlaying(zone) }, onRoom = { id -> zone = id; onRoom(id) }, onPage = onPage)
             TouchNav("", onTap = onNav)
@@ -114,7 +130,7 @@ internal fun PicksScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerC
 
 /** One pick as a card (style.css .pick-card-full): the cover 96 beside the words, the two buttons under them. */
 @Composable
-private fun PickCardFull(p: Pick, client: () -> ServerClient?, onOpen: (Long) -> Unit, onBlock: () -> Unit, onSaid: (String) -> Unit) {
+private fun PickCardFull(p: Pick, client: () -> ServerClient?, onOpen: (Long) -> Unit, onBlock: () -> Unit, onSaid: (String) -> Unit, onTune: () -> Unit) {
     val scope = rememberCoroutineScope()
     // The pick's cover: the library's own where it has it, else the service's picture.
     val cover = if (p.imageKey != null) rememberTileCover(p.imageKey, 400, client) else rememberImage(p.image, client)
@@ -167,6 +183,21 @@ private fun PickCardFull(p: Pick, client: () -> ServerClient?, onOpen: (Long) ->
                 .border(1.dp, MaterialTheme.colorScheme.outline, pill).clickable(onClick = onBlock), contentAlignment = Alignment.Center) {
                 Text(Contract.label("picks.block"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.W600)
             }
+            // Where it came from (item 550): its own Tune, said aloud with the artist.
+            Box(Modifier.parity("picks.pick-tune", Contract.label("picks.pick-tune", 0, p.artist)).weight(1f).height(36.dp).clip(pill).background(MaterialTheme.colorScheme.background)
+                .border(1.dp, MaterialTheme.colorScheme.outline, pill).clickable(onClick = onTune), contentAlignment = Alignment.Center) {
+                Text("Tune", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.W600)
+            }
         }
+    }
+}
+
+/** One of the pills before the picks (the page's .picks-tools .pick-block): [words] its label, [modifier] carrying its key and its tap. */
+@Composable
+private fun PickPill(words: String, modifier: Modifier) {
+    val pill = RoundedCornerShape(999.dp)
+    Box(modifier.height(36.dp).clip(pill).background(MaterialTheme.colorScheme.background)
+        .border(1.dp, MaterialTheme.colorScheme.outline, pill).padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+        Text(words, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.W600)
     }
 }

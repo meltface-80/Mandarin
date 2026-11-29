@@ -348,7 +348,63 @@
         "open": { "kind": "action", "label": "Open", "each": true, "when": "the library has the album" },
         "added": { "kind": "action", "label": "✓ Added", "each": true, "when": "added to your streaming favourites, not in the library yet: nothing to tap" },
         "add": { "kind": "action", "label": ["＋ Add", "…", "✓ Added"], "each": true, "when": "not in your streaming favourites" },
-        "block": { "kind": "action", "label": "Not for me", "each": true }
+        "block": { "kind": "action", "label": "Not for me", "each": true },
+        "why": { "kind": "action", "label": "Why these picks", "when": "there are picks" },
+        "tune": { "kind": "action", "label": "Tune", "when": "there are picks" },
+        "pick-tune": { "kind": "action", "label": "Tune: where {artist} came from", "each": true }
+      }
+    },
+    "picks-why": {
+      "page": "Why these picks (the Smart Picks screen's Why these picks, item 550): the sheet up from the foot, when the day's picks were made and from what; the artists of yours they started from by genre, each with what it scored on; the artists next in line; the numbers the scores are made with",
+      "native": ["android/app/src/main/java/com/musicd/server/android/PicksWhySheet.kt"],
+      "preview": false,
+      "items": {
+        "title": { "kind": "shows" },
+        "close": { "kind": "action", "label": "Close" },
+        "intro": { "kind": "shows" },
+        "tuned": { "kind": "shows", "when": "Tune set other than As I listen" },
+        "genre": { "kind": "shows", "each": true, "when": "a build has been made" },
+        "seed": { "kind": "shows", "each": true, "when": "a build has been made" },
+        "left": { "kind": "shows", "when": "artists came next and were not chosen" },
+        "numbers": { "kind": "shows", "when": "a build has been made" }
+      }
+    },
+    "picks-tune": {
+      "page": "Tune Smart Picks (the Smart Picks screen's Tune, Settings' Smart Picks' Tune, a pick's All Tune settings; item 550): the sheet up from the foot, the Listening window and Adventure on five stops, each genre and decade of your listening Never, Less, As I listen or More, the artists set to More from or Never start from, each with its ✕; Reset and Save",
+      "native": ["android/app/src/main/java/com/musicd/server/android/PicksTuneSheet.kt"],
+      "preview": false,
+      "items": {
+        "title": { "kind": "shows" },
+        "close": { "kind": "action", "label": "Close" },
+        "intro": { "kind": "shows" },
+        "stop": { "kind": "shows", "each": true },
+        "window": { "kind": "action", "label": "Listening window" },
+        "adventure": { "kind": "action", "label": "Adventure" },
+        "ends": { "kind": "shows", "each": true },
+        "group": { "kind": "shows", "each": true },
+        "item": { "kind": "shows", "each": true, "when": "your listening has genres and decades" },
+        "level": { "kind": "action", "label": ["Never", "Less", "As I listen", "More"], "each": true, "when": "your listening has genres and decades" },
+        "none": { "kind": "shows", "each": true, "when": "a list with nothing in it" },
+        "person": { "kind": "shows", "each": true, "when": "an artist set to More from or Never start from" },
+        "remove": { "kind": "action", "label": "Remove {artist}", "each": true, "when": "an artist set to More from or Never start from" },
+        "note": { "kind": "shows", "when": "saving, saved or reset" },
+        "reset": { "kind": "action", "label": "Reset" },
+        "save": { "kind": "action", "label": ["Save", "Saving…"] }
+      }
+    },
+    "pick-tune": {
+      "page": "A pick's Tune (its card's Tune, item 550): the sheet up from the foot, why the pick was suggested and, for each artist of yours it came from, More from and Never start from; All Tune settings",
+      "native": ["android/app/src/main/java/com/musicd/server/android/PicksTuneSheet.kt"],
+      "preview": false,
+      "items": {
+        "title": { "kind": "shows" },
+        "close": { "kind": "action", "label": "Close" },
+        "intro": { "kind": "shows" },
+        "seed": { "kind": "shows", "each": true, "when": "the build kept where the pick came from" },
+        "more": { "kind": "action", "label": "More from {artist}", "each": true, "when": "the build kept where the pick came from" },
+        "never": { "kind": "action", "label": "Never start from {artist}", "each": true, "when": "the build kept where the pick came from" },
+        "note": { "kind": "shows", "when": "saving or saved" },
+        "all": { "kind": "action", "label": "All Tune settings" }
       }
     },
     "random-pick": {
@@ -656,7 +712,7 @@
       }
     },
     "settings-picks": {
-      "page": "Settings' Smart Picks (in Setup): Back, its title; Smart Picks on or off, the hour the day's picks are built, Rebuild today's picks now; their notes",
+      "page": "Settings' Smart Picks (in Setup): Back, its title; Smart Picks on or off, the hour the day's picks are built, where the picks go (Ask, Library or Listen later), Tune, Rebuild today's picks now; their notes",
       "native": ["android/app/src/main/java/com/musicd/server/android/SettingsSetup.kt"],
       "preview": false,
       "items": {
@@ -667,6 +723,8 @@
         "enabled": { "kind": "action", "label": "Smart Picks" },
         "note": { "kind": "shows", "each": true },
         "hour": { "kind": "action", "label": "Smart Picks build hour" },
+        "dest": { "kind": "action", "label": "Where Smart Picks go" },
+        "tune": { "kind": "action", "label": "Tune" },
         "rebuild": { "kind": "action", "label": ["Rebuild", "…"] }
       }
     },

@@ -41,6 +41,16 @@ object SetupSettings {
     /** What Smart Picks' switch says once saved. */
     fun picksSaid(on: Boolean): String = if (on) "Smart Picks on — the first set builds at the scheduled hour" else "Smart Picks off — nothing runs in the background"
     fun hourSaid(hour: Int): String = "Smart Picks will build at " + (if (hour < 10) "0$hour" else "$hour") + ":00"
+    /** Where each day's picks go (item 550): Ask, Library, Listen later; and what is said once one is saved (the page's). */
+    val DESTS = listOf(Choice("ask", "Ask"), Choice("library", "Library"), Choice("later", "Listen later"))
+    fun destSaid(dest: String): String = when (dest) {
+        "library" -> "Each day's picks will be added to the library"
+        "later" -> "Each day's picks will be added and put on Listen later"
+        else -> "Each pick will wait for you to add it"
+    }
+    const val DEST_INFO = "Ask: each pick waits for its ＋ Add. Library: each day's picks are added to your Qobuz or Tidal favourites, so they are in the library. Listen later: added, and put on Listen later too. A rebuild after Tune only shows, never adds."
+    const val TUNE_NOTE = "How far back Smart Picks looks, how far it goes, and the genres, decades and artists it starts from."
+    fun serviceNote(ready: Boolean): String = if (ready) "Picks are albums on Qobuz or Tidal by artists new to the library." else "Smart Picks finds its albums on Qobuz or Tidal: sign in to one to see them."
 }
 
 /** The server's built-in Tailscale (/api/tailscale), as Away from home shows it. */

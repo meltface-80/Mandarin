@@ -294,6 +294,14 @@ function smartPickCard(pick, full) {
     nope.textContent = "Not for me";
     nope.addEventListener("click", () => blockSmartPick(pick, card));
     actions.appendChild(nope);
+    // Where it came from (item 550): the pick's own Tune, its starting artists each More from / Never start from.
+    const tune = document.createElement("button");
+    tune.type = "button";
+    tune.className = "pick-block pick-tune"; tune.dataset.parity = "picks.pick-tune";
+    tune.textContent = "Tune";
+    tune.setAttribute("aria-label", "Tune: where " + pick.artist + " came from");
+    tune.addEventListener("click", (e) => { e.stopPropagation(); openPickTune(pick.artist); });
+    actions.appendChild(tune);
     card.appendChild(actions);
   } else {
     // On Home the whole tile opens the full screen, where the reason and the

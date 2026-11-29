@@ -56,7 +56,8 @@ if (sheet) {
 // 4am costs nothing, the same work at 8pm competes with whatever Roon is
 // doing while somebody is listening.
 const picksHour    = document.getElementById("picks-hour");
-const picksAutoAdd = document.getElementById("picks-autoadd");
+const picksDest    = document.getElementById("picks-dest");   // where the day's picks go: ask, library, later (item 550)
+const picksTune    = document.getElementById("picks-tune");
 const picksRebuild = document.getElementById("picks-rebuild");
 const picksNote    = document.getElementById("picks-service-note");
 
@@ -87,18 +88,18 @@ async function saveSmartPicksSettings(patch) {
 const picksEnabled = document.getElementById("picks-enabled");
 
 async function loadSmartPicksSettings() {
-  if (!picksHour && !picksAutoAdd && !picksEnabled) return;
+  if (!picksHour && !picksDest && !picksEnabled) return;
   try {
     const r = await fetch("/api/settings/smart-picks");
     if (!r.ok) return;
     const j = await r.json();
     if (picksEnabled) picksEnabled.checked = !!j.enabled;
     if (picksHour && Number.isFinite(j.hour)) picksHour.value = String(j.hour);
-    if (picksAutoAdd) picksAutoAdd.checked = !!j.auto_add;
+    if (picksDest && /^(ask|library|later)$/.test(j.dest || "")) picksDest.value = j.dest;
     if (picksNote) {
       picksNote.textContent = j.service_ready
-        ? "Picks you were not offered automatically are always yours to accept or reject."
-        : "Picks can be shown but not added to a streaming library.";
+        ? "Picks are albums on Qobuz or Tidal by artists new to the library."
+        : "Smart Picks finds its albums on Qobuz or Tidal: sign in to one to see them.";
     }
   } catch (e) {
     // Settings simply show their last values; the pane is not the place to
@@ -126,17 +127,21 @@ if (picksHour) {
     }
   });
 }
-if (picksAutoAdd) {
-  picksAutoAdd.addEventListener("change", async () => {
-    const on = picksAutoAdd.checked;
-    if (await saveSmartPicksSettings({ auto_add: on })) {
-      settingsToast(on ? "Picks will be added automatically"
-                   : "Every pick will ask before adding");
+let picksDestWas = picksDest ? picksDest.value : "ask";
+if (picksDest) {
+  picksDest.addEventListener("focus", () => { picksDestWas = picksDest.value; });
+  picksDest.addEventListener("change", async () => {
+    const d = picksDest.value;
+    if (await saveSmartPicksSettings({ dest: d })) {
+      settingsToast(d === "library" ? "Each day's picks will be added to the library"
+        : d === "later" ? "Each day's picks will be added and put on Listen later" : "Each pick will wait for you to add it");
+      picksDestWas = d;
     } else {
-      picksAutoAdd.checked = !on;   // the server refused — do not lie about it
+      picksDest.value = picksDestWas;   // the server refused — do not lie about it
     }
   });
 }
+if (picksTune) picksTune.addEventListener("click", () => openPicksTune());
 if (picksRebuild) {
   picksRebuild.addEventListener("click", async () => {
     picksRebuild.disabled = true;

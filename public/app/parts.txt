@@ -17,6 +17,8 @@ app/home-layout.js
 app/home-render.js
 app/home-rows.js
 app/home-picks.js
+app/smart-picks-why.js
+app/smart-picks-tune.js
 app/album-heart.js
 app/walls.js
 app/library-view-sync.js

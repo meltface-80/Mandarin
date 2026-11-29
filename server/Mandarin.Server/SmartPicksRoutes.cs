@@ -34,7 +34,11 @@ internal static partial class Library
     {
         var (genres, decades) = PickBuild.Shares(s);
         var o = new JsObj();
-        o["tune"] = PickTune.ToJs(t);
+        // The sheet's view (Rouen's): More from and Never start from as names; the stored form keeps each one's canon too.
+        var tune = PickTune.ToJs(t);
+        tune["more"] = t.More.Select(a => (object?)a.Name).ToList();
+        tune["never"] = t.Never.Select(a => (object?)a.Name).ToList();
+        o["tune"] = tune;
         o["genres"] = Shares(genres.Take(10).Concat(t.Genres.Keys.Where(g => genres.Take(10).All(x => x.Name != g)).Select(g => (g, genres.FirstOrDefault(x => x.Name == g).Share))));
         o["decades"] = Shares(decades.Concat(t.Decades.Keys.Where(d => decades.All(x => x.Name != d)).Select(d => (d, 0.0))));
         o["windows"] = PickTune.WindowLabels.Select(x => (object?)x).ToList();
