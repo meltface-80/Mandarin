@@ -71,7 +71,7 @@ internal sealed class ZoneState
        device that says nothing of the samples has none (item 289). */
     public bool Confirmed => Verified == "yes" && Fed?.Untouched == true;
     // History's and the radio's marks, carried from one state to the next.
-    public bool PlayedLogged, LowFired;
+    public bool PlayedLogged, LowFired, ListenedLogged;   // ListenedLogged: heard for Listening History (item 552)
 
     /* blankState(volume): nothing playing. */
     public static ZoneState Blank(Volume? volume = null) => new() { At = Hub.Now(), VolumeValue = volume ?? new Volume(null, false) };
@@ -88,7 +88,7 @@ internal sealed class ZoneState
     {
         var next = Clone();
         patch(next);
-        if (next.TrackUri != TrackUri || next.TrackNumber != TrackNumber) next.PlayedLogged = next.LowFired = false;
+        if (next.TrackUri != TrackUri || next.TrackNumber != TrackNumber) next.PlayedLogged = next.LowFired = next.ListenedLogged = false;
         next.At = Hub.Now();
         next.LoadingSince = LoadingFrom(this, next);
         next.Since = SinceFrom(this, next);

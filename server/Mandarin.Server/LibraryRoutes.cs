@@ -36,6 +36,8 @@ internal static partial class Library
         ["/api/filters/decades"] = DecadesRoute,
         ["/api/favourites"] = Favourites,
         ["/api/listen-later"] = ListenLater,
+        ["/api/history"] = HistoryList,   // Listening History (item 552, HistoryRoutes.cs)
+        ["/api/settings/history"] = HistorySettings,
         ["/api/home/genre-groups"] = GenreGroups,
         ["/api/home/album-of-the-day"] = AlbumOfTheDay,
         ["/api/home/history"] = History,
@@ -90,6 +92,8 @@ internal static partial class Library
         ["/api/favourites"] = SaveFavourite,
         ["/api/album/versions/main"] = SaveMainVersion,
         ["/api/listen-later"] = SaveLater,
+        ["/api/history/remove"] = HistoryRemove,
+        ["/api/settings/history"] = SaveHistorySettings,
         ["/api/identify/settings"] = IdentifySettings,
         ["/api/identify/accept"] = IdentifyAccept,
         ["/api/identify/reject"] = IdentifyReject,

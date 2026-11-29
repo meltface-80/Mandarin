@@ -6135,3 +6135,19 @@ html.native-over.native-over-settings #settings-overlay:not(.hidden) { visibilit
 .modal.album-wide .aw-mid .bio-text { font-size: 15px; line-height: 1.6; }
 /* About the artist is the three columns' alone. */
 .modal:not(.album-wide) #album-artist-bio { display: none; }
+
+/* Listening History (item 552, listen-history.js): a list across the whole wall. */
+.history-page { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 12px; padding: 4px 0 24px; }
+.history-tools { display: flex; gap: 8px; }
+.history-search { flex: 1 1 auto; min-width: 0; }
+.history-sort, .history-share select { background: var(--surface-2, #1f232b); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 6px 8px; }
+.history-list { display: flex; flex-direction: column; }
+.history-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+.history-art { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; background: var(--surface-2, #1f232b); flex: 0 0 auto; }
+.history-words { flex: 1 1 auto; min-width: 0; }
+.history-title { font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-sub, .history-when { color: var(--text-dim); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-remove { background: none; border: 0; color: var(--text-dim); font-size: 18px; padding: 8px; cursor: pointer; flex: 0 0 auto; }
+.history-empty { color: var(--text-dim); }
+.history-share { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--text-dim); font-size: 13.5px; }
+
