@@ -66,3 +66,46 @@ test("the share card carries the duck tile inside its bottom-right corner", { sk
     assert.ok(near(r.without.cornerPx, r.without.glass), `its corner too, no rounded pane corner: ${r.without.cornerPx} by ${r.without.glass}`);
   } finally { await b.close(); srv.close(); }
 });
+
+// The service's mark and Pitchfork's score on the card's cover (item 565): a Qobuz album's mark at the cover's top right,
+// the album page's in proportion (a 47 chip 13.5 in on the 464 cover, a 27 glyph); the score moved to its top left.
+const MARKED = `<!doctype html><meta charset="utf-8"><body><script src="/cover-mark.js"></script><script src="/sharecard.js"></script></body>`;
+test("the share card wears a Qobuz album's mark at its cover's top right, and the score at its top left (item 565)", { skip: !findBrowser() && !process.env.CI && "no Chromium or Chrome (set CHROME_PATH)", timeout: 60000 }, async () => {
+  const srv = http.createServer((req, res) => {
+    const p = req.url.split("?")[0];
+    if (p === "/") { res.setHeader("Content-Type", "text/html"); return res.end(MARKED); }
+    try { res.setHeader("Content-Type", "application/javascript"); res.end(fs.readFileSync(path.join(PUBLIC, p))); } catch (e) { res.statusCode = 404; res.end(); }
+  });
+  await new Promise(r => srv.listen(0, "127.0.0.1", r));
+  const b = await Browser.launch({ width: 800, height: 600 });
+  try {
+    const page = await b.page(`http://127.0.0.1:${srv.address().port}/`);
+    const r = await page.eval(`(async () => {
+      const draw = async (extra) => {
+        // A white sleeve, so whatever is drawn on the cover shows against it.
+        const sleeve = document.createElement("canvas"); sleeve.width = sleeve.height = 400;
+        sleeve.getContext("2d").fillStyle = "#fff"; sleeve.getContext("2d").fillRect(0, 0, 400, 400);
+        const blob = await ShareCard.render(Object.assign({ coverUrl: sleeve.toDataURL(), logoUrl: null, wordmarkUrl: null, title: "White Sky", artist: "Peter Green", releaseRaw: "1982" }, extra));
+        const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(blob); });
+        const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+        const ctx = c.getContext("2d"); ctx.drawImage(img, 0, 0);
+        const px = (x, y) => [...ctx.getImageData(x, y, 1, 1).data].slice(0, 3);
+        // The cover: 464 square at 56, 68 on a 600 card. The mark: from 459.3 to 506.5 across, 81.5 to 128.7 down;
+        // the Q's ring at 483, 97. The score: from 70 across, 82 to 136 down.
+        return { h: img.height, chip: px(462, 105), ring: px(483, 97), beyond: px(512, 105), below: px(483, 134), score: px(74, 109), right: px(500, 105) };
+      };
+      return { qobuz: await draw({ source: "qobuz", score: 8.5 }), own: await draw({ score: 8.5 }), tidal: await draw({ source: "tidal" }) };
+    })()`);
+    assert.deepEqual(page.errors, []);
+    assert.equal(r.qobuz.h, 600);
+    const white = ([R, G, B]) => R > 235 && G > 235 && B > 235;
+    const chip = ([R, G, B]) => R < 150 && G < 150 && B < 150 && R > 60;   // rgba(10, 14, 20, .62) over a white sleeve
+    const dark = ([R, G, B]) => R < 40 && G < 40 && B < 40;
+    assert.ok(chip(r.qobuz.chip), "the mark's chip at the cover's top right: " + r.qobuz.chip);
+    assert.ok(white(r.qobuz.ring), "the Q's ring in white on it: " + r.qobuz.ring);
+    assert.ok(white(r.qobuz.beyond) && white(r.qobuz.below), `the chip no bigger than the album page's proportion: ${r.qobuz.beyond} ${r.qobuz.below}`);
+    assert.ok(chip(r.tidal.chip), "Tidal's too: " + r.tidal.chip);
+    assert.ok(white(r.own.chip) && white(r.own.right), `a file of the library wears none, and the score is not at the top right: ${r.own.chip} ${r.own.right}`);
+    assert.ok(dark(r.qobuz.score) && dark(r.own.score), `the score on its own dark ground at the cover's top left: ${r.qobuz.score} ${r.own.score}`);
+  } finally { await b.close(); srv.close(); }
+});

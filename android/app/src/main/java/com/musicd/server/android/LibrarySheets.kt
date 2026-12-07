@@ -28,6 +28,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -40,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -267,10 +269,11 @@ private fun SortRows(sorts: List<LibraryView.Sort>, sort: String, dir: String, d
 /**
  * The Focus and Sort pills at the top right of the wall (the touch layout's; style.css `.library-controls.sub-bar
  * .lib-ctl`): brass pills 32 high with the words in the charcoal, "Focus" with its count inverted when filters are on,
- * "Sort ⌄"; each a tap to its sheet.
+ * "Sort ⌄"; each a tap to its sheet. The Library's (not Music on device's) has the ribbon after them, its Bookmarks
+ * ([onBookmarks], item 567).
  */
 @Composable
-internal fun BoxScope.LibraryPills(focus: Int, onFocus: () -> Unit, onSort: () -> Unit) {
+internal fun BoxScope.LibraryPills(focus: Int, onFocus: () -> Unit, onSort: () -> Unit, onBookmarks: (() -> Unit)? = null) {
     val pill = Modifier.height(32.dp).clip(RoundedCornerShape(999.dp)).background(MaterialTheme.colorScheme.primary)
     Row(Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 12.dp).height(40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.parity("library.focus", if (focus == 0) Contract.label("library.focus") else Contract.label("library.focus", if (focus == 1) 1 else 2, focus.toString())).then(pill)
@@ -283,6 +286,10 @@ internal fun BoxScope.LibraryPills(focus: Int, onFocus: () -> Unit, onSort: () -
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             Text("Sort", color = MaterialTheme.colorScheme.onPrimary, fontSize = 12.5.sp, lineHeight = 17.sp, fontWeight = FontWeight.W600)
             Text("⌄", color = MaterialTheme.colorScheme.onPrimary, fontSize = 13.sp, lineHeight = 13.sp, fontWeight = FontWeight.W600)
+        }
+        if (onBookmarks != null) Box(Modifier.parity("library.bookmarks", Contract.label("library.bookmarks")).then(pill).clickable(onClick = onBookmarks).padding(horizontal = 9.dp),
+            contentAlignment = Alignment.Center) {
+            Icon(painterResource(R.drawable.mn_bookmark), contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(15.dp))
         }
     }
 }

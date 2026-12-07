@@ -58,7 +58,9 @@ data class NowPlaying(
     /** Every step of its way to the room (item 247); null from an older server. */
     val signal: Signal? = null,
     /** MQA, and whether this room sends it untouched to a DAC that decodes it (item 418). */
-    val mqa: Mqa? = null
+    val mqa: Mqa? = null,
+    /** The service it streams from, "qobuz" or "tidal" (item 565): its mark on the cover; null for a file of the library. */
+    val source: String? = null
 )
 
 /** A speaker's volume as the server gives it: its range and step, where it is; `incremental` has no scale, only up and down. */
@@ -154,7 +156,8 @@ data class ZoneState(val revision: Long, val zone: Zone?) {
                             format = it.optJSONObject("format")?.let { f -> Format(f.optString("kind", ""), f.optString("text", "")) },
                             trackId = if (it.isNull("track_id")) null else it.optLong("track_id"),
                             signal = Signal.of(it.optJSONObject("signal")),
-                            mqa = Mqa.parse(it.optJSONObject("mqa"))
+                            mqa = Mqa.parse(it.optJSONObject("mqa")),
+                            source = CoverMark.of(if (it.isNull("source")) null else it.optString("source"))
                         )
                     },
                     outputs = outs,

@@ -242,6 +242,10 @@
         if (window.__showListenHistory) window.__showListenHistory();
         return;
       }
+      if (action === "bookmarks") {   // the Library's bookmarks (item 567, bookmarks.js), Back to Home
+        if (window.__showBookmarks) window.__showBookmarks();
+        return;
+      }
       if (action === "shelf") {
         // A page of its own. Marked as opened from here, so its "‹ Remote"
         // goes back to this page as it was left rather than loading it again.
