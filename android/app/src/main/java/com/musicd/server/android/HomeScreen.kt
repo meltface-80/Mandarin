@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import com.musicd.server.client.AlbumSummary
 import com.musicd.server.client.Contract
 import com.musicd.server.client.LibraryClient
+import com.musicd.server.client.LibraryView
 import com.musicd.server.client.NavItem
 import com.musicd.server.client.NavList
 import com.musicd.server.client.ServerClient
@@ -63,13 +64,14 @@ private val ROW_GAP = 20.dp
  * turning disc, today's album with ★ Today), then the rows in the owner's
  * order and visibility (/api/settings/home-rows), each a small brass heading
  * that opens its wall over its tiles scrolling sideways, Smart Picks' cards,
- * the label of the week, the genre cards two to a row, and the app's own
+ * the Library's bookmarks (item 567), the genre cards two to a row, and the app's own
  * two rows (Downloaded albums, Music on device) from the phone; the mini
  * player and the row along the foot. The side menu opens from the top left, the side it opens from (item 210: it was the row's first button). Its rows are kept (HomeKept) and asked
  * for again on each visit, and Back from a wall or an album finds it as it was.
  */
 @Composable
 internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerClient?, onAlbum: (Long, String, NavList) -> Unit, onWall: (String, String) -> Unit, onLibrary: () -> Unit, onPicks: () -> Unit,
+                        onBookmarks: () -> Unit, onBookmark: (LibraryView) -> Unit,
                         onNowPlaying: (String) -> Unit, onRoom: (String) -> Unit, onNav: (String) -> Unit, onPage: (String, String?) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -154,6 +156,8 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
                             Spacer(Modifier.height(ROW_GAP))
                         }
                     }
+                    // The Library's bookmarks (item 567, HomeBookmarks.kt): hidden while there are none.
+                    "bookmarks" -> if (BookmarksKept.tiles.isNotEmpty()) item(row.id) { BookmarksRow(prefs, client, onTitle = onBookmarks, onOpen = onBookmark) }
                     "genres" -> item(row.id) {
                         Column {
                             SectionTitle(Modifier.parity("home.genres-title"), "Browse by genre", false)
@@ -215,7 +219,7 @@ private fun Greeting() {
  * ([link]), 14 under it.
  */
 @Composable
-private fun SectionTitle(modifier: Modifier, text: String, link: Boolean) {
+internal fun SectionTitle(modifier: Modifier, text: String, link: Boolean) {
     Row(modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 14.dp).height(if (link) 20.dp else 17.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Text(text.uppercase(), color = MaterialTheme.colorScheme.secondary, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.W700, letterSpacing = 0.18.em)

@@ -27,6 +27,8 @@ app/library-window.js
 app/library-wall.js
 app/library-controls.js
 app/library-focus.js
+app/bookmarks.js
+app/home-bookmarks.js
 app/zone-grouping.js
 app/device-power.js
 app/album-tiles.js

@@ -104,7 +104,7 @@ internal fun MenuOver(nav: NavHostController, client: () -> ServerClient?) {
 
 /**
  * An item of the menu chosen ([what], its key in the contract): the menu closes and, as the row's buttons do, every native
- * screen over Home with it; Listen later, History, Pitchfork, Labels, Qobuz, Tidal and Settings open natively over Home;
+ * screen over Home with it; Listen later, History, Bookmarks, Pitchfork, Labels, Qobuz, Tidal and Settings open natively over Home;
  * Restart and Shut down ask and show the server's time away natively (PowerOver.kt, item 96); Shelf opens natively
  * too (item 207: it was the server's page in the phone's browser from item 111).
  */
@@ -118,6 +118,7 @@ internal fun menuTap(nav: NavHostController, what: String, context: android.cont
     when (what) {
         "later" -> overHome(nav, ShellRoute.wall("later", z, ""))
         "history" -> overHome(nav, ShellRoute.history(z))
+        "bookmarks" -> overHome(nav, ShellRoute.bookmarks(z))
         "pitchfork" -> overHome(nav, ShellRoute.pitchfork("", z))
         "qobuz", "tidal" -> overHome(nav, ShellRoute.serviceBrowser(what, z))
         "settings" -> overHome(nav, ShellRoute.settings())
@@ -258,6 +259,8 @@ private fun MenuList(items: Menu.Items, offline: Boolean, sub: String, onOffline
         MenuItem(Modifier.parity("menu.later", Contract.label("menu.later")).clip(ITEM).clickable { onItem("later") }, R.drawable.mn_later, Contract.label("menu.later"))
         // Listening History (item 552): every track heard to its share, natively.
         MenuItem(Modifier.parity("menu.history", Contract.label("menu.history")).clip(ITEM).clickable { onItem("history") }, R.drawable.mn_history, Contract.label("menu.history"))
+        // The Library's bookmarks (item 567): their screen, natively.
+        MenuItem(Modifier.parity("menu.bookmarks", Contract.label("menu.bookmarks")).clip(ITEM).clickable { onItem("bookmarks") }, R.drawable.mn_bookmark, Contract.label("menu.bookmarks"))
         MenuSep()
         MenuItem(Modifier.parity("menu.rescan", Contract.label("menu.rescan")).clip(ITEM).clickable(onClick = onRescan), R.drawable.mn_rescan, Contract.label("menu.rescan"), sub)
         MenuSep()

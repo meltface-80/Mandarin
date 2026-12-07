@@ -122,6 +122,8 @@ const DRIVER = `(async () => {
   out.libBack = box($("topbar-back"));
   const focus = document.querySelector(".library-controls .lib-ctl-focus"), sort = document.querySelector(".library-controls .lib-ctl-sort");
   out.libFocus = focus && box(focus); out.libSort = sort && box(sort);
+  const marks = document.querySelector(".library-controls .lib-ctl-bookmarks");   // after them, as Mallard's (item 567)
+  out.libMarks = marks && box(marks);
   out.libGlass = shown(document.querySelector("#library-filter .lib-filter-btn"));
   out.libTitle = box($("album-count"));
   // Search on the Library: its filter ("starts with"), the strip back for its field.
@@ -249,7 +251,8 @@ test("the touch layout: Menu, Home, Library, Artists, Shelf when on and Search a
       assert.ok(r.libFocus && r.libSort, size + ": Focus and Sort are there");
       assert.ok(Math.abs((r.libFocus.t + r.libFocus.b) / 2 - (r.libBack.t + r.libBack.b) / 2) <= 2 && Math.abs((r.libSort.t + r.libSort.b) / 2 - (r.libBack.t + r.libBack.b) / 2) <= 2,
         `${size}: Focus and Sort up in ‹'s line (${JSON.stringify([r.libBack, r.libFocus, r.libSort])})`);
-      assert.ok(r.libSort.r >= w - 24 && r.libFocus.r <= r.libSort.l, `${size}: on the right, Focus then Sort`);
+      assert.ok(r.libMarks, size + ": Bookmarks is there");
+      assert.ok(r.libMarks.r >= w - 24 && r.libFocus.r <= r.libSort.l && r.libSort.r <= r.libMarks.l, `${size}: on the right, Focus, Sort, then Bookmarks (item 567)`);
       assert.equal(r.libGlass, false, size + ": the Library's glass gives way to Search in the row");
       assert.ok(!clear(r.filterStrip), size + ": the filter open, the strip is back under its field");
       assert.ok(r.filterField.w > w / 2, `${size}: the filter's field across the bar (${r.filterField.w})`);

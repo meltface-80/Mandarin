@@ -4,6 +4,12 @@ package com.musicd.server.client
 /** The screens contract's labels, part 2 of 2 (Contract.kt joins them). */
 internal object ContractLabels2 {
     val labels: Map<String, List<String>> = mapOf(
+        "settings-homescreen.back" to listOf("Back to settings"),
+        "settings-homescreen.greeting" to listOf("Greeting"),
+        "settings-homescreen.random" to listOf("Random Album"),
+        "settings-homescreen.aotd" to listOf("Album of the Day"),
+        "settings-homescreen.grip" to listOf("Move {row}"),
+        "settings-homescreen.row-on" to listOf("{row} row"),
         "settings-services.back" to listOf("Back to settings"),
         "settings-services.qobuz" to listOf("Qobuz"),
         "settings-services.tidal" to listOf("Tidal"),
@@ -94,6 +100,13 @@ internal object ContractLabels2 {
         "history.entry" to listOf("Play {title} again"),
         "history.remove" to listOf("Remove from history"),
         "history.share" to listOf("How much of a track is heard before it counts"),
+        "bookmarks.add" to listOf("Bookmark this view"),
+        "bookmarks.row" to listOf("{name}"),
+        "bookmarks.rename" to listOf("Rename"),
+        "bookmarks.delete" to listOf("Delete"),
+        "bookmarks.name-input" to listOf("Name"),
+        "bookmarks.name-cancel" to listOf("Cancel"),
+        "bookmarks.name-save" to listOf("Save"),
         "settings-backup.back" to listOf("Back to settings"),
         "settings-backup.info" to listOf("About {setting}"),
         "settings-backup.auto" to listOf("Back up every day"),

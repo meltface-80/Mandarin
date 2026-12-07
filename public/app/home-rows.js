@@ -220,6 +220,9 @@ function smartPickCard(pick, full) {
     img.src = pick.image;
     art.appendChild(img);
   }
+  // Its service's mark at the cover's top right, as a tile wears it (item 565): a pick is a Qobuz or Tidal album.
+  const mark = sourceBadge({ source: pick.service });
+  if (mark) { mark.dataset.parity = full ? "picks.pick-source" : "home.pick-source"; art.appendChild(mark); }
   card.appendChild(art);
 
   const meta = document.createElement("div");
