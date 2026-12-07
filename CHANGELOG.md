@@ -4,6 +4,7 @@
 
 - New - The Android app switches Offline mode on by itself when the server still can't be reached three minutes after going offline
 - New - Offline, Qobuz, Tidal, Pitchfork, History, Rescan library and Export library in the side menu say "Offline" for a moment instead of opening on nothing (web and app)
+- Changed - Home's genre tiles are smaller (56 tall, the name at 15, as Mallard's); a long name wraps inside its tile
 
 ## v1.3.10
 
