@@ -14,6 +14,7 @@ const { FakeHousehold } = require("./fake-sonos");
 const { signIn } = require("./auth-helper");
 const { Browser, findBrowser } = require("./browser-harness");
 const { createServer, built } = require("./server");
+const { scanned } = require("./scanned");
 
 const skip = built() || (!haveFfmpeg() && "ffmpeg is not installed") || (!findBrowser() && !process.env.CI && "no Chromium or Chrome (set CHROME_PATH)");
 const PORT = ports.port();
@@ -72,7 +73,7 @@ test("Play next: a track's button, a selection's menu item, and the order they l
     const token = await signIn(B);
     const H = { Authorization: "Bearer " + token };
     const api = async (p, body) => (await fetch(B + "/api/" + p, body ? { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, H), body: JSON.stringify(body) } : { headers: H })).json();
-    await until(async () => (await api("status")).index_count === 3);
+    await scanned(B, H, st => st.index_count === 3, "3 albums in");
     const kitchen = await until(async () => (await api("zones")).zones.find(z => z.display_name === "Kitchen"));
     const cd = (await api("library/albums?sort=album")).albums.find(a => a.title === "Album One");
     await api("play", { offset: cd.offset, zone_or_output_id: kitchen.zone_id, kind: "play_now" });

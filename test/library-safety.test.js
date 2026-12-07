@@ -322,8 +322,8 @@ test("an album that leaves and comes back gets its id back", T, async (t) => {
   const dir = path.join(lib.music, "Artist A", "Album One");
   fs.renameSync(dir, stash);
   const r = await s.scan();
-  assert.ok(r.removed > 0, JSON.stringify(r));
-  assert.equal(idOf(s, "Album One"), undefined);
+  // Gone from the library: by this scan, or by the watch's own, which can see the folder leave first (item 574).
+  assert.equal(idOf(s, "Album One"), undefined, JSON.stringify(r));
   fs.renameSync(stash, dir);
   await s.scan();
   assert.equal(idOf(s, "Album One"), id);
