@@ -34,7 +34,7 @@ window.__musicdNative = function (what, arg) {
   if (what === "share" || what === "album") {
     const np = window.__getCurrentNp && window.__getCurrentNp();
     if (!np) return false;
-    if (what === "share") openShare({ title: np.line3 || "", artist: np.line2 || "", image_key: np.image_key });
+    if (what === "share") openShare({ title: np.line3 || "", artist: np.line2 || "", image_key: np.image_key, source: np.source });
     else npAlbum.click();
     return true;
   }
@@ -89,7 +89,7 @@ window.__musicdNative = function (what, arg) {
     fetch("/api/album?offset=" + offset).then(r => r.json()).then(j => {
       const a = j && j.album;
       if (!a) return;
-      if (what === "album-share") openShare({ title: a.title || "", artist: a.subtitle || "", image_key: a.image_key });
+      if (what === "album-share") openShare({ title: a.title || "", artist: a.subtitle || "", image_key: a.image_key, source: a.source });
       else openAlbumEditor(a);
     }).catch(() => { /* the album gone: nothing to open */ });
     return true;

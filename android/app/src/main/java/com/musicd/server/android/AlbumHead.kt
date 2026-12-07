@@ -1,7 +1,6 @@
 package com.musicd.server.android
 
 import androidx.compose.foundation.border
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,7 +28,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -115,14 +113,5 @@ internal fun BookletButton(booklets: List<Booklet>, colors: IconButtonColors, mo
             for (b in booklets) DropdownMenuItem(text = { Text(b.text) }, onClick = { open = false; onOpen(b) },
                 modifier = Modifier.parity("album.booklet-pick", Contract.label("album.booklet-pick", 0, b.text)))
         }
-    }
-}
-
-/** The streaming service's mark on the cover (bottom left), as the page's badge: only a Qobuz or Tidal album wears one. */
-@Composable
-internal fun SourceBadge(source: String?, modifier: Modifier = Modifier) {
-    val icon = when (source) { "qobuz" -> R.drawable.src_qobuz; "tidal" -> R.drawable.src_tidal; else -> return }
-    Box(modifier.parity("album.source").padding(8.dp).size(28.dp).clip(RoundedCornerShape(8.dp)).background(Color(0x9E0A0E14)), contentAlignment = Alignment.Center) {
-        Icon(painterResource(icon), contentDescription = null, tint = Color.White.copy(alpha = 0.92f), modifier = Modifier.size(16.dp))
     }
 }

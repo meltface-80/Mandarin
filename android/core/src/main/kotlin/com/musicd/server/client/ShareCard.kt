@@ -79,6 +79,10 @@ object CardLayout {
     const val LOGO_D = 96
     const val LOGO_PAD = 32
     const val SCORE_PAD = 14
+    /** The score's left edge: the cover's top left, its top right being the service's mark (item 565). */
+    const val SCORE_X = ART_X + SCORE_PAD
+    /** The service's mark on the 464 cover, the album page's in proportion (item 565): a 47 chip 14 in, a 27 glyph, 13 round. */
+    val MARK: CoverMark.Sizes get() = CoverMark.sizes(ART.toFloat(), true)
     const val SCORE_H = 54
     const val SCORE_R = 12
     const val SCORE_SIZE = 30

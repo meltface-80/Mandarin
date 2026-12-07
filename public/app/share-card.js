@@ -74,12 +74,13 @@ function cardFields(j) {
 // Draw the card and put it on screen (an object URL: no base64 copy of a
 // large PNG to make first). Only while this open is still the current one.
 let cardUrl = null;
-async function paintCard(f, coverUrl, title, artist, seq) {
+async function paintCard(f, coverUrl, title, artist, seq, source) {
   const blob = await ShareCard.render({
     // The duck tile in the card's bottom-right corner (v0.7.5).
     coverUrl, wordmarkUrl: null, logoUrl: LOGO_URL, title, artist,
     releaseRaw: f.releaseRaw, review: f.reviewText,
-    reviewSource: f.reviewSource, score: f.score, bestNewMusic: f.bestNew
+    reviewSource: f.reviewSource, score: f.score, bestNewMusic: f.bestNew,
+    source   // the service's mark on its cover, Qobuz's or Tidal's (item 565)
   });
   if (seq !== shareSeq) return;
   if (cardUrl) URL.revokeObjectURL(cardUrl);
@@ -174,12 +175,12 @@ async function openShare(input) {
     if (mySeq !== shareSeq) return;
 
     const first = cardFields(quick);
-    await paintCard(first, coverUrl, title, artist, mySeq);
+    await paintCard(first, coverUrl, title, artist, mySeq, input.source);
     if (mySeq !== shareSeq) return;
 
     const later = cardFields(await full);
     if (mySeq !== shareSeq) return;
-    if (later.signature !== first.signature) await paintCard(later, coverUrl, title, artist, mySeq).catch(() => {});
+    if (later.signature !== first.signature) await paintCard(later, coverUrl, title, artist, mySeq, input.source).catch(() => {});
   } catch (e) {
     if (mySeq !== shareSeq) return;   // a superseded open's failure is not news
     frame.innerHTML = `<div class="share-placeholder">Could not generate the card.</div>`;
