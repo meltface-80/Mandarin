@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added - The app says what it received and how it plays it, for the phone's signal path: the track's bytes and, once the whole file is on the phone, their SHA-256; the decoder and what it gives out; for Opus the header gain the decoder applies (the app's own libopus applies the header's +3 dB; Android's own decoder isn't known to, and is said so) and the chain's mark in the file; the volume levelling and DSP; and the USB driver's rate and depth or Android's audio. Said as each track starts and again when it is all on the phone
+- Fixed - Settings → Downloads said Opus 256 was "made by the server as it plays"; it is made from the file at its own quality, in 64-bit float with 3 dB of headroom, at 48 kHz, the 3 dB given back in its header, and kept for next time
 - Changed - Lossless to the phone is the file as it is, at home and away: any rate up to 192 kHz and up to 24 bits, where before anything above 24-bit/48 kHz was converted to FLAC 24/48 first. Above 192 kHz it comes as FLAC at 176.4 or 192 kHz, and DSD as PCM, as Android's own player takes them
 - Changed - Opus away from home is made by the same chain as Mallard's: the file in 64-bit float, 3 dB of headroom, resampled to 48 kHz by soxr at its very high quality, handed to the encoder as 32-bit float at 256 kbps, and +3 dB written into the Opus file's own header, which the app's decoder applies as it plays: the same level, the peaks between the samples whole, and what is stored within full scale. Every Opus made before is made again the first time it is asked for
 - Fixed - The album page's main genre after the length reads "Alt. & Indie" rather than being cut to "Alternative &…"; the share card and About keep the full name (web and app)
