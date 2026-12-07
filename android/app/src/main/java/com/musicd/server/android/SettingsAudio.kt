@@ -215,6 +215,8 @@ private fun DeviceListPane(client: () -> ServerClient?, onBack: () -> Unit, onOp
             }
         }
         SettingsDivider(18, 18)
+        TransferBlock(client, zones, info)   // the queue's handover (item 570, SettingsTransfer.kt)
+        SettingsDivider(18, 18)
         Block {
             SetupRow("Waveform", Modifier.parity("settings-audio.name"), Modifier.parity("settings-audio.info", Contract.label("settings-audio.info", 0, "Waveform")).clickable { info(AudioDevices.WAVEFORM_INFO) }) {
                 Toggle(waveform, Modifier.parity("settings-audio.waveform", Contract.label("settings-audio.waveform")).clickable {

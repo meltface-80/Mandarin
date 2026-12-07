@@ -176,6 +176,7 @@ object Away {
         // Asked over the Wi-Fi: Android may be sending what it can over mobile data (item 127). Home till now and on its
         // Wi-Fi, three looks a second apart before going (item 157): one slow answer sent the phone away, at home.
         val homeAnswers = (wifi || vpn) && homeAnswers(home, Route.looksBeforeAway(wasAway, wifi), if (wifi) HomeWifi.network(c) else null, Store.serverId(c))
+        HomeAway.look(c, home = homeAnswers && wifi)   // the queue goes with the phone, home and away (item 570)
         // Away over MusicD's own Tailscale connection once the phone is signed in to it — the whole library,
         // streamed as Opus by the server, no Tailscale app needed — whether its engine is up yet or not.
         val ownSignedIn = TailscaleEngine.signedIn(c)
