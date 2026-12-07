@@ -85,7 +85,10 @@ test("Shelf rows on a phone or tablet held upright (item 569)", { skip, timeout:
           const out = { rows: rowsOn(), stage: visible(".scene"), list: visible("#rows"), title: S().title, pick: S().pick };
           out.help = { said: !$("#help").classList.contains("hidden"), shown: getComputedStyle($("#help")).display !== "none" };
           const f = front(); out.front = f && f.querySelector(".row-album").textContent;
-          out.frontAtTop = f && Math.abs(box(f).top - box("#rows").top) < 8;
+          // At the top; or, where the album the Shelf starts on (a random one) is on the list's last screen, the list
+          // scrolled to its end with it in view: no further to go.
+          const L = $("#rows"), atEnd = L.scrollTop >= L.scrollHeight - L.clientHeight - 1;
+          out.frontAtTop = f && (Math.abs(box(f).top - box(L).top) < 8 || (atEnd && box(f).top >= box(L).top - 1 && box(f).bottom <= box(L).bottom + 1));
           out.oneFront = document.querySelectorAll("#rows .row.is-front").length;
           out.under = Math.round(box("#rows").top - box("#to-remote").bottom);
           out.lane = S().pick ? Math.round(box("#rows").top - box("#pick").bottom) : null;
@@ -103,7 +106,7 @@ test("Shelf rows on a phone or tablet held upright (item 569)", { skip, timeout:
         assert.deepEqual([r.one.artist, r.one.genre, r.one.facts, r.one.cover], ["Artist A", "Rock", "FLAC 16/44.1 • 1997", true], "its cover where it has one");
         assert.equal(r.oneFront, 1, "one row marked");
         assert.equal(r.front, r.title, "the album in front is the row marked");
-        assert.equal(r.frontAtTop, true, "and at the top of the list on entering");
+        assert.equal(r.frontAtTop, true, "and at the top of the list on entering (or as near as the list's end lets it)");
         assert.equal(r.height, 60, "60px rows");
         assert.ok(r.rightEdge >= 12 && r.rightEdge <= 30, "the facts at the right edge: " + r.rightEdge);
         assert.deepEqual(r.help, { said: true, shown: false }, "the gestures' help waits while it is rows");
