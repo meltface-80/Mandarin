@@ -124,7 +124,8 @@ internal fun ServiceArtistStrip(artists: List<ServiceArtist>, onTap: (ServiceArt
 }
 
 /**
- * A service's album as a tile of the grid (the browsers' .qobuz-tile): the cover with the favourite in its corner, +
+ * A service's album as a tile of the grid (the browsers' .qobuz-tile): the cover with its service's mark top right (item
+ * 565) and the favourite in its bottom right corner, +
  * or ✓ ([fav]; a tap [onFav]), the title with its version faint after it, the artist; a tap on the tile [onOpen].
  */
 @Composable
@@ -136,8 +137,10 @@ internal fun ServiceAlbumTile(a: ServiceAlbum, fav: Boolean, prefs: WallPrefs, o
         Box(Modifier.parity("search.service-album-art service-browser.album-art").fillMaxWidth().aspectRatio(1f).clip(corners).background(paletteColor(Palette.BG_ELEV_2)).border(1.dp, Color.White.copy(alpha = 0.06f), corners)) {
             if (cover != null) Image(cover, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             else Text("♪", Modifier.align(Alignment.Center), color = paletteColor(Palette.TEXT_FAINT), fontSize = 48.sp, lineHeight = 48.sp)
-            // The favourite, top right: a dark disc with +, brass with ✓ once it is one (.qobuz-tile-fav).
-            Box(Modifier.parity("search.service-fav service-browser.fav", Contract.label("search.service-fav", if (fav) 1 else 0, name)).align(Alignment.TopEnd).padding(6.dp).size(26.dp).clip(CircleShape)
+            // The service's mark, top right, as the library's tiles wear it (item 565; CoverMarks.kt).
+            TileMark(a.service, Modifier.parity("search.service-album-source service-browser.album-source"))
+            // The favourite under it, bottom right: a dark disc with +, brass with ✓ once it is one (.qobuz-tile-fav).
+            Box(Modifier.parity("search.service-fav service-browser.fav", Contract.label("search.service-fav", if (fav) 1 else 0, name)).align(Alignment.BottomEnd).padding(6.dp).size(26.dp).clip(CircleShape)
                 .background(if (fav) MaterialTheme.colorScheme.primary else Color(0x9E0A0E14)).clickable(onClick = onFav), contentAlignment = Alignment.Center) {
                 Text(if (fav) "✓" else "+", color = if (fav) Color(0xFF1A1A1A) else Color.White.copy(alpha = 0.92f), fontSize = if (fav) 14.sp else 17.sp, lineHeight = 26.sp, fontWeight = FontWeight.W600)
             }

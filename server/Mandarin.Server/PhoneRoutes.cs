@@ -4,6 +4,9 @@
 //                             and where to find this server away from home
 //   GET  /api/phone/commands  ?after=<seq>: what to do next, held open ~25 s
 //   POST /api/phone/state     what the player is actually doing
+//   POST /api/phone/take      gone away: the last zone's queue on the phone, not playing
+//   POST /api/phone/give      home again: the trip's list to the home zone, not playing
+//                             (item 570, Playback/Handover.Moves.cs)
 // Only a signed-in Android app can be a phone zone, and only as itself: the
 // zone id comes from the device's sign-in, never from the request.
 using System.Text.Json.Nodes;
@@ -108,6 +111,15 @@ internal static partial class PlaybackRoutes
                 phones.SetAway(uid, req.Away);
                 await phones.Report(uid, req.Body);
                 return await Send(req.Ctx, new JsonObject { ["ok"] = true });
+            }
+            // The queue goes with the phone, home and away (item 570, Playback/Handover.Moves.cs): leaving home, and back.
+            case "/api/phone/take" or "/api/phone/give":
+            {
+                var uid = Phones.UidFor(dev.Id);
+                phones.SetAway(uid, req.Away);
+                var room = req.Body["room"] is JsonValue rv && rv.TryGetValue<string>(out var r) ? r : null;
+                var (status, answer) = p == "/api/phone/take" ? await req.Hub.Take(uid, room) : await req.Hub.Give(uid, room);
+                return await Send(req.Ctx, answer, status);
             }
             default: return false;
         }

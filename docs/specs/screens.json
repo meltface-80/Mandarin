@@ -5,6 +5,7 @@
     "android/app/src/main/java/com/musicd/server/android/Theme.kt": "Mandarin's colours and type for the native screens, as Material's theme; it draws nothing of its own",
     "android/app/src/main/java/com/musicd/server/android/RoomFollow.kt": "a room followed, and a cover fetched, for the screens that show them; it draws nothing of its own",
     "android/app/src/main/java/com/musicd/server/android/Covers.kt": "the covers a wall's tiles show, kept once fetched; it draws nothing of its own",
+    "android/app/src/main/java/com/musicd/server/android/CoverMarks.kt": "the streaming service's mark on a cover (item 565), a tile's and one in proportion to the cover: each screen that draws it keys it where it does",
     "android/app/src/main/java/com/musicd/server/android/AskAgain.kt": "a screen's failed load asked again when the server answers again; it draws nothing of its own",
     "android/app/src/main/java/com/musicd/server/android/LibraryLive.kt": "the server's albums followed while the app is on screen, for the walls and Home's Library row to read theirs again; it draws nothing of its own",
     "android/app/src/main/java/com/musicd/server/android/AppLogUi.kt": "the app's log's watch on the screens (item 121, while logging is on): each move, what is shown, each tap; it draws nothing of its own"
@@ -21,6 +22,7 @@
         "tab-now-playing": { "kind": "action", "label": "Now playing" },
         "tab-queue": { "kind": "action", "label": "Queue" },
         "cover": { "kind": "shows" },
+        "source": { "kind": "shows", "when": "a Qobuz or Tidal track: its service's mark at the cover's top right, at the album page's size, in proportion (item 565)" },
         "track": { "kind": "shows" },
         "artist": { "kind": "action", "label": "{artist}", "each": true },
         "album": { "kind": "action", "label": "Open album: {album}" },
@@ -113,6 +115,7 @@
         "playpause": { "kind": "action", "label": ["Play", "Pause"] },
         "open": { "kind": "action", "label": "Now playing" },
         "cover": { "kind": "shows", "when": "the track has a cover" },
+        "source": { "kind": "shows", "when": "a Qobuz or Tidal track with its cover: its service's mark at the cover's top right, in a tile's proportion (item 565)" },
         "kicker": { "kind": "shows", "when": "the Late-Night Hi-Fi palette: the room, and the format" },
         "title": { "kind": "shows" },
         "artist": { "kind": "shows" },
@@ -337,6 +340,7 @@
         "dl-badge": { "kind": "shows", "each": true, "when": "the Android app: an album on its way to the phone, or on a card that is out" },
         "pick": { "kind": "action", "label": "{artist} — {album}", "each": true, "when": "today's picks are made" },
         "pick-art": { "kind": "shows", "each": true, "when": "today's picks are made" },
+        "pick-source": { "kind": "shows", "each": true, "when": "today's picks are made: its service's mark at the cover's top right, as a tile's (item 565)" },
         "pick-artist": { "kind": "shows", "each": true, "when": "today's picks are made" },
         "pick-album": { "kind": "shows", "each": true, "when": "today's picks are made" },
         "genre": { "kind": "action", "label": "{genre}", "each": true },
@@ -352,6 +356,7 @@
         "title": { "kind": "shows" },
         "banner": { "kind": "shows", "when": "no picks yet, or they couldn't be read" },
         "pick-art": { "kind": "shows", "each": true },
+        "pick-source": { "kind": "shows", "each": true, "when": "the pick's service's mark at the cover's top right, as a tile's (item 565)" },
         "pick-artist": { "kind": "shows", "each": true },
         "pick-album": { "kind": "shows", "each": true },
         "pick-reason": { "kind": "shows", "each": true, "when": "the pick has a reason" },
@@ -455,6 +460,7 @@
         "service-artist": { "kind": "action", "label": "{artist}", "each": true, "when": "signed in to Qobuz or Tidal, and its catalogue has artists the words find" },
         "service-album": { "kind": "action", "label": ["{album} by {artist}", "{album}"], "each": true, "when": "signed in to Qobuz or Tidal, and its catalogue has albums the words find" },
         "service-album-art": { "kind": "shows", "each": true, "when": "a service's album" },
+        "service-album-source": { "kind": "shows", "each": true, "when": "a service's album: its mark at the cover's top right, as a tile's (item 565)" },
         "service-album-title": { "kind": "shows", "each": true, "when": "a service's album" },
         "service-album-artist": { "kind": "shows", "each": true, "when": "a service's album" },
         "service-fav": { "kind": "action", "label": ["{service} favourite", "In {service} favourites"], "each": true, "when": "a service's album" },
@@ -466,7 +472,7 @@
       }
     },
     "menu": {
-      "page": "the side menu (#menu-overlay, the row's Menu): the drawer from the left over a dimmed screen, Mandarin's mark and name with the power button (Restart, Shut down), the Offline mode switch in the app, then Pitchfork, Qobuz, Tidal, Shelf, Listen later, History, Bookmarks (item 567), Rescan library with how old the library is, Export library (the library's own files as a CSV for Mandarin Migration, item 436), and Settings; a tap beside it closes it",
+      "page": "the side menu (#menu-overlay, the row's Menu): the drawer from the left over a dimmed screen, Mandarin's mark and name with the power button (Restart, Shut down), the Offline mode switch in the app, then Pitchfork, Qobuz, Tidal, Shelf, Listen later, History, Bookmarks (item 567), Rescan library with how old the library is, Export library (the library's own files as a CSV for Mandarin Migration, item 436), and Settings; a tap beside it closes it. Offline, Pitchfork, Qobuz, Tidal, History, Rescan library and Export library say \"Offline\" in the page's toast (the app's, Android's) and the menu stays open (item 571)",
       "native": ["android/app/src/main/java/com/musicd/server/android/MenuDrawer.kt"],
       "preview": false,
       "items": {
@@ -573,7 +579,7 @@
       }
     },
     "service-browser": {
-      "page": "the Qobuz or Tidal browser (the side menu's Qobuz or Tidal, signed in): over the whole screen, its title and ✕, the search field and the tabs (New Releases, then the service's own lists) pinned at its head, the line saying what is shown, the albums as the wall's tiles with the service's favourite (+ or ✓) on each cover; a search's artists as a strip of round pictures above its albums, and Load more; a section pill held offers Add to Home above it (item 568)",
+      "page": "the Qobuz or Tidal browser (the side menu's Qobuz or Tidal, signed in): over the whole screen, its title and ✕, the search field and the tabs (New Releases, then the service's own lists) pinned at its head, the line saying what is shown, the albums as the wall's tiles with the service's mark at each cover's top right and its favourite (+ or ✓) at the bottom right (item 565); a search's artists as a strip of round pictures above its albums, and Load more; a section pill held offers Add to Home above it (item 568)",
       "native": ["android/app/src/main/java/com/musicd/server/android/ServiceBrowserScreen.kt", "android/app/src/main/java/com/musicd/server/android/SearchRows.kt", "android/app/src/main/java/com/musicd/server/android/HomeAddPop.kt"],
       "preview": false,
       "items": {
@@ -585,6 +591,7 @@
         "status": { "kind": "shows" },
         "album": { "kind": "action", "label": ["{album} by {artist}", "{album}"], "each": true },
         "album-art": { "kind": "shows", "each": true },
+        "album-source": { "kind": "shows", "each": true, "when": "the service's mark at the cover's top right, as a tile's (item 565); the favourite under it" },
         "album-title": { "kind": "shows", "each": true },
         "album-artist": { "kind": "shows", "each": true },
         "fav": { "kind": "action", "label": ["{service} favourite", "In {service} favourites"], "each": true },
@@ -667,7 +674,7 @@
       }
     },
     "share-card": {
-      "page": "the Share card (an album's or Now playing's share): over the screen, ✕ in the corner, the card drawn (the cover softened behind a glass pane holding the cover, the release, the title, the artist and the review, Pitchfork's score on the cover, the duck in the corner); Copy image and Share (the app: Copy image), and Download; the hint (no links, suggestions or settings since item 336)",
+      "page": "the Share card (an album's or Now playing's share): over the screen, ✕ in the corner, the card drawn (the cover softened behind a glass pane holding the cover, the release, the title, the artist and the review, Pitchfork's score on the cover's top left, a Qobuz or Tidal album's mark at its top right (item 565), the duck in the corner); Copy image and Share (the app: Copy image), and Download; the hint (no links, suggestions or settings since item 336)",
       "native": ["android/app/src/main/java/com/musicd/server/android/ShareSheet.kt"],
       "preview": false,
       "items": {
@@ -1082,8 +1089,8 @@
       }
     },
     "settings-audio": {
-      "page": "Settings' Audio Devices: Back, its title; the zone the controls play to, chosen from a list, with its ⓘ; the devices, each a row (its icon, name, what it is and whether it plays, opening its page) with its switch where it can be switched, Hide / unhide (then each ticked, and OK or Cancel) and Look again; Waveform on or off; their notes",
-      "native": ["android/app/src/main/java/com/musicd/server/android/SettingsAudio.kt"],
+      "page": "Settings' Audio Devices: Back, its title; the zone the controls play to, chosen from a list, with its ⓘ; the devices, each a row (its icon, name, what it is and whether it plays, opening its page) with its switch where it can be switched, Hide / unhide (then each ticked, and OK or Cancel) and Look again; the queue's handover (item 570): Transfer Queue (last playing zone) with its ⓘ, Stop Transfer Zone Playing, Away from Home Transfer Queue with its ⓘ, each on or off, and the Default Home Zone chosen from a list (the last playing zone, then each zone), the second and the fourth dimmed while the switch above is off; Waveform on or off; their notes",
+      "native": ["android/app/src/main/java/com/musicd/server/android/SettingsAudio.kt", "android/app/src/main/java/com/musicd/server/android/SettingsTransfer.kt"],
       "preview": false,
       "items": {
         "back": { "kind": "action", "label": "Back to settings" },
@@ -1100,6 +1107,10 @@
         "pick": { "kind": "action", "label": "{device}", "each": true, "when": "hiding devices" },
         "rule": { "kind": "shows", "when": "hiding devices, some hidden" },
         "hide-note": { "kind": "shows", "when": "hiding devices" },
+        "transfer-out": { "kind": "action", "label": "Transfer Queue (last playing zone)" },
+        "transfer-stop": { "kind": "action", "label": "Stop Transfer Zone Playing" },
+        "transfer-in": { "kind": "action", "label": "Away from Home Transfer Queue" },
+        "transfer-home": { "kind": "action", "label": "Default Home Zone" },
         "waveform": { "kind": "action", "label": "Waveform" }
       }
     },
@@ -1209,7 +1220,7 @@
         "share": { "kind": "action", "label": "Share card", "in": "more" },
         "glow": { "kind": "shows" },
         "cover": { "kind": "shows" },
-        "source": { "kind": "shows", "when": "a library with a streaming service in it" },
+        "source": { "kind": "shows", "when": "a Qobuz or Tidal album: its service's mark at the cover's top right, in proportion (item 565; it was at the bottom left)" },
         "booklet": { "kind": "action", "label": ["Booklet", "{…} booklets"], "when": "the album has a booklet" },
         "booklet-pick": { "kind": "action", "label": "{booklet}", "each": true, "in": "booklet", "when": "several booklets: the page's sheet, outside the album view" },
         "title": { "kind": "shows" },
@@ -1298,14 +1309,15 @@
       }
     },
     "shelf": {
-      "page": "the Shelf (/shelf, the side menu's Shelf; item 207), a phone held upright, its choices put away: the shelf of spines filling the screen down to the bar, the case in front a tall card (its cover over the artist, the album and its version, the format, the year and the catalogue number), the way back in a faint pill at the top left, the choices' tab hanging at the top and the queue's at the right edge; the bar at the foot: the progress line along its top, previous, play/pause and next, what is playing and where (a tap brings that record to the front), where the shelf is and in what order with Spin, and the zone and the volume, each opening its list or sheet over the bar; the queue drawn in from the right; a note where nothing is on the shelf; a word said for a moment at the top; and the gestures said once, in a box over it all",
-      "native": ["android/app/src/main/java/com/musicd/server/android/ShelfScreen.kt", "android/app/src/main/java/com/musicd/server/android/ShelfStage.kt", "android/app/src/main/java/com/musicd/server/android/ShelfBar.kt", "android/app/src/main/java/com/musicd/server/android/ShelfSheets.kt", "android/app/src/main/java/com/musicd/server/android/ShelfQueue.kt"],
+      "page": "the Shelf (/shelf, the side menu's Shelf; item 207), a phone held upright, its choices put away: the shelf as rows down the screen to the bar (item 569: a phone or a tablet held upright; on its side, an opened fold and a desktop, the shelf of spines with the case in front, a tall card where the stage is taller than the cover is wide), each row the album's cover, its artist over its title, and the genre over its quality and year at the right edge, the album in front marked; the way back in a faint pill at the top left, the choices' tab hanging at the top and the queue's at the right edge; the bar at the foot: the progress line along its top, previous, play/pause and next, what is playing and where (a tap brings that record to the front), where the shelf is and in what order with Spin, and the zone and the volume, each opening its list or sheet over the bar; the queue drawn in from the right; a note where nothing is on the shelf; a word said for a moment at the top; and the gestures said once, in a box over it all",
+      "native": ["android/app/src/main/java/com/musicd/server/android/ShelfScreen.kt", "android/app/src/main/java/com/musicd/server/android/ShelfStage.kt", "android/app/src/main/java/com/musicd/server/android/ShelfRowsList.kt", "android/app/src/main/java/com/musicd/server/android/ShelfBar.kt", "android/app/src/main/java/com/musicd/server/android/ShelfSheets.kt", "android/app/src/main/java/com/musicd/server/android/ShelfQueue.kt"],
       "preview": false,
       "items": {
         "back": { "kind": "action", "label": "Back to Mandarin" },
         "to-wall": { "kind": "action", "label": "Open the wall display", "when": "the wall display is switched on", "only": "page", "why": "the wall display is a screen of its own for a wall or a TV's browser, which the app has no screen of" },
-        "stage": { "kind": "action", "label": "{album} by {artist}, {n} of {count}. Arrow keys move along the shelf, Enter turns the case over." },
-        "case": { "kind": "shows", "each": true },
+        "stage": { "kind": "action", "label": "{album} by {artist}, {n} of {count}. Arrow keys move along the shelf, Enter turns the case over.", "when": "the shelf drawn as a stage (not upright: on its side, an opened fold, a desktop); on the page it stays for its note under the rows" },
+        "case": { "kind": "shows", "each": true, "when": "the shelf drawn as a stage (not upright)" },
+        "row": { "kind": "action", "label": "{album} by {artist}", "each": true, "when": "a phone or a tablet held upright (item 569): the shelf as rows, each opening its album as a tap on the case in front does" },
         "album": { "kind": "shows", "when": "the case in front tapped (it turns over and opens; item 218): the library's own album view (the album screen), over the whole screen above the bar, playing in the Shelf's room; its Back turns the case back" },
         "note-title": { "kind": "shows", "when": "nothing on the shelf: the choices leave none, the library has none yet, or it can't be read" },
         "note-why": { "kind": "shows", "when": "nothing on the shelf" },
@@ -1319,6 +1331,7 @@
         "next": { "kind": "action", "label": "Next track" },
         "info": { "kind": "action", "label": "Bring the playing record to the front" },
         "art": { "kind": "shows", "when": "a record playing with its cover" },
+        "source": { "kind": "shows", "when": "a Qobuz or Tidal record playing with its cover: its service's mark at the cover's top right, in a tile's proportion (item 565)" },
         "zone": { "kind": "shows" },
         "title": { "kind": "shows", "when": "a zone chosen" },
         "artist": { "kind": "shows", "when": "a record playing" },

@@ -1,0 +1,55 @@
+/*
+ * cover-mark.css — the streaming service's mark on a cover (bug list item 565; cover-mark.js): Qobuz's Q or TIDAL's
+ * diamonds at the cover's top right, IN PROPORTION to the cover, as Mallard draws it. A tile's chip is 22 of a 120
+ * cover, 6 in from its corner, a 13 glyph, 6 round: 18.33 %, 5 %, 10.83 % and 5 % of the cover's side (the glyph
+ * 59.09 % of the chip, its corners 27.27 %). A page's (an album page's sleeve, Now playing, the share card) is 28 of a
+ * 275 sleeve, 8 in, a 16 glyph, 8 round: 10.18 %, 2.91 %, 5.82 % and 2.91 % (the glyph 57.14 % of the chip, its
+ * corners 28.57 %). Android's core CoverMark holds the same; test/cover-mark-numbers.test.js reads both.
+ * The glyphs are the tiles' (.album-source), kept here for both, so the Shelf's page, which has no style.css, has them.
+ */
+.cover-mark {
+  position: absolute; z-index: 2;
+  top: 5%; right: 5%; width: 18.33%; height: 18.33%;
+  border-radius: 27.27%;
+  background: rgba(10, 14, 20, .62);
+  box-shadow: 0 1px 4px rgba(0,0,0,.35);
+  pointer-events: none;
+}
+.cover-mark::before {
+  content: ""; position: absolute; inset: 0;
+  background-color: rgba(255,255,255,.92);
+  -webkit-mask-position: center; mask-position: center;
+  -webkit-mask-size: 59.09% 59.09%; mask-size: 59.09% 59.09%;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+}
+.cover-mark.is-page { top: 2.91%; right: 2.91%; width: 10.18%; height: 10.18%; border-radius: 28.57%; }
+.cover-mark.is-page::before { -webkit-mask-size: 57.14% 57.14%; mask-size: 57.14% 57.14%; }
+/* Placed by cover-mark.js on a picture whose box isn't the cover (its size and corner in pixels, from the picture). */
+.cover-mark.is-placed { right: auto; }
+/* Now playing's, beside the album view's own cover: only on Now playing's own tab. */
+.modal:not(.np-mode) .cover-mark.is-placed, .modal.tab-queue .cover-mark.is-placed { display: none !important; }
+
+/* An album page's sleeve wears the page's mark at its top right (item 565; it was 28px at the bottom left). */
+.modal:not(.np-mode) .modal-art > #modal-source {
+  top: 2.91%; right: 2.91%; bottom: auto; left: auto;
+  width: 10.18%; height: 10.18%; border-radius: 28.57%;
+}
+.modal:not(.np-mode) .modal-art > #modal-source::before { -webkit-mask-size: 57.14% 57.14%; mask-size: 57.14% 57.14%; }
+.modal.np-mode #modal-source { display: none; }
+
+/* TIDAL — its overlapping-diamond mark (evenodd leaves the overlap open, which is what gives the logo its character). */
+.album-source.tidal::before, .cover-mark.tidal::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%3E%3Cpath%20fill-rule%3D'evenodd'%20fill%3D'%23fff'%20d%3D'M7.6%205.4%20L12%209.8%20L7.6%2014.2%20L3.2%209.8%20Z%20M16.4%205.4%20L20.8%209.8%20L16.4%2014.2%20L12%209.8%20Z%20M12%2010.6%20L16.4%2015%20L12%2019.4%20L7.6%2015%20Z'%2F%3E%3C%2Fsvg%3E");
+          mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%3E%3Cpath%20fill-rule%3D'evenodd'%20fill%3D'%23fff'%20d%3D'M7.6%205.4%20L12%209.8%20L7.6%2014.2%20L3.2%209.8%20Z%20M16.4%205.4%20L20.8%209.8%20L16.4%2014.2%20L12%209.8%20Z%20M12%2010.6%20L16.4%2015%20L12%2019.4%20L7.6%2015%20Z'%2F%3E%3C%2Fsvg%3E");
+}
+/* Qobuz — its "Q" mark. */
+.album-source.qobuz::before, .cover-mark.qobuz::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%3E%3Cpath%20fill-rule%3D'evenodd'%20fill%3D'%23fff'%20d%3D'M12%202.6%20a9.4%209.4%200%201%200%200%2018.8%20a9.4%209.4%200%201%200%200%20-18.8%20Z%20M12%206.6%20a5.4%205.4%200%201%201%200%2010.8%20a5.4%205.4%200%201%201%200%20-10.8%20Z'%2F%3E%3Crect%20x%3D'12.6'%20y%3D'13.4'%20width%3D'3.6'%20height%3D'9'%20rx%3D'1.4'%20transform%3D'rotate(-42%2014.4%2017.9)'%20fill%3D'%23fff'%2F%3E%3C%2Fsvg%3E");
+          mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%3E%3Cpath%20fill-rule%3D'evenodd'%20fill%3D'%23fff'%20d%3D'M12%202.6%20a9.4%209.4%200%201%200%200%2018.8%20a9.4%209.4%200%201%200%200%20-18.8%20Z%20M12%206.6%20a5.4%205.4%200%201%201%200%2010.8%20a5.4%205.4%200%201%201%200%20-10.8%20Z'%2F%3E%3Crect%20x%3D'12.6'%20y%3D'13.4'%20width%3D'3.6'%20height%3D'9'%20rx%3D'1.4'%20transform%3D'rotate(-42%2014.4%2017.9)'%20fill%3D'%23fff'%2F%3E%3C%2Fsvg%3E");
+}
+
+/* The tiles' chip (.album-source, 22 fixed: a tile is about 120) on the covers that weren't tiles of the library: a
+   Smart Pick's, a service browser's and the search's albums of a service. Their + / ✓ moves to the bottom right. */
+.pick-art { position: relative; }
+.qobuz-tile .qobuz-tile-fav.qobuz-nr-fav { top: auto; bottom: 6px; }
+.album-grid.as-list .qobuz-tile .qobuz-tile-fav.qobuz-nr-fav { top: auto; bottom: 2px; }
