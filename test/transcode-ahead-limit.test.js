@@ -41,7 +41,8 @@ function most(lines) {
 
 test("conversions made ahead: one at a time when the limit is one, however many ask at once", { skip, timeout: 180000 }, async (t) => {
   const lib = makeLibrary();
-  // Hi-res tracks, each converted for the phone (24/48, the rule without a DAC), each in an album of its own.
+  // Hi-res tracks, each converted for the phone's USB DAC (48 kHz at most), each in an album of its own. Without a DAC
+  // the phone takes the file as it is (item 581), so the DAC is what makes a conversion here.
   for (let i = 1; i <= TRACKS; i++) {
     gen(path.join(lib.music, "Artist H", `Hi Album ${i}`, "01 Hi.flac"), { rate: 96000, fmt: "s32", codecArgs: ["-bits_per_raw_sample", "24"], seconds: 1,
       tags: { title: `Hi ${i}`, artist: "Artist H", album: `Hi Album ${i}`, track: 1 } });
@@ -71,6 +72,7 @@ test("conversions made ahead: one at a time when the limit is one, however many 
   assert.equal(his.length, TRACKS);
   // The phone: the server never fetches for it, so every conversion is one made ahead.
   const PHONE = (await api("phone/hello", { name: "Pixel 8" })).zone_id;
+  assert.equal((await api("phone/state", { index: 0, position: 0, duration: 0, state: "stopped", volume: 40, usb_caps: { rates: [44100, 48000], bits: [16, 24], dsd: [] } })).status, 200);
   // Every album queued at once, each its own request.
   const rs = await Promise.all(his.map(a => api("play", { offset: a.offset, zone_or_output_id: PHONE, kind: "queue" })));
   assert.deepEqual(rs.map(r => r.status), his.map(() => 200));

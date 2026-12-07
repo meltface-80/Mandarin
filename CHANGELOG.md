@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Changed - Lossless to the phone is the file as it is, at home and away: any rate up to 192 kHz and up to 24 bits, where before anything above 24-bit/48 kHz was converted to FLAC 24/48 first. Above 192 kHz it comes as FLAC at 176.4 or 192 kHz, and DSD as PCM, as Android's own player takes them
 - Fixed - The album page's main genre after the length reads "Alt. & Indie" rather than being cut to "Alternative &…"; the share card and About keep the full name (web and app)
 
 ## v1.3.11
