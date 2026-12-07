@@ -66,20 +66,7 @@ internal fun ShelfStage(shelf: ShelfControl, art: ShelfArt, said: Array<String>,
         val f = shelf.flipped
         if (f != null) { flipV = f; flip.animateTo(180f, tween(650, easing = SHELF_EASE)) } else flip.animateTo(0f, tween(650, easing = SHELF_EASE))
     }
-    // Frame by frame while the shelf moves (or a new one fades in): its own clock, not a transition.
-    var fast by remember { mutableStateOf(false) }
-    LaunchedEffect(shelf.mode, shelf.fadeFrom) {
-        var last = 0L
-        while (true) {
-            val t = withFrameNanos { it }
-            val dt = if (last == 0L) 16f else ((t - last) / 1e6f).coerceAtMost(50f)
-            last = t
-            val before = shelf.p
-            val more = shelf.frame(dt, System.currentTimeMillis())
-            fast = abs(shelf.p - before) / dt * 1000f > 8f && (shelf.mode == "spin" || shelf.mode == "drag")
-            if (!more) { fast = false; break }
-        }
-    }
+    val fast = shelfClock(shelf)
     BoxWithConstraints(modifier) {
         val w = maxWidth.value; val h = maxHeight.value
         LaunchedEffect(w, h) { shelf.geometry = com.musicd.server.client.ShelfGeometry.of(w, h) }
@@ -124,6 +111,29 @@ internal fun ShelfStage(shelf: ShelfControl, art: ShelfArt, said: Array<String>,
             }
         }
     }
+}
+
+/**
+ * The shelf moving frame by frame while it moves (or a new one fades in): its own clock, not a transition. Whatever draws
+ * the shelf runs it: the stage, or the rows on an upright phone or tablet (item 569: without it a spin there never moved
+ * on, nor landed). True while the shelf flies past faster than a cover can be looked at.
+ */
+@Composable
+internal fun shelfClock(shelf: ShelfControl): Boolean {
+    var fast by remember { mutableStateOf(false) }
+    LaunchedEffect(shelf.mode, shelf.fadeFrom) {
+        var last = 0L
+        while (true) {
+            val t = withFrameNanos { it }
+            val dt = if (last == 0L) 16f else ((t - last) / 1e6f).coerceAtMost(50f)
+            last = t
+            val before = shelf.p
+            val more = shelf.frame(dt, System.currentTimeMillis())
+            fast = abs(shelf.p - before) / dt * 1000f > 8f && (shelf.mode == "spin" || shelf.mode == "drag")
+            if (!more) { fast = false; break }
+        }
+    }
+    return fast
 }
 
 /** The case under a point: the face it shows there (its cover at the front, a spine at the sides), the nearest the front where two overlap. */

@@ -180,6 +180,11 @@
           "unavailable": null
         },
         {
+          "id": "bookmarks",
+          "on": true,
+          "unavailable": null
+        },
+        {
           "id": "later",
           "on": true,
           "unavailable": null

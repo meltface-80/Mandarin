@@ -197,10 +197,22 @@
     if (e.key === "Escape" && !overlay.classList.contains("hidden")) closeMenu();
   });
 
+  // Offline (item 571, as Mallard and the app's own menu: core Menu.offlineStops): a row that needs the server, or
+  // Qobuz and Tidal through it, says "Offline" for a moment and the menu stays open, rather than opening on nothing.
+  const NEEDS_SERVER = new Set(["pitchfork-toggle", "qobuz-toggle", "tidal-toggle", "history", "rescan-library", "export"]);
+  function offlineSays(key) {
+    let off = false;
+    try { off = !!(window.__mandarinOffline && window.__mandarinOffline()); } catch (e) { /* no look yet: online */ }
+    if (!off || !NEEDS_SERVER.has(key)) return false;
+    if (window.__showToast) window.__showToast("Offline");
+    return true;
+  }
+
   overlay.querySelectorAll(".menu-item").forEach((item) => {
     item.addEventListener("click", () => {
       const action = item.dataset.action;
       const target = item.dataset.target;
+      if (offlineSays(action || target || "")) return;
       if (action !== "offline-mode") closeMenu();
 
       if (action === "offline-mode") {
@@ -228,6 +240,10 @@
       }
       if (action === "history") {   // Listening History (item 552, listen-history.js)
         if (window.__showListenHistory) window.__showListenHistory();
+        return;
+      }
+      if (action === "bookmarks") {   // the Library's bookmarks (item 567, bookmarks.js), Back to Home
+        if (window.__showBookmarks) window.__showBookmarks();
         return;
       }
       if (action === "shelf") {

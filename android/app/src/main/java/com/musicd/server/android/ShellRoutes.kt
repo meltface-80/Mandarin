@@ -5,6 +5,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.musicd.server.client.LibraryView
 import com.musicd.server.client.ServerClient
 import com.musicd.server.client.PitchforkHit
 import com.musicd.server.client.ShellRoute
@@ -12,7 +13,7 @@ import com.musicd.server.client.WallPrefs
 
 /*
  * The native screens' routes past NativeShell.kt's own (it draws nothing; nor does
- * this): the search (item 61), Settings (item 76), History (item 552), each over
+ * this): the search (item 61), Settings (item 76), History (item 552), Bookmarks (item 567), each over
  * the screen that opened it, Back returning there.
  */
 internal fun NavGraphBuilder.moreRoutes(nav: NavHostController, client: () -> ServerClient?) {
@@ -64,6 +65,16 @@ internal fun NavGraphBuilder.moreRoutes(nav: NavHostController, client: () -> Se
     composable(ShellRoute.HISTORY, arguments = listOf(navArgument(ShellRoute.ZONE) { type = NavType.StringType; defaultValue = "" })) { entry ->
         HistoryScreen(WallPrefs.parse(NativeShell.prefs), entry.arguments?.getString(ShellRoute.ZONE).orEmpty(), client,
             onBack = { nav.popBackStack() },
+            onNowPlaying = { id -> nav.navigate(ShellRoute.nowPlaying(id)) { launchSingleTop = true } },
+            onRoom = NativeShell::roomChosen,
+            onNav = { what -> navTap(nav, what) },
+            onPage = { what, arg -> handOver(nav, what, arg) })
+    }
+    // The Library's bookmarks (item 567): from the Library's ribbon (Back returns to it), the side menu or Home's row.
+    composable(ShellRoute.BOOKMARKS, arguments = listOf(navArgument(ShellRoute.ZONE) { type = NavType.StringType; defaultValue = "" })) { entry ->
+        BookmarksScreen(WallPrefs.parse(NativeShell.prefs), entry.arguments?.getString(ShellRoute.ZONE).orEmpty(), client,
+            onBack = { nav.popBackStack() },
+            onOpen = { view -> openBookmark(nav, view) },
             onNowPlaying = { id -> nav.navigate(ShellRoute.nowPlaying(id)) { launchSingleTop = true } },
             onRoom = NativeShell::roomChosen,
             onNav = { what -> navTap(nav, what) },
@@ -151,6 +162,23 @@ internal fun navTap(nav: NavHostController, what: String) {
 internal fun overHome(nav: NavHostController, route: String) {
     if (runCatching { nav.getBackStackEntry(ShellRoute.HOME) }.isFailure) toHome(nav)
     nav.navigate(route) { popUpTo(ShellRoute.HOME) }
+}
+
+/**
+ * The Library opened as bookmark [view] saved it (item 567), that view kept as the Library's own (Home's Library row
+ * follows): from the Bookmarks screen opened over the Library, in the place of both; from the Bookmarks screen otherwise,
+ * in its place; from Home's row, over Home.
+ */
+internal fun openBookmark(nav: NavHostController, view: LibraryView) {
+    val q = view.copy(prefix = "").query()
+    NativeShell.keepLibraryView(q)
+    val route = ShellRoute.library(q, NativeShell.prefs.orEmpty(), NativeShell.zone)
+    val onBookmarks = nav.currentBackStackEntry?.destination?.route == ShellRoute.BOOKMARKS
+    when {
+        onBookmarks && nav.previousBackStackEntry?.destination?.route == ShellRoute.LIBRARY -> nav.navigate(route) { popUpTo(ShellRoute.LIBRARY) { inclusive = true } }
+        onBookmarks -> inPlace(nav, route)
+        else -> nav.navigate(route)
+    }
 }
 
 /** [route] in place of the screen showing, in one step (item 199): before, it was closed first and the one under it drawn. */

@@ -71,6 +71,10 @@ object ShellRoute {
     const val HISTORY = "history?$ZONE={$ZONE}"
     fun history(zoneId: String): String = "history?$ZONE=" + enc(zoneId)
 
+    /** The Library's Bookmarks (item 567): from the Library's ribbon, the side menu or Home's row; the Library opened from it plays in [ZONE]. */
+    const val BOOKMARKS = "bookmarks?$ZONE={$ZONE}"
+    fun bookmarks(zoneId: String): String = "bookmarks?$ZONE=" + enc(zoneId)
+
     const val Q = "q"
     /** The search (item 61): the words it opens with ([Q], none for an empty field), its albums playing in [ZONE]. */
     const val SEARCH = "search?$Q={$Q}&$ZONE={$ZONE}"

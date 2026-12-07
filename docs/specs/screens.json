@@ -188,6 +188,7 @@
         "sort-title": { "kind": "shows", "in": "sort" },
         "sort-close": { "kind": "action", "label": "Close", "in": "sort" },
         "sort-row": { "kind": "action", "label": ["{sort}", "{sort} — {dir}, tap to reverse"], "each": true, "in": "sort" },
+        "bookmarks": { "kind": "action", "label": "Bookmarks" },
         "filter": { "kind": "action", "label": "Filter by name", "when": "a desktop", "only": "page", "why": "a desktop's glass: in the touch layout the row's Search opens the wall's filter, and the app's row is the same" },
         "filter-input": { "kind": "action", "label": "Filter albums and artists by first letters", "in": "filter" },
         "filter-clear": { "kind": "action", "label": "Clear the filter", "in": "filter" },
@@ -299,7 +300,7 @@
     },
     "home": {
       "page": "Home (#home-view; the top bar is hidden in the touch layout: the row along the foot has its Menu and Search, item 296): the greeting, the strip under it (Random Album, Album of the day), then the rows in the owner's order, each a heading that opens its wall over its albums, Smart Picks' cards, the genre cards; in the Android app, Downloaded albums and Music on device too; the mini player and the row along the foot are their own screens; a phone held upright",
-      "native": ["android/app/src/main/java/com/musicd/server/android/HomeScreen.kt", "android/app/src/main/java/com/musicd/server/android/HomeRows.kt", "android/app/src/main/java/com/musicd/server/android/HomeTiles.kt", "android/app/src/main/java/com/musicd/server/android/AlbumTile.kt", "android/app/src/main/java/com/musicd/server/android/NoticeBanners.kt"],
+      "native": ["android/app/src/main/java/com/musicd/server/android/HomeScreen.kt", "android/app/src/main/java/com/musicd/server/android/HomeRows.kt", "android/app/src/main/java/com/musicd/server/android/HomeTiles.kt", "android/app/src/main/java/com/musicd/server/android/AlbumTile.kt", "android/app/src/main/java/com/musicd/server/android/NoticeBanners.kt", "android/app/src/main/java/com/musicd/server/android/HomeBookmarks.kt"],
       "preview": false,
       "items": {
         "notice": { "kind": "shows", "when": "the server has something to say: an empty library, no rooms, a music folder gone, the data not kept" },
@@ -311,6 +312,10 @@
         "greeting-date": { "kind": "shows", "when": "the greeting is on (Settings → Home Screen)" },
         "greeting": { "kind": "shows", "when": "the greeting is on" },
         "random-album": { "kind": "action", "label": "Random Album", "when": "Random Album is on (Settings → Home Screen)" },
+        "bookmarks-title": { "kind": "action", "label": "Bookmarks", "when": "there are bookmarks (item 567)" },
+        "bookmark": { "kind": "action", "label": "{name}", "each": true, "when": "there are bookmarks" },
+        "bookmark-art": { "kind": "shows", "each": true, "when": "there are bookmarks" },
+        "bookmark-name": { "kind": "shows", "each": true, "when": "there are bookmarks" },
         "aotd-badge": { "kind": "shows", "when": "today's album, not yet played today: its ★ Today, on its tile in the strip" },
         "downloads-title": { "kind": "action", "label": "Downloaded albums", "when": "the Android app, with an album on the phone or on its way" },
         "phone-title": { "kind": "action", "label": "Music on device", "when": "the Android app, with a folder of music on the phone" },
@@ -465,7 +470,7 @@
       }
     },
     "menu": {
-      "page": "the side menu (#menu-overlay, the row's Menu): the drawer from the left over a dimmed screen, Mandarin's mark and name with the power button (Restart, Shut down), the Offline mode switch in the app, then Pitchfork, Qobuz, Tidal, Shelf, Listen later, Rescan library with how old the library is, Export library (the library's own files as a CSV for Mandarin Migration, item 436), and Settings; a tap beside it closes it",
+      "page": "the side menu (#menu-overlay, the row's Menu): the drawer from the left over a dimmed screen, Mandarin's mark and name with the power button (Restart, Shut down), the Offline mode switch in the app, then Pitchfork, Qobuz, Tidal, Shelf, Listen later, History, Bookmarks (item 567), Rescan library with how old the library is, Export library (the library's own files as a CSV for Mandarin Migration, item 436), and Settings; a tap beside it closes it. Offline, Pitchfork, Qobuz, Tidal, History, Rescan library and Export library say \"Offline\" in the page's toast (the app's, Android's) and the menu stays open (item 571)",
       "native": ["android/app/src/main/java/com/musicd/server/android/MenuDrawer.kt"],
       "preview": false,
       "items": {
@@ -482,6 +487,7 @@
         "shelf": { "kind": "action", "label": "Shelf", "when": "online" },
         "later": { "kind": "action", "label": "Listen later" },
         "history": { "kind": "action", "label": "History" },
+        "bookmarks": { "kind": "action", "label": "Bookmarks" },
         "rescan": { "kind": "action", "label": "Rescan library" },
         "rescan-sub": { "kind": "shows", "when": "the server has said how old the library is" },
         "export": { "kind": "action", "label": "Export library" },
@@ -1031,6 +1037,26 @@
         "share": { "kind": "action", "label": "How much of a track is heard before it counts" }
       }
     },
+    "bookmarks": {
+      "page": "The Library's Bookmarks (item 567, Mallard's), from the Library's ribbon after Focus and Sort (Back to the Library) or the side menu's Bookmarks and Home's Bookmarks row (Back to Home): Back, its title; Bookmark this view with the Library's view in a line under it (its sort and way, and how many Focus choices), which asks a name (Name this bookmark, the line given) and keeps it; each bookmark: a 2 × 2 of the first four albums its view shows, its name and its line, tapped the Library opens as it saved it; Rename (Rename this bookmark) and Delete (asked first); what's said when there are none",
+      "native": ["android/app/src/main/java/com/musicd/server/android/BookmarksScreen.kt"],
+      "preview": false,
+      "items": {
+        "add": { "kind": "action", "label": "Bookmark this view" },
+        "add-sub": { "kind": "shows" },
+        "row": { "kind": "action", "label": "{name}", "each": true, "when": "there are bookmarks" },
+        "row-art": { "kind": "shows", "each": true, "when": "there are bookmarks" },
+        "row-name": { "kind": "shows", "each": true, "when": "there are bookmarks" },
+        "row-sub": { "kind": "shows", "each": true, "when": "there are bookmarks" },
+        "rename": { "kind": "action", "label": "Rename", "each": true, "when": "there are bookmarks" },
+        "delete": { "kind": "action", "label": "Delete", "each": true, "when": "there are bookmarks" },
+        "empty": { "kind": "shows", "when": "no bookmarks yet, or they couldn't be read" },
+        "name-title": { "kind": "shows", "when": "naming a bookmark", "only": "app", "why": "the page asks the name with the browser's own prompt" },
+        "name-input": { "kind": "action", "label": "Name", "when": "naming a bookmark", "only": "app", "why": "the page asks the name with the browser's own prompt" },
+        "name-cancel": { "kind": "action", "label": "Cancel", "when": "naming a bookmark", "only": "app", "why": "the page asks the name with the browser's own prompt" },
+        "name-save": { "kind": "action", "label": "Save", "when": "naming a bookmark", "only": "app", "why": "the page asks the name with the browser's own prompt" }
+      }
+    },
     "settings-backup": {
       "page": "Settings' Backup & restore (one whole backup since item 553): Back, its title; Back up every day (its ⓘ) on or off, off until switched on, and while it is on the time of day and the folder it backs up into, each kept as it is changed; Back up now, and what came of it; Restore (its ⓘ): every backup, newest first, each with what it is (a daily one, one made now, Before restore), when, what version and how big, and Restore… (all it holds, asked first; a sealed one, made before item 553, asks its passphrase, then Restore now), Download and Delete (asked first); among them the copies of the database kept before a restore or a switch of builds (item 410: what came after it, the database alone said; Restore… and Delete, no Download), and a restore's word on the music folders kept",
       "native": ["android/app/src/main/java/com/musicd/server/android/SettingsBackup.kt", "android/app/src/main/java/com/musicd/server/android/BackupParts.kt"],
@@ -1275,14 +1301,15 @@
       }
     },
     "shelf": {
-      "page": "the Shelf (/shelf, the side menu's Shelf; item 207), a phone held upright, its choices put away: the shelf of spines filling the screen down to the bar, the case in front a tall card (its cover over the artist, the album and its version, the format, the year and the catalogue number), the way back in a faint pill at the top left, the choices' tab hanging at the top and the queue's at the right edge; the bar at the foot: the progress line along its top, previous, play/pause and next, what is playing and where (a tap brings that record to the front), where the shelf is and in what order with Spin, and the zone and the volume, each opening its list or sheet over the bar; the queue drawn in from the right; a note where nothing is on the shelf; a word said for a moment at the top; and the gestures said once, in a box over it all",
-      "native": ["android/app/src/main/java/com/musicd/server/android/ShelfScreen.kt", "android/app/src/main/java/com/musicd/server/android/ShelfStage.kt", "android/app/src/main/java/com/musicd/server/android/ShelfBar.kt", "android/app/src/main/java/com/musicd/server/android/ShelfSheets.kt", "android/app/src/main/java/com/musicd/server/android/ShelfQueue.kt"],
+      "page": "the Shelf (/shelf, the side menu's Shelf; item 207), a phone held upright, its choices put away: the shelf as rows down the screen to the bar (item 569: a phone or a tablet held upright; on its side, an opened fold and a desktop, the shelf of spines with the case in front, a tall card where the stage is taller than the cover is wide), each row the album's cover, its artist over its title, and the genre over its quality and year at the right edge, the album in front marked; the way back in a faint pill at the top left, the choices' tab hanging at the top and the queue's at the right edge; the bar at the foot: the progress line along its top, previous, play/pause and next, what is playing and where (a tap brings that record to the front), where the shelf is and in what order with Spin, and the zone and the volume, each opening its list or sheet over the bar; the queue drawn in from the right; a note where nothing is on the shelf; a word said for a moment at the top; and the gestures said once, in a box over it all",
+      "native": ["android/app/src/main/java/com/musicd/server/android/ShelfScreen.kt", "android/app/src/main/java/com/musicd/server/android/ShelfStage.kt", "android/app/src/main/java/com/musicd/server/android/ShelfRowsList.kt", "android/app/src/main/java/com/musicd/server/android/ShelfBar.kt", "android/app/src/main/java/com/musicd/server/android/ShelfSheets.kt", "android/app/src/main/java/com/musicd/server/android/ShelfQueue.kt"],
       "preview": false,
       "items": {
         "back": { "kind": "action", "label": "Back to Mandarin" },
         "to-wall": { "kind": "action", "label": "Open the wall display", "when": "the wall display is switched on", "only": "page", "why": "the wall display is a screen of its own for a wall or a TV's browser, which the app has no screen of" },
-        "stage": { "kind": "action", "label": "{album} by {artist}, {n} of {count}. Arrow keys move along the shelf, Enter turns the case over." },
-        "case": { "kind": "shows", "each": true },
+        "stage": { "kind": "action", "label": "{album} by {artist}, {n} of {count}. Arrow keys move along the shelf, Enter turns the case over.", "when": "the shelf drawn as a stage (not upright: on its side, an opened fold, a desktop); on the page it stays for its note under the rows" },
+        "case": { "kind": "shows", "each": true, "when": "the shelf drawn as a stage (not upright)" },
+        "row": { "kind": "action", "label": "{album} by {artist}", "each": true, "when": "a phone or a tablet held upright (item 569): the shelf as rows, each opening its album as a tap on the case in front does" },
         "album": { "kind": "shows", "when": "the case in front tapped (it turns over and opens; item 218): the library's own album view (the album screen), over the whole screen above the bar, playing in the Shelf's room; its Back turns the case back" },
         "note-title": { "kind": "shows", "when": "nothing on the shelf: the choices leave none, the library has none yet, or it can't be read" },
         "note-why": { "kind": "shows", "when": "nothing on the shelf" },

@@ -114,8 +114,9 @@ internal static partial class Library
 
     // "downloads" and "phone" are the Android app's own rows (at the top, the
     // first off until the app turns it on). A saved row no longer here
-    // ("playlists", the playlists taken out; "lotw", the record labels) is passed over.
-    private static readonly string[] HomeRowIds = ["phone", "downloads", "later", "unplayed", "favourites", "history", "picks", "random", "library", "genres"];
+    // ("playlists", the playlists taken out; "lotw", the record labels) is passed over. "bookmarks", the
+    // Library's bookmarks (item 567), is the first of the owner's: one a saved layout lacks goes at their top.
+    private static readonly string[] HomeRowIds = ["phone", "downloads", "bookmarks", "later", "unplayed", "favourites", "history", "picks", "random", "library", "genres"];
 
     private static List<(string Id, bool On)> CleanRows(JsonNode? stored)
     {
@@ -136,7 +137,9 @@ internal static partial class Library
         foreach (var id in HomeRowIds)
         {
             if (seen.Contains(id)) continue;
-            if (id is "downloads" or "phone") rows.Insert(0, (id, id != "downloads")); else rows.Add((id, id != "downloads"));
+            if (id is "downloads" or "phone") rows.Insert(0, (id, id != "downloads"));
+            else if (id == "bookmarks") rows.Insert(rows.TakeWhile(r => r.Id is "downloads" or "phone").Count(), (id, true));
+            else rows.Add((id, id != "downloads"));
         }
         return rows;
     }

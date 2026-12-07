@@ -167,7 +167,7 @@ const SIZES_DRIVER = `(async () => {
   const box = sel => { const b = document.querySelector(sel).getBoundingClientRect(); return { l: b.left, r: b.right, w: b.width, h: b.height, t: b.top, b: b.bottom }; };
   const title = document.getElementById("album-count");
   const touch = getComputedStyle(document.getElementById("touch-nav")).display !== "none";
-  const out = { vw: innerWidth, touch, back: box("#topbar-back"), focus: box(".lib-ctl-focus"), sort: box(".lib-ctl-sort"), glass: box(".lib-filter-btn"),
+  const out = { vw: innerWidth, touch, back: box("#topbar-back"), focus: box(".lib-ctl-focus"), sort: box(".lib-ctl-sort"), marks: box(".lib-ctl-bookmarks"), glass: box(".lib-filter-btn"),
     title_shown: getComputedStyle(title).display !== "none", title: box("#album-count"), bar: box(".topbar").h };
   (touch ? document.getElementById("tnav-search") : document.querySelector(".lib-filter-btn")).click();
   await until(() => document.querySelector(".lib-filter-box"));
@@ -203,7 +203,8 @@ test("the Library's controls under the top bar on phones, tablets and desktops",
       if (r.touch) {
         const mid = x => (x.t + x.b) / 2;
         assert.ok(Math.abs(mid(r.focus) - mid(r.back)) <= 2 && Math.abs(mid(r.sort) - mid(r.back)) <= 2, at + ": Focus and Sort up in ‹'s line");
-        assert.ok(r.back.r <= r.focus.l && r.focus.r <= r.sort.l && r.sort.r <= r.vw && r.sort.r >= r.vw - 24, at + ": ‹ on the left, then Focus and Sort on the right, not overlapping");
+        assert.ok(r.back.r <= r.focus.l && r.focus.r <= r.sort.l && r.sort.r <= r.marks.l && r.marks.r <= r.vw && r.marks.r >= r.vw - 24,
+          at + ": ‹ on the left, then Focus, Sort and Bookmarks (item 567) on the right, not overlapping");
         assert.equal(r.glass.w, 0, at + ": no glass: Search in the row opens the field");
         assert.ok(r.focus.w > 50, at + ": Focus keeps its word");
         assert.ok(r.focus.h <= 36 && r.focus.h < r.back.h, at + ": the pills are smaller than the bar's buttons");

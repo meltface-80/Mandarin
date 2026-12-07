@@ -44,6 +44,15 @@ object Menu {
     /** Offline mode's row, on one line, with On or Off after its name (the owner's wording, item 98). */
     fun offlineSub(on: Boolean): String = "Offline Mode - " + if (on) "On" else "Off"
 
+    /** Said for a moment, the menu left open, for a row tapped offline that needs the server (item 571, Mallard's toast). */
+    const val OFFLINE = "Offline"
+
+    /** The rows that need the server, or Qobuz and Tidal through it: offline, the phone has nothing to answer them with. */
+    private val NEEDS_SERVER = setOf("pitchfork", "qobuz", "tidal", "history", "rescan", "export")
+
+    /** Whether the row [item] (its key in the contract) says [OFFLINE] rather than opening, the app being [offline]. */
+    fun offlineStops(item: String, offline: Boolean): Boolean = offline && item in NEEDS_SERVER
+
     /** Shut down offered: only when the server can do it (`/api/system/power`), and while that's unknown, as the page starts. */
     fun canShutDown(power: JSONObject?): Boolean = power == null || power.optBoolean("shutdown")
 
