@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.musicd.server.client.AlbumSummary
 import com.musicd.server.client.Contract
+import com.musicd.server.client.HomeServices
 import com.musicd.server.client.LibraryClient
 import com.musicd.server.client.LibraryView
 import com.musicd.server.client.NavItem
@@ -71,7 +72,7 @@ private val ROW_GAP = 20.dp
  */
 @Composable
 internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerClient?, onAlbum: (Long, String, NavList) -> Unit, onWall: (String, String) -> Unit, onLibrary: () -> Unit, onPicks: () -> Unit,
-                        onBookmarks: () -> Unit, onBookmark: (LibraryView) -> Unit,
+                        onBookmarks: () -> Unit, onBookmark: (LibraryView) -> Unit, onService: (String, String) -> Unit,
                         onNowPlaying: (String) -> Unit, onRoom: (String) -> Unit, onNav: (String) -> Unit, onPage: (String, String?) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -99,6 +100,9 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
     // The server's albums moved while Home is on screen (item 232, LibraryLive): the Library row read again at once.
     val movesSeen = remember { LibraryLive.moves }
     LaunchedEffect(LibraryLive.moves) { if (LibraryLive.moves != movesSeen && offline == null) HomeKept.libraryRow(scope, client(), NativeShell.libraryView) }
+    // The Qobuz and Tidal sections added to Home (item 568, HomeServices.kt): read where stale, on each visit and as the layout changes.
+    val sections = HomeKept.layout.mapNotNull { HomeServices.section(it) }
+    LaunchedEffect(sections, offline) { if (offline == null) client()?.let { SectionsKept.load(it, sections) } }
     LaunchedEffect(HomeKept.toTop) { if (HomeKept.toTop) { HomeKept.list.scrollToItem(0); HomeKept.toTop = false } }
     // Random Album (the page's playUnheard): the disc turns fast for two seconds, then the album chosen is offered.
     fun randomAlbum() {
@@ -125,6 +129,14 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
         val items = albums.filter { it.offset >= 0 }
         onAlbum(a.offset, zone, NavList(items.map { NavItem(it.offset, it.title) }, items.indexOfFirst { it.offset == a.offset }))
     }
+    // A section's tile: its album's page, the server making its rows first (as the browser's tiles open).
+    fun openService(a: com.musicd.server.client.ServiceAlbum) {
+        val c = client() ?: return
+        scope.launch {
+            withContext(Dispatchers.IO) { runCatching { c.serviceOpen(a.service, a.id) } }
+                .onSuccess { onAlbum(it, zone, NavList(listOf(NavItem(it, a.title)), 0)) }.onFailure { toast(com.musicd.server.client.Failure.said(it, "Couldn't open that album")) }
+        }
+    }
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         LazyColumn(Modifier.fillMaxSize(), state = HomeKept.list, contentPadding = PaddingValues(top = 14.dp, bottom = 164.dp)) {
@@ -145,6 +157,8 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
             }
             for (row in HomeKept.layout) {
                 if (!HomeKept.on(row)) continue
+                val sec = HomeServices.section(row)
+                if (sec != null) { item(row.id) { ServiceRow(sec, prefs, onTitle = { onService(sec.service, sec.tab) }, onOpen = ::openService) }; continue }
                 when (row.id) {
                     "picks" -> if (HomeKept.picks.isNotEmpty()) item(row.id) {
                         Column {

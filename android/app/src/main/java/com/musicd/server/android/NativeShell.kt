@@ -158,6 +158,8 @@ private fun Shell(client: () -> ServerClient?) {
                 // The Library's bookmarks (item 567): their screen, or the Library opened on one.
                 onBookmarks = { nav.navigate(ShellRoute.bookmarks(args.second)) },
                 onBookmark = { view -> openBookmark(nav, view) },
+                // A Qobuz or Tidal section's row (item 568): its title opens the browser on that section.
+                onService = { service, tab -> nav.navigate(ShellRoute.serviceBrowser(service, args.second, tab = tab)) },
                 onNowPlaying = { id -> nav.navigate(ShellRoute.nowPlaying(id)) { launchSingleTop = true } },
                 onRoom = NativeShell::roomChosen,
                 onNav = NativeShell::homeNav,

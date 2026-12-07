@@ -77,7 +77,9 @@ let homeRowsDraft = [];
 function renderHomeRowsList() {
   if (!homeRowsList) return;
   homeRowsList.innerHTML = "";
-  const titles = window.__homeRowTitles ? window.__homeRowTitles() : {};
+  // Home's own rows, and the Qobuz and Tidal sections added to it (item 568, home-services.js), each by its own name.
+  const titles = Object.assign({}, window.__homeRowTitles ? window.__homeRowTitles() : {},
+    window.__homeServiceRows ? window.__homeServiceRows.titles(homeRowsDraft) : {});
   const downloaded = window.__downloadedCount ? window.__downloadedCount() : 0;
   for (const row of homeRowsDraft) {
     // Rows this device doesn't have (Downloaded albums, outside the Android

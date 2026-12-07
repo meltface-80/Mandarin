@@ -353,17 +353,18 @@ function initServiceBrowser(cfg) {
     } catch (e) { /* the static tabs */ }
   }
 
-  function openOverlay() {
+  // Opened on its first tab, or on [tab] (a section on Home, its title tapped: item 568, home-services.js).
+  function openOverlay(tab) {
     if (overlayVisible()) return;
-    activeTab = defaultTab;
+    activeTab = typeof tab === "string" && tab ? tab : defaultTab;
     resetSearchBox();
-    sb.viewStack = [{ kind: "tab", tab: defaultTab }];
+    sb.viewStack = [{ kind: "tab", tab: activeTab }];
     history.pushState({ [cfg.historyKey]: 1 }, ""); // a back press from the root view closes the overlay
     overlay.classList.remove("hidden");
     sb.render(currentView());
     loadTabs();
   }
-  btn.addEventListener("click", openOverlay);
+  btn.addEventListener("click", () => openOverlay());
 
   // For the search screen (v0.6.24): this service's album tile, and an
   // artist's albums in this browser (‹ Back goes to its first tab, × closes
@@ -371,6 +372,7 @@ function initServiceBrowser(cfg) {
   window.__serviceBrowsers = window.__serviceBrowsers || {};
   window.__serviceBrowsers[cfg.service] = {
     tile: (a) => sb.buildAlbumRow(a, { outside: true }),
-    openArtist: (ar) => { openOverlay(); pushView({ kind: "artist", artistId: ar.id, artistName: ar.name }); }
+    openArtist: (ar) => { openOverlay(); pushView({ kind: "artist", artistId: ar.id, artistName: ar.name }); },
+    openTab: (tab) => openOverlay(tab)
   };
 }

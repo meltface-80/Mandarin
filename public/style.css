@@ -3347,6 +3347,28 @@ input.vol-range::-moz-range-thumb {
   color: var(--text-dim); font-size: 13px; font-family: inherit;
 }
 .qobuz-tab.is-active { color: var(--accent-text); border-color: var(--accent); }
+/* A pill is held to add its section to Home (item 568, app/home-services.js): no callout or selection under the finger. */
+#qobuz-tabs .qobuz-tab, #tidal-tabs .qobuz-tab { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+/* Add to Home, over the pill held: the zone picker's popover (.mt-zone-popover), the pill's name over one boxed button. */
+.home-add-pop {
+  position: fixed; z-index: 90; width: 252px; box-sizing: border-box;
+  padding: 10px 10px 14px;
+  background: var(--bg-elev); border: 1px solid var(--border); border-radius: 14px;
+  box-shadow: var(--shadow-card);
+}
+.home-add-pop.hidden { display: none; }
+.home-add-title {
+  font-size: 11px; text-transform: uppercase; letter-spacing: .08em;
+  color: var(--text-faint); padding: 2px 8px 10px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.home-add-btn {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 11px 12px; border: 1px solid var(--border); border-radius: 10px;
+  background: transparent; color: var(--text); font: inherit; font-size: 15px; text-align: left; cursor: pointer;
+}
+.home-add-btn:hover { background: var(--bg-elev-2); }
+.home-add-btn svg { width: 20px; height: 20px; color: var(--accent); flex-shrink: 0; }
 
 /* Qobuz browser: artist matches strip (search results) */
 #qobuz-artists, #tidal-artists {

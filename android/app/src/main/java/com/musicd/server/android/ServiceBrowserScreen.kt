@@ -2,10 +2,12 @@ package com.musicd.server.android
 
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,6 +56,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.musicd.server.client.Contract
+import com.musicd.server.client.HomeRows
+import com.musicd.server.client.HomeServices
 import com.musicd.server.client.Palette
 import com.musicd.server.client.ServerClient
 import com.musicd.server.client.ServiceAlbum
@@ -62,6 +66,7 @@ import com.musicd.server.client.ServiceBrowse
 import com.musicd.server.client.ServicePage
 import com.musicd.server.client.ServiceTab
 import com.musicd.server.client.WallPrefs
+import com.musicd.server.client.addHomeSection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -112,17 +117,33 @@ internal object ServiceBrowsers {
  * picture, name and biography, their albums with Load more. A tile opens the album's own page natively (the server makes
  * its library rows first, [onAlbum] with its offset); its favourite is read again when the browser comes back.
  * [kept] holds what it shows; [startArtist] an artist to open straight away (the search's), [startSearch] words to search
- * for straight away (Pitchfork's Find on Qobuz).
+ * for straight away (Pitchfork's Find on Qobuz), [startTab] the section to open on (Home's row of it, item 568). A pill
+ * held offers Add to Home above it (HomeAddPop.kt), the section then a row of Home's.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun ServiceBrowserScreen(kept: ServiceKept, startArtist: Pair<String, String>?, startSearch: String, prefs: WallPrefs, client: () -> ServerClient?, onClose: () -> Unit, onAlbum: (Long) -> Unit) {
+internal fun ServiceBrowserScreen(kept: ServiceKept, startArtist: Pair<String, String>?, startSearch: String, prefs: WallPrefs, client: () -> ServerClient?, onClose: () -> Unit, onAlbum: (Long) -> Unit,
+                                  startTab: String = "") {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
     val service = kept.service
     val (cols, _) = wallColumns(prefs)
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
-    fun tabOf(id: String): ServiceTab = kept.tabs.firstOrNull { it.id == id } ?: kept.tabs.first()
+    // The section asked to open on is its own tab before Tidal has said its lists.
+    fun tabOf(id: String): ServiceTab = kept.tabs.firstOrNull { it.id == id }
+        ?: ServiceTab(id, id, "featured").takeIf { id.isNotEmpty() && id == startTab } ?: kept.tabs.first()
+    // The pill held (item 568): Add to Home offered above it.
+    var held by remember { mutableStateOf<String?>(null) }
+    fun addHome(t: ServiceTab) {
+        held = null
+        val c = client() ?: return
+        scope.launch {
+            withContext(Dispatchers.IO) { runCatching { c.addHomeSection(service, t) } }
+                .onSuccess { j -> HomeKept.setLayout(HomeRows.parse(j)); toast(HomeServices.added(t.label.trim(), !j.optBoolean("added", true))) }
+                .onFailure { toast(com.musicd.server.client.Failure.said(it, "Couldn't add it to Home")) }
+        }
+    }
 
     /** [v] read from [path] (its first page), its status line written by [status]; a failure said in the status line. */
     fun show(v: ServiceView, path: String, loading: String, status: (ServicePage) -> String) {
@@ -189,6 +210,7 @@ internal fun ServiceBrowserScreen(kept: ServiceKept, startArtist: Pair<String, S
     LaunchedEffect(Unit) {
         if (!kept.started) {
             kept.started = true
+            if (startTab.isNotEmpty()) kept.tab = startTab
             showTab(kept.tab)
             if (startSearch.isNotBlank()) kept.field = startSearch
             startArtist?.let { (id, name) -> if (id.isNotEmpty()) showArtist(id, name) }
@@ -230,7 +252,11 @@ internal fun ServiceBrowserScreen(kept: ServiceKept, startArtist: Pair<String, S
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(start = 6.dp, top = 2.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (t in kept.tabs) {
                     val on = artist == null && kept.searched.isEmpty() && kept.tab == t.id
-                    BrowserTab(Modifier.parity("service-browser.tab", Contract.label("service-browser.tab", 0, t.label)).clip(CircleShape).clickable { kept.field = ""; kept.artist = null; if (kept.tab != t.id || kept.searched.isNotEmpty()) showTab(t.id) }, t.label, on)
+                    Box {
+                        BrowserTab(Modifier.parity("service-browser.tab", Contract.label("service-browser.tab", 0, t.label)).clip(CircleShape)
+                            .combinedClickable(onLongClick = { held = t.id }) { kept.field = ""; kept.artist = null; if (kept.tab != t.id || kept.searched.isNotEmpty()) showTab(t.id) }, t.label, on)
+                        HomeAddPop(t.label.trim(), held == t.id, onDismiss = { held = null }, onAdd = { addHome(t) })
+                    }
                 }
             }
         }

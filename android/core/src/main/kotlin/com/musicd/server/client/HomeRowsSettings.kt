@@ -34,9 +34,12 @@ object HomeRowsSettings {
         return out
     }
 
+    /** A row's name in the list: its own, a Qobuz or Tidal section's by its title and service (item 568); none for one this phone hasn't. */
+    fun name(r: HomeRow): String? = TITLES[r.id] ?: HomeServices.section(r)?.let { HomeServices.listed(it.title, it.service) }
+
     /** The rows as the list shows them: only those this phone has, Downloaded albums held on while [downloaded] albums are on the phone. */
     fun listed(rows: List<HomeRow>, downloaded: Int): List<ListedRow> = rows.mapNotNull { r ->
-        val name = TITLES[r.id] ?: return@mapNotNull null
+        val name = name(r) ?: return@mapNotNull null
         val held = r.id == "downloads" && downloaded > 0
         val why = r.unavailable ?: if (held) HELD else null
         ListedRow(r.id, name, why, held || (r.unavailable == null && r.on))
@@ -53,7 +56,7 @@ object HomeRowsSettings {
         val at = rows.indexOfFirst { it.id == id }
         if (at < 0) return rows
         var other = at + by
-        while (other in rows.indices && rows[other].id !in TITLES) other += by
+        while (other in rows.indices && name(rows[other]) == null) other += by
         if (other !in rows.indices) return rows
         val out = rows.toMutableList()
         out[at] = rows[other]; out[other] = rows[at]

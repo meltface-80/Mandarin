@@ -82,10 +82,15 @@ object ShellRoute {
 
     const val SERVICE = "service"
     const val ARTIST_ID = "artistId"
-    /** A service's browser (item 73): Qobuz or Tidal, opened on its first tab, or straight on one of its artists ([ARTIST_ID] and [NAME]), or a search ([Q]). */
-    const val SERVICE_BROWSER = "service/{$SERVICE}?$ARTIST_ID={$ARTIST_ID}&name={name}&q={q}&$ZONE={$ZONE}"
-    fun serviceBrowser(service: String, zoneId: String, artistId: String = "", artistName: String = "", q: String = ""): String =
-        "service/" + enc(service) + "?$ARTIST_ID=" + enc(artistId) + "&name=" + enc(artistName) + "&q=" + enc(q) + "&$ZONE=" + enc(zoneId)
+    const val TAB = "tab"
+    /**
+     * A service's browser (item 73): Qobuz or Tidal, opened on its first tab, or straight on one of its artists ([ARTIST_ID]
+     * and [NAME]), or a search ([Q]), or on its section [TAB] (a section on Home, its title tapped: item 568).
+     */
+    const val SERVICE_BROWSER = "service/{$SERVICE}?$ARTIST_ID={$ARTIST_ID}&name={name}&q={q}&$ZONE={$ZONE}&$TAB={$TAB}"
+    fun serviceBrowser(service: String, zoneId: String, artistId: String = "", artistName: String = "", q: String = "", tab: String = ""): String =
+        "service/" + enc(service) + "?$ARTIST_ID=" + enc(artistId) + "&name=" + enc(artistName) + "&q=" + enc(q) + "&$ZONE=" + enc(zoneId) +
+            (if (tab.isEmpty()) "" else "&$TAB=" + enc(tab))
 
     const val PANE = "pane"
     /** Settings (item 76): its list ("home"), Setup's ("setup"), or one of its pages the app draws ("account"). */

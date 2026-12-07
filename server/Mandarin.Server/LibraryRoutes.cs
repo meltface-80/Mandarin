@@ -97,6 +97,7 @@ internal static partial class Library
         ["/api/settings/history"] = SaveHistorySettings,
         ["/api/bookmarks"] = SaveBookmark,
         ["/api/bookmarks/delete"] = DeleteBookmark,
+        ["/api/home/services/add"] = AddHomeSection,   // a Qobuz or Tidal section on Home (item 568, HomeSectionRoutes.cs)
         ["/api/identify/settings"] = IdentifySettings,
         ["/api/identify/accept"] = IdentifyAccept,
         ["/api/identify/reject"] = IdentifyReject,

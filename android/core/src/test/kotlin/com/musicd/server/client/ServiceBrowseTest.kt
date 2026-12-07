@@ -56,6 +56,8 @@ class ServiceBrowseTest {
         assertEquals("Removed from Qobuz favourites", ServiceBrowse.favourited("qobuz", false))
         assertEquals("service/qobuz?artistId=1&name=Q%20Artist&q=&zone=z", ShellRoute.serviceBrowser("qobuz", "z", "1", "Q Artist"))
         assertEquals("service/qobuz?artistId=&name=&q=Artist%20A&zone=z", ShellRoute.serviceBrowser("qobuz", "z", q = "Artist A"))
-        assertEquals("service/{service}?artistId={artistId}&name={name}&q={q}&zone={zone}", ShellRoute.SERVICE_BROWSER)
+        assertEquals("service/{service}?artistId={artistId}&name={name}&q={q}&zone={zone}&tab={tab}", ShellRoute.SERVICE_BROWSER)
+        // On a section (item 568): Home's row's title.
+        assertEquals("service/tidal?artistId=&name=&q=&zone=z&tab=rising", ShellRoute.serviceBrowser("tidal", "z", tab = "rising"))
     }
 }
