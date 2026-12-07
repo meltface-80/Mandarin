@@ -269,7 +269,8 @@ test("the library in C# answers as the Node server did", { skip, timeout: 180000
     assert.deepEqual([r.hour, r.enabled], [7, false]);
     assert.equal((await fetch(B + "/api/settings/smart-picks", { method: "POST", headers: JH, body: JSON.stringify({ hour: 24 }) })).status, 400);
     r = await post("/api/settings/home-rows", { rows: [{ id: "random" }, { id: "history", on: false }, { id: "nope" }, { id: "random" }] });
-    assert.deepEqual(r.rows.slice(0, 4).map(x => x.id), ["downloads", "phone", "random", "history"], "the app's rows at the top, then as given");
+    assert.deepEqual(r.rows.slice(0, 5).map(x => x.id), ["downloads", "phone", "bookmarks", "random", "history"],
+      "the app's rows at the top, then the bookmarks (item 567: the first of the owner's where the layout lacks them), then as given");
     assert.equal((await fetch(B + "/api/settings/home-rows", { method: "POST", headers: JH, body: JSON.stringify({ rows: [{ id: "x" }] }) })).status, 400);
     await same("/api/settings/display", "after saving: ");
     await sameSmartPicks("after saving: ");   // in the recording's order

@@ -6148,3 +6148,28 @@ html.native-over.native-over-settings #settings-overlay:not(.hidden) { visibilit
 .history-empty { color: var(--text-dim); }
 .history-share { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--text-dim); font-size: 13.5px; }
 
+
+/* The Library's bookmarks (item 567, app/bookmarks.js and home-bookmarks.js; Mallard's marks-screen.css): the ribbon
+   after Focus and Sort, the Bookmarks screen's rows with a 2 × 2 of the first four albums each opens, and Home's tiles. */
+.lib-ctl-bookmarks { flex: 0 0 auto; }
+.lib-ctl-bookmarks svg { width: 15px; height: 15px; display: block; }
+.marks-page { grid-column: 1 / -1; display: flex; flex-direction: column; padding: 4px 0 24px; }
+.bm-add { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 0; background: none; border: 0;
+  border-bottom: 1px solid var(--panel-hairline); color: var(--accent-text); font: inherit; text-align: left; cursor: pointer; }
+.bm-add-name { font-size: 15px; font-weight: 600; }
+.bm-list { display: flex; flex-direction: column; }
+.bm-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--panel-hairline); }
+.bm-open { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 14px; background: none; border: 0; padding: 0;
+  color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.bm-words { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.bm-name { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.bm-sub { color: var(--text-dim); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bm-act { flex: 0 0 auto; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: none;
+  color: var(--text-dim); font: inherit; font-size: 13px; cursor: pointer; }
+.bm-act.is-del { color: var(--danger, #e8836b); }
+.bm-empty { color: var(--text-dim); margin: 12px 0; }
+.marks-art { flex: 0 0 auto; width: 56px; height: 56px; border-radius: 6px; overflow: hidden; background: var(--bg-elev-2, #262a2f);
+  display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 1px; }
+.marks-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.marks-art.is-one { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+.home-bookmark-tile .album-art-wrap .marks-art { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; gap: 2px; }

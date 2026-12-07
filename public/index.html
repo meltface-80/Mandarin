@@ -282,6 +282,12 @@
              list you reorder and the rows that render cannot drift apart.
              Reordering MOVES these nodes; it never rebuilds them from markup
              (CLAUDE.md pre-flight step 4). -->
+        <!-- Bookmarks (item 567): the Library's saved views, each a 2 × 2 of the first four albums it shows with its
+             name and way; the title opens them all (app/home-bookmarks.js). Hidden while there are none. -->
+        <div class="home-section home-section-bookmarks hidden" data-row="bookmarks">
+          <h2 class="home-section-title home-section-link" id="home-bookmarks-title" role="button" tabindex="0" data-parity="home.bookmarks-title">Bookmarks</h2>
+          <div id="home-bookmarks" class="home-carousel"></div>
+        </div>
         <div class="home-section home-section-unplayed" data-row="unplayed">
           <h2 class="home-section-title home-section-link" id="home-unplayed-title" role="button" tabindex="0" data-parity="home.unplayed-title">Not played in 6 months</h2>
           <div id="home-unplayed" class="home-carousel"></div>
@@ -762,6 +768,11 @@
         <button class="menu-item" type="button" data-action="history" data-parity="menu.history">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
           <span>History</span>
+        </button>
+        <!-- The Library's bookmarks (item 567, app/bookmarks.js): saved views of the Library, the Bookmarks screen. -->
+        <button class="menu-item" type="button" data-action="bookmarks" data-parity="menu.bookmarks">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
+          <span>Bookmarks</span>
         </button>
         <div class="menu-sep"></div>
         <button class="menu-item" type="button" data-action="rescan-library" aria-label="Rescan library" data-parity="menu.rescan">
