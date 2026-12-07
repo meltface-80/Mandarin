@@ -91,6 +91,7 @@ internal object HomeKept {
         picks.clear(); genres.clear(); genresNote = null; aotd = null
         phoneKeys.clear(); downloads.clear(); serverAlbums.clear()
         BookmarksKept.reset()
+        SectionsKept.reset()
         rowsAt = 0; unplayedLoaded = false; genresLoaded = false
     }
 
