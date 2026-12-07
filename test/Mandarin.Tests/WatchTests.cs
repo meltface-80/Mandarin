@@ -108,8 +108,9 @@ public sealed partial class WatchTests
         int during = Scans() - @base;
         Assert.True(during >= 3, $"read while the copy went on ({during} scans in {copying.ElapsedMilliseconds} ms)");
         // Once it ends, the last of it read (a scan or two more: one may have been under way as it ended), then quiet:
-        // no reading on and on.
-        await Task.Delay(1500 + Gap + Settled);
+        // no reading on and on. Waited out until the watcher has nothing left to read (item 575: on a busy runner the
+        // scan under way as the copy ended took seconds, and the change heard during it was read after a fixed wait).
+        await Idle(s, Scans, 1500 + Gap + Settled);
         int after = Scans();
         Assert.True(after - (@base + during) <= 2, $"a scan or two more for the last of it ({after - @base - during})");
         await Task.Delay(Settled);
@@ -231,6 +232,20 @@ public sealed partial class WatchTests
         await Until(() => s.Server.Logs.Any(l => l.Contains("[watch] looking at " + a + " every", StringComparison.Ordinal)));
         Assert.Contains(s.Server.Logs, l => l.Contains("[watch] looking at " + a + " every", StringComparison.Ordinal) && l.Contains("(cifs) in it", StringComparison.Ordinal));
         NothingReadForNothing(s.Server.Logs);
+    }
+
+    // Until no scan is running and none has begun for [quietMs] (a minute at most): a change heard during a scan is read
+    // no later than the quiet after it ends.
+    private static async Task Idle(LibraryServer s, Func<int> scans, int quietMs)
+    {
+        var t0 = Stopwatch.StartNew();
+        while (t0.ElapsedMilliseconds < 60000)
+        {
+            int n = scans();
+            while ((await s.Status())["scan"].Bool("running") == true && t0.ElapsedMilliseconds < 60000) await Task.Delay(100);
+            await Task.Delay(quietMs);
+            if (scans() == n && (await s.Status())["scan"].Bool("running") != true) return;
+        }
     }
 
     // Item 575: a reading only for a change. A timer that had already gone off when the watcher set the next one went off
