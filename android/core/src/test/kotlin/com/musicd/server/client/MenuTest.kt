@@ -81,4 +81,14 @@ class MenuTest {
         assertTrue(Menu.canShutDown(null))
         assertFalse(Menu.canShutDown(JSONObject("""{"shutdown":false}""")))
     }
+
+    @Test fun `offline, a row that needs the server says Offline rather than open on nothing (item 571)`() {
+        assertEquals("Offline", Menu.OFFLINE)
+        for (row in listOf("qobuz", "tidal", "pitchfork", "history", "rescan", "export")) {
+            assertTrue(row, Menu.offlineStops(row, offline = true))
+            assertFalse(row, Menu.offlineStops(row, offline = false))
+        }
+        // What the phone answers itself, and the switch: open offline as ever.
+        for (row in listOf("later", "settings", "offline", "home")) assertFalse(row, Menu.offlineStops(row, offline = true))
+    }
 }
