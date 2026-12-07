@@ -3531,11 +3531,8 @@ input.vol-range::-moz-range-thumb {
   color: var(--accent-text); font-size: 14px; font-weight: 600;
   text-decoration: underline; word-break: break-all; text-align: center;
 }
-.tidal-auth-code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 22px; letter-spacing: .18em; color: var(--text);
-  padding: 4px 10px; border-radius: 8px; background: var(--bg-elev);
-}
+/* The address Tidal showed after signing in, pasted back (item 561), the width of the block. */
+.tidal-auth-pending .settings-token-input { width: 100%; box-sizing: border-box; }
 
 /* ------------------------------------------------------------------ */
 /*  Old-Safari (<15) square-tile fallback                              */
@@ -3806,6 +3803,31 @@ input.vol-range::-moz-range-thumb {
   .pick-actions { flex-direction: row; width: 100%; }
   .pick-add, .pick-block { flex: 1 1 0; text-align: center; }
 }
+/* An album's versions on Qobuz and Tidal (item 555): ⊕ adds one to that service's favourites, ⊖ takes it off. */
+.album-version-fav { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border); background: var(--bg);
+  color: var(--accent); font-size: 22px; line-height: 1; cursor: pointer; }
+.album-version-fav.is-remove { color: var(--text-dim); }
+.album-version-fav:disabled { opacity: .5; cursor: default; }
+.album-version-row.is-catalogue { cursor: default; }
+/* Smart Picks' Why these picks and Tune (item 550, Rouen's): the two before the picks, and their sheets. */
+.picks-tools { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
+.picks-tools .pick-block { flex: 0 0 auto; color: var(--text); }
+.why-body p, .lib-sheet-body .tune-note { margin: 0 0 10px; }
+.why-dim { color: var(--text-dim); }
+.why-small { font-size: 12px; margin-top: 14px; }
+.why-genre { margin: 14px 0 6px; font-size: 14px; font-weight: 700; }
+.why-seed { margin: 0 0 10px; font-size: 13px; line-height: 1.4; }
+.why-seed-name { font-weight: 600; color: var(--text); }
+.tune-label { margin: 12px 0 2px; font-weight: 600; }
+.tune-range { width: 100%; accent-color: var(--accent); }
+.tune-ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-dim); }
+.tune-item { margin: 8px 0 4px; }
+.tune-chips { display: flex; gap: 4px; }
+.lib-sheet-body .tune-chip { flex: 1 1 0; min-width: 0; padding: 4px 3px; white-space: normal; line-height: 1.15; font-size: 12px; }
+.lib-sheet-body .tune-chip.on { border-color: var(--accent); color: var(--text); background: var(--accent-soft); }
+.tune-person { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+.tune-person span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lib-sheet-foot .pick-add, .lib-sheet-foot .pick-block { flex: 1 1 0; }
 /* 12 genre buttons divide evenly into 2 / 3 / 4 / 6 columns, so every screen
    width shows full rows with no lone trailing card. */
 .home-genre-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
@@ -5576,13 +5598,13 @@ html .topbar .icon-btn.wall-sort-btn { width: auto; min-width: 44px; padding: 0 
 }
 .menu-head .power-open:hover, .menu-head .power-open[aria-expanded="true"] { background: #b71c1c; border-color: #b71c1c; }
 
-/* Backup & restore (v0.6.14). */
-.backup-parts { display: grid; gap: 8px; margin: 6px 0 12px; }
-.backup-part { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
-.backup-part input { margin-top: 3px; accent-color: var(--accent); width: 18px; height: 18px; flex: 0 0 auto; }
-.backup-part span { display: flex; flex-direction: column; }
-.backup-part b { font-weight: 600; color: var(--text); }
-.backup-part small, .backup-item small { color: var(--text-dim); font-size: 12.5px; line-height: 1.35; }
+/* Backup & restore (v0.6.14; one whole backup on a schedule since item 553). */
+.backup-when { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; align-items: center; margin: 4px 0 12px; }
+.backup-when.hidden { display: none; }
+.backup-field { display: contents; }
+.backup-field span { color: var(--text-dim); font-size: 13.5px; }
+.backup-field input { min-width: 0; }
+.backup-item small { color: var(--text-dim); font-size: 12.5px; line-height: 1.35; }
 .backup-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .backup-list { display: grid; gap: 10px; margin-top: 10px; }
 .backup-item { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
@@ -5592,11 +5614,7 @@ html .topbar .icon-btn.wall-sort-btn { width: auto; min-width: 44px; padding: 0 
 .backup-item-actions a.settings-update-btn { text-decoration: none; display: inline-flex; align-items: center; }
 .backup-restore { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
 .backup-restore.hidden { display: none; }
-.backup-file-restore { border-top: 0; padding-top: 0; }
-/* A backup's passphrase (v0.9.0): to seal one, and to open a sealed one on restore. */
-.backup-pass { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; }
-.backup-pass span { display: flex; flex-direction: column; }
-.backup-pass small { color: var(--text-dim); font-size: 12.5px; line-height: 1.35; }
+/* A sealed backup's passphrase (one made before item 553), asked on restore. */
 .backup-restore .backup-pass-in { display: block; margin: 0 0 10px; }
 
 /* The Qobuz browser's album page (v0.6.23): playing from it, and its tracks. */
@@ -6114,3 +6132,19 @@ html.native-over.native-over-settings #settings-overlay:not(.hidden) { visibilit
 .modal.album-wide .aw-mid .bio-text { font-size: 15px; line-height: 1.6; }
 /* About the artist is the three columns' alone. */
 .modal:not(.album-wide) #album-artist-bio { display: none; }
+
+/* Listening History (item 552, listen-history.js): a list across the whole wall. */
+.history-page { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 12px; padding: 4px 0 24px; }
+.history-tools { display: flex; gap: 8px; }
+.history-search { flex: 1 1 auto; min-width: 0; }
+.history-sort, .history-share select { background: var(--surface-2, #1f232b); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 6px 8px; }
+.history-list { display: flex; flex-direction: column; }
+.history-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+.history-art { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; background: var(--surface-2, #1f232b); flex: 0 0 auto; }
+.history-words { flex: 1 1 auto; min-width: 0; }
+.history-title { font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-sub, .history-when { color: var(--text-dim); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-remove { background: none; border: 0; color: var(--text-dim); font-size: 18px; padding: 8px; cursor: pointer; flex: 0 0 auto; }
+.history-empty { color: var(--text-dim); }
+.history-share { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--text-dim); font-size: 13.5px; }
+

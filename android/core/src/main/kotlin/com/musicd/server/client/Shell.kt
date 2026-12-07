@@ -67,6 +67,10 @@ object ShellRoute {
     const val PICKS = "picks?$ZONE={$ZONE}"
     fun picks(zoneId: String): String = "picks?$ZONE=" + enc(zoneId)
 
+    /** Listening History (item 552): the side menu's History, played again in [ZONE]. */
+    const val HISTORY = "history?$ZONE={$ZONE}"
+    fun history(zoneId: String): String = "history?$ZONE=" + enc(zoneId)
+
     const val Q = "q"
     /** The search (item 61): the words it opens with ([Q], none for an empty field), its albums playing in [ZONE]. */
     const val SEARCH = "search?$Q={$Q}&$ZONE={$ZONE}"

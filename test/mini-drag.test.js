@@ -37,9 +37,13 @@ const SHOW = `(async () => {
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
   return true;
 })()`;
-const BOX = `(() => { const el = document.getElementById("mini-transport"), b = el.getBoundingClientRect();
+// Read on the page as SHOW left it (its `same`): a page loaded afresh under the test (item 556: the status notice reloaded
+// one opened during the library's first scan) is said as such, not as a bar that didn't move.
+const BOX = `(() => { const el = document.getElementById("mini-transport");
+  if (!el) return { gone: true, url: location.href, state: document.readyState, same: window.__infoClicks !== undefined };
+  const b = el.getBoundingClientRect();
   return { l: Math.round(b.left), t: Math.round(b.top), r: Math.round(b.right), b: Math.round(b.bottom), w: Math.round(b.width), h: Math.round(b.height),
-    down: el.classList.contains("mt-drop-down"), clicks: window.__infoClicks, vw: innerWidth, vh: innerHeight }; })()`;
+    down: el.classList.contains("mt-drop-down"), clicks: window.__infoClicks, same: window.__infoClicks !== undefined, vw: innerWidth, vh: innerHeight }; })()`;
 // A spot on the bar that is the bar itself (no button): near its top right corner.
 const GRIP = `(() => { const b = document.getElementById("mini-transport").getBoundingClientRect(); const x = b.right - 6, y = b.top + 6;
   return { x, y, bare: document.elementFromPoint(x, y) === document.getElementById("mini-transport") }; })()`;
@@ -53,7 +57,7 @@ async function drag(page, from, dx, dy, steps = 8) {
   await page.mouse("mousePressed", from.x, from.y);
   for (let i = 1; i <= steps; i++) { await page.mouse("mouseMoved", from.x + dx * i / steps, from.y + dy * i / steps); await sleep(10); }
   await page.mouse("mouseReleased", from.x + dx, from.y + dy);
-  const done = `(() => { const el = document.getElementById("mini-transport"), b = el.getBoundingClientRect();
+  const done = `(() => { const el = document.getElementById("mini-transport"); if (!el) return true; const b = el.getBoundingClientRect();
     return !el.classList.contains("is-dragging") && (Math.round(b.left) !== ${start.l} || Math.round(b.top) !== ${start.t}); })()`;
   for (let i = 0; i < 100 && !(await page.eval(done)); i++) await sleep(50);
   await sleep(80);
@@ -79,8 +83,8 @@ test("the desktop mini player can be dragged about, stays on screen, and is reme
       assert.ok(g.bare, "the grip spot is the bar itself");
       await drag(page, g, -900, -400, 4);
       const moved = await page.eval(BOX);
-      assert.equal(moved.l, home.l - 900, "it follows the mouse across");
-      assert.equal(moved.t, home.t - 400, "and up");
+      assert.equal(moved.l, home.l - 900, "it follows the mouse across: " + JSON.stringify(moved));
+      assert.equal(moved.t, home.t - 400, "and up: " + JSON.stringify(moved));
       assert.equal(moved.clicks, 0, "a drag is not a click");
 
       // A click on the title still is, straight after a drag.
@@ -133,7 +137,7 @@ test("the desktop mini player can be dragged about, stays on screen, and is reme
       const before = await page.eval(BOX);
       await drag(page, await page.eval(GRIP), -400, -300);
       const after = await page.eval(BOX);
-      assert.deepEqual([after.l, after.t], [before.l, before.t], "on a tablet it doesn't move");
+      assert.deepEqual([after.l, after.t], [before.l, before.t], "on a tablet it doesn't move: " + JSON.stringify(after));
       assert.deepEqual(page.errors, []);
     } finally { await tb.close(); }
   } finally { await srv.stop(); }

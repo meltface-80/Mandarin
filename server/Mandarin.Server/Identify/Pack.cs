@@ -225,6 +225,7 @@ internal sealed partial class MbPack
         o["group_mbid"] = GidText(gGid);
         o["title"] = Js.Truthy(gTitle) ? gTitle : Or(title, "");
         o["artist"] = Or(artist, "");
+        if (LeadArtist(b) is var (am, an)) { o["artist_mbid"] = am; o["artist_note"] = an; }   // its act's id, where the pack carries it (item 560)
         o["year"] = YearOf(first);
         o["date"] = DateText(first);
         o["release_title"] = Or(title, "");
@@ -242,20 +243,12 @@ internal sealed partial class MbPack
         return o;
     }
 
-    public void Close()
-    {
-        lock (gate)
-        {
-            if (closed) return;
-            closed = true;
-            try { db.Dispose(); } catch (Exception) { /* closed */ }
-        }
-    }
 }
 
 /* MusicBrainz, asking the pack first for a barcode or a release (withPack): what the pack has needs no request. */
-internal sealed class PackFirst(MusicBrainz mb, Func<MbPack?> pack) : IReleases
+internal sealed partial class PackFirst(MusicBrainz mb, Func<MbPack?> pack) : IReleases
 {
+    public MbPack? Pack => pack();   // the pack now, or null (item 560: identify's act ids, read from it first)
     public readonly MusicBrainz Mb = mb;
     public int PackHits;
 
@@ -274,8 +267,6 @@ internal sealed class PackFirst(MusicBrainz mb, Func<MbPack?> pack) : IReleases
     }
     public Task<List<JsObj>> ByCatno(object? catno, object? label = null) => Mb.ByCatno(catno, label);
     public Task<List<JsObj>> ByIsrc(object? isrc) => Mb.ByIsrc(isrc);
-    public Task<List<JsObj>> Search(object? title, object? artist, object? tracks = null, double limit = 10, bool loose = false) => Mb.Search(title, artist, tracks, limit, loose);
-    public Task<List<JsObj>> GroupReleases(object? mbid) => Mb.GroupReleases(mbid);
 }
 
 /* The pack alone, while musicbrainz.org isn't answering (identifyFromPack). */
@@ -520,7 +511,7 @@ internal sealed partial class PackStore
             o["latest"] = l;
         }
         else o["latest"] = null;
-        o["newer"] = p != null && lt != null && Js.Truthy(lt["built"]) && Gt(lt["built"], Js.Truthy(p.Meta("built")) ? p.Meta("built") : "");
+        o["newer"] = p != null && lt != null && (Js.Truthy(lt["built"]) && Gt(lt["built"], Js.Truthy(p.Meta("built")) ? p.Meta("built") : "") || Fuller(p, lt));
         if (j != null)
         {
             var jo = new JsObj();
@@ -561,17 +552,6 @@ internal sealed partial class PackStore
         try { return await Http.GetAsync(address, HttpCompletionOption.ResponseHeadersRead, ct); }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw new LookupError("The operation was aborted due to timeout"); }
         catch (HttpRequestException e) { throw new LookupError("fetch failed" + (e.InnerException != null ? " (" + e.InnerException.Message + ")" : "")); }
-    }
-
-    /* What's published: its date, size and checksum. */
-    public async Task<JsObj> Describe()
-    {
-        using var cts = new CancellationTokenSource(30000);
-        using var r = await Fetch($"{url}/mbpack-{MbPack.Format}.json", cts.Token);
-        if (!r.IsSuccessStatusCode) throw new LookupError((int)r.StatusCode == 404 ? "no pack is published yet" : "HTTP " + (int)r.StatusCode);
-        var d = JsJson.Parse(await r.Content.ReadAsStringAsync(cts.Token)) as JsObj ?? new JsObj();
-        lock (gate) latest = d;
-        return d;
     }
 
     /* The bytes of a response as they come, counted and hashed (the download's progress and its checksum). */
@@ -634,11 +614,8 @@ internal sealed partial class PackStore
             var gz = Js.ToNumber(d["gz_size"]);
             current = new Job { Phase = "downloading", Total = double.IsNaN(gz) ? 0 : gz };
             lock (gate) job = current;
-            var name = Js.Truthy(d["file"]) ? Js.Str(d["file"]) : $"mbpack-{MbPack.Format}.sqlite.gz";
-            using var r = await Fetch($"{url}/{name}", CancellationToken.None);
-            if (!r.IsSuccessStatusCode) throw new LookupError("download HTTP " + (int)r.StatusCode);
             using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-            await using (var body = await r.Content.ReadAsStreamAsync())
+            await using (var body = new Parts(Names(d), name => Fetch($"{url}/{name}", CancellationToken.None)))   // PackStore.Parts.cs
             {
                 var counted = new Counted(body, hash, current);
                 await using (var gunzip = new GZipStream(counted, CompressionMode.Decompress, leaveOpen: true))

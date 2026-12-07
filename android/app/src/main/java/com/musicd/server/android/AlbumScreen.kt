@@ -55,6 +55,8 @@ import androidx.compose.ui.unit.sp
 import com.musicd.server.client.Album
 import com.musicd.server.client.AlbumCredits
 import com.musicd.server.client.AlbumVersion
+import com.musicd.server.client.CatalogueVersion
+import com.musicd.server.client.catalogueVersions
 import com.musicd.server.client.AlbumExtras
 import com.musicd.server.client.ArtistAct
 import com.musicd.server.client.Booklet
@@ -179,6 +181,26 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
             if (ok) refresh++
         }
     }
+    // The album on Qobuz and Tidal the library hasn't (item 555): its rows on the Versions tab; ⊕ and ⊖ there.
+    var catalogue by remember(offset) { mutableStateOf<List<CatalogueVersion>>(emptyList()) }
+    LaunchedEffect(shown, refresh) {
+        val c = client() ?: return@LaunchedEffect
+        if (phone != null) return@LaunchedEffect   // the phone's own album has no versions
+        catalogue = withContext(Dispatchers.IO) { runCatching { c.catalogueVersions(shown) }.getOrNull() } ?: emptyList()
+    }
+    fun fav(f: FavAsk) {
+        val c = client() ?: return
+        scope.launch {
+            val r = withContext(Dispatchers.IO) { runCatching { c.serviceFavourite(f.service, f.id, f.on) } }
+            r.exceptionOrNull()?.let { toast(Failure.said(it, "Couldn't do that")); return@launch }
+            toast(if (f.on) CatalogueVersion.added(f.from) else CatalogueVersion.removed(f.from))
+            // The version shown taken off: the main one, else another, shown in its place.
+            val v = f.version
+            val others = album?.versions?.filter { it.album.offset != v?.album?.offset }.orEmpty()
+            if (v != null && v.current && others.isNotEmpty()) shown = (others.firstOrNull { it.main } ?: others.first()).album.offset
+            refresh++
+        }
+    }
     // The phone's own album, track [index] (-1, the whole album) played on this phone, said as the page's invokePhone says it.
     var starting by remember(offset) { mutableStateOf(false) }   // a play sent and not yet answered (item 490)
     fun playPhone(index: Int, kind: String) {
@@ -274,8 +296,8 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                 sleeveItems(a)
                 actionItem(a)
                 // A tablet's: its versions under the head, as a phone's Versions tab lists them (item 349).
-                if (a.versions.size > 1) albumVersions(a, client, onOpen = { v -> shown = v.album.offset },
-                    onPlay = { v -> play("") { it.playAlbum(v.album.offset, v.album.title, v.album.subtitle, zone, "play_now") } }, onMain = { v -> makeMain(v.album.offset) })
+                if (a.versions.size > 1 || catalogue.isNotEmpty()) albumVersions(a, catalogue, client, onOpen = { v -> shown = v.album.offset },
+                    onPlay = { v -> play("") { it.playAlbum(v.album.offset, v.album.title, v.album.subtitle, zone, "play_now") } }, onMain = { v -> makeMain(v.album.offset) }, onFav = ::fav)
             }
             fun LazyListScope.trackItems(a: Album, head: Boolean = true) {
                 val playingId = room.view?.takeIf { it.album == a.album.title }?.trackId
@@ -309,22 +331,24 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                 val list = androidx.compose.foundation.lazy.rememberLazyListState()
                 val tabsScroll = androidx.compose.foundation.rememberScrollState()
                 val held = rememberHeldTabs(list)
+                // The tab's count: the library's versions (the album itself, where it has none) and the services' (item 555).
+                val versions = if (catalogue.isEmpty()) a.versions.size else maxOf(a.versions.size, 1) + catalogue.size
                 LazyColumn(Modifier.fillMaxSize().clipUnderTabs(held).padding(horizontal = 18.dp), state = list, contentPadding = pad) {
                     item { PhoneHead(a, cover, minOf(maxWidth * 0.67f, 300.dp), extras, onPage, badges = {
                         SourceBadge(a.album.source, Modifier.align(Alignment.BottomStart))
                         if (booklets.isNotEmpty()) BookletButton(booklets, disc, Modifier.align(Alignment.BottomEnd)) { onBooklet(offset, it) }
                     }) { discs -> onStepTo(discs.items[discs.index].offset, zone, discs) } }
                     actionItem(a)
-                    phoneTabs(tab, a.versions.size, tabsScroll) { tab = it }
+                    phoneTabs(tab, versions, tabsScroll) { tab = it }
                     when (tab) {
                         "credits" -> { albumCredits(credits, client, onArtist = { onPage("artist", it) }, head = false); if (credits?.credits.isNullOrEmpty()) item { Text(AlbumVersion.NO_CREDITS, Modifier.parity("album.tab-empty").padding(vertical = 24.dp), color = dim) } }
                         "about" -> { aboutHead(a, extras, onPage); albumAbout(extras?.review, more, client, onAlbum = { id -> onAlbum(id, zone) }, onArtist = { onPage("artist", it) }, onUrl = ::openUrl) }
-                        "versions" -> albumVersions(a, client, onOpen = { v -> shown = v.album.offset; tab = "tracks" },
-                            onPlay = { v -> play("") { it.playAlbum(v.album.offset, v.album.title, v.album.subtitle, zone, "play_now") } }, onMain = { v -> makeMain(v.album.offset) })
+                        "versions" -> albumVersions(a, catalogue, client, onOpen = { v -> shown = v.album.offset; tab = "tracks" },
+                            onPlay = { v -> play("") { it.playAlbum(v.album.offset, v.album.title, v.album.subtitle, zone, "play_now") } }, onMain = { v -> makeMain(v.album.offset) }, onFav = ::fav)
                         else -> trackItems(a, head = false)
                     }
                 }
-                HeldTabs(held, tab, a.versions.size, tabsScroll) { tab = it }
+                HeldTabs(held, tab, versions, tabsScroll) { tab = it }
             }
             // Back at the corner, over the glow (item 373: Share is in the ⋯, and no previous and next of its own).
             FilledIconButton(onClick = onBack, colors = disc, modifier = Modifier.parity("album.back", Contract.label("album.back")).padding(start = 12.dp, top = 12.dp).size(40.dp).align(Alignment.TopStart)) {

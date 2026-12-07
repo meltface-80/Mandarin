@@ -303,7 +303,14 @@ internal static partial class Library
 
     // ------------------------------------------------- hearts, Listen later
 
-    private static Task<bool> Favourites(HttpContext ctx, Snapshot s, LibState st) => Marked(ctx, s, s.Marks.Fav);
+    /* The hearted albums, each once: its main version, by the newest heart among its versions (item 554). */
+    private static Task<bool> Favourites(HttpContext ctx, Snapshot s, LibState st)
+    {
+        var at = s.Shown.Select(al => (al, t: HeartedAt(s, al))).Where(x => x.t != null).ToDictionary(x => x.al, x => x.t!.Value);
+        var list = Sorted(at.Keys, (a, b) => Math.Sign(at[b] - at[a]));
+        var count = IntOr(Q(ctx, "count"), 0);
+        return Send(ctx, new JsonObject { ["albums"] = AlbumList(s, count > 0 ? list.Take((int)Math.Min(count, list.Count)) : list) });
+    }
     private static Task<bool> ListenLater(HttpContext ctx, Snapshot s, LibState st) => Marked(ctx, s, s.Marks.Later);
     /* Newest first; ?count=N the first N alone (Home's rows ask 30, not the whole list). */
     private static Task<bool> Marked(HttpContext ctx, Snapshot s, Dictionary<string, long> keys)

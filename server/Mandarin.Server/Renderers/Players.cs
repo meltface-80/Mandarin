@@ -53,6 +53,10 @@ internal sealed class Player(string id)
     public int EndIndex = -1, EndedOn = -1;
     public double EndRel, EndSince;
     public string? Verifying;
+    // The device's word on the track it plays (Verified, Fed), kept here for the polls to carry (item 556): read from the
+    // state it replaces, field by field, a word written in between came torn (Fed without Verified: no tick for the
+    // track) or was lost with that state, and the track is asked only once.
+    public DeviceWord? Word;
     public Timer? NotifyTimer;
     public (double At, JsObj Vars)? LastEvent;
 }

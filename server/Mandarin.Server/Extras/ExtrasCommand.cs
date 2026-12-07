@@ -27,6 +27,7 @@ internal static class ExtrasCommand
         "writeups" => WriteUpFns(job),
         "backup" => BackupFns(job),
         "artfind" => ArtFindFns(job),
+        "picks" => PicksCommand.Run(job),   // Smart Picks' rules (item 550, PicksCommand.cs)
         _ => throw new JsError("unknown fn")
     };
 

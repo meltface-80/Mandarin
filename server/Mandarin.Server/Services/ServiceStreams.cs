@@ -13,9 +13,10 @@
 //   - Tidal: playbackinfo, one address (CD, or AAC on a lesser account) or
 //     MPEG-DASH (its hi-res FLAC: an initialisation piece and numbered
 //     segments, fetched one after another and fed to ffmpeg as one stream, no
-//     address of this server's in between); an account Tidal answers a hi-res
-//     ask with CD for is asked for CD from then on; and the rows corrected to
-//     what Tidal really streams a track at.
+//     address of this server's in between); hi-res asked for only when signed
+//     in for it and the device takes it as it is (items 561, 561b), a CD
+//     answer that track's alone; and the rows corrected to what Tidal really
+//     streams a track at.
 using System.Text;
 using System.Text.RegularExpressions;
 using Mandarin.Server.Scan;
@@ -36,7 +37,7 @@ internal sealed record Resolved(string Src, double Rate, double Bits, string Mim
 internal abstract partial class Catalogue
 {
     /* The stream quality setting as a number, for the transcode folder's names (streaming.js tier). */
-    public double Tier() => Array.IndexOf(Qualities, Settings().Quality) + 1;
+    public double Tier() => Array.IndexOf(Qualities, Settings().Quality) + 1 + TierMore();   // a sign-in's own ceiling too (TidalHiRes.cs)
 
     /* resolve(t, p): where the track's audio is, for ffmpeg. */
     public abstract Task<Resolved> Resolve(StreamTrack t, JsObj p);
@@ -84,11 +85,12 @@ internal abstract partial class Catalogue
     {
         var svc = Of(ct.Path) ?? throw new JsError("Cannot read properties of null (reading 'resolve')");
         var t = Row(ct.Id) ?? new StreamTrack(ct.Id, ct.Path, 0, 0, 0);
-        var r = await svc.Resolve(t with { Path = ct.Path }, p.ToJs());
+        var r = await svc.Resolve(t with { Path = ct.Path }, DeviceCeiling.For(t, p));   // as_is: CD asked for where hi-res won't go as it is (item 561b)
         var flac = (r.Mime.Length > 0 ? r.Mime : "audio/flac").Contains("flac", StringComparison.Ordinal);
         var same = r.Rate == p.Rate && r.Bits == p.Bits;
         var below = !p.Hq && r.Rate <= p.Rate && r.Bits <= p.Bits;
         var copy = p.Dsp == null && p.Gain == 0 && flac && (same || below) && !Upsample.MadeAsPlayed.Takes(p);   // made by Mandarin's own upsampler: never copied (item 440)
+        StreamGiven.Record(ct.Id, p.Hq, r.Rate, r.Bits, copy);   // what came, for the signal path (item 561)
         return (r.Src, copy ? p with { Copy = true, Rate = (long)r.Rate, Bits = (int)r.Bits } : p, r.Pieces);
     }
 
@@ -128,7 +130,7 @@ internal sealed partial class QobuzCatalogue
         var trackRate = t.SampleRate != 0 ? t.SampleRate : 44100;
         var trackBits = t.Bits != 0 ? t.Bits : 16;
         var cd = trackRate <= 48000 && trackBits <= 16;
-        if (cd || s.Quality == "cd") return Flac;
+        if (cd || s.Quality == "cd" || !DeviceCeiling.AsIs(p)) return Flac;
         // Above CD and wanted above CD: the hi-res tier the device's rate falls in.
         // A Sonos (24/48) gets the 96 kHz tier and the 24/48 rule from there.
         if (want > 96000 && s.Quality == "hires192") return HiRes192;
@@ -244,24 +246,18 @@ internal sealed partial class TidalCatalogue
 {
     private const string Lossless = "LOSSLESS", HiResLossless = "HI_RES_LOSSLESS";
 
-    // Tidal answered a hi-res ask with CD: this account gets CD (index.js hiresDenied).
-    public volatile bool HiresDenied;
     private readonly object learnGate = new();
     private Timer? learnTimer;
 
-    /* Any setting written: hi-res asked for again, in case the account changed (index.js setSettings). */
-    protected override void SettingsChanged() => HiresDenied = false;
-
     /*
-     * The quality to ask for (index.js qualityFor): the setting's ceiling, the
-     * track's, and the account's — a subscription without hi-res, or one Tidal
-     * has already answered a hi-res ask with CD for, is asked for CD straight
-     * away, not twice for every track.
+     * The quality to ask for (index.js qualityFor): the setting's ceiling, the track's, and the account's — a
+     * subscription without hi-res, or a sign-in by the link and code (Tidal answers its client with CD at most), is
+     * asked for CD; a track Tidal gives at CD is that track's word, never the account's (item 561).
      */
-    private string QualityFor(StreamTrack t)
+    private string QualityFor(StreamTrack t, JsObj p)
     {
         var hires = (t.Bits != 0 ? t.Bits : 16) > 16 || (t.SampleRate != 0 ? t.SampleRate : 44100) > 48000;
-        if (Settings().Quality != "hires" || !hires || HiresDenied) return Lossless;
+        if (Settings().Quality != "hires" || !hires || !HiResSignedIn() || !DeviceCeiling.AsIs(p)) return Lossless;
         var sub = P(Or(Account(), new JsObj()), "subscription");
         if (Js.Truthy(sub) && Js.Truthy(P(sub, "highestSoundQuality")) && !Js.Str(P(sub, "highestSoundQuality")).Contains("HI_RES", StringComparison.Ordinal)) return Lossless;
         return HiResLossless;
@@ -269,22 +265,21 @@ internal sealed partial class TidalCatalogue
 
     /*
      * Where a track's audio is (index.js resolve). A hi-res ask Tidal answers
-     * with something other than hi-res (an account without it) is asked again
-     * at CD quality, as the plugin does, and the account asked for CD from
-     * then on.
+     * with no stream is asked again at CD quality, as the plugin does; one it
+     * answers at CD is that track's word, learnt on its row (item 561).
      */
     public override async Task<Resolved> Resolve(StreamTrack t, JsObj p)
     {
         var id = TrackIdOf(t.Path) ?? throw new JsError("not a Tidal track");
         if (!Connected()) throw new ServiceError("Not signed in to Tidal", 401);
-        var quality = QualityFor(t);
+        var quality = QualityFor(t, p);
+        var askedHi = quality == HiResLossless;
         var j = await Api.PlaybackInfo(id, quality);
         var m = DecodeManifest(j);
         if (quality == HiResLossless && (m == null || !HiRes().IsMatch(Js.Str(Or(P(j, "audioQuality"), "")))))
         {
-            // Not hi-res from this account: CD from now on, without asking twice.
-            if (!HiresDenied) Server.Log($"[tidal] hi-res asked for, {(Js.Truthy(j) && Js.Truthy(P(j, "audioQuality")) ? Js.Str(P(j, "audioQuality")) : "nothing")} given: CD quality from here on");
-            HiresDenied = true;
+            // This track's word, not the account's (item 561): its row learns its rate (Learn), the next is asked as it is.
+            Server.Log($"[tidal] track {id}: hi-res asked for, {(Js.Truthy(j) && Js.Truthy(P(j, "audioQuality")) ? Js.Str(P(j, "audioQuality")) : "nothing")} given");
             if (m == null) { quality = Lossless; j = await Api.PlaybackInfo(id, quality); m = DecodeManifest(j); }
         }
         if (m == null) throw new ServiceError("Tidal gave no stream for this track (" + Js.Str(Or(AndP(j, "manifestMimeType"), "no manifest")) + ")", 502);
@@ -292,7 +287,7 @@ internal sealed partial class TidalCatalogue
         var given = NumOr(P(j, "sampleRate"), 0);
         var rate = given != 0 ? given : m.Rate != 0 ? m.Rate : hi ? 96000 : 44100;
         var bits = NumOr(P(j, "bitDepth"), hi ? 24 : 16);
-        Learn(t, rate, bits);
+        if (askedHi) Learn(t, rate, bits);   // CD given for CD asked says nothing of the track (item 561: its row was made CD for good)
         return m.Pieces == null ? new Resolved(m.Url, rate, bits, m.Mime) : new Resolved("pipe:0", rate, bits, m.Mime, m.Pieces);
     }
 

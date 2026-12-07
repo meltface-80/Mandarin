@@ -13,8 +13,9 @@
 //      audio file decoded as the scan decodes it (item 414c, Chromaprint.cs, Fingerprints.cs)
 //   { fn: "itunes", base, steps: [{ search: { title, artist } } | { album: id } | { paused: true }] }
 //      → { results }: each step's answer, or { error, paused } where iTunes refused
-//   { fn: "mbpack", file, barcodes, releases, mb, first: [{ barcode } | { release } | { search: [title, artist] }] }
+//   { fn: "mbpack", file, barcodes, releases, mb, first: [{ barcode } | { release } | { search: [title, artist, loose] } | { group }] }
 //      → { format, opened, info, barcodes, releases, first }: the pack in [file] read, and MusicBrainz at [mb] asked pack first
+//   { fn: "mbpack", words: [title] } → { words }: each title's key in the pack's index (item 560b), as the server makes it
 using Mandarin.Server.Tags;
 
 namespace Mandarin.Server.Identify;
@@ -116,13 +117,16 @@ internal static class ScoreCalls
     public static async Task<JsObj> PackSteps(JsObj job)
     {
         var pack = MbPack.Open(job["file"] as string);
-        var o = new JsObj { ["format"] = (double)MbPack.Format, ["opened"] = pack != null };
+        var o = new JsObj { ["format"] = (double)MbPack.Format, ["opened"] = pack != null, ["words"] = L(job["words"]).Select(t => (object?)MbPack.WordsKey(t)).ToList() };
         if (pack == null) return o;
         try
         {
             o["info"] = pack.Info();
             o["barcodes"] = L(job["barcodes"]).Select(c => (object?)pack.ByBarcode(c).Select(x => (object?)x).ToList()).ToList();
             o["releases"] = L(job["releases"]).Select(m => (object?)pack.Release(m)).ToList();
+            // The artists (item 560): by name or alias, and a barcode's lead act.
+            o["artists"] = L(job["artists"]).Select(n => pack.ArtistByName(Js.Str(n)) is var (id, note) ? (object?)new JsObj { ["mbid"] = id, ["note"] = note } : null).ToList();
+            o["leads"] = L(job["leads"]).Select(c => (object?)pack.LeadArtistByBarcode(c)).ToList();
             if (job["mb"] is string mb)
             {
                 var both = new PackFirst(new MusicBrainz(mb, "0"), () => pack);
@@ -132,7 +136,8 @@ internal static class ScoreCalls
                     var st = O(st0);
                     if (st.Has("barcode")) first.Add((await both.ByBarcode(st["barcode"])).Select(x => (object?)x).ToList());
                     else if (st.Has("release")) first.Add(await both.Release(Js.Str(st["release"])));
-                    else if (st["search"] is List<object?> q) first.Add((await both.Search(At(q, 0), At(q, 1))).Select(x => (object?)x).ToList());
+                    else if (st["search"] is List<object?> q) first.Add((await both.Search(At(q, 0), At(q, 1), loose: Js.Truthy(At(q, 2)))).Select(x => (object?)x).ToList());
+                    else if (st.Has("group")) first.Add((await both.GroupReleases(st["group"])).Select(x => (object?)x).ToList());
                     else throw new JsError("unknown step");
                 }
                 o["first"] = first;

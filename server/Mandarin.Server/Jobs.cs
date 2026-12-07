@@ -99,7 +99,13 @@ internal static partial class Jobs
         Mb = new MusicBrainz(Text(cfg["musicbrainz_url"]), version);
         FanartBase = (Text(cfg["fanart_url"]) ?? Fanart.Base).TrimEnd('/');
         Days = new ReleaseDays(Text(cfg["musicbrainz_url"]), version, Log) { Ready = () => Holds("days") };
-        Taste = new Taste(Text(cfg["deezer_url"]), Log) { Ready = () => Holds("taste") };
+        Taste = new Taste(Text(cfg["deezer_url"]), Log)
+        {
+            Ready = () => Holds("taste"),
+            // Smart Picks (item 550): ListenBrainz and MusicBrainz for its candidates, Qobuz or Tidal for its albums.
+            Sources = new PickSources(Text(cfg["listenbrainz_url"]), Text(cfg["listenbrainz_labs_url"]), Mb, Log),
+            Catalogues = id => id == "qobuz" ? Qobuz : id == "tidal" ? Tidal : null,
+        };
         // Headphone profiles (v0.8.26): where AutoEq is.
         AutoEq = new AutoEq(Text(cfg["autoeq_url"]), Log);
         BuiltInKeys.Configure(Text(cfg["acoustid_built_in"]), Text(cfg["fanart_built_in"]));
@@ -125,6 +131,7 @@ internal static partial class Jobs
             Text(cfg["tailscale_bin"]) ?? (Environment.GetEnvironmentVariable("MUSICDNET_BIN") is { Length: > 0 } eb ? eb : "/usr/local/bin/musicdnet"),
             Text(cfg["tailscale_dir"]) ?? Path.Combine(dataDir, "tailscale"), Int(cfg["tailscale_port"], frontPort), version, Log,
             Int(watchdog?["rebindMs"], 60000), Int(watchdog?["restartMs"], 240000));
+        Library.StartBackupSchedule();   // the scheduled backup (item 553)
         // The in-app update (v0.8.48): where GitHub is asked.
         Updater?.Stop();
         Updater = new Admin.Updater(cfg, Environment.GetEnvironmentVariable("MANDARIN_APP_DIR") ?? Server.FindAppDir(), version, Log);

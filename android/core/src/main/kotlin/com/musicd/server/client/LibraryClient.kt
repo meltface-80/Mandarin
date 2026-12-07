@@ -61,6 +61,8 @@ class LibraryClient(private val get: (String) -> JSONObject) {
     fun favourites(count: Int? = null): AlbumRow = AlbumRow.parse(get("/api/favourites" + (count?.let { "?count=$it" } ?: "")))
     fun listenLater(count: Int? = null): AlbumRow = AlbumRow.parse(get("/api/listen-later" + (count?.let { "?count=$it" } ?: "")))
     fun history(count: Int): AlbumRow = AlbumRow.parse(get("/api/home/history?count=$count"))
+    /** Listening History (item 552, ListenHistory.kt): every track heard to its share, searched by [q] and sorted by [sort]. */
+    fun listenHistory(q: String, sort: String): HistoryPage = HistoryPage.parse(get(ListenHistory.path(q, sort)))
     fun unplayed(months: Int, count: Int): Unplayed = Unplayed.parse(get("/api/home/unplayed?months=$months&count=$count"))
     /**
      * Random albums, [count] of them: the one set the server keeps (item 537), Home's row the head of the wall's, the same
@@ -88,6 +90,9 @@ class LibraryClient(private val get: (String) -> JSONObject) {
 
     /** Home's other rows (item 57): today's Smart Picks; the genres and their groups, as the Browse by genre cards. */
     fun smartPicks(): SmartPicks = SmartPicks.parse(get("/api/smart-picks"))
+    /** Smart Picks' Why these picks (null before the first build) and its Tune as kept (item 550, PicksTune.kt). */
+    fun picksWhy(): PicksWhy? = PicksWhy.parse(get(PicksWhy.PATH))
+    fun picksTune(): TuneView = TuneView.parse(get(TuneView.PATH))
     fun genres(): List<Genre> = Genre.list(get("/api/filters/genres"))
     fun genreGroups(): GenreGroups = GenreGroups.parse(get("/api/home/genre-groups"))
     fun genreCards(): List<GenreCard> = GenreCard.build(genres(), genreGroups())

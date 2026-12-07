@@ -27,7 +27,6 @@ class MainActivity : androidx.activity.ComponentActivity() {
         private const val REQ_DOWNLOAD_FOLDER = 7302
         private const val REQ_STORAGE = 7303
         private const val REQ_BACKUP_SAVE = 7304
-        private const val REQ_BACKUP_OPEN = 7305
         private const val TAG = "MainActivity"
         const val ACTION_CHANGE_SERVER = "com.musicd.server.android.action.CHANGE_SERVER"
         private const val BACKGROUND = 0xFF0E1012.toInt()
@@ -74,9 +73,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
         }
     }
 
-    // Backup & restore (v0.6.14): Android's own "save as" and "open" for the backup file.
+    // Backup & restore (v0.6.14): Android's own "save as" for a backup downloaded from the server.
     private var backupSave: ((Uri?) -> Unit)? = null
-    private var backupOpen: ((Uri?) -> Unit)? = null
 
     fun chooseBackupFile(name: String, then: (Uri?) -> Unit) {
         runOnUiThread {
@@ -87,26 +85,14 @@ class MainActivity : androidx.activity.ComponentActivity() {
         }
     }
 
-    fun openBackupFile(then: (Uri?) -> Unit) {
-        runOnUiThread {
-            backupOpen = then
-            val i = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                .setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/gzip", "application/x-gzip", "application/x-tar", "application/octet-stream"))
-            runCatching { startActivityForResult(i, REQ_BACKUP_OPEN) }.onFailure { backupOpen = null; then(null) }
-        }
-    }
-
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         // The backup file's answer, chosen or not: Backup & restore is waiting for it either way.
-        if (requestCode == REQ_BACKUP_SAVE || requestCode == REQ_BACKUP_OPEN) {
-            val then = if (requestCode == REQ_BACKUP_SAVE) backupSave else backupOpen
-            backupSave = null; backupOpen = null
-            val uri = if (resultCode == Activity.RESULT_OK) data?.data else null
-            // Kept readable after this: a saved backup is restored or deleted from the list (v0.6.18).
-            if (uri != null) runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
-            then?.invoke(uri)
+        if (requestCode == REQ_BACKUP_SAVE) {
+            val then = backupSave
+            backupSave = null
+            then?.invoke(if (resultCode == Activity.RESULT_OK) data?.data else null)
             return
         }
         if (resultCode != Activity.RESULT_OK) return

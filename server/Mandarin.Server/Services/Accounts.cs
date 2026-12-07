@@ -84,6 +84,7 @@ internal sealed partial class QobuzCatalogue
         var offer = AndP(u["subscription"], "offer");
         Server.Log($"[qobuz] signed in as {new Personal(Js.Str(u["login"]))}{(Js.Truthy(offer) ? " (" + Js.Str(offer) + ")" : "")}");
         await Changed();
+        await Extras.Taste.AfterSignIn();
         return Status();
     }
 }
@@ -114,6 +115,7 @@ internal sealed partial class TidalCatalogue
         lock (signInGate) p = pending;
         if (p != null && !Js.Truthy(o["connected"]))
             o["pending"] = Obj(("url", p.Url), ("code", p.Code), ("expires_at", p.Expires), ("error", Or(p.Error, null)));
+        HiResStatus(o);   // the hi-res sign-in (TidalHiRes.cs, item 561)
     }
 
     /*
@@ -184,6 +186,7 @@ internal sealed partial class TidalCatalogue
         {
             pending?.Timer?.Dispose();
             pending = null;
+            hiresPending = null;
         }
     }
 
@@ -201,10 +204,10 @@ internal sealed partial class TidalCatalogue
         var u0 = Or(tu, new JsObj());
         var user = Obj(("id", userId), ("username", Or(P(u0, "username"), "")), ("email", Or(P(u0, "email"), "")), ("countryCode", Or(P(u0, "countryCode"), "US")),
             ("firstName", Or(P(u0, "firstName"), "")), ("nickname", Or(P(u0, "nickname"), "")));
-        Extras.SavedSettings.SetSetting(Id, Obj(("token", Obj(("access", t["access"]), ("refresh", t["refresh"]), ("expires", t["expires"]))),
-            ("userId", userId), ("user", user), ("subscription", null), ("since", NowMs())));
+        var token = Obj(("access", t["access"]), ("refresh", t["refresh"]), ("expires", t["expires"]));
+        if (Js.Truthy(t["pkce"])) token["pkce"] = true;   // the hi-res sign-in's tokens (item 561); the link and code's kept as ever
+        Extras.SavedSettings.SetSetting(Id, Obj(("token", token), ("userId", userId), ("user", user), ("subscription", null), ("since", NowMs())));
         CancelSignIn();
-        HiresDenied = false;
         try
         {
             async Task<object?> Or0(Task<object?> ask) { try { return await ask; } catch (Exception) { return null; } }
@@ -228,6 +231,7 @@ internal sealed partial class TidalCatalogue
         Api.Cache.Clear();
         Server.Log($"[tidal] signed in as {new Personal(Js.Str(Or(Or(user["email"], user["username"]), userId)))}");
         await Changed();
+        await Extras.Taste.AfterSignIn();
         if (Settings().Import && Jobs.Holds("import")) Import.Later(this);
         return Status();
     }

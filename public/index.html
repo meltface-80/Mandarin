@@ -759,6 +759,10 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
           <span>Listen later</span>
         </button>
+        <button class="menu-item" type="button" data-action="history" data-parity="menu.history">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+          <span>History</span>
+        </button>
         <div class="menu-sep"></div>
         <button class="menu-item" type="button" data-action="rescan-library" aria-label="Rescan library" data-parity="menu.rescan">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.3L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.3L3 16"/><path d="M3 21v-5h5"/></svg>
@@ -1470,7 +1474,7 @@
           </div>
           <div id="qobuz-status" data-parity="settings-service.status" class="settings-token-status"></div>
           <div id="qobuz-signed" hidden>
-            <div class="settings-row"><span class="settings-label" data-parity="settings-service.name">Stream quality <button data-parity="settings-service.info" class="settings-info-btn" data-info="The most Mandarin asks Qobuz for. Each player still gets what it takes: a Sonos room 24/48 at most, a streamer or a USB DAC up to its own rates, the phone what its DAC takes. Your subscription sets the ceiling too." aria-label="Info">&#9432;</button></span>
+            <div class="settings-row"><span class="settings-label" data-parity="settings-service.name">Stream quality <button data-parity="settings-service.info" class="settings-info-btn" data-info="The most Mandarin asks Qobuz for. Each player is asked for what it takes as it is: a hi-res track a player can't take as it is (a Sonos room takes 24/48 at most) comes at CD quality, untouched, rather than converted down; a streamer or a USB DAC gets hi-res up to its own rates. Your subscription sets the ceiling too." aria-label="Info">&#9432;</button></span>
               <div class="settings-select-wrap"><select id="qobuz-quality" data-parity="settings-service.quality" aria-label="Qobuz stream quality" class="settings-select">
                 <option value="cd">CD (16/44.1)</option>
                 <option value="hires96">Hi-Res up to 24/96</option>
@@ -1496,21 +1500,24 @@
           <h2 data-parity="settings-service.heading">Tidal</h2>
         </div>
         <div class="settings-block">
-          <div class="settings-block-title" data-parity="settings-service.title">Account <button data-parity="settings-service.info" class="settings-info-btn" data-info="Sign in with your Tidal account (a subscription that streams): Mandarin shows a link and a code, you sign in on tidal.com, and Mandarin keeps the sign-in token — never a password. Your Tidal favourite albums become albums in the library, and the Tidal browser (☰ → Tidal) plays anything in the catalogue. Every track is streamed from Tidal for the player as it is needed; nothing is downloaded. Mandarin uses Tidal's API the way the Lyrion Music Server plugin does." aria-label="Info">&#9432;</button></div>
+          <div class="settings-block-title" data-parity="settings-service.title">Account <button data-parity="settings-service.info" class="settings-info-btn" data-info="Sign in with your Tidal account (a subscription that streams): you sign in on tidal.com, paste back the address Tidal shows after it, and Mandarin keeps the sign-in token — never a password. Signed in so, Tidal streams its hi-res FLAC (up to 24/192); a sign-in by a link and a code, as Mandarin signed in before, gets CD quality at most: sign out and in again for hi-res. Your Tidal favourite albums become albums in the library, and the Tidal browser (☰ → Tidal) plays anything in the catalogue. Every track is streamed from Tidal for the player as it is needed; nothing is downloaded. Mandarin uses Tidal's API the way the Lyrion Music Server plugin does." aria-label="Info">&#9432;</button></div>
           <div id="tidal-signin-form">
             <div class="settings-token-row">
               <button id="tidal-signin" data-parity="settings-service.signin" class="settings-update-btn" type="button">Sign in on tidal.com</button>
             </div>
             <div id="tidal-pending" class="tidal-auth-pending" hidden>
-              <div class="settings-note" data-parity="settings-service.tidal-note">Open this link, sign in to Tidal there, and come back. Mandarin notices by itself.</div>
+              <div class="settings-note" data-parity="settings-service.tidal-note">Open this link and sign in to Tidal. Tidal then shows a page that can't be found: copy its address, paste it here and tap Done.</div>
               <a id="tidal-auth-link" data-parity="settings-service.tidal-link" class="tidal-auth-link" href="#" target="_blank" rel="noopener"></a>
-              <div id="tidal-auth-code" data-parity="settings-service.tidal-code" class="tidal-auth-code"></div>
-              <button id="tidal-signin-cancel" data-parity="settings-service.tidal-cancel" class="settings-update-btn" type="button">Cancel</button>
+              <input id="tidal-paste" data-parity="settings-service.tidal-paste" class="settings-token-input" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://tidal.com/android/login/auth?code=…" aria-label="The address Tidal showed after signing in">
+              <div class="settings-token-row">
+                <button id="tidal-paste-done" data-parity="settings-service.tidal-done" class="settings-update-btn" type="button">Done</button>
+                <button id="tidal-signin-cancel" data-parity="settings-service.tidal-cancel" class="settings-update-btn" type="button">Cancel</button>
+              </div>
             </div>
           </div>
           <div id="tidal-status" data-parity="settings-service.status" class="settings-token-status"></div>
           <div id="tidal-signed" hidden>
-            <div class="settings-row"><span class="settings-label" data-parity="settings-service.name">Stream quality <button data-parity="settings-service.info" class="settings-info-btn" data-info="The most Mandarin asks Tidal for. CD is FLAC 16/44.1. Hi-Res asks for Tidal's hi-res FLAC (up to 24/192) where an album has it and your subscription allows; where Tidal answers with something else, CD quality is asked for instead. Each player still gets what it takes: a Sonos room 24/48 at most, a streamer or a USB DAC up to its own rates, the phone what its DAC takes." aria-label="Info">&#9432;</button></span>
+            <div class="settings-row"><span class="settings-label" data-parity="settings-service.name">Stream quality <button data-parity="settings-service.info" class="settings-info-btn" data-info="The most Mandarin asks Tidal for. CD is FLAC 16/44.1. Hi-Res asks for Tidal's hi-res FLAC (up to 24/192) where an album has it, your subscription allows and you signed in on tidal.com; a track Tidal has at CD alone plays at CD. Each player is asked for what it takes as it is: a hi-res track a player can't take as it is (a Sonos room takes 24/48 at most) comes at CD quality, untouched, rather than converted down; a streamer or a USB DAC gets hi-res up to its own rates." aria-label="Info">&#9432;</button></span>
               <div class="settings-select-wrap"><select id="tidal-quality" data-parity="settings-service.quality" aria-label="Tidal stream quality" class="settings-select">
                 <option value="cd">CD (16/44.1)</option>
                 <option value="hires">Hi-Res up to 24/192</option>
@@ -1733,7 +1740,7 @@
 
         <div class="settings-block">
           <div class="settings-row">
-            <span class="settings-label" data-parity="settings-picks.name">Smart Picks <button data-parity="settings-picks.info" class="settings-info-btn" data-info="Five records from your own library each day, by acts next to the ones you have been playing (Deezer's related-artists lists), or from the least-played corners of the library when there is no history yet. Steady until tomorrow. Not for me keeps an artist out for good." aria-label="Info">ⓘ</button></span>
+            <span class="settings-label" data-parity="settings-picks.name">Smart Picks <button data-parity="settings-picks.info" class="settings-info-btn" data-info="Five albums a day by artists new to you, near the ones you play most (ListenBrainz's similar artists), found on Qobuz or Tidal. Why these picks says how they were chosen; Tune changes where they start from. Not for me keeps an artist out for good." aria-label="Info">ⓘ</button></span>
             <label class="switch" data-parity="settings-picks.enabled">
               <input type="checkbox" id="picks-enabled" aria-label="Smart Picks">
               <span class="switch-track"><span class="switch-thumb"></span></span>
@@ -1747,18 +1754,25 @@
             <span class="settings-label" data-parity="settings-picks.name">Build the day's picks at <button data-parity="settings-picks.info" class="settings-info-btn" data-info="The hour the daily build runs, in this server's local time (its time zone). If the server is off at that hour, the build runs the next time it starts." aria-label="Info">ⓘ</button></span>
             <select id="picks-hour" data-parity="settings-picks.hour" class="settings-select" aria-label="Smart Picks build hour"></select>
           </div>
-          <div class="settings-note" data-parity="settings-picks.note">Reads your library and play history on this server; only the related-artist lookups leave your network.</div>
+          <div class="settings-note" data-parity="settings-picks.note">Reads your library and play history on this server; only the lookups of similar artists (ListenBrainz, MusicBrainz) and their albums (Qobuz, Tidal) leave your network.</div>
         </div>
 
-        <div class="settings-block hidden">
+        <div class="settings-block">
           <div class="settings-row">
-            <span class="settings-label" data-parity="settings-picks.name">Add picks automatically <button data-parity="settings-picks.info" class="settings-info-btn" data-info="Favourites the day&#39;s picks in your Qobuz library as soon as they are chosen. Turn this off and each pick becomes Add / Not for me instead." aria-label="Info">ⓘ</button></span>
-            <label class="switch" data-parity="settings-picks.enabled">
-              <input type="checkbox" id="picks-autoadd" aria-label="Add picks automatically">
-              <span class="switch-track"><span class="switch-thumb"></span></span>
-            </label>
+            <span class="settings-label" data-parity="settings-picks.name">Where picks go <button data-parity="settings-picks.info" class="settings-info-btn" data-info="Ask: each pick waits for its ＋ Add. Library: each day's picks are added to your Qobuz or Tidal favourites, so they are in the library. Listen later: added, and put on Listen later too. A rebuild after Tune only shows, never adds." aria-label="Info">ⓘ</button></span>
+            <select id="picks-dest" data-parity="settings-picks.dest" class="settings-select" aria-label="Where Smart Picks go">
+              <option value="ask">Ask</option><option value="library">Library</option><option value="later">Listen later</option>
+            </select>
           </div>
           <div class="settings-note" id="picks-service-note" data-parity="settings-picks.note"></div>
+        </div>
+
+        <div class="settings-block">
+          <div class="settings-row">
+            <span class="settings-label" data-parity="settings-picks.name">Tune</span>
+            <button id="picks-tune" data-parity="settings-picks.tune" class="settings-update-btn" type="button">Tune</button>
+          </div>
+          <div class="settings-note" data-parity="settings-picks.note">How far back Smart Picks looks, how far it goes, and the genres, decades and artists it starts from.</div>
         </div>
 
         <div class="settings-block">
@@ -1847,19 +1861,26 @@
           <h2 data-parity="settings-backup.heading">Backup &amp; restore</h2>
         </div>
         <div class="settings-block">
-          <div class="settings-block-title" data-parity="settings-backup.title">Back up <button data-parity="settings-backup.info" class="settings-info-btn" data-info="Choose what goes in. Settings are only the ones you changed. Players are every Sonos room, renderer and phone with its own name, output, DSP and volume levelling. Your collection is favourites, Listen later and album edits. The whole database is everything Mandarin knows, play history included. The API keys part carries the Qobuz and Tidal sign-ins and the server's Tailscale identity, so a restore onto a fresh install is the same node on your tailnet: the same address, no signing in again, and the app still reaches it away from home. A backup never holds your password or other devices' sign-ins. Without a passphrase the keys and sign-ins are in the file as they are, so keep it as you would keep them; with one, they are sealed (AES-256) and only that passphrase opens them. It works away from home too, over Tailscale; the whole database is a large file over mobile data." aria-label="Info">&#9432;</button></div>
-          <div class="backup-parts" id="backup-parts"></div>
-          <label class="backup-pass"><span><b data-parity="settings-backup.pass-name">Passphrase</b><small data-parity="settings-backup.pass-hint">Optional. Seals the API keys, the Qobuz and Tidal sign-ins and the server's Tailscale identity, in the keys part or the whole database. Restoring those asks for it, and nothing opens them without it: keep it safe.</small></span>
-            <input type="password" data-parity="settings-backup.pass" aria-label="Passphrase" class="settings-token-input" id="backup-pass" placeholder="8 characters or more" autocomplete="new-password" minlength="8"></label>
+          <div class="settings-row">
+            <span class="settings-label" data-parity="settings-backup.title">Back up every day <button data-parity="settings-backup.info" class="settings-info-btn" data-info="A backup is the whole of Mandarin: your settings, players, collection, the Qobuz and Tidal sign-ins and whether each one's library is shown, and the whole database, play history included. Off until you switch it on; then one is made each day at the time you set, and the last 7 are kept. Choose a folder on another drive (your music drive, say) so the backups outlast a reinstall. A backup holds the sign-ins as they are, so keep the folder as you would keep them." aria-label="Info">&#9432;</button></span>
+            <label class="switch" data-parity="settings-backup.auto">
+              <input type="checkbox" id="backup-auto" aria-label="Back up every day">
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+          <div class="backup-when hidden" id="backup-when">
+            <label class="backup-field"><span data-parity="settings-backup.at-name">At</span>
+              <input type="time" data-parity="settings-backup.at" aria-label="Time of day" class="settings-token-input" id="backup-at"></label>
+            <label class="backup-field"><span data-parity="settings-backup.dir-name">In the folder</span>
+              <input type="text" data-parity="settings-backup.dir" aria-label="Folder" class="settings-token-input" id="backup-dir" placeholder="Mandarin's data folder" spellcheck="false" autocomplete="off"></label>
+          </div>
           <div class="backup-actions">
-            <button data-parity="settings-backup.to-file" class="settings-update-btn" type="button" id="backup-to-file" hidden>Back up to a file on this phone</button>
-            <button data-parity="settings-backup.to-server" class="settings-update-btn" type="button" id="backup-to-server">Back up to the server</button>
+            <button data-parity="settings-backup.to-server" class="settings-update-btn" type="button" id="backup-to-server">Back up now</button>
           </div>
           <div class="settings-note" data-parity="settings-backup.note" id="backup-note"></div>
         </div>
         <div class="settings-block">
-          <div class="settings-block-title" data-parity="settings-backup.title">Restore <button data-parity="settings-backup.info" class="settings-info-btn" data-info="Restoring puts back the parts you tick, as they were when the backup was made, for every device. A backup of how things are now is kept here first (Before restore), so a restore can be undone. Mandarin restarts afterwards and this page reloads. The copies of the database kept before a restore or a switch of builds are listed too: the database alone, no settings. A backup from another computer whose music folders aren't on this one keeps this one's, and the next scan finds its albums' files here." aria-label="Info">&#9432;</button></div>
-          <button data-parity="settings-backup.from-file" class="settings-update-btn" type="button" id="restore-from-file" hidden>Restore from a file on this phone…</button>
+          <div class="settings-block-title" data-parity="settings-backup.title">Restore <button data-parity="settings-backup.info" class="settings-info-btn" data-info="Restoring puts back everything the backup holds, as it was when it was made, for every device. A backup of how things are now is kept first (Before restore), so a restore can be undone. Mandarin restarts afterwards and this page reloads. After a reinstall, choose the same folder again above and its backups are listed here. A backup from another computer whose music folders aren&#39;t on this one keeps this one&#39;s. The copies of the database kept before a restore or a switch of builds are listed too." aria-label="Info">&#9432;</button></div>
           <div class="backup-list" id="backup-list"></div>
         </div>
       </div>

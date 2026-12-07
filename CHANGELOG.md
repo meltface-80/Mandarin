@@ -1,5 +1,26 @@
 # Changelog
 
+## v1.3.10
+
+Tidal in hi-res; Qobuz and Tidal asked for what each player takes; History; Smart Picks rebuilt; one backup of everything; every MusicBrainz release in the pack.
+
+- New - Tidal hi-res (up to 24/192): Settings → Services → Tidal → Sign in on tidal.com, then paste back the address Tidal shows. A link-and-code sign-in stays CD at most
+- New - History, under Listen later (web and app): every track heard through, newest first; search, sort, play again
+- New - Smart Picks: artists new to you near the ones you play most, via ListenBrainz, their albums from Qobuz or Tidal; Why these picks and Tune (web and app)
+- New - An album's Versions list the same album on Qobuz and Tidal; ⊕ adds one to that service's favourites, ⊖ takes it off
+- New - Mandarin Bridge for Android plays to a receiver or TV over HDMI, 5.1 and 7.1 as they are (Bridge 0.3.25)
+- Changed - Qobuz and Tidal are asked for what each player takes as it is: CD untouched for a Sonos room or a 16/44.1 DAC, not hi-res converted down
+- Changed - The signal path shows what the service sent, and any conversion as its own step, with no ✓
+- Changed - Backup & restore is one backup of everything, Qobuz and Tidal sign-ins included, kept on the server: every day if switched on, the last 7 kept
+- Changed - The MusicBrainz pack holds every release and its artists: an album without a barcode is identified by title and artist, without asking musicbrainz.org
+- Changed - One heart per album across its versions
+- Fixed - One Tidal track only at CD no longer makes every later track CD
+- Fixed - An album taken off your Qobuz or Tidal favourites no longer shows ✓ for a minute
+- Fixed - Smart Picks made no picks while MusicBrainz was busy, or when Qobuz or Tidal was signed in after the library was read
+- Fixed - A page in use is no longer reloaded when the first scan's albums arrive
+- Fixed - Now Playing's ✓ is no longer lost when the Bridge reports while the room is read
+- Fixed - A backup restores on a test build of the release that made it
+
 ## v1.3.9
 
 Multichannel to a receiver or TV over HDMI, with Now Playing on its screen; the phone's own albums dated offline.

@@ -48,9 +48,12 @@ async function server(lib) {
 }
 
 test("versions compare, parts are read", { skip }, () => {
-  const r = backup({ newer: [["0.6.14", "0.6.9"], ["0.6.9", "0.6.14"], ["0.6.14", "0.6.14"], ["0.6.0", "0.6.0-RC4"], ["0.6.0-RC4", "0.6.0"]],
+  // A test build counts as the release it leads to (item 549): a backup made by 1.3.9 restores on 1.3.9-t3, one made by a
+  // later test build of it too; a later release's, or its test build's, stays refused.
+  const r = backup({ newer: [["0.6.14", "0.6.9"], ["0.6.9", "0.6.14"], ["0.6.14", "0.6.14"], ["0.6.0", "0.6.0-RC4"], ["0.6.0-RC4", "0.6.0"],
+    ["1.3.9", "1.3.9-t3"], ["1.3.9-t5", "1.3.9-t3"], ["1.3.8", "1.3.9-t3"], ["1.3.10", "1.3.9-t3"], ["1.3.10-t1", "1.3.9-t3"]],
     parts_of: ["settings,keys,bogus", { database: 1, page: true, devices: false }] });
-  assert.deepEqual(r.newer, [true, false, false, true, false]);
+  assert.deepEqual(r.newer, [true, false, false, true, false, false, false, false, true, true]);
   assert.deepEqual(r.parts_of[0], { settings: true, keys: true });
   assert.deepEqual(r.parts_of[1], { database: true, page: true, devices: false });
 });
@@ -241,7 +244,10 @@ test("kept on the server: saved, listed, downloaded, restored by id, deleted; a 
     assert.match(dl.headers.get("content-disposition"), /^attachment; filename="mandarin-backup-manual-\d{4}-\d\d-\d\d-\d{6}\.tar\.gz"$/);
     const got = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "mbk-")), "dl.tar.gz");
     fs.writeFileSync(got, Buffer.from(await dl.arrayBuffer()));
-    assert.equal(readBackup(got).parts.manifest.app, "mandarin", "read as written");
+    // Every backup kept is the whole of it since item 553, the database too: read out beside it.
+    const read = readBackup(got, got + ".db");
+    assert.equal(read.parts.manifest.app, "mandarin", "read as written");
+    assert.ok(read.parts.manifest.parts.includes("database"), "the whole of it, whatever was asked (item 553)");
     ctx.db.setSetting("smartPicksHour", 3);
     const re = await (await fetch(BASE + "/api/backup/restore/" + s.backup.id, { method: "POST", headers: H,
       body: JSON.stringify({ include: { settings: true, page: true } }) })).json();

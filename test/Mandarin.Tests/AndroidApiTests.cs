@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -30,6 +31,9 @@ public sealed partial class AndroidApiTests
         ("home_album_of_the_day", "/api/home/album-of-the-day?keep=1"),
         // Home's other rows (bug list item 57).
         ("smart_picks", "/api/smart-picks"),
+        // Its Why these picks and Tune (item 550; core's PicksTune.kt).
+        ("smart_picks_why", "/api/smart-picks/why"),
+        ("smart_picks_tune", "/api/smart-picks/tune"),
         ("genres", "/api/filters/genres"),
         ("genre_groups", "/api/home/genre-groups"),
         ("favourites", "/api/favourites"),
@@ -74,8 +78,34 @@ public sealed partial class AndroidApiTests
         Needs.Server(); Needs.Ffmpeg();
         await using var s = await LibraryServer.Start(Fixtures.MakeLibrary());
         var first = (await s.Albums()).First(a => a.Str("title") == "Album One")["offset"]!.ToJsonString();
-        // Smart Picks are made in the background after the scan: waited for, so the recording holds the day's set.
-        for (var i = 0; i < 150 && (await s.GetJ("/api/smart-picks"))!["picks"]!.AsArray().Count == 0; i++) await Task.Delay(200);
+        // Smart Picks (item 550) are albums on Qobuz or Tidal, made against ListenBrainz (test/smart-picks.test.js); with no
+        // service here none are made, so today's two are put in as a build leaves them, once the first build has ended.
+        for (var i = 0; i < 150 && (await s.GetJ("/api/smart-picks"))!["building"]!.GetValue<bool>(); i++) await Task.Delay(200);
+        var today = (await s.GetJ("/api/smart-picks"))!["day"]!.GetValue<string>();
+        using (var db = new SqliteConnection("Data Source=" + Path.Combine(s.Server.DataDir, "musicd.db") + ";Pooling=False"))
+        {
+            db.Open();
+            foreach (var (rank, artist, album, title) in new[] { (1, "Labradford", "3001", "Mi Media Naranja"), (2, "Stars of the Lid", "3002", "Tired Sounds") })
+            {
+                using var cmd = db.CreateCommand();
+                cmd.CommandText = "INSERT INTO smart_daily(day, rank, artist, canon, mbid, service, album, title, image, reason, seeds) VALUES($d, $r, $a, $c, NULL, 'qobuz', $al, $t, NULL, 'Because you play Artist A', '[\"Artist A\"]')";
+                cmd.Parameters.AddWithValue("$d", today); cmd.Parameters.AddWithValue("$r", rank); cmd.Parameters.AddWithValue("$a", artist);
+                cmd.Parameters.AddWithValue("$c", artist.ToLowerInvariant()); cmd.Parameters.AddWithValue("$al", album); cmd.Parameters.AddWithValue("$t", title);
+                cmd.ExecuteNonQuery();
+            }
+            // And their Why, as the build keeps it (PickWhy.cs): a seed played, one owned and not found, one next in line.
+            using var why = db.CreateCommand();
+            why.CommandText = "INSERT INTO cache(ns, key, value, ts) VALUES('smart-why', 'why', $v, $t)";
+            why.Parameters.AddWithValue("$v", """
+                {"day":"x","at":1764322200000,"slots":[["Rock",1]],"seeds":[
+                 {"name":"Artist A","genre":"Rock","decade":"1960s","via":"listening","score":1.2,"albumPlays":2,"recentPlays":1,"tracks":3,"hub":true,"albums":[{"title":"Album One","plays":2}],"used":true},
+                 {"name":"Artist B","genre":"Jazz","decade":"unknown","via":"owned","score":0.5,"albumPlays":0,"recentPlays":0,"tracks":0,"hub":false,"albums":[],"used":false}],
+                 "left":[{"name":"Various","score":0.1,"hub":false}],"picks":[{"artist":"Labradford","seeds":["Artist A"]}],
+                 "tuned":["Adventure: Near"],"numbers":{"halfLifeDays":90,"track":0.1,"hub":0.25,"minShare":0.05}}
+                """);
+            why.Parameters.AddWithValue("$t", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+            why.ExecuteNonQuery();
+        }
         var got = new JsonObject();
         foreach (var (name, asked) in Asked)
         {
@@ -91,7 +121,7 @@ public sealed partial class AndroidApiTests
         var picked = got["pick_unheard"]!["answer"]!.AsObject();
         Assert.True(list.Any(a => JsonNode.DeepEquals(a, picked["album"])), "Random Album's choice is one of the library's, as the list has it");
         picked["album"] = list[0]!.DeepClone();
-        // Smart Picks come in no fixed order (the least played, all alike here): kept by album name.
+        // Smart Picks kept by album name.
         var picks = got["smart_picks"]!["answer"]!["picks"]!.AsArray();
         var sorted = picks.OrderBy(p => p!["album"]!.GetValue<string>(), StringComparer.Ordinal).Select(p => p!.DeepClone()).ToArray();
         got["smart_picks"]!["answer"]!["picks"] = new JsonArray(sorted);

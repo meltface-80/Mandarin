@@ -17,8 +17,11 @@ app/home-layout.js
 app/home-render.js
 app/home-rows.js
 app/home-picks.js
+app/smart-picks-why.js
+app/smart-picks-tune.js
 app/album-heart.js
 app/walls.js
+app/listen-history.js
 app/library-view-sync.js
 app/library-window.js
 app/library-wall.js
@@ -40,6 +43,7 @@ app/album-editor-version.js
 app/album-editor-split.js
 app/album-detail.js
 app/album-versions.js
+app/album-catalogue-versions.js
 app/album-tabs.js
 app/album-tracks.js
 app/album-works.js

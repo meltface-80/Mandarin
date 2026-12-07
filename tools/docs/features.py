@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
-# (id, emoji, title, new in v1.3.9, what it is, how to set it up and use it)
+# (id, emoji, title, new in v1.3.10, what it is, how to set it up and use it)
 FEATURES = [
     # ---- Home and finding music
     ("home", "🏠", "Home", False,
@@ -75,7 +75,7 @@ FEATURES = [
      "and type. Signed in "
      "to Qobuz or Tidal (Settings → Services), the service's artists and albums follow the library's, "
      "from the Library wall's filter too; tap a cover for the album's page, an artist for their page."),
-    ("album", "💿", "Album pages", False,
+    ("album", "💿", "Album pages", True,
      "Tracks and year, write-ups from Wikipedia and Qobuz, Pitchfork's score, and every version of the album "
      "(a remaster, a copy on Qobuz or Tidal) as one album.",
      "Tap any album. Its title and artists are centred; the row under them is the heart, **Play Now**, **Queue** "
@@ -83,7 +83,9 @@ FEATURES = [
      "Listen later, Share card, Make this the main version, Edit album and (in the Android app) Download. "
      "On a phone, **Tracks**, **Credits**, **About** and **Versions** are tabs, held at the top as the page "
      "scrolls; Versions lists each version with its edition, rate and year, and where it is from (*Your files*, "
-     "*Qobuz* or *Tidal*) when it is in more than one place, a tap showing it in place. Versions "
+     "*Qobuz* or *Tidal*) when it is in more than one place, a tap showing it in place. It lists the same "
+     "album on Qobuz and Tidal too, even when only your files' copy is in the library: **⊕** adds one to that "
+     "service's favourites, **⊖** takes a Qobuz or Tidal version off. Versions "
      "are told by MusicBrainz's release group, else one act and title with its version words off; an album you "
      "have in several places is one album, its copies its versions. A list shows the main one with *2 versions* "
      "under it: the one you chose (**Make this the main version**), else your default service's, else the best. "
@@ -193,11 +195,12 @@ FEATURES = [
      "whatever the hour; the Album Scanner's page says how many albums are matched by sound and how many are still to look at. "
      "Your files are not changed. **Schedule** keeps it to the hours you set; off, it runs any time, "
      "day and night. **Library clean-up** removes albums whose files are gone, after showing counts."),
-    ("mbpack", "📦", "MusicBrainz pack", False,
-     "An optional download of every MusicBrainz release with a barcode, about 2 GB on disk. Albums "
-     "with a barcode are matched from it, also while musicbrainz.org is down.",
+    ("mbpack", "📦", "MusicBrainz pack", True,
+     "An optional download of every MusicBrainz release and its artists, about 5 GB on disk. Albums are "
+     "matched from it by barcode or by title and artist, without asking musicbrainz.org.",
      "Open **Settings → Library Scanner → MusicBrainz pack** and tap **Download**. **Folder** "
-     "chooses where it's kept: any folder the server can write to."),
+     "chooses where it's kept: any folder the server can write to. A new pack is published each week and "
+     "fetched by itself."),
     # ---- Playing
     ("nowplaying", "▶️", "Now playing", False,
      "Cover, track, transport, volume, the queue and history, and a badge saying what the device is "
@@ -233,14 +236,14 @@ FEATURES = [
      "Start Squeezelite on the network: it finds Mandarin by itself on port 3483, or point it at it "
      "(`squeezelite -s <server-ip>`). It shows in **Settings → Audio Devices** under its own name; switch it "
      "on. To pause at a change of rate, start it with a rate list and a delay (`-r 44100-768000:500`)."),
-    ("localout", "🖥️", "Sound devices on the server", True,
+    ("localout", "🖥️", "Sound devices on the server", False,
      "A USB DAC, or a receiver or TV on HDMI, plugged into the server, played like a Sonos room by Mandarin Bridge "
      "for Linux beside it.",
      "Install [Mandarin Bridge](#mandarin-bridge) for Linux beside the server (Mandarin OS offers it as it installs): "
      "it plays the DAC or the HDMI output as a room of its own. On Mandarin OS with a screen on HDMI, the Bridge's "
      "**Now Playing** shows on it (**Ctrl+Alt+F1** for the box's own screen, **Ctrl+Alt+F7** back). Details under "
      "[Sound devices on the server](#sound-devices-on-the-server)."),
-    ("multichannel", "🔊", "Multichannel", True,
+    ("multichannel", "🔊", "Multichannel", False,
      "5.1 and 7.1 albums played with every channel kept, in the right speaker order, to a player that plays them; "
      "stereo to every other.",
      "Nothing to set up: a Mandarin Bridge on HDMI says how many channels its receiver or TV plays, and a "
@@ -285,25 +288,34 @@ FEATURES = [
      "Nothing to set up on Linux. **Settings → Library Scanner → Processor** shows the split. "
      "`PLAYBACK_CORES` sets how many cores playback keeps; 0 shares them all."),
     # ---- Discovering
-    ("picks", "⭐", "Smart Picks", False,
-     "Five albums a day from your own library, by artists Deezer lists as related to the ones you've "
-     "played, topped up from your least-played albums.",
-     "**☰ → Smart Picks**, or its Home row. **Settings → Setup → Smart Picks** switches it on or off and sets "
-     "the hour each day's picks are made."),
+    ("picks", "⭐", "Smart Picks", True,
+     "Albums a day by artists new to you, near the ones you play most, found through ListenBrainz and "
+     "played from Qobuz or Tidal; it says why it chose them.",
+     "**☰ → Smart Picks**, or its Home row. **Why these picks** shows the artists it started from and why; "
+     "**Tune** sets how far back, how adventurous, genres and decades, and each pick's own Tune has **More from** "
+     "or **Never start from** its artist; **Not for me** leaves an artist out. **Settings → Smart Picks** "
+     "switches it on or off, sets the hour each day's picks are made and **Where picks go** (Ask, Library or "
+     "Listen later). Qobuz or Tidal signed in is needed for the albums."),
     ("pitchfork", "📰", "Pitchfork", False,
      "Pitchfork's latest album reviews and Best New Music, read in the app, with Play on any album "
      "you own.",
      "Open **☰ → Pitchfork**."),
     # ---- Your collections
-    ("favourites", "❤️", "Favourites", False,
-     "A heart on every album. Hearted albums gather on a Home row.",
+    ("favourites", "❤️", "Favourites", True,
+     "A heart on every album, one for all its versions. Hearted albums gather on a Home row.",
      "Tap the heart, first on the row on an album's page. Tap the **Favourites** row's title for all of them. "
-     "A Qobuz or Tidal album not in your favourites there has a **+** in its place: add it there first."),
+     "A Qobuz or Tidal album not in your favourites there has a **+** in its place: add it there first. A heart "
+     "on any version of an album shows on all of them, and Favourites lists the album once."),
     ("later", "🕒", "Listen later", False,
      "Albums put aside to play another time, on a Home row and a screen of their own. Each comes off "
      "by itself once every track has been played.",
      "On an album, **⋯ → Listen later**, or select several on a wall. Open the list from "
      "**☰ → Listen later**."),
+    ("history", "📜", "History", True,
+     "Every track you've heard to the end, or nearly, newest first; an album heard through is one entry.",
+     "Open **☰ → History**, under Listen later (web and app). Search it, sort it by when, artist or title, "
+     "tap an entry to play it again (the album, or the track alone), and **✕** takes one off. How much of a "
+     "track counts as heard is set there, 50% to 100% (90% at first)."),
     ("sharecard", "🖼️", "Share card", False,
      "The album as a picture: its cover, release, title and artist, its review with whose words they are, "
      "Pitchfork's score where there is one, and the duck in its corner.",
@@ -341,7 +353,7 @@ FEATURES = [
      "**Settings → Audio Devices**. On Android it opens on **Now Playing** (the cover, the track, the format the DAC "
      "is fed and the DAC), its settings behind the cog. With no USB DAC plugged in, a music player (a FiiO R7, say) "
      "is played through its own DAC at each track's own rate; **DSD as DoP** is a switch to try in its Settings (leave "
-     "it off on a FiiO R7). On Linux or a Raspberry Pi 4 or 5, a receiver or TV on HDMI is listed by its own name "
+     "it off on a FiiO R7). On Linux, a Raspberry Pi 4 or 5 or Android (an Android TV box, a player with HDMI), a receiver or TV on HDMI is listed by its own name "
      "with the channels it plays: choose it under **Play to** on the Bridge's page (and **Channels** where a TV says "
      "stereo with a soundbar behind it). The Pi shows **Now Playing** on that screen by itself; any browser opens it "
      "at the Bridge's address, `/now`. Details under [Mandarin Bridge](#mandarin-bridge)."),
@@ -354,10 +366,11 @@ FEATURES = [
      "upsampling** (Auto), Gapless. All made as each track plays; an Output the server can't make in time, or "
      "the device can't play, is put back to the last that played well, and the device's page says so. "
      "Qobuz tracks are made as your own files are. Details under [Upsampling and output](#upsampling-and-output)."),
-    ("signalpath", "🛤️", "Signal path", False,
+    ("signalpath", "🛤️", "Signal path", True,
      "Under the album on Now playing, one short line of what goes out (Gaussian steep ×16 · 7th-order · "
      "DSD256). A tap shows each step to the DAC.",
-     "Play to a room and look under the album on **Now playing**; tap it for every step: Source, Bit depth "
+     "Play to a room and look under the album on **Now playing**; tap it for every step: Source (a Qobuz or "
+     "Tidal track as the service sent it), Converted where the samples are brought to what the player takes, Bit depth "
      "conversion, Volume levelling where it is on, Headroom, Output with how fast it is made (*Keeping up at "
      "4.2× real time*), and the device's own word; the line turns red where samples were clipped. The ✓ shows only "
      "when the device itself says the samples reach the DAC untouched. Details under "
@@ -413,35 +426,37 @@ FEATURES = [
      "start it again.",
      "Open the side menu (☰) and tap the **power button** in its top-right corner, then **Restart** or **Shut down**. "
      "On Mandarin OS the computer shuts down too; its power button starts it all again."),
-    ("backup", "💾", "Backup and restore", False,
-     "Back up settings, players, collection, sign-ins "
-     "and the whole database, at home or away: to the server, or from the app to a file.",
-     "Open **Settings → Backup & restore**, tick what to include, then **Back up to the server** (or, "
-     "in the app, **Back up to a file on this phone**). To restore, pick a backup (or the file), tick "
-     "the parts and tap **Restore**. Mandarin keeps a backup of how things were first, then restarts.\n\n"
-     "**What a backup holds.** The API keys part (and the whole database) holds the Qobuz and Tidal sign-ins "
-     "(tokens, never a password), any FanArt.tv or AcoustID key you saved before v1.3.6, and the server's Tailscale "
-     "identity. Without a passphrase they are in the file as they are, so keep the file as you would keep "
-     "them. Type a **passphrase** (8 characters or more) before backing up and they are sealed "
-     "(AES-256-GCM; v0.9.0): restoring them asks for it, and nothing opens them without it. Everything "
-     "else in a sealed backup restores without it. A backup never holds your password or other devices' "
-     "sign-ins.\n\n"
+    ("backup", "💾", "Backup and restore", True,
+     "One backup of everything: settings, players, collection, the Qobuz and Tidal sign-ins and the whole "
+     "database, kept on the server, every day if you switch it on.",
+     "Open **Settings → Backup & restore**. **Back up every day** makes one at the time you set, in the folder "
+     "you choose, and keeps the last 7; **Back up now** makes one at once. Choose a folder on another drive so "
+     "the backups outlast a reinstall; after one, choose the same folder again and they are listed. To restore, "
+     "pick a backup and tap **Restore**: everything it holds comes back, Qobuz and Tidal libraries included. "
+     "Mandarin keeps a backup of how things were first (*Before restore*), then restarts. In the app, "
+     "**Download** saves a backup to the phone.\n\n"
+     "**What a backup holds.** The Qobuz and Tidal sign-ins (tokens, never a password) and the server's Tailscale "
+     "identity, as they are, so keep the folder as you would keep them; a backup sealed with a passphrase "
+     "before v1.3.10 still asks for it. A backup never holds your password or other devices' sign-ins.\n\n"
      "**Restoring on another computer.** When none of a backup's music folders is on this computer, this "
      "computer's are kept, and the next scan finds the albums' files here (the same files: the same size, "
-     "date and name), with their edits, favourites and plays. **Before a restore.** The copy of the "
-     "database Mandarin keeps before each restore (and Mandarin OS before it switches builds) is listed "
-     "with the backups and restored the same way; it holds the database only, no settings."),
-    ("qobuz", "🎼", "Qobuz", False,
+     "date and name), with their edits, favourites and plays. The copies of the database kept before a "
+     "restore or a switch of builds are listed with the backups and restored the same way."),
+    ("qobuz", "🎼", "Qobuz", True,
      "Sign in with your Qobuz subscription: your favourites and purchases become albums here, and "
      "the Qobuz browser plays anything in the catalogue, streamed through the server.",
      "**Settings → Services → Qobuz**: sign in. Then **☰ → Qobuz** to search and play; **+** on a cover "
      "adds an album to your Qobuz favourites (a **✓** once added) and so to the library, as does "
      "the **+** before **Play Now** on its page, or **⋯ → Add to Qobuz favourites**; once added, the heart takes the +'s place. A Qobuz track is upsampled, or made DSD, as your own files are, "
-     "by each device's **Sound** settings. Details under [Qobuz](#qobuz)."),
-    ("tidal", "🎵", "Tidal", False,
-     "Sign in with your Tidal subscription on tidal.com: your favourite albums become albums here, "
-     "and the Tidal browser plays anything in the catalogue, streamed through the server.",
-     "**Settings → Services → Tidal → Sign in on tidal.com**: open the link, sign in there, come back. "
+     "by each device's **Sound** settings. A hi-res track goes at hi-res to a player that takes it as it is; any "
+     "other (a Sonos room, a 16/44.1 DAC) gets Qobuz's CD stream untouched. Details under [Qobuz](#qobuz)."),
+    ("tidal", "🎵", "Tidal", True,
+     "Sign in on tidal.com: your favourite albums become albums here, and the Tidal browser plays anything "
+     "in the catalogue, in hi-res up to 24/192, streamed through the server.",
+     "**Settings → Services → Tidal → Sign in on tidal.com**: sign in on Tidal's page, then copy the address of "
+     "the page Tidal shows next (it can't be found: that's expected), paste it into Mandarin and tap **Done**. "
+     "A sign-in made before v1.3.10 gets CD at most: sign out and in again. A hi-res track goes at hi-res to a "
+     "player that takes it as it is; any other gets Tidal's CD stream untouched. "
      "Then **☰ → Tidal** to search and play; **+** on a cover adds an album to your Tidal favourites "
      "(a **✓** once added) and so to the library, as does **⋯ → Add to Tidal favourites** on its page. "
      "Details under [Tidal](#tidal)."),

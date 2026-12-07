@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title data-i18n="whats-new.doc-title">What's new in v1.3.9 · Mandarin</title>
-<meta name="description" content="Mandarin v1.3.9, since v1.3.8: multichannel to a receiver or TV over HDMI, with Now Playing on its screen, and the phone's own albums dated offline.">
+<title data-i18n="whats-new.doc-title">What's new in v1.3.10 · Mandarin</title>
+<meta name="description" content="Mandarin v1.3.10, since v1.3.9: Tidal in hi-res, Qobuz and Tidal asked for what each player takes, History, Smart Picks rebuilt, one backup of everything, and every MusicBrainz release in the pack.">
 <link rel="icon" href="mandarin-icon.png">
 <link rel="stylesheet" href="site.css">
 </head>
@@ -31,8 +31,38 @@
 </header>
 
 <main class="wrap page">
-  <h1 data-i18n="whats-new.h1">What's new in v1.3.9</h1>
-  <p class="lead" data-i18n="whats-new.lead">Mandarin v1.3.9, since v1.3.8, with Mandarin OS 0.1.17 and Mandarin Bridge v0.3.24.
+  <h1 data-i18n="whats-new.h1">What's new in v1.3.10</h1>
+  <p class="lead" data-i18n="whats-new.lead">Mandarin v1.3.10, since v1.3.9, with Mandarin OS 0.1.17 and Mandarin Bridge v0.3.25.
+     Tidal in hi-res; Qobuz and Tidal asked for what each player takes; History; Smart Picks rebuilt; one backup of
+     everything; every MusicBrainz release in the pack.</p>
+<div class="newlist info-cards">
+    <div class="info-card"><h3 data-i18n="whats-new.v1-3-10.h31">Tidal in hi-res</h3><p data-i18n="whats-new.v1-3-10.p1">Up to 24/192. In <b>Settings → Services → Tidal</b>, sign out, then <b>Sign in on tidal.com</b>: sign in on Tidal's page, copy the address of the page Tidal shows next (it can't be found: that's expected), paste it into Mandarin and tap <b>Done</b> (<a href="services.html#tidal">how</a>).</p></div>
+    <div class="info-card"><h3 data-i18n="whats-new.v1-3-10.h32">What each player takes</h3><p data-i18n="whats-new.v1-3-10.p2">Qobuz and Tidal are asked for what a player takes as it is: a Sonos room or a 16/44.1 DAC gets the service's CD stream untouched, not hi-res converted down. The <a href="signal-path.html">signal path</a> shows what the service sent, and any conversion as its own step.</p></div>
+    <div class="info-card"><h3 data-i18n="whats-new.v1-3-10.h33">History</h3><p data-i18n="whats-new.v1-3-10.p3">Every track you've heard to the end, newest first, under Listen later in the side menu (web and app). Search it, sort it, tap to play again; an album heard through is one entry.</p></div>
+    <div class="info-card"><h3 data-i18n="whats-new.v1-3-10.h34">Smart Picks rebuilt</h3><p data-i18n="whats-new.v1-3-10.p4">Artists new to you, near the ones you play most, found through ListenBrainz and played from Qobuz or Tidal. <b>Why these picks</b> says where they came from; <b>Tune</b> sets how far back, how adventurous, genres and decades.</p></div>
+    <div class="info-card"><h3 data-i18n="whats-new.v1-3-10.h35">One backup of everything</h3><p data-i18n="whats-new.v1-3-10.p5">Settings, players, collection, the Qobuz and Tidal sign-ins and the whole database, kept on the server: every day if you switch it on, the last 7 kept. A restore brings your Qobuz and Tidal libraries back too.</p></div>
+    <div class="info-card"><h3 data-i18n="whats-new.v1-3-10.h36">Every MusicBrainz release</h3><p data-i18n="whats-new.v1-3-10.p6">The MusicBrainz pack holds every release and its artists: an album with no barcode is identified by its title and artist, without asking musicbrainz.org. A pack already downloaded is replaced within a day; it takes about 5 GB.</p></div>
+  </div>
+
+  <ul class="plain">
+    <li data-i18n="whats-new.v1-3-10.li1"><b>New:</b> an album's Versions list the same album on Qobuz and Tidal; <b>⊕</b> adds one to that service's favourites, <b>⊖</b> takes it off.</li>
+    <li data-i18n="whats-new.v1-3-10.li2"><b>New:</b> Mandarin Bridge 0.3.25 for Android plays to a receiver or TV over HDMI, 5.1 and 7.1 as they are (<a href="bridges.html#hdmi">how</a>).</li>
+    <li data-i18n="whats-new.v1-3-10.li3"><b>Changed:</b> one heart for an album across its versions; Favourites lists it once.</li>
+    <li data-i18n="whats-new.v1-3-10.li4"><b>Fixed:</b> one Tidal track only at CD no longer makes every later track CD.</li>
+    <li data-i18n="whats-new.v1-3-10.li5"><b>Fixed:</b> an album taken off your Qobuz or Tidal favourites no longer shows ✓ for a minute.</li>
+    <li data-i18n="whats-new.v1-3-10.li6"><b>Fixed:</b> Smart Picks made no picks while MusicBrainz was busy, or when Qobuz or Tidal was signed in after the library was read.</li>
+    <li data-i18n="whats-new.v1-3-10.li7"><b>Fixed:</b> a page in use is no longer reloaded when the first scan's albums arrive.</li>
+    <li data-i18n="whats-new.v1-3-10.li8"><b>Fixed:</b> Now Playing's ✓ is no longer lost when the Bridge reports while the room is read.</li>
+    <li data-i18n="whats-new.v1-3-10.li9"><b>Fixed:</b> a backup restores on a test build of the release that made it.</li>
+  </ul>
+
+  <div class="note" style="margin-top:22px" data-i18n="whats-new.v1-3-3.note1"><b>Updating:</b> the server from <b>Settings → Updates</b>, the Android app
+     beside it, each Mandarin Bridge from its own row. Mandarin OS updates itself from its system page; 0.1.3 and earlier
+     reinstall 0.1.17 once (<a href="mandarin-os.html#updating">how</a>). Every change is listed in the
+     <a href="https://github.com/meltface-80/Mandarin/blob/main/CHANGELOG.md">changelog</a>.</div>
+
+  <h2 data-i18n="whats-new.before-v1-3-9.title">Before: v1.3.9</h2>
+  <p data-i18n="whats-new.before-v1-3-9.p1">Mandarin v1.3.9, since v1.3.8, with Mandarin OS 0.1.17 and Mandarin Bridge v0.3.24.
      Multichannel to a receiver or TV over HDMI, with Now Playing on its screen; the phone's own albums dated offline.</p>
 <div class="newlist info-cards">
     <div class="info-card"><h3 data-i18n="whats-new.v1-3-9.h31">Multichannel as it is</h3><p data-i18n="whats-new.v1-3-9.p1">A 5.1 or 7.1 album goes to a player that plays it with every channel kept, in the right speaker order; any other player gets stereo. Its <a href="signal-path.html">signal path</a> says how many channels were sent.</p></div>
@@ -46,10 +76,6 @@
     <li data-i18n="whats-new.v1-3-9.li3"><b>Fixed:</b> the app's share card has the Mandarin logo with the server off.</li>
   </ul>
 
-  <div class="note" style="margin-top:22px" data-i18n="whats-new.v1-3-3.note1"><b>Updating:</b> the server from <b>Settings → Updates</b>, the Android app
-     beside it, each Mandarin Bridge from its own row. Mandarin OS updates itself from its system page; 0.1.3 and earlier
-     reinstall 0.1.17 once (<a href="mandarin-os.html#updating">how</a>). Every change is listed in the
-     <a href="https://github.com/meltface-80/Mandarin/blob/main/CHANGELOG.md">changelog</a>.</div>
 
   <h2 data-i18n="whats-new.before-v1-3-8.title">Before: v1.3.8</h2>
   <p data-i18n="whats-new.before-v1-3-8.p1">Mandarin v1.3.8, since v1.3.7, with Mandarin OS 0.1.16 and Mandarin Bridge v0.3.21. An even

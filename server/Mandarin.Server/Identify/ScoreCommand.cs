@@ -12,7 +12,7 @@
 //   { "fn": "pairs", "pairs": [[a, b], …] }
 //      → { pairs: [{ string, title, levenshtein, suspect }] }
 //   { "fn": "share" | "similar" | "days", … } (v0.8.20): Extras/ExtrasCommand.cs
-//   { "fn": "writeups" | "blob", … } (v0.8.21), { "fn": "backup" | "artfind", … } (v0.8.22): Extras/ExtrasCommand.cs
+//   { "fn": "writeups" | "blob", … } (v0.8.21), { "fn": "backup" | "artfind", … } (v0.8.22), { "fn": "picks", … } (item 550): Extras/ExtrasCommand.cs
 //   { "fn": "autoeq", "index"?: md, "profile"?: text } (v0.8.26): Extras/AutoEq.cs
 //   { "fn": "xml" | "didl" | "moves" | "topology" | "soap", … } (v0.8.37): Playback/SonosCommand.cs
 //   { "fn": "description" | "protocolinfo" | "gena" | "profiles", … } (v0.8.37): Renderers/RendererCommand.cs
@@ -114,7 +114,7 @@ internal static class ScoreCommand
                             catch (Extras.AutoEqError e) { o["error"] = e.Message; }
                         }
                         break;
-                    case "share" or "similar" or "days" or "writeups" or "blob" or "backup" or "artfind":
+                    case "share" or "similar" or "days" or "writeups" or "blob" or "backup" or "artfind" or "picks":
                         o = Extras.ExtrasCommand.Run(Js.Str(job["fn"]), job);
                         break;
                     // The Sonos ports of stage 2 (v0.8.37, Playback/SonosCommand.cs).

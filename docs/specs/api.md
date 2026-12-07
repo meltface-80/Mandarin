@@ -5,7 +5,7 @@ Written by `node tools/api-map.js write` from the C# sources (`server/Mandarin.S
 where the code decides it away from the address (the handler says). "…" ends an address the route takes
 the rest of; a pattern is as the code writes it. What each answers is said beside its handler.
 
-199 routes.
+209 routes.
 
 | Method | Address | Who may ask | Answered in |
 |---|---|---|---|
@@ -27,6 +27,7 @@ the rest of; a pattern is as the code writes it. What each answers is said besid
 | GET | `/api/album/more` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/album/now-playing` | signed in | `PlaybackRoutes.cs` |
 | POST | `/api/album/split` | signed in | `LibraryRoutes.cs` |
+| GET | `/api/album/versions/catalogue` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/album/versions/main` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/albums/merge` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/albums/unmerge` | signed in | `LibraryRoutes.cs` |
@@ -53,6 +54,7 @@ the rest of; a pattern is as the code writes it. What each answers is said besid
 | POST | `/api/backup/restore` | signed in | `AdminRoutes.cs` |
 | POST | `/api/backup/restore/…` | signed in | `AdminRoutes.cs` |
 | POST | `/api/backup/save` | signed in | `AdminRoutes.cs` |
+| POST | `/api/backup/schedule` | signed in | `AdminRoutes.cs` |
 | GET | `/api/bitperfect` | signed in | `PlaybackRoutes.cs` |
 | POST | `/api/bitperfect` | signed in | `PlaybackRoutes.cs` |
 | GET | `/api/booklet/page` | signed in | `LibraryRoutes.cs` |
@@ -80,6 +82,8 @@ the rest of; a pattern is as the code writes it. What each answers is said besid
 | GET | `/api/filters/tags` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/group-outputs` | signed in | `PlaybackRoutes.cs` |
 | GET | `/api/health` | open | `LibraryRoutes.cs` |
+| GET | `/api/history` | signed in | `LibraryRoutes.cs` |
+| POST | `/api/history/remove` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/home/album-of-the-day` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/home/genre-groups` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/home/history` | signed in | `LibraryRoutes.cs` |
@@ -157,6 +161,8 @@ the rest of; a pattern is as the code writes it. What each answers is said besid
 | POST | `/api/settings/default-service` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/settings/display` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/settings/display` | signed in | `LibraryRoutes.cs` |
+| GET | `/api/settings/history` | signed in | `LibraryRoutes.cs` |
+| POST | `/api/settings/history` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/settings/home-rows` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/settings/home-rows` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/settings/shelf` | signed in | `LibraryRoutes.cs` |
@@ -172,6 +178,10 @@ the rest of; a pattern is as the code writes it. What each answers is said besid
 | GET | `/api/smart-picks` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/smart-picks/block` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/smart-picks/rebuild` | signed in | `LibraryRoutes.cs` |
+| GET | `/api/smart-picks/tune` | signed in | `LibraryRoutes.cs` |
+| POST | `/api/smart-picks/tune` | signed in | `LibraryRoutes.cs` |
+| POST | `/api/smart-picks/tune/artist` | signed in | `LibraryRoutes.cs` |
+| GET | `/api/smart-picks/why` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/sq-tool/record` | signed in | `PlaybackRoutes.cs` |
 | POST | `/api/sq-tool/record` | signed in | `PlaybackRoutes.cs` |
 | GET | `/api/sq-tool/zones` | signed in | `PlaybackRoutes.cs` |

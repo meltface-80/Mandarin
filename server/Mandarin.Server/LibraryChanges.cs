@@ -41,7 +41,12 @@ internal static partial class Library
         var al = s.Find(JsNumber(b["offset"]));
         if (al == null) return await Gone(ctx);
         var on = Js.Truthy(b["on"]);
-        using (var c = Db.Open()) Mark(c, "favourites", al.Key, on);
+        // On: this version hearted. Off: the album's heart, on every version that holds one (item 554, Library.Hearts.cs).
+        using (var c = Db.Open())
+        {
+            if (on) Mark(c, "favourites", al.Key, true);
+            else foreach (var k in VersionKeys(s, al)) Mark(c, "favourites", k, false);
+        }
         await Tell(new JsonObject { ["marks"] = true });
         return await Send(ctx, new JsonObject { ["ok"] = true, ["offset"] = al.Id, ["favourite"] = on });
     }

@@ -8,7 +8,11 @@
  * initialisation piece and fragmented-MP4 segments, made with ffmpeg from
  * the fixture files) for a hi-res track asked for at HI_RES_LOSSLESS, as
  * Tidal does. What was asked for is recorded; a sign-in's code can be made
- * short-lived, and a refresh held back (v0.8.47).
+ * short-lived, and a refresh held back (v0.8.47). Hi-res is for the client
+ * Tidal's Android app signs in as, as Tidal has it (item 561): signed in by a
+ * link and a code, every hi-res ask is answered at CD; signed in by the
+ * authorisation code with PKCE (authorize(), then the code exchanged with
+ * its verifier), the hi-res tracks come as DASH.
  */
 const http = require("http");
 const fs = require("fs");
@@ -24,6 +28,15 @@ function credentials() {
   const [clientId, secret] = JSON.parse(Buffer.from(blob.replace(/[$.]/g, "") + "==", "base64").toString("utf8"));
   return { clientId, secret };
 }
+
+/* The hi-res client's, as the server carries it (Services/TidalApi.Pkce.cs). */
+function pkceCredentials() {
+  const cs = fs.readFileSync(path.join(__dirname, "..", "server", "Mandarin.Server", "Services", "TidalApi.Pkce.cs"), "utf8");
+  const blob = /const string PkceBlob = "([^"]+)"/.exec(cs)[1].replace(/[$.]/g, "");
+  const [clientId, secret] = JSON.parse(Buffer.from(blob + "=".repeat((4 - blob.length % 4) % 4), "base64").toString("utf8"));
+  return { clientId, secret };
+}
+const b64url = b => Buffer.from(b).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
 const FFMPEG = process.env.FFMPEG_PATH || "ffmpeg";
 
@@ -42,6 +55,11 @@ class FakeTidal {
     this.devices = new Map();          // deviceCode -> { approved, userCode }
     this.access = "at-" + crypto.randomBytes(6).toString("hex");
     this.refreshToken = "rt-" + crypto.randomBytes(6).toString("hex");
+    // The hi-res client's tokens (item 561), and the codes Tidal's sign-in has given: code -> { challenge, key }.
+    this.pkceAccess = "pk-" + crypto.randomBytes(6).toString("hex");
+    this.pkceRefreshToken = "pr-" + crypto.randomBytes(6).toString("hex");
+    this.codes = new Map();
+    this.pkceRefreshes = 0;
     this.expiredTokens = new Set();    // access tokens that no longer work (to make the server refresh)
     this.slowRefusal = null;
     this.polls = 0;
@@ -66,8 +84,24 @@ class FakeTidal {
   approve(deviceCode) {
     for (const [code, d] of this.devices) if (!deviceCode || code === deviceCode) d.approved = true;
   }
+  /*
+   * The person signs in at [loginUrl] (login.tidal.com/authorize?…, the server's): where Tidal sends the browser on to,
+   * its code kept against the challenge, the client and the redirect checked as Tidal checks them.
+   */
+  authorize(loginUrl) {
+    const u = new URL(loginUrl);
+    const q = Object.fromEntries(u.searchParams);
+    if (q.client_id !== pkceCredentials().clientId) throw new Error("not the hi-res client: " + q.client_id);
+    if (q.response_type !== "code" || q.code_challenge_method !== "S256" || q.redirect_uri !== "https://tidal.com/android/login/auth") throw new Error("not a PKCE sign-in: " + loginUrl);
+    const code = "code-" + crypto.randomBytes(6).toString("hex");
+    this.codes.set(code, { challenge: q.code_challenge, key: q.client_unique_key });
+    return `https://tidal.com/android/login/auth?code=${code}&state=na&lang=en`;
+  }
   /* The access token the server holds stops working: its next call must refresh. */
-  expireAccess() { this.expiredTokens.add(this.access); this.access = "at-" + crypto.randomBytes(6).toString("hex"); }
+  expireAccess() {
+    this.expiredTokens.add(this.access); this.access = "at-" + crypto.randomBytes(6).toString("hex");
+    this.expiredTokens.add(this.pkceAccess); this.pkceAccess = "pk-" + crypto.randomBytes(6).toString("hex");   // either client's (item 561)
+  }
   /* Refreshes wait until the returned function is called: a test sees how many come meanwhile. */
   holdRefresh() {
     let go;
@@ -166,6 +200,24 @@ class FakeTidal {
           this.devices.set(deviceCode, { approved: false, userCode });
           return json(200, { deviceCode, userCode, verificationUri: "link.tidal.com", verificationUriComplete: "link.tidal.com/" + userCode, expiresIn: this.deviceExpiresIn, interval: 1 });
         }
+        if (u.pathname === "/v1/oauth2/token" && (form.grant_type === "authorization_code" || form.client_id === pkceCredentials().clientId)) {
+          // The hi-res client: no Basic sign; its code exchanged with the verifier that began it, or its token refreshed.
+          const pk = pkceCredentials();
+          if (form.client_id !== pk.clientId) return json(401, { error: "invalid_client" });
+          const tokens = () => ({ access_token: this.pkceAccess, refresh_token: this.pkceRefreshToken, expires_in: 3600, token_type: "Bearer",
+            user_id: this.user.userId, user: { userId: this.user.userId, email: this.user.email, countryCode: this.user.countryCode, username: this.user.username } });
+          if (form.grant_type === "refresh_token") {
+            if (form.client_secret !== pk.secret || form.refresh_token !== this.pkceRefreshToken) return json(401, { error: "invalid_grant" });
+            this.pkceRefreshes++;
+            this.refreshes++;
+            return json(200, tokens());
+          }
+          const c = this.codes.get(form.code);
+          if (!c || form.redirect_uri !== "https://tidal.com/android/login/auth" || form.client_unique_key !== c.key) return json(400, { error: "invalid_grant", error_description: "Invalid authorization code" });
+          if (b64url(crypto.createHash("sha256").update(form.code_verifier || "").digest()) !== c.challenge) return json(400, { error: "invalid_grant", error_description: "PKCE verification failed" });
+          this.codes.delete(form.code);
+          return json(200, tokens());
+        }
         if (u.pathname === "/v1/oauth2/token") {
           const basic = "Basic " + Buffer.from(creds.clientId + ":" + creds.secret).toString("base64");
           if (req.headers.authorization !== basic) return json(401, { error: "invalid_client", error_description: "the client secret" });
@@ -186,7 +238,7 @@ class FakeTidal {
         }
         // ---- the API: a Bearer token that works
         const bearer = String(req.headers.authorization || "").replace(/^Bearer /, "");
-        if (bearer !== this.access || this.expiredTokens.has(bearer)) {
+        if ((bearer !== this.access && bearer !== this.pkceAccess) || this.expiredTokens.has(bearer)) {
           const refuse = () => json(401, { status: 401, subStatus: 11003, userMessage: "The token has expired" });
           // A refusal slow to come for an address (slowRefusal: { has, ms }: item 266): refused last, after another refreshed.
           if (this.slowRefusal && req.url.includes(this.slowRefusal.has)) { setTimeout(refuse, this.slowRefusal.ms); return; }
@@ -229,7 +281,8 @@ class FakeTidal {
           const f = this.trackOf(m[1]);
           if (!f) return json(404, { userMessage: "No such track" });
           this.playbackCalls.push({ track_id: m[1], quality: q.audioquality });
-          if (q.audioquality === "HI_RES_LOSSLESS" && f.a.hires && this.dash.has(m[1]) && !this.denyHires) {
+          // Hi-res for the hi-res client's sign-in alone, as Tidal has it (item 561).
+          if (q.audioquality === "HI_RES_LOSSLESS" && f.a.hires && this.dash.has(m[1]) && !this.denyHires && bearer === this.pkceAccess) {
             const d = this.dash.get(m[1]);
             return json(200, { trackId: Number(m[1]), assetPresentation: "FULL", audioMode: "STEREO", audioQuality: "HI_RES_LOSSLESS", sampleRate: d.rate, bitDepth: 24,
               manifestMimeType: "application/dash+xml", manifest: Buffer.from(this.mpd(m[1])).toString("base64") });

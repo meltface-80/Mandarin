@@ -163,9 +163,14 @@ internal sealed class FileSink(string path) : ISink
 
     public void Drop() { clock.Restart(); framesSinceStart = 0; }
 
-    public void Drain() { file?.Flush(); }
+    // Drained or let go, it is closed as ALSA's is (AlsaSink.Close: no rate), the file kept for the run: the next play
+    // opens it again, a new stream to the tap (item 556). Left "open", a stop the playback thread saw before the play
+    // (a restart on a busy machine) was never followed by an opening, and a recording armed for it never began.
+    public void Drain() { file?.Flush(); Closed(); }
 
-    public void Release() { file?.Flush(); }
+    public void Release() { file?.Flush(); Closed(); }
+
+    private void Closed() { Rate = 0; Channels = 0; Format = OutFormat.Pcm; }
 
     public void Dispose() { file?.Dispose(); file = null; }
 }

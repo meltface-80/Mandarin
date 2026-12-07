@@ -41,7 +41,7 @@ internal static partial class Library
         if (shelf == null || shelf.Marks != marks.N)
         {
             using var c = Db.Open();
-            shelf = BuildShelf(View(name => name == "sort" ? ["artist"] : null, s), ShelfFormats.Channels(c), al => marks.Fav.ContainsKey(al.Key), marks.N);
+            shelf = BuildShelf(View(name => name == "sort" ? ["artist"] : null, s), ShelfFormats.Channels(c), al => HeartedAt(s, al) != null, marks.N);
             s.Shelf = shelf;
         }
         if (Q(ctx, "sig") is { Length: > 0 } sig && sig == shelf.Sig)

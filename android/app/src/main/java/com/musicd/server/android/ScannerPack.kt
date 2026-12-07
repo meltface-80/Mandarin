@@ -51,7 +51,7 @@ import java.util.Locale
  * pack is kept, chosen among the server's folders (its mounted drives and shares, and each folder's own).
  */
 
-private const val PACK_INFO = "Every MusicBrainz release with a barcode, with its tracks, kept on the server and refreshed weekly. Barcodes are matched here first, without asking musicbrainz.org; anything the pack lacks is asked for as before. It can live on any drive the server can write to (Folder…); a pack already downloaded is moved there."
+private const val PACK_INFO = "Every MusicBrainz release, with its tracks, kept on the server and refreshed weekly. Albums are matched here first, by barcode or by title and artist, without asking musicbrainz.org; anything the pack lacks is asked for as before. It can live on any drive the server can write to (Folder…); a pack already downloaded is moved there."
 
 /** The pack as a section of the Album Scanner's (item 411): its name with Download, Update or Remove and Folder…, then what is there and where; or the folder browser while its place is being chosen. */
 @OptIn(ExperimentalLayoutApi::class)

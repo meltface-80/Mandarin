@@ -104,7 +104,12 @@ private fun PicksPane(client: () -> ServerClient?, onBack: () -> Unit, info: (St
     var hour by remember { mutableStateOf(kept?.optInt("hour", 4) ?: 4) }
     var known by remember { mutableStateOf(kept != null) }
     var rebuilding by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { readSetting(client, "smart-picks")?.let { on = it.optBoolean("enabled"); hour = it.optInt("hour", hour); known = true } }
+    var dest by remember { mutableStateOf(kept?.optString("dest", "ask") ?: "ask") }
+    var ready by remember { mutableStateOf(kept?.optBoolean("service_ready", false) ?: false) }
+    var tuning by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        readSetting(client, "smart-picks")?.let { on = it.optBoolean("enabled"); hour = it.optInt("hour", hour); dest = it.optString("dest", dest); ready = it.optBoolean("service_ready", ready); known = true }
+    }
     fun save(patch: JSONObject, said: String, undo: () -> Unit) = saveSetting(scope, context, client, "smart-picks", patch, said, undo)
     SettingsFrame {
         SettingsHead(Modifier.parity("settings-picks.back", Contract.label("settings-picks.back")).clip(CircleShape).clickable(onClick = onBack), R.drawable.np_back,
@@ -121,7 +126,21 @@ private fun PicksPane(client: () -> ServerClient?, onBack: () -> Unit, info: (St
                     pickChoice(context, SetupSettings.HOURS, hour.toString()) { v -> val was = hour; hour = v.toInt(); save(JSONObject().put("hour", hour), SetupSettings.hourSaid(hour)) { hour = was } }
                 })
             }
-            SetupNote("Reads your library and play history on this server; only the related-artist lookups leave your network.", Modifier.parity("settings-picks.note"))
+            SetupNote("Reads your library and play history on this server; only the lookups of similar artists (ListenBrainz, MusicBrainz) and their albums (Qobuz, Tidal) leave your network.", Modifier.parity("settings-picks.note"))
+        }
+        Block {
+            SetupRow("Where picks go", Modifier.parity("settings-picks.name"), Modifier.parity("settings-picks.info", Contract.label("settings-picks.info", 0, "Where picks go")).clickable { info(SetupSettings.DEST_INFO) }) {
+                SelectBox(Choice.words(SetupSettings.DESTS, dest), SetupSettings.DESTS, null, Modifier.parity("settings-picks.dest", Contract.label("settings-picks.dest")).clickable {
+                    pickChoice(context, SetupSettings.DESTS, dest) { v -> val was = dest; dest = v; save(JSONObject().put("dest", v), SetupSettings.destSaid(v)) { dest = was } }
+                })
+            }
+            SetupNote(SetupSettings.serviceNote(ready), Modifier.parity("settings-picks.note"))
+        }
+        Block {
+            SetupRow("Tune", Modifier.parity("settings-picks.name"), null) {
+                SetupButton(Contract.label("settings-picks.tune"), false, Modifier.parity("settings-picks.tune", Contract.label("settings-picks.tune")).clickable { tuning = true })
+            }
+            SetupNote(SetupSettings.TUNE_NOTE, Modifier.parity("settings-picks.note"))
         }
         Block {
             SetupRow("Rebuild today's picks now", Modifier.parity("settings-picks.name"), null) {
@@ -138,6 +157,7 @@ private fun PicksPane(client: () -> ServerClient?, onBack: () -> Unit, info: (St
             SetupNote("Discards today's set and chooses five again. Takes a minute or two.", Modifier.parity("settings-picks.note"))
         }
     }
+    if (tuning) PicksTuneSheet(client, onClose = { tuning = false }, onSaid = { setupToast(context, it) })
 }
 
 @Composable

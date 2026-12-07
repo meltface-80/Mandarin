@@ -31,6 +31,9 @@ internal sealed record SentInfo(bool Transcode, double Rate, double Bits, double
     public double Headroom { get; init; }
     // An MQA track sent untouched to a DAC that decodes MQA (item 418, Mqa/MqaPlan.cs).
     public bool Mqa { get; init; }
+    // Its address promised the device a rate and depth (Playback/Items.cs: a renderer's ".96000-24."): what a service
+    // gives below them is converted to them, not passed on as it came (item 561b).
+    public bool Promised { get; init; }
 }
 
 internal sealed class ZoneState
@@ -71,7 +74,7 @@ internal sealed class ZoneState
        device that says nothing of the samples has none (item 289). */
     public bool Confirmed => Verified == "yes" && Fed?.Untouched == true;
     // History's and the radio's marks, carried from one state to the next.
-    public bool PlayedLogged, LowFired;
+    public bool PlayedLogged, LowFired, ListenedLogged;   // ListenedLogged: heard for Listening History (item 552)
 
     /* blankState(volume): nothing playing. */
     public static ZoneState Blank(Volume? volume = null) => new() { At = Hub.Now(), VolumeValue = volume ?? new Volume(null, false) };
@@ -88,7 +91,7 @@ internal sealed class ZoneState
     {
         var next = Clone();
         patch(next);
-        if (next.TrackUri != TrackUri || next.TrackNumber != TrackNumber) next.PlayedLogged = next.LowFired = false;
+        if (next.TrackUri != TrackUri || next.TrackNumber != TrackNumber) next.PlayedLogged = next.LowFired = next.ListenedLogged = false;
         next.At = Hub.Now();
         next.LoadingSince = LoadingFrom(this, next);
         next.Since = SinceFrom(this, next);
@@ -195,4 +198,8 @@ internal sealed class QueueView
  * whether it says the samples go to the DAC unchanged (null where it doesn't say); [Matches] whether that is the
  * format sent (the same rate and kind, words wide enough for the samples).
  */
+/* A renderer's word on what it plays, for one track ([Uri]): whether the format sent is confirmed ("yes" | "no"), and
+   what it feeds its DAC. One object, so it is read whole. */
+internal sealed record DeviceWord(string Uri, string Verified, Fed Fed);
+
 internal sealed record Fed(string By, string Kind, double Rate, double Bits, double Dsd, string? Volume, double Level, bool? Untouched, bool Matches);

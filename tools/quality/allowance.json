@@ -37,14 +37,11 @@
     "server/Mandarin.Server/Covers.cs": {
       "lines": 538
     },
-    "server/Mandarin.Server/Extras/Taste.cs": {
-      "lines": 419
-    },
     "server/Mandarin.Server/Extras/WriteUps.cs": {
       "lines": 518
     },
     "server/Mandarin.Server/Identify/Pack.cs": {
-      "lines": 720
+      "lines": 697
     },
     "server/Mandarin.Server/Identify/Score.cs": {
       "lines": 514
@@ -80,7 +77,7 @@
       "lines": 487
     },
     "server/Mandarin.Server/Services/ServiceStreams.cs": {
-      "lines": 431
+      "lines": 426
     },
     "server/Mandarin.Server/Tags/Case.cs": {
       "lines": 3132

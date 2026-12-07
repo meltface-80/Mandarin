@@ -116,15 +116,16 @@ class LibraryTest {
 
     @Test fun `Home's other rows, Smart Picks, the genre cards, the label of the week, Random Album's choice`() {
         val sp = client.smartPicks()
-        assertTrue(sp.enabled); assertTrue(sp.serviceReady); assertFalse(sp.building); assertNull(sp.error)
-        // The least played of the library, a compilation left out; each one the library's, so it opens as an album.
-        assertEquals(listOf("Album One", "Hi Res"), sp.picks.map { it.album })
-        assertEquals(listOf("Artist A", "Artist B"), sp.picks.map { it.artist })
-        assertEquals("Never played here", sp.picks[0].reason)
-        assertEquals(3L, sp.picks[0].inLibrary!!.offset)
-        assertEquals("Artist A", sp.picks[0].inLibrary!!.subtitle)
+        assertTrue(sp.enabled); assertFalse(sp.serviceReady); assertFalse(sp.building); assertNull(sp.error)
+        // Albums on Qobuz by artists new to the library (item 550), each with the artist of yours it came from; not
+        // added yet, so not the library's: ＋ Add, by the service's album id.
+        assertEquals(listOf("Mi Media Naranja", "Tired Sounds"), sp.picks.map { it.album })
+        assertEquals(listOf("Labradford", "Stars of the Lid"), sp.picks.map { it.artist })
+        assertEquals("Because you play Artist A", sp.picks[0].reason)
+        assertNull(sp.picks[0].inLibrary)
         assertFalse(sp.picks[0].added)
-        assertNull(sp.picks[0].albumId)
+        assertEquals("3001", sp.picks[0].albumId)
+        assertEquals("qobuz", sp.picks[0].service)
         assertEquals(listOf("Jazz", "Rock"), client.genres().map { it.title })
         assertEquals("1 album", client.genres()[0].subtitle)
         val groups = client.genreGroups()
@@ -187,6 +188,7 @@ class LibraryTest {
         client.albums(); client.album(client.albums().albums.first { it.title == "Album One" }.offset); client.artists()
         client.artistAlbums("Artist A"); client.search("album"); client.homeRows(); client.recentlyPlayed(); client.notPlayed(); client.albumOfTheDay()
         client.smartPicks(); client.genreCards(); client.favourites(); client.listenLater(); client.pickUnheard()
+        client.picksWhy(); client.picksTune()
         val recorded = golden.keySet().map { golden.getJSONObject(it).getString("path") }.toSet()
         assertEquals(recorded, asked.toSet())
     }

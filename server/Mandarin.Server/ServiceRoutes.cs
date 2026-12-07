@@ -343,7 +343,7 @@ internal static partial class Library
                 if (q.Settings().Import) global::Mandarin.Server.Services.Import.Later(q);
                 return true;
             }
-            return await SendJs(ctx, await ((TidalCatalogue)svc).BeginSignIn());
+            return await SendJs(ctx, await ((TidalCatalogue)svc).SignInAsked(b));   // the link and code, or for hi-res (TidalHiRes.cs)
         }
         catch (Exception e) when (!ctx.Response.HasStarted)
         {

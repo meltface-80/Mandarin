@@ -348,7 +348,63 @@
         "open": { "kind": "action", "label": "Open", "each": true, "when": "the library has the album" },
         "added": { "kind": "action", "label": "✓ Added", "each": true, "when": "added to your streaming favourites, not in the library yet: nothing to tap" },
         "add": { "kind": "action", "label": ["＋ Add", "…", "✓ Added"], "each": true, "when": "not in your streaming favourites" },
-        "block": { "kind": "action", "label": "Not for me", "each": true }
+        "block": { "kind": "action", "label": "Not for me", "each": true },
+        "why": { "kind": "action", "label": "Why these picks", "when": "there are picks" },
+        "tune": { "kind": "action", "label": "Tune", "when": "there are picks" },
+        "pick-tune": { "kind": "action", "label": "Tune: where {artist} came from", "each": true }
+      }
+    },
+    "picks-why": {
+      "page": "Why these picks (the Smart Picks screen's Why these picks, item 550): the sheet up from the foot, when the day's picks were made and from what; the artists of yours they started from by genre, each with what it scored on; the artists next in line; the numbers the scores are made with",
+      "native": ["android/app/src/main/java/com/musicd/server/android/PicksWhySheet.kt"],
+      "preview": false,
+      "items": {
+        "title": { "kind": "shows" },
+        "close": { "kind": "action", "label": "Close" },
+        "intro": { "kind": "shows" },
+        "tuned": { "kind": "shows", "when": "Tune set other than As I listen" },
+        "genre": { "kind": "shows", "each": true, "when": "a build has been made" },
+        "seed": { "kind": "shows", "each": true, "when": "a build has been made" },
+        "left": { "kind": "shows", "when": "artists came next and were not chosen" },
+        "numbers": { "kind": "shows", "when": "a build has been made" }
+      }
+    },
+    "picks-tune": {
+      "page": "Tune Smart Picks (the Smart Picks screen's Tune, Settings' Smart Picks' Tune, a pick's All Tune settings; item 550): the sheet up from the foot, the Listening window and Adventure on five stops, each genre and decade of your listening Never, Less, As I listen or More, the artists set to More from or Never start from, each with its ✕; Reset and Save",
+      "native": ["android/app/src/main/java/com/musicd/server/android/PicksTuneSheet.kt"],
+      "preview": false,
+      "items": {
+        "title": { "kind": "shows" },
+        "close": { "kind": "action", "label": "Close" },
+        "intro": { "kind": "shows" },
+        "stop": { "kind": "shows", "each": true },
+        "window": { "kind": "action", "label": "Listening window" },
+        "adventure": { "kind": "action", "label": "Adventure" },
+        "ends": { "kind": "shows", "each": true },
+        "group": { "kind": "shows", "each": true },
+        "item": { "kind": "shows", "each": true, "when": "your listening has genres and decades" },
+        "level": { "kind": "action", "label": ["Never", "Less", "As I listen", "More"], "each": true, "when": "your listening has genres and decades" },
+        "none": { "kind": "shows", "each": true, "when": "a list with nothing in it" },
+        "person": { "kind": "shows", "each": true, "when": "an artist set to More from or Never start from" },
+        "remove": { "kind": "action", "label": "Remove {artist}", "each": true, "when": "an artist set to More from or Never start from" },
+        "note": { "kind": "shows", "when": "saving, saved or reset" },
+        "reset": { "kind": "action", "label": "Reset" },
+        "save": { "kind": "action", "label": ["Save", "Saving…"] }
+      }
+    },
+    "pick-tune": {
+      "page": "A pick's Tune (its card's Tune, item 550): the sheet up from the foot, why the pick was suggested and, for each artist of yours it came from, More from and Never start from; All Tune settings",
+      "native": ["android/app/src/main/java/com/musicd/server/android/PicksTuneSheet.kt"],
+      "preview": false,
+      "items": {
+        "title": { "kind": "shows" },
+        "close": { "kind": "action", "label": "Close" },
+        "intro": { "kind": "shows" },
+        "seed": { "kind": "shows", "each": true, "when": "the build kept where the pick came from" },
+        "more": { "kind": "action", "label": "More from {artist}", "each": true, "when": "the build kept where the pick came from" },
+        "never": { "kind": "action", "label": "Never start from {artist}", "each": true, "when": "the build kept where the pick came from" },
+        "note": { "kind": "shows", "when": "saving or saved" },
+        "all": { "kind": "action", "label": "All Tune settings" }
       }
     },
     "random-pick": {
@@ -416,6 +472,7 @@
         "tidal": { "kind": "action", "label": "Tidal", "when": "signed in to Tidal" },
         "shelf": { "kind": "action", "label": "Shelf", "when": "online" },
         "later": { "kind": "action", "label": "Listen later" },
+        "history": { "kind": "action", "label": "History" },
         "rescan": { "kind": "action", "label": "Rescan library" },
         "rescan-sub": { "kind": "shows", "when": "the server has said how old the library is" },
         "export": { "kind": "action", "label": "Export library" },
@@ -656,7 +713,7 @@
       }
     },
     "settings-picks": {
-      "page": "Settings' Smart Picks (in Setup): Back, its title; Smart Picks on or off, the hour the day's picks are built, Rebuild today's picks now; their notes",
+      "page": "Settings' Smart Picks (in Setup): Back, its title; Smart Picks on or off, the hour the day's picks are built, where the picks go (Ask, Library or Listen later), Tune, Rebuild today's picks now; their notes",
       "native": ["android/app/src/main/java/com/musicd/server/android/SettingsSetup.kt"],
       "preview": false,
       "items": {
@@ -667,6 +724,8 @@
         "enabled": { "kind": "action", "label": "Smart Picks" },
         "note": { "kind": "shows", "each": true },
         "hour": { "kind": "action", "label": "Smart Picks build hour" },
+        "dest": { "kind": "action", "label": "Where Smart Picks go" },
+        "tune": { "kind": "action", "label": "Tune" },
         "rebuild": { "kind": "action", "label": ["Rebuild", "…"] }
       }
     },
@@ -765,7 +824,7 @@
       }
     },
     "settings-service": {
-      "page": "Settings' Qobuz and Tidal (item 449), each one of Services' pages: Back to Services, its title; the account under its title and ⓘ and what is said of the sign-in: Qobuz's email and password and Sign in, Tidal's Sign in on tidal.com (then the link to open, the code and Cancel); once signed in, the stream quality chosen from a list, favourites in the library on or off, Update library now, Sign out, and what the library holds of the service",
+      "page": "Settings' Qobuz and Tidal (item 449), each one of Services' pages: Back to Services, its title; the account under its title and ⓘ and what is said of the sign-in: Qobuz's email and password and Sign in, Tidal's Sign in on tidal.com (then the link to open, where to paste the address Tidal shows after signing in, Done and Cancel: item 561, signed in for hi-res); once signed in, the stream quality chosen from a list, favourites in the library on or off, Update library now, Sign out, and what the library holds of the service",
       "native": ["android/app/src/main/java/com/musicd/server/android/SettingsServices.kt"],
       "preview": false,
       "items": {
@@ -779,7 +838,8 @@
         "signin": { "kind": "action", "label": ["Sign in", "Sign in on tidal.com", "…"], "when": "not signed in to the service" },
         "tidal-note": { "kind": "shows", "when": "a Tidal sign-in under way" },
         "tidal-link": { "kind": "action", "label": "{link}", "when": "a Tidal sign-in under way" },
-        "tidal-code": { "kind": "shows", "when": "a Tidal sign-in under way" },
+        "tidal-paste": { "kind": "action", "label": "The address Tidal showed after signing in", "when": "a Tidal sign-in under way" },
+        "tidal-done": { "kind": "action", "label": "Done", "when": "a Tidal sign-in under way" },
         "tidal-cancel": { "kind": "action", "label": "Cancel", "when": "a Tidal sign-in under way" },
         "name": { "kind": "shows", "each": true, "when": "signed in to the service" },
         "quality": { "kind": "action", "label": "{service} stream quality", "when": "signed in to the service" },
@@ -944,8 +1004,25 @@
         "notes": { "kind": "shows", "each": true, "when": "an update found with its notes" }
       }
     },
+    "history": {
+      "page": "Listening History (item 552), from the side menu's History: Back, its title; a search (title, artist, album) and the sort (newest first, oldest first, artist, title); every track heard to its share, newest first, an album's tracks heard one after another as that album's one entry: its cover, its title, its artist and how many tracks (a track: its artist and album), when, and ✕ to take it off; tapped, it plays again (the album, or the track alone); what's said when there's nothing yet or nothing matches; and how much of a track is heard before it counts (50% to 100%, 90% unless set)",
+      "native": ["android/app/src/main/java/com/musicd/server/android/HistoryScreen.kt"],
+      "preview": false,
+      "items": {
+        "search": { "kind": "action", "label": "Search the history" },
+        "sort": { "kind": "action", "label": "Sort" },
+        "entry": { "kind": "action", "label": "Play {title} again", "each": true, "when": "something heard" },
+        "title": { "kind": "shows", "each": true, "when": "something heard" },
+        "sub": { "kind": "shows", "each": true, "when": "something heard" },
+        "when": { "kind": "shows", "each": true, "when": "something heard" },
+        "remove": { "kind": "action", "label": "Remove from history", "each": true, "when": "something heard" },
+        "empty": { "kind": "shows", "when": "nothing heard yet, or nothing matching" },
+        "share-name": { "kind": "shows" },
+        "share": { "kind": "action", "label": "How much of a track is heard before it counts" }
+      }
+    },
     "settings-backup": {
-      "page": "Settings' Backup & restore: Back, its title; Back up (its ⓘ): the parts to put in, each ticked or not with what it holds, a passphrase and what it seals, Back up to a file on this phone (in the app) and to the server, and what came of it; Restore (its ⓘ): from a file on this phone (in the app), and every backup, on the server and on this phone, newest first, each with where it is, when, what version, how big and what it holds, and Restore… (its parts ticked, a sealed one's passphrase, Restore now, asked first), Download (one on the server) and Delete (asked first); among them the copies of the database kept before a restore or a switch of builds (item 410: what came after it, the database alone said; Restore… and Delete, no Download), and a restore's word on the music folders kept",
+      "page": "Settings' Backup & restore (one whole backup since item 553): Back, its title; Back up every day (its ⓘ) on or off, off until switched on, and while it is on the time of day and the folder it backs up into, each kept as it is changed; Back up now, and what came of it; Restore (its ⓘ): every backup, newest first, each with what it is (a daily one, one made now, Before restore), when, what version and how big, and Restore… (all it holds, asked first; a sealed one, made before item 553, asks its passphrase, then Restore now), Download and Delete (asked first); among them the copies of the database kept before a restore or a switch of builds (item 410: what came after it, the database alone said; Restore… and Delete, no Download), and a restore's word on the music folders kept",
       "native": ["android/app/src/main/java/com/musicd/server/android/SettingsBackup.kt", "android/app/src/main/java/com/musicd/server/android/BackupParts.kt"],
       "preview": false,
       "items": {
@@ -953,25 +1030,22 @@
         "heading": { "kind": "shows" },
         "title": { "kind": "shows", "each": true },
         "info": { "kind": "action", "label": "About {setting}", "each": true },
-        "part": { "kind": "action", "label": "{part}", "each": true, "when": "the server's backup state read" },
-        "part-name": { "kind": "shows", "each": true, "when": "the server's backup state read" },
-        "part-hint": { "kind": "shows", "each": true, "when": "the server's backup state read" },
-        "pass-name": { "kind": "shows" },
-        "pass-hint": { "kind": "shows" },
-        "pass": { "kind": "action", "label": "Passphrase" },
-        "to-file": { "kind": "action", "label": "Back up to a file on this phone", "when": "in the Android app" },
-        "to-server": { "kind": "action", "label": "Back up to the server" },
-        "note": { "kind": "shows", "when": "a backup made, or being made" },
-        "from-file": { "kind": "action", "label": "Restore from a file on this phone…", "when": "in the Android app" },
+        "auto": { "kind": "action", "label": "Back up every day", "when": "the server's backup state read" },
+        "at-name": { "kind": "shows", "when": "Back up every day on" },
+        "at": { "kind": "action", "label": "Time of day", "when": "Back up every day on" },
+        "dir-name": { "kind": "shows", "when": "Back up every day on" },
+        "dir": { "kind": "action", "label": "Folder", "when": "Back up every day on" },
+        "to-server": { "kind": "action", "label": "Back up now" },
+        "note": { "kind": "shows", "when": "a backup made, or being made, or the schedule kept" },
         "empty": { "kind": "shows", "when": "no backups yet" },
         "item-title": { "kind": "shows", "each": true, "when": "a backup kept" },
         "item-meta": { "kind": "shows", "each": true, "when": "a backup kept" },
-        "item-parts": { "kind": "shows", "each": true, "when": "a backup kept" },
+        "item-parts": { "kind": "shows", "each": true, "when": "a copy of the database kept" },
         "restore": { "kind": "action", "label": "Restore…", "each": true, "when": "a backup kept" },
-        "download": { "kind": "action", "label": "Download", "each": true, "when": "a backup kept on the server" },
+        "download": { "kind": "action", "label": "Download", "each": true, "when": "a backup kept, not a copy of the database" },
         "delete": { "kind": "action", "label": "Delete", "each": true, "when": "a backup kept" },
-        "restore-pass": { "kind": "action", "label": "Passphrase", "when": "a sealed backup's Restore… tapped, or a file's" },
-        "go": { "kind": "action", "label": ["Restore now", "Choose the file…"], "when": "Restore… tapped" }
+        "restore-pass": { "kind": "action", "label": "Passphrase", "when": "a sealed backup's Restore… tapped" },
+        "go": { "kind": "action", "label": "Restore now", "when": "a sealed backup's Restore… tapped" }
       }
     },
     "settings-audio": {
@@ -1124,6 +1198,9 @@
         "version-play": { "kind": "action", "label": "Play Now", "in": "version-more" },
         "version-make-main": { "kind": "action", "label": "Make this the main version", "in": "version-more", "when": "a version that isn't the main" },
         "version-main": { "kind": "action", "label": ["Make this the main version", "Saving…", "The main version", "Couldn't save that — try again"], "in": "more", "when": "a version that isn't the main, shown" },
+        "version-catalogue": { "kind": "shows", "each": true, "when": "the Versions tab: the album on Qobuz or Tidal, by its act and its title, that the library hasn't (item 555)" },
+        "version-add": { "kind": "action", "label": "Add to {service} favourites", "each": true, "when": "a version on Qobuz or Tidal that isn't a favourite: ⊕ (item 555)" },
+        "version-remove": { "kind": "action", "label": "Remove from {service} favourites", "each": true, "when": "a version from Qobuz or Tidal that is a favourite: ⊖ (item 555)" },
         "notice": { "kind": "shows", "when": "loading, or nothing can be played" },
         "favourite": { "kind": "action", "label": ["Add to favourites", "Remove from favourites"], "when": "first on the row, before Play Now (item 539); not a streamed album outside your favourites there" },
         "service-add": { "kind": "action", "label": "Add to {service} favourites", "when": "a Qobuz or Tidal album not in your favourites there, signed in: a + in the heart's place, the heart once added (item 539)" },

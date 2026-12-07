@@ -133,11 +133,14 @@ internal sealed partial class TidalApi(string? baseUrl, string? imagesUrl, strin
             {
                 var t = token();
                 if (!Js.Truthy(t) || !Js.Truthy(P(t, "refresh"))) throw new ServiceError("Not signed in to Tidal", 401);
-                var (status, j) = await AuthPost("/v1/oauth2/token", ("scope", Scope), ("grant_type", "refresh_token"), ("refresh_token", Js.Str(P(t, "refresh"))));
+                // A hi-res sign-in's token refreshed by the client it was given to (TidalApi.Pkce.cs, item 561).
+                var (status, j) = Js.Truthy(P(t, "pkce")) ? await PkceRefresh(Js.Str(P(t, "refresh")))
+                    : await AuthPost("/v1/oauth2/token", ("scope", Scope), ("grant_type", "refresh_token"), ("refresh_token", Js.Str(P(t, "refresh"))));
                 if (!Js.Truthy(P(j, "access_token")))
                     throw new ServiceError(Js.Str(Or(Or(P(j, "error_description"), P(j, "error")), $"Tidal refused a new token ({status})")), 401);
                 var next = TokensOf(j);
                 if (!Js.Truthy(next["refresh"])) next["refresh"] = P(t, "refresh");
+                if (Js.Truthy(P(t, "pkce"))) next["pkce"] = true;
                 onToken(next);
                 return next;
             });
@@ -197,11 +200,12 @@ internal sealed partial class TidalApi(string? baseUrl, string? imagesUrl, strin
         var url = UrlFor(path, prms);
         var key = "GET " + url;
         if (ttl > 0 && !fresh && Cache.TryGet(key, version, out var kept)) return kept;
+        var asked = Cache.Generation;
         var used = await AccessToken();
         var (status, text) = await ServiceHttp.Get(url, [("Authorization", "Bearer " + used)], 20000);
         if (status == 401) (status, text) = await ServiceHttp.Get(url, [("Authorization", "Bearer " + await Renewed(used))], 20000);
         var j = Answered(status, text);
-        if (ttl > 0) Cache.Set(key, ttl, j, version);
+        if (ttl > 0) Cache.Set(key, ttl, j, version, asked);
         return j;
     }
 
@@ -269,12 +273,17 @@ internal sealed partial class TidalApi(string? baseUrl, string? imagesUrl, strin
 
     // ------------------------------------------------------------ the library's rows (v0.8.44)
 
-    /* The favourite on Tidal itself (api.js setFavourite): every answer kept forgotten first. */
-    public Task<object?> SetFavourite(object? userId, string albumId, bool on)
+    /* The favourite on Tidal itself (api.js setFavourite): every answer kept forgotten first, and again once Tidal has
+       done it — what was asked for while it hadn't said the favourites before (item 562). */
+    public async Task<object?> SetFavourite(object? userId, string albumId, bool on)
     {
         Cache.Clear();
-        if (on) return Write("POST", $"users/{Js.Str(userId)}/favorites/albums", [("albumIds", albumId), ("onArtifactNotFound", "SKIP")]);
-        return Write("DELETE", $"users/{Js.Str(userId)}/favorites/albums/{albumId}", null);
+        try
+        {
+            if (on) return await Write("POST", $"users/{Js.Str(userId)}/favorites/albums", [("albumIds", albumId), ("onArtifactNotFound", "SKIP")]);
+            return await Write("DELETE", $"users/{Js.Str(userId)}/favorites/albums/{albumId}", null);
+        }
+        finally { Cache.Clear(); }
     }
 
     // ------------------------------------------------------------ the import (v0.8.45)

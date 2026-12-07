@@ -204,9 +204,15 @@
     const albums = j.index_count || 0;
     const rooms = (j.sonos && j.sonos.rooms) || 0;
     const dir = (j.music_dirs && j.music_dirs.join(", ")) || j.music_dir || "/music";
-    // The first scan finished after the page drew an empty Home: reload once
-    // so every row fills, rather than leaving "No albums" on screen.
-    if (albums && el.dataset.wasEmpty === "1") { location.reload(); return; }
+    // The first scan finished after the page drew an empty Home: what is on
+    // screen read again, every row, rather than leaving "No albums" there.
+    // Not a reload (item 556): the page has been filling itself as albums
+    // came (library-mark.js), and a reload threw away what was being done.
+    if (albums && el.dataset.wasEmpty === "1") {
+      delete el.dataset.wasEmpty;
+      if (typeof window.__libraryChanged !== "function") { location.reload(); return; }
+      window.__libraryChanged({});
+    }
     let msg = null, err = false;
     paintOffline(j.offline ? { kind: j.offline_mode ? "mode" : "app" } : null);
     // How it is installed, for the page's other words (item 389: Settings → Away from home, an update that takes a while).

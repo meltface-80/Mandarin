@@ -294,7 +294,18 @@ const OPEN_HOME = `(async () => {
   return "open";
 })()`;
 
-/* Smart Picks: the day's picks made (the server makes them after the scan), the row's heading tapped, the cards up. */
+/* Smart Picks: the day's picks there (put in by the test), the row's heading tapped, the cards up. */
+// Listening History (item 552): from the side menu, its list drawn.
+const OPEN_HISTORY = `(async () => {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const until = async (fn, ms = 30000) => { const t0 = Date.now(); while (!fn()) { if (Date.now() - t0 > ms) return false; await sleep(50); } return true; };
+  if (!(await until(() => document.querySelectorAll("#home-library .album").length > 1 && /Kitchen/.test((document.getElementById("mt-kicker") || {}).textContent || "")))) return "no Home";
+  window.__showListenHistory();
+  if (!(await until(() => document.querySelectorAll(".history-page .history-row").length > 1))) return "no list";
+  await sleep(300);
+  return "open";
+})()`;
+
 const OPEN_PICKS = `(async () => {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const until = async (fn, ms = 30000) => { const t0 = Date.now(); while (!fn()) { if (Date.now() - t0 > ms) return false; await sleep(50); } return true; };
@@ -305,6 +316,20 @@ const OPEN_PICKS = `(async () => {
   showSmartPicks();
   if (!(await until(() => /Smart Picks/.test(document.getElementById("album-count").textContent) && document.querySelectorAll("#album-grid .pick-card-full").length > 0))) return "no screen";
   await sleep(500);
+  return "open";
+})()`;
+
+/* Smart Picks' sheets (item 550): the screen opened, then Why these picks, Tune, or the first pick's own Tune tapped. */
+const OPEN_PICK_SHEET = (button, ready) => `(async () => {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const until = async (fn, ms = 30000) => { const t0 = Date.now(); while (!fn()) { if (Date.now() - t0 > ms) return false; await sleep(50); } return true; };
+  const opened = await ${OPEN_PICKS};
+  if (opened !== "open") return opened;
+  const b = document.querySelector('[data-parity~="${button}"]');
+  if (!b) return "no ${button}";
+  b.click();
+  if (!(await until(() => !!document.querySelector('.lib-sheet [data-parity~="${ready}"]')))) return "no ${ready}";
+  await sleep(600);
   return "open";
 })()`;
 
@@ -437,6 +462,10 @@ const SCREENS = {
   // Home and what opens from it first, before any screen's check plays an album: today's album is still on Home, so its badge is checked too.
   "home": { open: OPEN_HOME, root: "body", shared: ["mini-player", "nav"] },
   "picks": { open: OPEN_PICKS, root: "body", shared: ["mini-player", "nav"] },
+  "history": { open: OPEN_HISTORY, root: ".history-page" },
+  "picks-why": { open: OPEN_PICK_SHEET("picks.why", "picks-why.seed"), root: ".lib-sheet-backdrop" },
+  "picks-tune": { open: OPEN_PICK_SHEET("picks.tune", "picks-tune.window"), root: ".lib-sheet-backdrop" },
+  "pick-tune": { open: OPEN_PICK_SHEET("picks.pick-tune", "pick-tune.more"), root: ".lib-sheet-backdrop" },
   "random-pick": { open: OPEN_RANDOM_PICK, root: "#random-pick-overlay" },
   "now-playing": { open: OPEN_NOW_PLAYING, root: "#album-modal .modal-panel" },
   "queue": { open: OPEN_QUEUE, root: "#album-modal .modal-panel" },
@@ -464,7 +493,7 @@ const SCREENS = {
   "settings-audio": { open: OPEN_SETTINGS(["playback"], `document.querySelectorAll("#devices-list .dev-row").length > 0`), root: '#settings-overlay .settings-view[data-pane="playback"]' },
   "settings-device": { open: OPEN_SETTINGS(["playback"], `(() => { const b = document.querySelector("#devices-list [data-dev]"); if (!b) return false; if (!window.__deviceOpened) { window.__deviceOpened = true; b.click(); return false; } return shown(document.querySelector('#settings-overlay .settings-view[data-pane="device"]')) && !!document.getElementById("device-pane-body").textContent; })()`), root: '#settings-overlay .settings-view[data-pane="device"]' },
   "settings-system": { open: OPEN_SETTINGS(["system"]), root: '#settings-overlay .settings-view[data-pane="system"]' },
-  "settings-backup": { open: OPEN_SETTINGS(["backup"], `document.querySelectorAll("#backup-parts .backup-part").length > 0 && !!document.querySelector("#backup-list .settings-note, #backup-list .backup-item")`), root: '#settings-overlay .settings-view[data-pane="backup"]' },
+  "settings-backup": { open: OPEN_SETTINGS(["backup"], `document.getElementById("backup-to-server") && !!document.querySelector("#backup-list .settings-note, #backup-list .backup-item")`), root: '#settings-overlay .settings-view[data-pane="backup"]' },
   "settings-scanner": { open: OPEN_SETTINGS(["identify"], `!!document.querySelector("#identify-pane-body .id-progress") && !document.querySelector("#identify-pane-body .id-wait")`), root: '#settings-overlay .settings-view[data-pane="identify"]' },
   "settings-away": { open: OPEN_SETTINGS(["setup", "away"], `!!document.querySelector("#away-pane-body .settings-note")`), root: '#settings-overlay .settings-view[data-pane="away"]' },
   "library": { open: OPEN_LIBRARY, root: "body", shared: ["mini-player", "nav"] },
@@ -499,7 +528,28 @@ test("the page keeps the screens contract: each native screen's controls and rea
   const qobuz = fakeQobuz();
   await Promise.all([web.start(), qobuz.start()]);
   t.after(() => Promise.all([web.stop(), qobuz.stop()]));
-  const { lib, base, token, api } = await started(t, { sonosHosts: [ports.host(0)], pitchforkBaseUrl: web.base, qobuzBaseUrl: qobuz.base, qobuzSyncDelayMs: 100000 });
+  const { lib, base, token, api, ctx } = await started(t, { sonosHosts: [ports.host(0)], pitchforkBaseUrl: web.base, qobuzBaseUrl: qobuz.base, qobuzSyncDelayMs: 100000 });
+  // Smart Picks: today's two as a build leaves them, albums on Qobuz by artists new to the library (how they are made,
+  // against ListenBrainz and Qobuz, is test/smart-picks.test.js's); the screen is what is held here.
+  const day = (await api("smart-picks")).json.day;
+  const pick = ctx.db.raw.prepare("INSERT INTO smart_daily(day, rank, artist, canon, mbid, service, album, title, image, reason, seeds) VALUES(?, ?, ?, ?, NULL, 'qobuz', ?, ?, NULL, ?, ?)");
+  pick.run(day, 1, "Labradford", "labradford", "3001", "Mi Media Naranja", "Because you play Artist A", JSON.stringify(["Artist A"]));
+  pick.run(day, 2, "Stars of the Lid", "stars of the lid", "3002", "Tired Sounds", "Because you play Artist A", JSON.stringify(["Artist A"]));
+  // And their Why, as the build keeps it (PickWhy.cs): a seed of each kind, one tuned, the next in line.
+  const why = { day, at: Date.now(), slots: [["Rock", 1]], seeds: [
+    { name: "Artist A", genre: "Rock", decade: "1960s", via: "listening", score: 1.2, albumPlays: 2, recentPlays: 1, tracks: 1, hub: false, albums: [{ title: "Album One", plays: 2 }], used: true },
+    { name: "Artist B", genre: "Jazz", decade: "unknown", via: "owned", score: 0.5, albumPlays: 0, recentPlays: 0, tracks: 0, hub: true, albums: [], used: false }],
+    left: [{ name: "Various", score: 0.1, hub: false }], picks: [{ artist: "Labradford", seeds: ["Artist A"] }, { artist: "Stars of the Lid", seeds: ["Artist A"] }],
+    tuned: ["Adventure: Near"], numbers: { halfLifeDays: 90, track: 0.1, hub: 0.25, minShare: 0.05 } };
+  ctx.db.raw.prepare("INSERT INTO cache(ns, key, value, ts) VALUES('smart-why', 'why', ?, ?) ON CONFLICT(ns, key) DO UPDATE SET value = excluded.value, ts = excluded.ts").run(JSON.stringify(why), Date.now());
+  // Listening History (item 552): Album One heard through, and a track of Hi Res heard alone, as the hub keeps them.
+  await api("history");   // its table made
+  const one = ctx.db.raw.prepare("SELECT id FROM albums WHERE title = 'Album One'").get().id, hi = ctx.db.raw.prepare("SELECT id FROM albums WHERE title = 'Hi Res'").get().id;
+  const heard = ctx.db.raw.prepare("INSERT INTO listened(album_id, track_id, title, artist, album, zone, ts) VALUES(?, NULL, ?, ?, ?, 'Lounge', ?)");
+  const now = Date.now();
+  heard.run(one, "Song 1", "Artist A", "Album One", now - 7200000);
+  heard.run(one, "Song 2", "Artist A", "Album One", now - 7000000);
+  heard.run(hi, "Hi 1", "Artist B", "Hi Res", now - 3600000);
   // Album One's booklet (one blue page), found in its folder when its page asks: the booklet screen's way in.
   fs.writeFileSync(path.join(lib.music, "Artist A", "Album One", "Booklet.pdf"), pdf(["0 0 1"]));
   const kitchen = await until(async () => ((await api("zones")).json.zones || []).find(z => z.display_name === "Kitchen"), 20000, "the Kitchen room");

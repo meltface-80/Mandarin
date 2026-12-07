@@ -83,8 +83,11 @@ public sealed class AlbumSplitTests
         Assert.Equal(3, tile.Num("versions"));
         var versions = (await s.Album(id))["versions"].Items().ToList();
         Assert.Equal(3, versions.Count);
-        Assert.True(versions.Single(v => (long)v.Num("offset")! == id).Bool("favourite"));
-        Assert.Null(versions.Single(v => (long)v.Num("offset")! == L(made["id"]))?["favourite"]);
+        // The heart kept on the album kept, not given to the one made (where it is held); the album hearted on every
+        // version, one heart whichever holds it (item 554, Library.Hearts.cs).
+        Assert.Equal(1L, L(db.Scalar("SELECT COUNT(*) FROM favourites WHERE key = $1", (string)kept["key"]!)));
+        Assert.Equal(0L, L(db.Scalar("SELECT COUNT(*) FROM favourites WHERE key = $1", (string)made["key"]!)));
+        Assert.True(versions.All(v => v.Bool("favourite") == true), "hearted on every version");
         Assert.Equal(id, L(db.Scalar("SELECT album_id FROM plays WHERE track_id = $1", sacdPlay)));
         Assert.Equal(L(made["id"]), L(db.Scalar("SELECT album_id FROM plays WHERE track_id = $1", remPlay)));
 

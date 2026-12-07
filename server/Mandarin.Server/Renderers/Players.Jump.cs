@@ -35,6 +35,7 @@ internal sealed partial class Players
         {
             if (index < 0 || index >= p.Queue.Count) throw new HubError(500, "Nothing to play");
             p.Verifying = null;         // the device asked again what it plays, for the same track played again too
+            p.Word = null;              // and its word on the last one not carried to it
             it = p.Queue[index];
             // An album as one stream, from this track (item 300: Players.Albums.cs), where the device plays them so.
             p.Run = run = RunFrom(p, index, seconds);

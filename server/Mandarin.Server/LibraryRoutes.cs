@@ -24,6 +24,8 @@ internal static partial class Library
         ["/api/shelf/albums"] = ShelfAlbums,
         ["/api/random-albums"] = RandomAlbums,
         ["/api/album"] = AlbumPage,
+        // Its versions on Qobuz and Tidal the library hasn't (item 555, LibraryRoutes.CatalogueVersions.cs).
+        ["/api/album/versions/catalogue"] = CatalogueVersions,
         ["/api/search"] = Search,
         ["/api/artists"] = Artists,
         ["/api/artist-albums"] = ArtistAlbums,
@@ -34,6 +36,8 @@ internal static partial class Library
         ["/api/filters/decades"] = DecadesRoute,
         ["/api/favourites"] = Favourites,
         ["/api/listen-later"] = ListenLater,
+        ["/api/history"] = HistoryList,   // Listening History (item 552, HistoryRoutes.cs)
+        ["/api/settings/history"] = HistorySettings,
         ["/api/home/genre-groups"] = GenreGroups,
         ["/api/home/album-of-the-day"] = AlbumOfTheDay,
         ["/api/home/history"] = History,
@@ -53,6 +57,8 @@ internal static partial class Library
         ["/api/settings/waveform"] = WaveformSettings,
         ["/api/settings/acoustid-key"] = AcoustIdKeyState,
         ["/api/smart-picks"] = SmartPicks,
+        ["/api/smart-picks/why"] = SmartPicksWhy,     // item 550, SmartPicksRoutes.cs
+        ["/api/smart-picks/tune"] = SmartPicksTune,
         ["/api/album/extras"] = AlbumExtras,
         ["/api/album/more"] = AlbumMore,
         ["/api/album/booklets"] = AlbumBooklets,
@@ -86,6 +92,8 @@ internal static partial class Library
         ["/api/favourites"] = SaveFavourite,
         ["/api/album/versions/main"] = SaveMainVersion,
         ["/api/listen-later"] = SaveLater,
+        ["/api/history/remove"] = HistoryRemove,
+        ["/api/settings/history"] = SaveHistorySettings,
         ["/api/identify/settings"] = IdentifySettings,
         ["/api/identify/accept"] = IdentifyAccept,
         ["/api/identify/reject"] = IdentifyReject,
@@ -104,6 +112,8 @@ internal static partial class Library
         ["/api/settings/acoustid-key"] = SaveAcoustIdKey,
         ["/api/smart-picks/rebuild"] = RebuildSmartPicks,
         ["/api/smart-picks/block"] = BlockSmartPicksArtist,
+        ["/api/smart-picks/tune"] = SaveSmartPicksTune,   // item 550, SmartPicksRoutes.cs
+        ["/api/smart-picks/tune/artist"] = SaveSmartPicksTuneArtist,
         ["/api/album/edit"] = SaveAlbumEdit,
         ["/api/album/edit/reset"] = ResetAlbumEdit,
         // Two copies merged into one album, taken apart, joined back, or looked at again (item 424, AlbumSplitRoutes.cs).
@@ -252,7 +262,7 @@ internal static partial class Library
         var o = new JsonObject { ["offset"] = al.Id, ["title"] = al.Title, ["subtitle"] = al.Artist, ["image_key"] = al.ImageKey, ["source"] = al.Service };
         if (al.Service != null) { var sid = AlbumIdOf(al.Key, al.Service); o["service_id"] = sid; o[al.Service + "_id"] = sid; }
         var marks = s.Marks;
-        if (marks.Fav.ContainsKey(al.Key)) o["favourite"] = true;
+        if (HeartedAt(s, al) != null) o["favourite"] = true;   // any of its versions hearted (item 554, Library.Hearts.cs)
         if (marks.Later.ContainsKey(al.Key)) o["later"] = true;
         if (!string.IsNullOrEmpty(q.Quality)) o["quality"] = q.Quality;
         if (q.Hires) o["hires"] = true;
