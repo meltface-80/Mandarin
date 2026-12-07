@@ -22,6 +22,7 @@ const { spawnSync } = require("child_process");
 const { makeLibrary, haveFfmpeg, haveDrawtext } = require("./fixtures");
 const { FakeHousehold } = require("./fake-sonos");
 const { signIn } = require("./auth-helper");
+const { scanned } = require("./scanned");
 const { createServer, built } = require("./server");
 
 const FFMPEG = process.env.FFMPEG_PATH || "ffmpeg";
@@ -74,7 +75,7 @@ test("the covers sharp drew, drawn by the C# server", { skip, timeout: 120000 },
   await srv.start();
   t.after(() => srv.stop());
   const H = { headers: { Authorization: "Bearer " + await signIn(B) } };
-  for (let i = 0; i < 100; i++) { const st = await (await fetch(B + "/api/status", H)).json(); if (st.index_count >= 3) break; await new Promise(r => setTimeout(r, 100)); }
+  await scanned(B, H.headers, st => st.index_count >= 3, "3 albums in");
   const albums = (await (await fetch(B + "/api/library/albums?sort=album", H)).json()).albums;
   // Album One has a cover.jpg (fixtures.js); Hi Res has none.
   const one = albums.find(a => a.title === "Hi Res");

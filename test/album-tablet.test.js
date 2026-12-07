@@ -27,6 +27,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const { haveFfmpeg, makeLibrary } = require("./fixtures");
 const { signIn } = require("./auth-helper");
+const { scanned } = require("./scanned");
 const { Browser, findBrowser } = require("./browser-harness");
 
 const skip = (!haveFfmpeg() && "ffmpeg is not installed") || (!findBrowser() && !process.env.CI && "no Chromium or Chrome (set CHROME_PATH)");
@@ -130,7 +131,7 @@ test("the album view on a tablet and a phone: a 160px sleeve, the title beside i
   await srv.start();
   try {
     const token = await signIn(B);
-    for (let i = 0; i < 100; i++) { const st = await (await fetch(B + "/api/status", { headers: { Authorization: "Bearer " + token } })).json(); if (st.index_count === 3) break; await new Promise(r => setTimeout(r, 100)); }
+    await scanned(B, { Authorization: "Bearer " + token }, st => st.index_count === 3, "3 albums in");
     for (const [w, h, tablet] of [[1180, 820, true], [820, 1180, true], [390, 844, false]]) {
       const size = `${w}x${h}`;
       const b = await Browser.launch({ width: w, height: h });

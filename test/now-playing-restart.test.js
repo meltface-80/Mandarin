@@ -21,6 +21,7 @@ const assert = require("node:assert");
 const { makeLibrary, haveFfmpeg } = require("./fixtures");
 const { FakeHousehold } = require("./fake-sonos");
 const { signIn } = require("./auth-helper");
+const { scanned } = require("./scanned");
 const { Browser, findBrowser } = require("./browser-harness");
 
 const skip = (!haveFfmpeg() && "ffmpeg is not installed") || (!findBrowser() && !process.env.CI && "no Chromium or Chrome (set CHROME_PATH)");
@@ -51,7 +52,7 @@ test("Now playing follows the room after the server started again", { skip, time
       : { headers: { Authorization: "Bearer " + token } });
     return Object.assign({ status: r.status }, await r.json().catch(() => ({})));
   };
-  await until(async () => (await api("status")).index_count === 3);
+  await scanned(B, { Authorization: "Bearer " + token }, s => s.index_count === 3, "3 albums in");
   const kitchen = (await until(async () => (await api("zones")).zones.find(z => z.display_name === "Kitchen"))).zone_id;
   const one = (await api("library/albums?sort=album")).albums.find(a => a.title === "Album One");
   const room = house.room("Kitchen");

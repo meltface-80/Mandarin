@@ -10,6 +10,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const { haveFfmpeg, makeLibrary } = require("./fixtures");
 const { signIn } = require("./auth-helper");
+const { scanned } = require("./scanned");
 const { Browser, findBrowser } = require("./browser-harness");
 const { FakeHousehold } = require("./fake-sonos");
 
@@ -131,7 +132,7 @@ test("Music on device: Focus and Sort on the wall; an artist's page shows the se
   await srv.start();
   try {
     const token = await signIn(B);
-    for (let i = 0; i < 100; i++) { const st = await (await fetch(B + "/api/status", { headers: { Authorization: "Bearer " + token } })).json(); if (st.index_count === 3) break; await new Promise(r => setTimeout(r, 100)); }
+    await scanned(B, { Authorization: "Bearer " + token }, st => st.index_count === 3, "3 albums in");
     // And the room found, so the page lists it from its first look at the zones.
     for (let i = 0; i < 150; i++) { const z = await (await fetch(B + "/api/zones", { headers: { Authorization: "Bearer " + token } })).json(); if ((z.zones || []).some(x => x.display_name === "Kitchen")) break; await new Promise(r => setTimeout(r, 100)); }
     const b = await Browser.launch({ width: 390, height: 844 });

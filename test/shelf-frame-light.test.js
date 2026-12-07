@@ -13,12 +13,12 @@ const assert = require("node:assert");
 const { haveFfmpeg } = require("./fixtures");
 const { FakeHousehold } = require("./fake-sonos");
 const { signIn } = require("./auth-helper");
+const { scanned } = require("./scanned");
 const { Browser, findBrowser } = require("./browser-harness");
 const { library, INIT, HELPERS, DRIVE } = require("./shelf-kit");
 
 const PORT = ports.port();
 const B = "http://127.0.0.1:" + PORT;
-const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // After the kit's stand-in: every ask written down the moment it is made (not when answered: a long-poll is answered
 // late), with when; and when the page said it was ready.
@@ -46,11 +46,7 @@ test("the Shelf's album frame asks only what its album needs", { skip: (!haveFfm
     const token = await signIn(B);
     const H = { Authorization: "Bearer " + token };
     await fetch(B + "/api/settings/shelf", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, H), body: JSON.stringify({ enabled: true }) });
-    for (let i = 0; i < 150; i++) {
-      const st = await (await fetch(B + "/api/status", { headers: H })).json();
-      if (st.index_count >= 10 && !st.scan.running && st.zone_count >= 2) break;
-      await sleep(100);
-    }
+    await scanned(B, H, st => st.index_count >= 10 && !st.scan.running && st.zone_count >= 2, "10 albums in, the scan ended, 2 rooms");
     const zones = (await (await fetch(B + "/api/zones", { headers: H })).json()).zones.map(z => z.zone_id);
     const page = await b.page(B + "/shelf", { cookies: [{ name: "musicd_session", value: token, url: B }], init: INIT + ASKS });
     const r = await page.eval(`(async () => { ${HELPERS} ${DRIVE}

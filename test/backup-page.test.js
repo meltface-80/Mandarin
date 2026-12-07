@@ -14,6 +14,7 @@ const os = require("os");
 const path = require("path");
 const { haveFfmpeg, makeLibrary } = require("./fixtures");
 const { signIn } = require("./auth-helper");
+const { scanned } = require("./scanned");
 const { Browser, findBrowser } = require("./browser-harness");
 
 const skip = (!haveFfmpeg() && "ffmpeg is not installed") || (!findBrowser() && !process.env.CI && "no Chromium or Chrome (set CHROME_PATH)");
@@ -72,11 +73,7 @@ test("Backup & restore in a browser: every day at a time, into a folder; Back up
   try {
     const token = await signIn(B);
     const H = { Authorization: "Bearer " + token };
-    for (let i = 0; i < 100; i++) {
-      const s = await (await fetch(B + "/api/status", { headers: H })).json();
-      if (s.index_count >= 3 && !s.library_importing) break;
-      await new Promise(r => setTimeout(r, 100));
-    }
+    await scanned(B, H, s => s.index_count >= 3 && !s.library_importing, "3 albums in, no import under way");
     const b = await Browser.launch({ width: 390, height: 844 });
     let r;
     try {
@@ -147,11 +144,7 @@ test("a sealed backup made before item 553: its restore asks for its passphrase"
   try {
     const token = await signIn(U);
     const H = { Authorization: "Bearer " + token, "Content-Type": "application/json" };
-    for (let i = 0; i < 100; i++) {
-      const s = await (await fetch(U + "/api/status", { headers: H })).json();
-      if (s.index_count >= 3 && !s.library_importing) break;
-      await new Promise(r => setTimeout(r, 100));
-    }
+    await scanned(U, H, s => s.index_count >= 3 && !s.library_importing, "3 albums in, no import under way");
     // A sealed backup as one made before item 553 was kept on the server: the file, and its record beside it.
     const f = await fetch(U + "/api/backup/file", { method: "POST", headers: H, body: JSON.stringify({ include: ["keys"], passphrase: "a page's passphrase" }) });
     assert.equal(f.status, 200);

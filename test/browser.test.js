@@ -20,6 +20,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const { haveFfmpeg, makeLibrary } = require("./fixtures");
 const { signIn } = require("./auth-helper");
+const { scanned } = require("./scanned");
 const { Browser, findBrowser } = require("./browser-harness");
 
 // On CI (GitHub's runners carry Chrome) a missing browser is a failure, not
@@ -118,11 +119,7 @@ test("the page in a browser: Home, the album view and Now playing at three sizes
   await srv.start();
   const token = await signIn(B);
   const H = { Authorization: "Bearer " + token };
-  for (let i = 0; i < 100; i++) {
-    const s = await (await fetch(B + "/api/status", { headers: H })).json();
-    if (s.index_count >= 3 && !s.library_importing) break;
-    await new Promise(r => setTimeout(r, 100));
-  }
+  await scanned(B, H, s => s.index_count >= 3 && !s.library_importing, "3 albums in, no import under way");
   const run = async (size) => {
     const b = await Browser.launch(size);
     try {

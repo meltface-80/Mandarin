@@ -18,6 +18,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { haveFfmpeg, makeLibrary } = require("./fixtures");
 const { signIn } = require("./auth-helper");
+const { scanned } = require("./scanned");
 const { Browser, findBrowser } = require("./browser-harness");
 
 const PORT = ports.port(), B = "http://127.0.0.1:" + PORT;
@@ -103,7 +104,7 @@ test("offline: a symbol in the top bar, not a notice; a tap says what the matter
   try {
     const token = await signIn(B);
     const H = { Authorization: "Bearer " + token };
-    for (let i = 0; i < 100 && (await (await fetch(B + "/api/status", { headers: H })).json()).index_count < 3; i++) await new Promise(r => setTimeout(r, 100));
+    await scanned(B, H, st => st.index_count >= 3, "3 albums in");
     const look = async (offline, bridge) => {
       const page = await b.page(B + "/", { cookies: [{ name: "musicd_session", value: token, url: B }], init: init(offline, bridge) });
       const r = await page.eval(LOOK);
