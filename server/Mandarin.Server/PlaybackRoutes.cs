@@ -71,7 +71,7 @@ internal static partial class PlaybackRoutes
         var m = ctx.Request.Method;
         var p = ctx.Request.Path.Value ?? "";
         bool get = HttpMethods.IsGet(m) || HttpMethods.IsHead(m), post = HttpMethods.IsPost(m);
-        var phone = p.StartsWith("/api/phone/", StringComparison.Ordinal) && (get ? p == "/api/phone/commands" : post && p is "/api/phone/hello" or "/api/phone/state" or "/api/phone/take" or "/api/phone/give");
+        var phone = p.StartsWith("/api/phone/", StringComparison.Ordinal) && (get ? p == "/api/phone/commands" : post && p is "/api/phone/hello" or "/api/phone/state" or "/api/phone/path" or "/api/phone/take" or "/api/phone/give");
         if (!phone && !(get && Gets.Contains(p)) && !(post && Posts.Contains(p))) return false;
         var body = post ? await Auth.Body(ctx) : [];
         if (body == null) return true;
