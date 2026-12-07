@@ -5162,12 +5162,12 @@ button.cap-chip:active { transform: scale(.96); }
 
 /* Browse by genre: cards in six earthy tones, each with a soft disc. */
 [data-palette="hifi"] .home-genre-card {
-  position: relative; overflow: hidden; min-height: 88px; align-items: flex-end;
-  font-family: var(--font-display); font-weight: 400; font-size: 18px;
-  border-radius: 14px; border-color: rgba(239,230,212,.10); background: #3b2a22; color: var(--card-ink);
+  position: relative; overflow: hidden; min-height: 56px; padding: 12px; align-items: flex-end;   /* smaller (item 564): as Mallard */
+  font-family: var(--font-display); font-weight: 400; font-size: 15px; line-height: 1.3;
+  border-radius: 12px; border-color: rgba(239,230,212,.10); background: #3b2a22; color: var(--card-ink);
 }
 [data-palette="hifi"] .home-genre-card::after {
-  content: ""; position: absolute; right: -18px; top: -18px; width: 64px; height: 64px;
+  content: ""; position: absolute; right: -12px; top: -12px; width: 44px; height: 44px;
   border-radius: 50%; background: #c97b5a; opacity: .5;
 }
 [data-palette="hifi"] .home-genre-card:nth-child(6n+2) { background: #26382f; }
