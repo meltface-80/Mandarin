@@ -36,7 +36,12 @@
 <div class="split">
     <div>
       <ol class="steps">
-        <li><b data-i18n="signal-path.top.b1">Source</b><span data-i18n="signal-path.top.span1">The track as it is stored, such as <i>FLAC 16-bit 44.1 kHz 2ch</i>.</span></li>
+        <li><b data-i18n="signal-path.top.b1">Source</b><span data-i18n="signal-path.top.span1">The track as it is stored, such as <i>FLAC 16-bit 44.1 kHz 2ch</i>; a Qobuz or Tidal
+            track as the service sent it, not as its listing said.</span></li>
+        <li><b data-i18n="signal-path.top.b7">Converted</b><span data-i18n="signal-path.top.span7">Where the samples are converted to what the player takes, from what to what,
+            such as <i>24-bit 96 kHz → 16-bit 44.1 kHz</i>: a file brought down, or a stream converted from what the
+            service sent (v1.3.10). A Qobuz or Tidal stream passed on untouched has none: its output says <i>the stream as
+            it came</i>.</span></li>
         <li><b data-i18n="signal-path.top.b2">Bit depth conversion</b><span data-i18n="signal-path.top.span2">Where Mandarin works the samples (upsampling, DSD made from PCM, the DSP): they
             are decoded to 64-bit float and worked there, <i>16-bit to 64-bit float</i>. A stream only passed on has none.</span></li>
         <li><b data-i18n="signal-path.top.b3">Volume levelling</b><span data-i18n="signal-path.top.span3">Where it is on: the level and how it was found, <i>−7.3 dB · ReplayGain</i>.</span></li>
@@ -59,7 +64,7 @@
         <li data-i18n="signal-path.reading-it.li2"><b>Fixed volume: the samples untouched:</b> the volume is the DAC's or the amplifier's, so Mandarin never
             scales the samples. Otherwise the step says the level they are scaled by.</li>
         <li data-i18n="signal-path.reading-it.li3"><b>The ✓</b> beside the format shows only when the device itself says the samples reach the DAC untouched in
-            the format sent. Mandarin Bridge says it; a WiiM's own API
+            the format sent and nothing was converted on the way. Mandarin Bridge says it; a WiiM's own API
             says only the format, so it has none.</li>
       </ul>
     </div>

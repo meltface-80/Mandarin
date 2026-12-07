@@ -1,30 +1,25 @@
 # Changelog
 
-## Unreleased
+## v1.3.10
 
-- Changed - The MusicBrainz pack holds every MusicBrainz release, not only those with a barcode, and finds them by title: an album whose files carry no barcode is identified from the pack by its title and artist, its other pressings too, without asking musicbrainz.org (asked now only for what the pack lacks). A pack already downloaded is replaced by this one within a day; it is bigger on disk
-- Changed - Qobuz and Tidal tracks are asked for at what each player takes as it is: a hi-res album for a player that can't take it as it is (a Sonos room takes 24/48 at most, a DAC of 16/44.1) comes at CD quality, untouched, instead of hi-res converted down. Where Mandarin's upsampling, DSD or DSP is on for a player, the best quality is still asked for
-- Changed - The signal path shows a conversion as its own step, from what to what ("24-bit 96 kHz → 16-bit 44.1 kHz"), for a file brought down to what a player takes or a stream converted from what the service sent, with no ✓; Tidal's hi-res put into FLAC shows green, as it came. A track Tidal gives at CD on a Mandarin Bridge that was set up for the album's hi-res rate shows it came at CD and was converted up to that rate (what the DAC's display shows), and no longer, now and then, "as it came"
-- Fixed - Tidal hi-res: Tidal streams its hi-res FLAC (up to 24/192) only to a sign-in on its own sign-in page, so Settings → Tidal → Sign in on tidal.com now opens it, and you paste back the address Tidal shows afterwards. A sign-in by a link and a code, as before, gets CD quality at most (Settings says so: sign out and in again for Hi-Res); every hi-res ask came back CD
-- Fixed - One Tidal track that exists only at CD quality no longer makes every later track CD: hi-res is asked for track by track, and a track's CD answer is that track's alone
-- Fixed - The signal path of a Qobuz or Tidal track says what the service really sent: the source as it came (not as the album's listing said), and a stream passed on untouched shown green, "the stream as it came" (it was amber)
-- Fixed - An album taken off your Qobuz or Tidal favourites no longer shows ✓ for a minute afterwards in the browser and the search: what was asked of the service while it was still taking it off (an album page's Versions, open meanwhile) is no longer kept
-- Fixed - A page opened while the library was still empty (its first scan running) is no longer reloaded once albums come: it fills itself as they come, and the reload threw away whatever was being done on it (an album being opened, the mini player being moved)
-- Fixed - Now playing's ✓ (the format confirmed by a Mandarin Bridge, the samples untouched) is no longer lost for a track when the Bridge's word on what it plays comes while the room is being read; the badge and the signal path are said of the same moment
-- New - History in the side menu, under Listen later (web and app): every track you've heard to the end, or nearly (90% unless you set it from 50% to 100%), newest first; an album heard through is one entry. Search it, sort it by when, artist or title, tap an entry to play it again (the album, or the track alone), and ✕ to take one off
-- Changed - Backup & restore is one backup, the whole of Mandarin (settings, players, your collection, the Qobuz and Tidal sign-ins and whether each one's library is shown, and the whole database), kept on the server: Back up every day (off until you switch it on) at a time you set, into a folder you choose, the last 7 kept, or Back up now. Restore puts back everything a backup holds, so a restore after a reinstall shows your Qobuz and Tidal libraries again; a backup sealed with a passphrase before still asks for it
-- Changed - The MusicBrainz pack carries the artists (their names, aliases and MusicBrainz ids, and who each release credits): albums are filed under their artist from the pack, and Smart Picks finds the artists it starts from there (by an album's barcode, a Qobuz or Tidal one's too, or the name), not by asking musicbrainz.org album by album, which kept it too busy to answer anything else while a big library was identified
-- Fixed - Smart Picks made no picks while MusicBrainz was busy (as it is all night while a big library is identified, turning lookups away): the artists it starts from are found by the MusicBrainz ids your albums already carry, then ListenBrainz (by the artist and a track of theirs), and MusicBrainz only for those neither can place; the log says where each came from
-- New - An album's Versions tab lists the same album on Qobuz and Tidal too (by its artist and title, version words aside), even when the library has only your files' copy: ⊕ adds one to that service's favourites, and a version from Qobuz or Tidal has ⊖ to take it off (web and app)
-- Fixed - Smart Picks made none for the day when the library was read before Qobuz or Tidal was signed in (a new install, a restore): signing in to either now makes today's picks at once
-- Fixed - Smart Picks made no picks: its MusicBrainz lookups were refused (asked in a form MusicBrainz turns away), and when MusicBrainz was resting the day was given up; now a build MusicBrainz or ListenBrainz didn't answer for is tried again 15 minutes later
-- Changed - One heart for an album across its versions: a heart on your files' album or the same album on Qobuz or Tidal shows on every version, Favourites lists the album once (its main version), and taking the heart off takes it off every version
-- Changed - Smart Picks picks as Rouen does: artists new to you, near the ones you play most (albums played through count, single tracks a little), found through ListenBrainz's similar artists, the famous and the ones you said Not for me left out, each pick's album found on Qobuz or Tidal with the artist of yours it came from; an artist shown isn't shown again for 120 days
-- New - Smart Picks says how it chose (Why these picks: the artists it started from and why) and can be tuned (how far back, how adventurous, genres, decades, More from and Never start from an artist); where picks go: Ask, Library or Listen later
-- New - Smart Picks screen (web and app): Why these picks, Tune, and each pick's own Tune (More from or Never start from the artists it came from); Settings → Smart Picks has Where picks go and Tune, and says what Smart Picks now does
-- New - Mandarin Bridge for Android plays to a receiver or TV over HDMI (an Android TV box, a player with HDMI): 5.1 and 7.1 as they are, chosen under Play to (Bridge 0.3.25)
-- Fixed - A backup restores on a test build of the release that made it (a 1.3.9 backup on 1.3.9-t3), where it was refused as made by a newer Mandarin
-- Changed - Every release's own backup is kept and restored by the tests on each change (1.3.0, 1.3.8, 1.3.9 so far), so a backup from any earlier version keeps restoring
+Tidal in hi-res; Qobuz and Tidal asked for what each player takes; History; Smart Picks rebuilt; one backup of everything; every MusicBrainz release in the pack.
+
+- New - Tidal hi-res (up to 24/192): Settings → Services → Tidal → Sign in on tidal.com, then paste back the address Tidal shows. A link-and-code sign-in stays CD at most
+- New - History, under Listen later (web and app): every track heard through, newest first; search, sort, play again
+- New - Smart Picks: artists new to you near the ones you play most, via ListenBrainz, their albums from Qobuz or Tidal; Why these picks and Tune (web and app)
+- New - An album's Versions list the same album on Qobuz and Tidal; ⊕ adds one to that service's favourites, ⊖ takes it off
+- New - Mandarin Bridge for Android plays to a receiver or TV over HDMI, 5.1 and 7.1 as they are (Bridge 0.3.25)
+- Changed - Qobuz and Tidal are asked for what each player takes as it is: CD untouched for a Sonos room or a 16/44.1 DAC, not hi-res converted down
+- Changed - The signal path shows what the service sent, and any conversion as its own step, with no ✓
+- Changed - Backup & restore is one backup of everything, Qobuz and Tidal sign-ins included, kept on the server: every day if switched on, the last 7 kept
+- Changed - The MusicBrainz pack holds every release and its artists: an album without a barcode is identified by title and artist, without asking musicbrainz.org
+- Changed - One heart per album across its versions
+- Fixed - One Tidal track only at CD no longer makes every later track CD
+- Fixed - An album taken off your Qobuz or Tidal favourites no longer shows ✓ for a minute
+- Fixed - Smart Picks made no picks while MusicBrainz was busy, or when Qobuz or Tidal was signed in after the library was read
+- Fixed - A page in use is no longer reloaded when the first scan's albums arrive
+- Fixed - Now Playing's ✓ is no longer lost when the Bridge reports while the room is read
+- Fixed - A backup restores on a test build of the release that made it
 
 ## v1.3.9
 
