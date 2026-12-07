@@ -57,6 +57,7 @@ internal sealed class Player(string id)
     // state it replaces, field by field, a word written in between came torn (Fed without Verified: no tick for the
     // track) or was lost with that state, and the track is asked only once.
     public DeviceWord? Word;
+    public (int Index, double Seconds)? Held;   // a list held here, not playing (item 570: Players.Held.cs): Play starts it there
     public Timer? NotifyTimer;
     public (double At, JsObj Vars)? LastEvent;
 }
