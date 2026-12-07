@@ -12,6 +12,7 @@
 - Changed - The zone picker looks like Mallard's: All zones' Pause, Mute and Unmute and Group zones and Device power as buttons; the volume slider matches it (web and app)
 - New - Bookmarks (web and app): the Library's Focus and Sort saved under a name and opened again in one tap, from the ribbon after Focus and Sort, the side menu or a Home row; kept on the server for every device and in backups
 - Changed - Home's genre tiles are smaller (56 tall, the name at 15, as Mallard's); a long name wraps inside its tile
+- Fixed - A change to the music folders heard while a scan was reading no longer reads the library once more afterwards with nothing changed, nor keeps a core busy until that scan ends
 
 ## v1.3.10
 
