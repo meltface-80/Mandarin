@@ -185,6 +185,7 @@
         "sort-title": { "kind": "shows", "in": "sort" },
         "sort-close": { "kind": "action", "label": "Close", "in": "sort" },
         "sort-row": { "kind": "action", "label": ["{sort}", "{sort} — {dir}, tap to reverse"], "each": true, "in": "sort" },
+        "bookmarks": { "kind": "action", "label": "Bookmarks" },
         "filter": { "kind": "action", "label": "Filter by name", "when": "a desktop", "only": "page", "why": "a desktop's glass: in the touch layout the row's Search opens the wall's filter, and the app's row is the same" },
         "filter-input": { "kind": "action", "label": "Filter albums and artists by first letters", "in": "filter" },
         "filter-clear": { "kind": "action", "label": "Clear the filter", "in": "filter" },
@@ -296,7 +297,7 @@
     },
     "home": {
       "page": "Home (#home-view; the top bar is hidden in the touch layout: the row along the foot has its Menu and Search, item 296): the greeting, the strip under it (Random Album, Album of the day), then the rows in the owner's order, each a heading that opens its wall over its albums, Smart Picks' cards, the genre cards; in the Android app, Downloaded albums and Music on device too; the mini player and the row along the foot are their own screens; a phone held upright",
-      "native": ["android/app/src/main/java/com/musicd/server/android/HomeScreen.kt", "android/app/src/main/java/com/musicd/server/android/HomeRows.kt", "android/app/src/main/java/com/musicd/server/android/HomeTiles.kt", "android/app/src/main/java/com/musicd/server/android/AlbumTile.kt", "android/app/src/main/java/com/musicd/server/android/NoticeBanners.kt"],
+      "native": ["android/app/src/main/java/com/musicd/server/android/HomeScreen.kt", "android/app/src/main/java/com/musicd/server/android/HomeRows.kt", "android/app/src/main/java/com/musicd/server/android/HomeTiles.kt", "android/app/src/main/java/com/musicd/server/android/AlbumTile.kt", "android/app/src/main/java/com/musicd/server/android/NoticeBanners.kt", "android/app/src/main/java/com/musicd/server/android/HomeBookmarks.kt"],
       "preview": false,
       "items": {
         "notice": { "kind": "shows", "when": "the server has something to say: an empty library, no rooms, a music folder gone, the data not kept" },
@@ -308,6 +309,10 @@
         "greeting-date": { "kind": "shows", "when": "the greeting is on (Settings → Home Screen)" },
         "greeting": { "kind": "shows", "when": "the greeting is on" },
         "random-album": { "kind": "action", "label": "Random Album", "when": "Random Album is on (Settings → Home Screen)" },
+        "bookmarks-title": { "kind": "action", "label": "Bookmarks", "when": "there are bookmarks (item 567)" },
+        "bookmark": { "kind": "action", "label": "{name}", "each": true, "when": "there are bookmarks" },
+        "bookmark-art": { "kind": "shows", "each": true, "when": "there are bookmarks" },
+        "bookmark-name": { "kind": "shows", "each": true, "when": "there are bookmarks" },
         "aotd-badge": { "kind": "shows", "when": "today's album, not yet played today: its ★ Today, on its tile in the strip" },
         "downloads-title": { "kind": "action", "label": "Downloaded albums", "when": "the Android app, with an album on the phone or on its way" },
         "phone-title": { "kind": "action", "label": "Music on device", "when": "the Android app, with a folder of music on the phone" },
@@ -462,7 +467,7 @@
       }
     },
     "menu": {
-      "page": "the side menu (#menu-overlay, the row's Menu): the drawer from the left over a dimmed screen, Mandarin's mark and name with the power button (Restart, Shut down), the Offline mode switch in the app, then Pitchfork, Qobuz, Tidal, Shelf, Listen later, Rescan library with how old the library is, Export library (the library's own files as a CSV for Mandarin Migration, item 436), and Settings; a tap beside it closes it",
+      "page": "the side menu (#menu-overlay, the row's Menu): the drawer from the left over a dimmed screen, Mandarin's mark and name with the power button (Restart, Shut down), the Offline mode switch in the app, then Pitchfork, Qobuz, Tidal, Shelf, Listen later, History, Bookmarks (item 567), Rescan library with how old the library is, Export library (the library's own files as a CSV for Mandarin Migration, item 436), and Settings; a tap beside it closes it",
       "native": ["android/app/src/main/java/com/musicd/server/android/MenuDrawer.kt"],
       "preview": false,
       "items": {
@@ -479,6 +484,7 @@
         "shelf": { "kind": "action", "label": "Shelf", "when": "online" },
         "later": { "kind": "action", "label": "Listen later" },
         "history": { "kind": "action", "label": "History" },
+        "bookmarks": { "kind": "action", "label": "Bookmarks" },
         "rescan": { "kind": "action", "label": "Rescan library" },
         "rescan-sub": { "kind": "shows", "when": "the server has said how old the library is" },
         "export": { "kind": "action", "label": "Export library" },
@@ -1026,6 +1032,26 @@
         "empty": { "kind": "shows", "when": "nothing heard yet, or nothing matching" },
         "share-name": { "kind": "shows" },
         "share": { "kind": "action", "label": "How much of a track is heard before it counts" }
+      }
+    },
+    "bookmarks": {
+      "page": "The Library's Bookmarks (item 567, Mallard's), from the Library's ribbon after Focus and Sort (Back to the Library) or the side menu's Bookmarks and Home's Bookmarks row (Back to Home): Back, its title; Bookmark this view with the Library's view in a line under it (its sort and way, and how many Focus choices), which asks a name (Name this bookmark, the line given) and keeps it; each bookmark: a 2 × 2 of the first four albums its view shows, its name and its line, tapped the Library opens as it saved it; Rename (Rename this bookmark) and Delete (asked first); what's said when there are none",
+      "native": ["android/app/src/main/java/com/musicd/server/android/BookmarksScreen.kt"],
+      "preview": false,
+      "items": {
+        "add": { "kind": "action", "label": "Bookmark this view" },
+        "add-sub": { "kind": "shows" },
+        "row": { "kind": "action", "label": "{name}", "each": true, "when": "there are bookmarks" },
+        "row-art": { "kind": "shows", "each": true, "when": "there are bookmarks" },
+        "row-name": { "kind": "shows", "each": true, "when": "there are bookmarks" },
+        "row-sub": { "kind": "shows", "each": true, "when": "there are bookmarks" },
+        "rename": { "kind": "action", "label": "Rename", "each": true, "when": "there are bookmarks" },
+        "delete": { "kind": "action", "label": "Delete", "each": true, "when": "there are bookmarks" },
+        "empty": { "kind": "shows", "when": "no bookmarks yet, or they couldn't be read" },
+        "name-title": { "kind": "shows", "when": "naming a bookmark", "only": "app", "why": "the page asks the name with the browser's own prompt" },
+        "name-input": { "kind": "action", "label": "Name", "when": "naming a bookmark", "only": "app", "why": "the page asks the name with the browser's own prompt" },
+        "name-cancel": { "kind": "action", "label": "Cancel", "when": "naming a bookmark", "only": "app", "why": "the page asks the name with the browser's own prompt" },
+        "name-save": { "kind": "action", "label": "Save", "when": "naming a bookmark", "only": "app", "why": "the page asks the name with the browser's own prompt" }
       }
     },
     "settings-backup": {

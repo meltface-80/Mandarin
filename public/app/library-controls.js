@@ -62,6 +62,7 @@ function renderLibraryControls() {
   // list in the bar's row above.
   bar.appendChild(buildLibFocusButton());
   bar.appendChild(buildLibSortButton());
+  bar.appendChild(buildLibBookmarksButton());   // after them, the Library's bookmarks (item 567, bookmarks.js)
   filt.appendChild(buildLibFilterControl(libFilterOpen));
   bar.classList.toggle("hidden", !libraryWallActive);
   filt.classList.toggle("hidden", !libraryWallActive);
