@@ -65,7 +65,6 @@ class DspSink(private val inner: AudioSink, private val engine: DspEngine) : For
         if (linearPcm(format)) inner.getFormatSupport(carrier(format)) else inner.getFormatSupport(format)
 
     override fun configure(inputFormat: Format, specifiedBufferSize: Int, outputChannels: IntArray?) {
-        SignalReport.decoded(inputFormat)   // what the decoder gives out, for the phone's signal path (item 583)
         pcm = linearPcm(inputFormat)
         pending = null; pendingFor = null
         if (!pcm) { inner.configure(inputFormat, specifiedBufferSize, outputChannels); return }

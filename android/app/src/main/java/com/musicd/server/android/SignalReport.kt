@@ -12,6 +12,8 @@ import androidx.media3.datasource.cache.ContentMetadata
 import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.ForwardingAudioSink
 import com.musicd.server.client.CachePlan
 import com.musicd.server.client.PhonePathReport
 import com.musicd.server.client.phonePath
@@ -24,7 +26,7 @@ import java.util.concurrent.Executors
  * The phone says what it received and how it plays it (bug list item 583), for the server to check and say in the
  * phone's signal path (item 582: PhoneHeard.cs, PhonePath.cs). For the track playing: its id and form (the server's
  * Opus, or the file as it is), the bytes on the phone, and once the whole file is here its SHA-256 (the stream cache's
- * pieces in order, or the downloaded file); the decoder Media3 chose and the PCM it gives out (DspSink sees it); for
+ * pieces in order, or the downloaded file); the decoder Media3 chose and the PCM it gives out (seen by [Seen], around the app's DspSink); for
  * Opus the header gain the decoder applies (the app's libopus applies OpusHead's, OpusDecoder → opusInit; Android's
  * own decoder isn't known to, so none is said for it) and the chain's mark in what the phone holds; the volume
  * levelling and DSP of the app's; and where the samples go: the app's USB driver at its rate and depth, or Android's
@@ -42,10 +44,22 @@ internal object SignalReport {
     private var looks = 0
     private var look: Runnable? = null
 
-    /** The decoder's output format, from [DspSink]: any thread. */
+    /** The decoder's output format, from [Seen]: any thread. */
     fun decoded(f: Format) {
         pcm = f
         main.post { soon(1_500) }
+    }
+
+    /**
+     * Around the app's sink: the PCM each track reaches it in (what the decoder gives out) noted, everything passed on.
+     * Here, not in DspSink, which Mandarin Bridge builds too (bridge/driver-files.txt) and which has no report to make.
+     */
+    @OptIn(UnstableApi::class)
+    class Seen(inner: AudioSink) : ForwardingAudioSink(inner) {
+        override fun configure(inputFormat: Format, specifiedBufferSize: Int, outputChannels: IntArray?) {
+            decoded(inputFormat)
+            super.configure(inputFormat, specifiedBufferSize, outputChannels)
+        }
     }
 
     /** Watched from the player's start: [keyOf] a stream's name in the cache, [usb] the USB driver's "44100/24", [gain] the levelling, [dsp] whether it runs. */

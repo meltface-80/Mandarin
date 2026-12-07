@@ -244,7 +244,7 @@ class PhonePlayerService : MediaLibraryService() {
                 // Under the DSP: the USB sink (Stage 9.2), which plays through the
                 // app's own driver when USB direct is on and a DAC is on the port,
                 // and hands everything to Android's track otherwise.
-                DspSink(UsbAudioSink(DefaultAudioSink.Builder(context).setEnableFloatOutput(true).setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams).build(), context).also { usbSink = it }, engine)
+                SignalReport.Seen(DspSink(UsbAudioSink(DefaultAudioSink.Builder(context).setEnableFloatOutput(true).setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams).build(), context).also { usbSink = it }, engine))
             override fun buildAudioRenderers(context: Context, extensionRendererMode: Int, mediaCodecSelector: androidx.media3.exoplayer.mediacodec.MediaCodecSelector,
                                              enableDecoderFallback: Boolean, audioSink: AudioSink, eventHandler: Handler,
                                              eventListener: androidx.media3.exoplayer.audio.AudioRendererEventListener, out: ArrayList<androidx.media3.exoplayer.Renderer>) {
