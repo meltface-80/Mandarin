@@ -58,6 +58,7 @@
 
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/album-embed.css">
+  <link rel="stylesheet" href="/cover-mark.css">
 </head>
 <body>
   <!-- Phone landscape blocker: hidden on portrait / tablet / desktop via CSS -->
@@ -438,7 +439,7 @@
           <!-- decoding=async: the 800px cover is decoded off the main thread, so
                the panel's slide-in isn't held up by it. -->
           <img id="modal-img" alt="" decoding="async">
-          <span id="modal-source" class="album-source local hidden" data-parity="album.source" title="Local albums" aria-label="Local albums"></span>
+          <span id="modal-source" class="album-source hidden" data-parity="album.source"></span>
           <!-- The album's booklet (v0.8.33): bottom right, opposite the bit/sample
                badge, only when the album has one (a PDF in its folder). -->
           <button class="modal-booklet icon-btn hidden" id="modal-booklet" data-parity="album.booklet" type="button" aria-label="Booklet" title="Booklet">
@@ -2053,6 +2054,7 @@
   <!-- The card's font, Manrope, is bundled (public/fonts, @font-face in
        style.css): no wait on Google Fonts, the same offline and away. -->
 
+  <script src="/cover-mark.js"></script>
   <script src="/sharecard.js"></script>
   <script src="/biquad.js"></script>
   <script src="/srp.js"></script>

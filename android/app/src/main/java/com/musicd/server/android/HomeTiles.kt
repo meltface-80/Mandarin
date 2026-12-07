@@ -169,6 +169,8 @@ internal fun PickCardHome(p: Pick, prefs: WallPrefs, client: () -> ServerClient?
     Column(Modifier.parity("home.pick", Contract.label("home.pick", 0, p.artist, p.album)).width((156 * prefs.tile).dp).clickable(onClick = onTap)) {
         Box(Modifier.parity("home.pick-art").fillMaxWidth().aspectRatio(1f).clip(corners).background(MaterialTheme.colorScheme.surfaceVariant).border(1.dp, Color.White.copy(alpha = 0.06f), corners)) {
             cover?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+            // Its service's mark, top right, as a tile's (item 565; CoverMarks.kt).
+            TileMark(p.service, Modifier.parity("home.pick-source"))
         }
         // The page's .pick-artist and .pick-album: 13px at 600 and 12px dim, each at the font's own line, 6 under the cover.
         Text(p.artist, Modifier.parity("home.pick-artist").padding(top = 6.dp), color = MaterialTheme.colorScheme.onSurface, fontSize = (13 * prefs.text).sp, lineHeight = (18 * prefs.text).sp, fontWeight = FontWeight.W600, maxLines = 1, overflow = TextOverflow.Ellipsis)

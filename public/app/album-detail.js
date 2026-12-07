@@ -24,6 +24,8 @@ async function fetchAlbumDetail(album, opts) {
   // the album — adopt it so Play/Queue and per-track actions use the fresh
   // position instead of re-tripping the same relocation on every call.
   if (typeof j.offset === "number" && j.offset >= 0) album.offset = j.offset;
+  // Its service, the server's word (item 565): its mark on the sleeve whichever way the page was opened.
+  if (j.album && "source" in j.album && (j.album.source || null) !== (album.source || null)) { album.source = j.album.source; setModalSource(album); }
   // Its booklets, by that id (v0.8.33): the book on the cover when it has any.
   loadBooklets(album);
   if (!version) setAlbumTab("tracks");

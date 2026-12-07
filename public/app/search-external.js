@@ -145,7 +145,7 @@ function extServiceSection(frag, service, label, albums, artists, toggleId, inpu
 // A service's album tile (the browser's own, service-browser-rows.js) keyed for the screens contract's `search`.
 function keyServiceTile(tile) {
   tile.dataset.parity = "search.service-album";
-  const parts = { ".album-art-wrap": "search.service-album-art", ".album-title": "search.service-album-title", ".album-artist": "search.service-album-artist", ".qobuz-tile-fav": "search.service-fav" };
+  const parts = { ".album-art-wrap": "search.service-album-art", ".album-title": "search.service-album-title", ".album-artist": "search.service-album-artist", ".qobuz-tile-fav": "search.service-fav", ".album-source": "search.service-album-source" };
   for (const [sel, key] of Object.entries(parts)) { const el = tile.querySelector(sel); if (el) el.dataset.parity = key; }
   return tile;
 }

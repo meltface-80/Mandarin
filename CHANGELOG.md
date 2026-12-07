@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Changed - Qobuz's and Tidal's logo at the top right of every cover of theirs, in proportion to it: the album page, Now playing, the mini player, the Shelf bar, Smart Picks, the Qobuz and Tidal browsers and search, and the share card (its Pitchfork score now top left) (web and app)
+
 ## v1.3.10
 
 Tidal in hi-res; Qobuz and Tidal asked for what each player takes; History; Smart Picks rebuilt; one backup of everything; every MusicBrainz release in the pack.
