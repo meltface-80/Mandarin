@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Changed - Qobuz's and Tidal's logo at the top right of every cover of theirs, in proportion to it: the album page, Now playing, the mini player, the Shelf bar, Smart Picks, the Qobuz and Tidal browsers and search, and the share card (its Pitchfork score now top left) (web and app)
+- Changed - Home's genre tiles are smaller (56 tall, the name at 15, as Mallard's); a long name wraps inside its tile
 
 ## v1.3.10
 

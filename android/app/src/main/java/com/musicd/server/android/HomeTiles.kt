@@ -185,12 +185,12 @@ private val GENRE_GROUNDS = listOf(0xFF3B2A22L to 0xFFC97B5AL, 0xFF26382FL to 0x
 @Composable
 internal fun GenreCardView(card: GenreCard, index: Int, onTap: () -> Unit, modifier: Modifier = Modifier) {
     val (ground, disc) = GENRE_GROUNDS[index % 6]
-    val shape = RoundedCornerShape(14.dp)
-    Box(modifier.parity("home.genre", Contract.label("home.genre", 0, card.label)).defaultMinSize(minHeight = 88.dp).clip(shape).background(paletteColor(ground))
+    val shape = RoundedCornerShape(12.dp)   // smaller (item 564): 56 tall, 15 sp, as the page's style.css and Mallard
+    Box(modifier.parity("home.genre", Contract.label("home.genre", 0, card.label)).defaultMinSize(minHeight = 56.dp).clip(shape).background(paletteColor(ground))
         .border(1.dp, Color(0x1AEFE6D4), shape).clickable(onClick = onTap).drawBehind {
-            drawCircle(paletteColor(disc).copy(alpha = 0.5f), 32.dp.toPx(), Offset(size.width + 14.dp.toPx(), 14.dp.toPx()))
-        }.padding(start = 14.dp, top = 18.dp, end = 14.dp, bottom = 18.dp), contentAlignment = Alignment.BottomStart) {
-        Text(card.label, color = paletteColor(Palette.TEXT), fontFamily = youngSerif, fontWeight = FontWeight.W400, fontSize = 18.sp, lineHeight = 25.sp)
+            drawCircle(paletteColor(disc).copy(alpha = 0.5f), 22.dp.toPx(), Offset(size.width + 10.dp.toPx(), 10.dp.toPx()))
+        }.padding(12.dp), contentAlignment = Alignment.BottomStart) {
+        Text(card.label, color = paletteColor(Palette.TEXT), fontFamily = youngSerif, fontWeight = FontWeight.W400, fontSize = 15.sp, lineHeight = 20.sp)
     }
 }
 
