@@ -69,7 +69,7 @@ internal fun MiniPlayer(zoneId: String, room: RoomState, client: () -> ServerCli
     val brass = MaterialTheme.colorScheme.primary
     Box(modifier.fillMaxWidth()) {
         // The volume sheet just above the bar, as the page's is.
-        VolumeSheet(volumeOpen, { volumeOpen = false }, zoneId, room.volume, ::act, above = true, inset = (-14).dp)
+        VolumeSheet(volumeOpen, { volumeOpen = false }, zoneId, room.volume, ::act, above = true, inset = (-14).dp, muted = room.muted)
         Column(Modifier.fillMaxWidth().background(paletteColor(Palette.BG))) {
             // The hairline above (border-top 1, --border); the meter 9 under it and 14 in; the row 20 under the line, 12 above the foot.
             Box(Modifier.fillMaxWidth().height(1.dp).background(paletteColor(Palette.BORDER)))
