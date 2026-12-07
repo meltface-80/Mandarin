@@ -24,6 +24,8 @@ async function fetchAlbumDetail(album, opts) {
   // the album — adopt it so Play/Queue and per-track actions use the fresh
   // position instead of re-tripping the same relocation on every call.
   if (typeof j.offset === "number" && j.offset >= 0) album.offset = j.offset;
+  // Its service, the server's word (item 565): its mark on the sleeve whichever way the page was opened.
+  if (j.album && "source" in j.album && (j.album.source || null) !== (album.source || null)) { album.source = j.album.source; setModalSource(album); }
   // Its booklets, by that id (v0.8.33): the book on the cover when it has any.
   loadBooklets(album);
   if (!version) setAlbumTab("tracks");
@@ -234,6 +236,8 @@ async function fetchAlbumDetail(album, opts) {
     closeModal();
     if (window.__applyFilter) window.__applyFilter({ type: "genre", value: g });
   });
+  // Its main genre, the first it lists, at the end of the facts line, as Mallard's (item 566).
+  { const mn = document.getElementById("modal-genre"); if (mn) mn.textContent = ((j.album && j.album.genres) || []).find(g => typeof g === "string" && g.trim()) || ""; }
   // Tracks — each row is tappable and reveals Play now / Queue for that
   // track (one open row at a time; tapping again collapses it).
   const trackWrap = document.querySelector(".track-list-wrap");

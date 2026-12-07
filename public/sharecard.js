@@ -12,7 +12,7 @@
  *   |    | +--------+   RELEASED 2009                     |  |
  *   |    | | cover  |   Album Title                       |  |
  *   |    | | 424px  |   by Artist                         |  |
- *   |    | +--------+                                     |  |
+ *   |    | +--------+   [Rock] [Indie]   (item 566)       |  |
  *   |    | ---------------------------------------------- |  |
  *   |    | The description, across the WHOLE pane rather  |  |
  *   |    | than squeezed into the column beside the art…  |  |
@@ -31,11 +31,6 @@
  *  The height is therefore computed, not fixed: everything is measured first,
  *  then the canvas is sized, then it is drawn. A card with no description comes
  *  out at the 600px it always was.
- *
- *  The card used to be a hard vertical split: art on the left half, a flat
- *  #0e1012 slab on the right. It now reads the way the app does — the artwork
- *  IS the background, and a translucent pane sits on it holding the sharp
- *  cover and the text.
  *
  *  THE SOFTENING IS A DOWNSCALE, NOT A BLUR. `ctx.filter = 'blur()'` is not
  *  dependable across the browsers this runs in, so the ground is the cover
@@ -94,10 +89,8 @@ const ShareCard = (() => {
   const LOGO_D    = 96;
   const LOGO_PAD  = 32;
 
-  // The dark the card is built on, and the pane drawn over the softened cover.
-  // The score badge sits INSIDE the cover's top-right corner, so the surface
-  // under it is the album art itself — unknown, and possibly white. It carries
-  // its own opaque ground for exactly that reason: everything else on this card
+  // The score badge sits INSIDE the cover's top-left corner (the top right is the service's mark, item 565), on the
+  // album art itself — unknown, possibly white — so it carries its own opaque ground: everything else on this card
   // is solved against a worst-case sleeve, and a badge over the art cannot be.
   const SCORE_PAD   = 14;   // inset from the cover's edges
   const SCORE_H     = 54;
@@ -135,6 +128,7 @@ const ShareCard = (() => {
   const SRC_H       = SRC_SIZE + 4;
   const SRC_GAP     = 26;
 
+  // The dark the card is built on, and the pane drawn over the softened cover.
   const GROUND    = '#12151a';
   const PANE_FILL = 'rgba(18,21,26,.5)';
 
@@ -250,11 +244,14 @@ const ShareCard = (() => {
     // the smallest size overflows is the last line ellipsized.
     const title  = fitText(ctx, data.title || '', TEXT_W, 4, 700, [56, 48, 42, 36, 31, 27], 68 / 56);
     const artist = fitText(ctx, 'by ' + (data.artist || ''), TEXT_W, 4, 400, [37, 32, 28, 24, 21], 48 / 37);
+    // The genres' chips under the artist, while the card carries them, never into the duck's column (item 566).
+    const G = typeof window !== 'undefined' && window.__shareCardGenres;
+    const genres = G ? G.measure(ctx, data.genres, TEXT_X, PANE_X + PANE_W - LOGO_PAD - LOGO_D) : { chips: [], h: 0 };
 
     const headerTextH = (metaText ? META_H + META_GAP : 0)
                       + title.lines.length * title.lh
                       + BLOCK_GAP
-                      + artist.lines.length * artist.lh;
+                      + artist.lines.length * artist.lh + genres.h;
     // The header is as tall as the taller of its two columns. A four-line title
     // beside a 424px cover now makes the CARD taller instead of evicting the
     // description, which is the whole point of moving it below.
@@ -289,7 +286,7 @@ const ShareCard = (() => {
     const cardH = Math.max(MIN_CARD_H,
                            Math.min(MAX_CARD_H, contentH + PANE_PAD * 2 + INSET * 2));
 
-    return { metaText, title, artist, desc,
+    return { metaText, title, artist, desc, genres,
              // The source is only drawn with the text it attributes.
              srcText: desc ? srcText : '',
              headerTextH, headerH, contentH, cardH };
@@ -408,6 +405,7 @@ const ShareCard = (() => {
     ctx.fillStyle = '#cdd3d9';
     ctx.font = `400 ${artist.size}px "Manrope", sans-serif`;
     artist.lines.forEach((line, i) => ctx.fillText(line, TEXT_X, ry + i * artist.lh));
+    if (layout.genres.chips.length) window.__shareCardGenres.draw(ctx, layout.genres, ry + artist.lines.length * artist.lh);
 
     // --- The hairline, and the description under it ---
     //
@@ -450,16 +448,16 @@ const ShareCard = (() => {
       }
     }
 
-    // --- Pitchfork score, over the cover's top-right corner ---
-    //
-    // Only the number and the Best New Music flag, never a word of the review:
-    // fetchAlbumBios nulls Pitchfork's prose before it leaves the server, and
-    // the chip under the card is the link to read it at theirs.
+    // --- The service's mark at the cover's top right, the album page's in proportion (item 565; cover-mark.js) ---
+    if (typeof window !== 'undefined' && window.__drawCoverMark) window.__drawCoverMark(ctx, data.source, ART_X, ART_Y, ART_W, true);
+
+    // --- Pitchfork score, over the cover's top-left corner (the top right the service's since item 565) ---
+    // Only the number and the Best New Music flag, never a word of the review (fetchAlbumBios nulls Pitchfork's prose).
     if (data.score != null && isFinite(data.score)) {
       const scoreStr = String(data.score);
       ctx.font = `700 ${SCORE_SIZE}px "Manrope", sans-serif`;
       const sw = Math.ceil(ctx.measureText(scoreStr).width) + 30;
-      const sx = ART_X + ART_W - SCORE_PAD - sw;
+      const sx = ART_X + SCORE_PAD;
       const sy = ART_Y + SCORE_PAD;
 
       ctx.save();
@@ -483,7 +481,7 @@ const ShareCard = (() => {
       if (data.bestNewMusic) {
         ctx.font = `700 ${BNM_SIZE}px "Manrope", sans-serif`;
         const bw = Math.ceil(ctx.measureText('BEST NEW MUSIC').width) + 22;
-        const bx = ART_X + ART_W - SCORE_PAD - bw;
+        const bx = ART_X + SCORE_PAD;
         const by = sy + SCORE_H + 8;
         ctx.save();
         roundRectPath(ctx, bx, by, bw, BNM_H, 8);

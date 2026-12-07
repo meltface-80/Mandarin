@@ -83,10 +83,10 @@ private const val COPY = "Copy image"
  */
 @Composable
 internal fun ShareSheet(title: String, artist: String, imageKey: String?, reserve: Dp, client: () -> ServerClient?,
-                         release: String? = null, onClose: () -> Unit) {
+                         release: String? = null, source: String? = null, onClose: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val s = remember(title, artist) { ShareState(title, artist, imageKey, client, scope, context, release) }
+    val s = remember(title, artist) { ShareState(title, artist, imageKey, client, scope, context, release, source) }
     LaunchedEffect(title, artist) { s.load() }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
@@ -164,7 +164,9 @@ private fun ShareButton(words: String, icon: Int, primary: Boolean, modifier: Mo
 internal class ShareState(private val title: String, private val artist: String, private val imageKey: String?, private val client: () -> ServerClient?,
                           private val scope: CoroutineScope, private val context: Context,
                           /** Its date where the answer has none: one of the phone's own albums', from its tags (item 541). */
-                          private val release: String? = null) {
+                          private val release: String? = null,
+                          /** Its service, "qobuz" or "tidal": its mark on the card's cover (item 565). */
+                          private val source: String? = null) {
     var card by mutableStateOf<Bitmap?>(null)
     var failed by mutableStateOf(false)
     var saved by mutableStateOf("Download")
@@ -198,7 +200,7 @@ internal class ShareState(private val title: String, private val artist: String,
     }
 
     private suspend fun paint(painter: ShareCardPainter, f: CardFields, cover: Bitmap?, logo: Bitmap?) {
-        val bmp = painter.draw(title, artist, f.releaseRaw, f.reviewText, f.reviewSource, f.score, f.bestNew, cover, logo)
+        val bmp = painter.draw(title, artist, f.releaseRaw, f.reviewText, f.reviewSource, f.score, f.bestNew, cover, logo, source, f.genres)
         val bytes = ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
         withContext(Dispatchers.Main) { png = bytes; card = bmp }
     }

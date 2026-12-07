@@ -69,7 +69,7 @@ internal fun MiniPlayer(zoneId: String, room: RoomState, client: () -> ServerCli
     val brass = MaterialTheme.colorScheme.primary
     Box(modifier.fillMaxWidth()) {
         // The volume sheet just above the bar, as the page's is.
-        VolumeSheet(volumeOpen, { volumeOpen = false }, zoneId, room.volume, ::act, above = true, inset = (-14).dp)
+        VolumeSheet(volumeOpen, { volumeOpen = false }, zoneId, room.volume, ::act, above = true, inset = (-14).dp, muted = room.muted)
         Column(Modifier.fillMaxWidth().background(paletteColor(Palette.BG))) {
             // The hairline above (border-top 1, --border); the meter 9 under it and 14 in; the row 20 under the line, 12 above the foot.
             Box(Modifier.fillMaxWidth().height(1.dp).background(paletteColor(Palette.BORDER)))
@@ -86,6 +86,8 @@ internal fun MiniPlayer(zoneId: String, room: RoomState, client: () -> ServerCli
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (v?.imageKey != null) Box(Modifier.parity("mini-player.cover").size(64.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
                         cover?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(64.dp)) }
+                        // Its service's mark, top right, in a tile's proportion (item 565; CoverMarks.kt).
+                        ServiceMark(v?.source, modifier = Modifier.parity("mini-player.source"))
                     }
                     Column(Modifier.weight(1f)) {
                         val kicker = listOfNotNull(room.zoneName?.ifEmpty { null }, v?.formatWord).joinToString(" · ")

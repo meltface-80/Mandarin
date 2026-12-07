@@ -71,7 +71,7 @@ import com.musicd.server.client.albumLength
 
 /*
  * An album's page on a phone held upright (item 349), as the page's album view at its width: the cover on top, centred;
- * under it the date, the rate and the length on one centred line; the title across the page in Young Serif, the artists
+ * under it the date, the rate, the length and the main genre on one centred line; the title across the page in Young Serif, the artists
  * under it; Play Now, Queue, the heart and ⋯; then its tabs, Tracks, Credits, About and, where it has them, Versions.
  * The album's genres, its label and its score are About's. A version chosen on Versions is shown in this page's place,
  * only its tracks, length and rate changing (AlbumScreen.kt): what is the album's own stays as it is.
@@ -80,7 +80,7 @@ import com.musicd.server.client.albumLength
 /** The tabs: Tracks, Credits, About, and Versions where it has some. */
 internal val ALBUM_TABS = listOf("tracks", "credits", "about", "versions")
 
-/** The date, the rate (its chip, hi-res in brass) and the length, centred under the cover. */
+/** The date, the rate (its chip, hi-res in brass), the length and the main genre (item 566, as Mallard's), centred under the cover. */
 @Composable
 internal fun CentredFacts(a: Album, extras: AlbumExtras?) {
     val dim = MaterialTheme.colorScheme.onSurfaceVariant
@@ -98,6 +98,7 @@ internal fun CentredFacts(a: Album, extras: AlbumExtras?) {
             }
         }
         if (length.isNotEmpty()) parts += { Text(length, color = dim, fontSize = 14.sp, lineHeight = 19.sp) }
+        a.genres.firstOrNull { it.isNotBlank() }?.let { g -> parts += { Text(g, Modifier.parity("album.genre-main"), color = dim, fontSize = 14.sp, lineHeight = 19.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) } }
         parts.forEachIndexed { i, part -> if (i > 0) Text("·", color = dim, fontSize = 14.sp); part() }
     }
 }

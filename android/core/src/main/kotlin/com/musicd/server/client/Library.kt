@@ -295,11 +295,14 @@ data class SearchResults(val query: String, val albums: List<AlbumSummary>, val 
     }
 }
 
-/** One of Home's rows, in the owner's order: [on] when shown, [unavailable] why it can't be (a setting off). */
-data class HomeRow(val id: String, val on: Boolean, val unavailable: String?)
+/**
+ * One of Home's rows, in the owner's order: [on] when shown, [unavailable] why it can't be (a setting off); a Qobuz or
+ * Tidal section added to Home (item 568, HomeServices) has the [title] its pill had.
+ */
+data class HomeRow(val id: String, val on: Boolean, val unavailable: String?, val title: String? = null)
 
 object HomeRows {
-    fun parse(j: JSONObject): List<HomeRow> = j.optJSONArray("rows").items { HomeRow(it.getString("id"), it.optBoolean("on", true), it.str("unavailable")) }
+    fun parse(j: JSONObject): List<HomeRow> = j.optJSONArray("rows").items { HomeRow(it.getString("id"), it.optBoolean("on", true), it.str("unavailable"), it.str("title")) }
 }
 
 /** A Home row of albums (Recently played, Not played): the albums, latest first. */

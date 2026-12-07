@@ -13,6 +13,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const { haveFfmpeg, makeLibrary } = require("./fixtures");
 const { signIn } = require("./auth-helper");
+const { scanned } = require("./scanned");
 const { Browser, findBrowser } = require("./browser-harness");
 
 const skip = (!haveFfmpeg() && "ffmpeg is not installed") || (!findBrowser() && !process.env.CI && "no Chromium or Chrome (set CHROME_PATH)");
@@ -120,7 +121,7 @@ test("the Random albums wall has its title; the menu button is Home's alone", { 
   try {
     const token = await signIn(B2);
     // The first scan done before the page opens: the app reloads itself when it lands.
-    for (let i = 0; i < 100; i++) { const st = await (await fetch(B2 + "/api/status", { headers: { Authorization: "Bearer " + token } })).json(); if (st.index_count === 3) break; await new Promise(r => setTimeout(r, 100)); }
+    await scanned(B2, { Authorization: "Bearer " + token }, st => st.index_count === 3, "3 albums in");
     const b = await Browser.launch({ width: 390, height: 844 });
     let r;
     try {

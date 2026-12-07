@@ -90,6 +90,8 @@ internal object HomeKept {
         rows.values.forEach { it.albums.clear(); it.note = null; it.at = 0 }
         picks.clear(); genres.clear(); genresNote = null; aotd = null
         phoneKeys.clear(); downloads.clear(); serverAlbums.clear()
+        BookmarksKept.reset()
+        SectionsKept.reset()
         rowsAt = 0; unplayedLoaded = false; genresLoaded = false
     }
 
@@ -125,6 +127,7 @@ internal object HomeKept {
             scope.launch { hidingRow("later", lib) { it.listenLater(30).albums } }
             scope.launch { hidingRow("favourites", lib) { it.favourites(30).albums } }
             scope.launch { hidingRow("history", lib) { it.history(30).albums } }
+            scope.launch { BookmarksKept.load(client) }   // the Library's bookmarks (item 567, HomeBookmarks.kt)
             // The Library row in the Library's order alone: its Focus and name filter narrow the wall, never the row (the page's libSortKey).
             val order = LibraryView.parse(libraryView).sortQuery()
             scope.launch { plainRow("library", lib) { it.albums(0, 30, order).albums } }

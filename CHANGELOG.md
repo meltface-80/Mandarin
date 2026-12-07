@@ -1,5 +1,21 @@
 # Changelog
 
+## v1.3.11
+
+Bookmarks; Qobuz and Tidal sections on Home; the queue goes with the phone; the Shelf as a list on a phone; genres on the album page and the share card; Offline mode by itself.
+
+- New - Bookmarks: the Library's Focus and Sort saved under a name, opened from beside Focus and Sort, the side menu or a Home row; kept on the server for every device and in backups (web and app)
+- New - A Qobuz or Tidal section on Home: hold one of the browser's section pills (New Releases, Best Sellers…), then Add to Home; a row at the top of Home, its title opening all its albums; moved or switched off in Settings → Setup → Home Screen (web and app)
+- New - The queue goes with the phone, as in Mallard: leaving home, the Android app takes the queue of the last zone that played; home again, it goes to the Default Home Zone unless that zone is playing; each waits for Play. Settings → Audio Devices (web and app)
+- New - The Shelf on a phone or tablet held upright is a list: cover, artist and title, genre, quality and year; tap to open, Spin moves it (web and app)
+- New - Genres as Mallard shows them: an album's main genre after its length, and up to four on the share card (Settings → Setup → UI Settings, off at first) (web and app)
+- New - The Android app switches Offline mode on by itself when the server still can't be reached three minutes after going offline
+- New - Offline, Qobuz, Tidal, Pitchfork, History, Rescan library and Export library in the side menu say "Offline" for a moment (web and app)
+- Changed - Qobuz's and Tidal's mark at the top right of every cover of theirs, in proportion to it; the share card's Pitchfork score now top left (web and app)
+- Changed - The zone picker looks like Mallard's: All zones' Pause, Mute and Unmute and Group zones and Device power as buttons; the volume slider matches it (web and app)
+- Changed - Home's genre tiles are smaller; a long name wraps inside its tile
+- Fixed - A change to the music folders heard while a scan was reading no longer reads the library once more afterwards with nothing changed, nor keeps a core busy until that scan ends
+
 ## v1.3.10
 
 Tidal in hi-res; Qobuz and Tidal asked for what each player takes; History; Smart Picks rebuilt; one backup of everything; every MusicBrainz release in the pack.

@@ -14,9 +14,9 @@ data class ListedRow(val id: String, val name: String, val why: String?, val on:
  * the owner's order, each on or off, dragged to a new place. The rows' names are the page's HOME_ROWS (home-layout.js).
  */
 object HomeRowsSettings {
-    /** Each row's name, the app's own two first, as the page's HOME_ROWS has them in the app. */
+    /** Each row's name, the app's own two first, then the Library's bookmarks (item 567), as the page's HOME_ROWS has them in the app. */
     val TITLES: Map<String, String> = linkedMapOf(
-        "phone" to "Music on device", "downloads" to "Downloaded albums", "unplayed" to "Not played in 6 months", "later" to "Listen later",
+        "phone" to "Music on device", "downloads" to "Downloaded albums", "bookmarks" to "Bookmarks", "unplayed" to "Not played in 6 months", "later" to "Listen later",
         "favourites" to "Favourites", "history" to "Recently played", "picks" to "Smart Picks",
         "random" to "Random albums", "library" to "Library", "genres" to "Browse by genre")
 
@@ -34,9 +34,12 @@ object HomeRowsSettings {
         return out
     }
 
+    /** A row's name in the list ([rows] the whole layout): its own, a Qobuz or Tidal section's its pill's (item 568, HomeServices.names); none for one this phone hasn't. */
+    fun name(r: HomeRow, rows: List<HomeRow>): String? = TITLES[r.id] ?: HomeServices.names(rows)[r.id]
+
     /** The rows as the list shows them: only those this phone has, Downloaded albums held on while [downloaded] albums are on the phone. */
     fun listed(rows: List<HomeRow>, downloaded: Int): List<ListedRow> = rows.mapNotNull { r ->
-        val name = TITLES[r.id] ?: return@mapNotNull null
+        val name = name(r, rows) ?: return@mapNotNull null
         val held = r.id == "downloads" && downloaded > 0
         val why = r.unavailable ?: if (held) HELD else null
         ListedRow(r.id, name, why, held || (r.unavailable == null && r.on))
@@ -53,7 +56,7 @@ object HomeRowsSettings {
         val at = rows.indexOfFirst { it.id == id }
         if (at < 0) return rows
         var other = at + by
-        while (other in rows.indices && rows[other].id !in TITLES) other += by
+        while (other in rows.indices && name(rows[other], rows) == null) other += by
         if (other !in rows.indices) return rows
         val out = rows.toMutableList()
         out[at] = rows[other]; out[other] = rows[at]

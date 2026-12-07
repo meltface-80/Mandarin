@@ -27,6 +27,9 @@ function serviceBrowserRows(sb) {
       img.addEventListener("error", () => { art.classList.add("no-image"); img.remove(); });
       art.appendChild(img);
     }
+    // The service's mark at the cover's top right, as the library's tiles wear it (item 565); the + / ✓ under it.
+    const mark = sourceBadge({ source: cfg.service });
+    if (mark) art.appendChild(mark);
     const fav = document.createElement("button");
     fav.type = "button";
     fav.className = "qobuz-nr-fav qobuz-tile-fav";
@@ -42,7 +45,7 @@ function serviceBrowserRows(sb) {
     tile.appendChild(meta);
     // Its keys for the screens contract (service-browser); the search screen keys it as its own (search-external.js).
     tile.dataset.parity = "service-browser.album";
-    const parts = { ".album-art-wrap": "service-browser.album-art", ".album-title": "service-browser.album-title", ".album-artist": "service-browser.album-artist", ".qobuz-tile-fav": "service-browser.fav" };
+    const parts = { ".album-art-wrap": "service-browser.album-art", ".album-title": "service-browser.album-title", ".album-artist": "service-browser.album-artist", ".qobuz-tile-fav": "service-browser.fav", ".album-source": "service-browser.album-source" };
     for (const [sel, key] of Object.entries(parts)) { const el = tile.querySelector(sel); if (el) el.dataset.parity = key; }
     const open = () => outside ? openAlbumOutside(a, fav) : openAlbumPage(a, fav);
     tile.addEventListener("click", open);

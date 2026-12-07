@@ -15,6 +15,7 @@ const path = require("path");
 const fs = require("fs");
 const { haveFfmpeg, makeLibrary, gen } = require("./fixtures");
 const { signIn } = require("./auth-helper");
+const { scanned } = require("./scanned");
 const { Browser, findBrowser } = require("./browser-harness");
 const { FakeMusicBrainz, release } = require("./fake-musicbrainz");
 const { FakeAcoustId } = require("./fake-acoustid");
@@ -101,11 +102,8 @@ test("Edit album's Match by sound at a phone's size: beside Find match, how far 
   try {
     const token = await signIn(B);
     const H = { Authorization: "Bearer " + token, "Content-Type": "application/json" };
-    for (let i = 0; i < 100; i++) {
-      const st = await (await fetch(B + "/api/status", { headers: H })).json();
-      if (st.index_count >= 1 && !st.library_importing) break;
-      await new Promise(r => setTimeout(r, 100));
-    }
+    // The first scan done, however busy the machine (item 574): it was given 10 s and then gone on without.
+    await scanned(B, H, st => st.index_count >= 1 && !st.library_importing, "an album in, no import under way");
     ctx.db.setSetting("acoustidKey", "good-key");
     // As the scan left it: unidentified, nothing near by name.
     const key = ctx.db.raw.prepare("SELECT key FROM albums WHERE title = 'Rip 9'").get().key;

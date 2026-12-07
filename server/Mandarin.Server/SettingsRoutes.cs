@@ -114,59 +114,90 @@ internal static partial class Library
 
     // "downloads" and "phone" are the Android app's own rows (at the top, the
     // first off until the app turns it on). A saved row no longer here
-    // ("playlists", the playlists taken out; "lotw", the record labels) is passed over.
-    private static readonly string[] HomeRowIds = ["phone", "downloads", "later", "unplayed", "favourites", "history", "picks", "random", "library", "genres"];
+    // ("playlists", the playlists taken out; "lotw", the record labels) is passed over. "bookmarks", the
+    // Library's bookmarks (item 567), is the first of the owner's: one a saved layout lacks goes at their top.
+    // A Qobuz or Tidal section added from its browser ("svc:…", item 568, HomeSections.cs) is a row too, with its parts.
+    private static readonly string[] HomeRowIds = ["phone", "downloads", "bookmarks", "later", "unplayed", "favourites", "history", "picks", "random", "library", "genres"];
+    // Home's layout read, changed and written by one at a time: a section added while a layout is saved keeps both.
+    private static readonly object HomeRowsLock = new();
 
-    private static List<(string Id, bool On)> CleanRows(JsonNode? stored)
+    // The rows of a layout: as kept ([kept] null: a section's parts are its row's), or as a page or an app saves it
+    // (a section only by the id of one [kept], and one switched off forgotten).
+    private static List<(string Id, bool On, HomeSections.Section? Sec)> CleanRows(JsonNode? stored, IReadOnlyList<(int At, HomeSections.Section Sec)>? kept = null)
     {
-        var out_ = new List<(string, bool)>();
+        var out_ = new List<(string, bool, HomeSections.Section?)>();
         var seen = new HashSet<string>();
         if (stored is JsonArray arr)
             foreach (var r in arr)
             {
-                if (r is not JsonObject ro || ro["id"] is not JsonValue iv || !iv.TryGetValue<string>(out var id) || !HomeRowIds.Contains(id) || !seen.Add(id)) continue;
-                out_.Add((id, !(ro["on"] is JsonValue ov && ov.TryGetValue<bool>(out var on) && !on)));
+                if (r is not JsonObject ro || ro["id"] is not JsonValue iv || !iv.TryGetValue<string>(out var id) || !seen.Add(id)) continue;
+                var on = !(ro["on"] is JsonValue ov && ov.TryGetValue<bool>(out var o) && !o);
+                if (HomeSections.IsId(id))
+                {
+                    var sec = kept == null ? HomeSections.Kept(ro) : kept.Select(k => k.Sec).FirstOrDefault(k => k.Id == id);
+                    if (sec != null && on) out_.Add((id, true, sec));
+                }
+                else if (HomeRowIds.Contains(id)) out_.Add((id, on, null));
             }
         return out_;
     }
-    private static List<(string Id, bool On)> HomeRows(SqliteConnection c)
+    // The sections a layout keeps, each with its place in it.
+    private static List<(int At, HomeSections.Section Sec)> KeptSections(List<(string Id, bool On, HomeSections.Section? Sec)> rows) =>
+        [.. rows.Select((r, i) => (i, r.Sec)).Where(x => x.Sec != null).Select(x => (x.i, x.Sec!))];
+    private static List<(string Id, bool On, HomeSections.Section? Sec)> HomeRows(SqliteConnection c)
     {
         var rows = CleanRows(Setting(c, "homeRows", null));
         var seen = rows.Select(r => r.Id).ToHashSet();
         foreach (var id in HomeRowIds)
         {
             if (seen.Contains(id)) continue;
-            if (id is "downloads" or "phone") rows.Insert(0, (id, id != "downloads")); else rows.Add((id, id != "downloads"));
+            if (id is "downloads" or "phone") rows.Insert(0, (id, id != "downloads", null));
+            else if (id == "bookmarks") rows.Insert(rows.TakeWhile(r => r.Id is "downloads" or "phone").Count(), (id, true, null));
+            else rows.Add((id, id != "downloads", null));
         }
         return rows;
     }
-    private static JsonArray RowsJson(IEnumerable<(string Id, bool On)> rows, Func<string, string?>? unavailable = null) =>
+    private static JsonArray RowsJson(IEnumerable<(string Id, bool On, HomeSections.Section? Sec)> rows, Func<string, string?>? unavailable = null) =>
         new(rows.Select(r =>
         {
             var o = new JsonObject { ["id"] = r.Id, ["on"] = r.On };
+            if (r.Sec != null) HomeSections.Describe(o, r.Sec);
             if (unavailable != null) o["unavailable"] = unavailable(r.Id);
             return (JsonNode)o;
         }).ToArray());
+    // The layout's answer, as GET and every save answer it.
+    private static JsonArray HomeRowsAnswer(SqliteConnection c)
+    {
+        var picksOn = Js.Truthy(Setting(c, "smartPicksEnabled", true));
+        return RowsJson(HomeRows(c), id => id == "picks" && !picksOn ? "Smart Picks is off in Settings" : null);
+    }
 
     private static Task<bool> HomeRowsSettings(HttpContext ctx, Snapshot s, LibState st)
     {
-        using var c = Db.Open();
-        var picksOn = Js.Truthy(Setting(c, "smartPicksEnabled", true));
-        return Send(ctx, new JsonObject
-        {
-            ["rows"] = RowsJson(HomeRows(c), id => id == "picks" && !picksOn ? "Smart Picks is off in Settings" : null)
-        });
+        JsonArray rows;
+        lock (HomeRowsLock) { using var c = Db.Open(); rows = HomeRowsAnswer(c); }
+        return Send(ctx, new JsonObject { ["rows"] = rows });
     }
     private static async Task<bool> SaveHomeRows(HttpContext ctx, Snapshot s, LibState st)
     {
         var b = await Auth.Body(ctx);
         if (b == null) return true;
-        if (b["rows"] is not JsonArray) return await Send(ctx, new JsonObject { ["error"] = "rows array required" }, 400);
-        var clean = CleanRows(b["rows"]);
-        if (clean.Count == 0) return await Send(ctx, new JsonObject { ["error"] = "no recognisable rows" }, 400);
-        using var c = Db.Open();
-        SetSetting(c, "homeRows", RowsJson(clean));
-        return await Send(ctx, new JsonObject { ["ok"] = true, ["rows"] = RowsJson(HomeRows(c)) });
+        if (b["rows"] is not JsonArray posted) return await Send(ctx, new JsonObject { ["error"] = "rows array required" }, 400);
+        var named = posted.OfType<JsonObject>().Select(r => r["id"] is JsonValue v && v.TryGetValue<string>(out var id) ? id : "").ToHashSet();
+        JsonArray? answer = null;
+        lock (HomeRowsLock)
+        {
+            using var c = Db.Open();
+            var kept = KeptSections(HomeRows(c));
+            var clean = CleanRows(posted, kept);
+            if (clean.Count > 0)
+            {
+                SetSetting(c, "homeRows", RowsJson(HomeSections.Merge(clean, kept, named)));
+                answer = HomeRowsAnswer(c);
+            }
+        }
+        if (answer == null) return await Send(ctx, new JsonObject { ["error"] = "no recognisable rows" }, 400);
+        return await Send(ctx, new JsonObject { ["ok"] = true, ["rows"] = answer });
     }
 
     /* GET /api/filters/tags: none (the Library's tag facet is the genres'). */

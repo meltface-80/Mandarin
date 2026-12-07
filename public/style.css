@@ -856,7 +856,9 @@ main { padding-top: calc(var(--topbar-h) + 14px); }
   font-size: 14px; color: var(--text-dim); font-variant-numeric: tabular-nums;
 }
 #modal-quality:not(.hidden) + .modal-total:not(:empty)::before { content: "· "; }
-.modal-facts:has(#modal-quality.hidden):has(.modal-total:empty) { display: none; }
+/* Its main genre at the line's end (item 566), after a dot when the rate or the length is before it. */
+:is(#modal-quality:not(.hidden), .modal-total:not(:empty)) ~ .modal-genre:not(:empty)::before { content: "· "; }
+.modal-facts:has(#modal-quality.hidden):has(.modal-total:empty):has(.modal-genre:empty) { display: none; }
 .modal:not(.np-mode) .modal-tab-pane { grid-area: pane; min-width: 0; margin-top: 20px; }
 .modal:not(.np-mode) .modal-aside { grid-area: aside; }
 .modal:not(.np-mode) #modal-genres { grid-area: genres; margin-top: 14px; }
@@ -1379,16 +1381,10 @@ main { padding-top: calc(var(--topbar-h) + 14px); }
 .mt-playpause:hover { background: var(--bg-elev-2); }
 .mt-playpause svg { width: 24px; height: 24px; }
 
-.mt-zone-popover {
+.mt-zone-popover {   /* its look: zone-picker.css (item 573) */
   position: absolute;
   right: 60px;
   bottom: calc(100% + 4px);
-  padding: 10px 6px;
-  background: var(--bg-elev);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  box-shadow: var(--shadow-card);
-  min-width: 200px;
   z-index: 71;
 }
 
@@ -2298,14 +2294,8 @@ main { padding-bottom: calc(94px + env(safe-area-inset-bottom)); }
   /* Bottom padding leaves room for the absolutely-positioned 0/100 scale;
      it was 12px against 18px top, which tipped the whole row upward. */
   padding: 16px 16px 30px;
-  border-radius: 16px;
-  /* The transport pill's surface, shared — --bg-veil as of v1.7.89, so the
-     sheet, the pill it opens from and the top bar are all one material. It
-     really does float over content, so the translucency reads here. Still no
-     backdrop-filter: same rule as the pill. */
-  background: var(--bg-veil);
-  border: 1px solid var(--glass-edge);
-  box-shadow: var(--shadow-modal);
+  /* Its ground, edge, corners and shadow are the zone picker's (item 573,
+     zone-picker.css). Still no backdrop-filter: same rule as the pill. */
   animation: vol-in .14s ease-out;
 }
 @keyframes vol-in {
@@ -2317,15 +2307,8 @@ main { padding-bottom: calc(94px + env(safe-area-inset-bottom)); }
   flex: 1; min-width: 0;
 }
 .vol-readout { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
-.vol-readout .vol-icon { display: inline-flex; color: var(--text); }
-.vol-readout .vol-icon svg { width: 26px; height: 26px; }
-.vol-readout .vol-value {
-  font-size: 26px;
-  font-weight: 600;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-  min-width: 42px;
-}
+.vol-readout .vol-icon { display: inline-flex; }
+/* The speaker's and the level's sizes and colours: zone-picker.css. */
 .vol-slider-wrap {
   flex: 1; min-width: 0;
   /* The 0/100 scale is POSITIONED, not stacked. In flow it made this wrapper
@@ -2341,7 +2324,6 @@ main { padding-bottom: calc(94px + env(safe-area-inset-bottom)); }
   position: absolute; left: 0; right: 0; top: 100%;
   margin-top: 3px;
   display: flex; justify-content: space-between;
-  font-size: 14px; color: var(--text-dim);
   font-variant-numeric: tabular-nums;
   padding: 0 4px;
 }
@@ -2349,11 +2331,7 @@ main { padding-bottom: calc(94px + env(safe-area-inset-bottom)); }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px; height: 44px;
   border-radius: 50%;
-  background: var(--bg-elev-2);
-  border: 1px solid var(--border);
-  color: var(--text);
   cursor: pointer;
   flex: 0 0 auto;
   /* No font sizing: the glyphs are SVG, not text (see .vol-step-icon). */
@@ -2373,7 +2351,6 @@ main { padding-bottom: calc(94px + env(safe-area-inset-bottom)); }
    against the 2.75px this renders (3 user units mapped into 22px). */
 .vol-step-icon {
   display: block;
-  width: 22px; height: 22px;
   fill: none;
   stroke: currentColor;
   stroke-width: 3;
@@ -2395,37 +2372,7 @@ input.vol-range {
   background: transparent;
   cursor: pointer;
 }
-input.vol-range::-webkit-slider-runnable-track {
-  height: 6px;
-  border-radius: 3px;
-  background: linear-gradient(to right,
-    var(--accent) 0%, var(--accent) var(--vol-fill, 50%),
-    var(--border) var(--vol-fill, 50%), var(--border) 100%);
-}
-input.vol-range::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 26px; height: 26px;
-  margin-top: -10px;          /* centre the 26px thumb on the 6px track */
-  border-radius: 50%;
-  background: #fff;
-  border: 0;
-  box-shadow: 0 1px 5px rgba(0,0,0,.45);
-}
-input.vol-range::-moz-range-track {
-  height: 6px; border-radius: 3px;
-  background: var(--border);
-}
-input.vol-range::-moz-range-progress {
-  height: 6px; border-radius: 3px;
-  background: var(--accent);
-}
-input.vol-range::-moz-range-thumb {
-  width: 26px; height: 26px;
-  border-radius: 50%;
-  background: #fff;
-  border: 0;
-  box-shadow: 0 1px 5px rgba(0,0,0,.45);
-}
+/* The track and the thumb: zone-picker.css (item 573). */
 
 .mt-vol-popover {
   /* Sit just above the mini transport, span the full width. */
@@ -2441,10 +2388,6 @@ input.vol-range::-moz-range-thumb {
    on the now-playing sheet — repeat the sheet's shell at higher specificity. */
 .np-popover.vol-sheet {
   padding: 16px 16px 30px;
-  border-radius: 16px;
-  background: var(--bg-veil);
-  border-color: var(--glass-edge);
-  box-shadow: var(--shadow-modal);
 }
 
 /* ------------------------------------------------------------------ */
@@ -3038,7 +2981,7 @@ input.vol-range::-moz-range-thumb {
   padding: 10px;
 }
 .np-popover.hidden { display: none; }
-.np-device-popover { left: 0; width: 230px; }
+.np-device-popover { left: 0; }   /* its look: zone-picker.css (item 573) */
 /* The now-playing volume popover is the same full-width Roon-style sheet as
    the mini bar's (user request: identical control on both screens). Fixed
    positioning spans the phone width; .vol-sheet supplies the interior. */
@@ -3073,15 +3016,6 @@ input.vol-range::-moz-range-thumb {
   overflow: hidden; text-overflow: ellipsis;
 }
 .np-device-item.is-current .np-device-sub { color: inherit; opacity: .8; }
-/* Footer action in a zone popover ("Group zones…"). */
-.np-popover-action {
-  display: block; width: 100%; margin-top: 8px;
-  padding: 9px 10px; border: 0; border-top: 1px solid var(--border);
-  border-radius: 0 0 8px 8px;
-  background: transparent; color: var(--accent-text);
-  font-size: 14px; font-weight: 600; text-align: left; cursor: pointer;
-}
-.np-popover-action:hover { background: var(--bg-elev); }
 
 /* --- Zone grouping sheet (built by openLibSheet, so it inherits .lib-sheet) - */
 .group-row {
@@ -3347,6 +3281,28 @@ input.vol-range::-moz-range-thumb {
   color: var(--text-dim); font-size: 13px; font-family: inherit;
 }
 .qobuz-tab.is-active { color: var(--accent-text); border-color: var(--accent); }
+/* A pill is held to add its section to Home (item 568, app/home-services.js): no callout or selection under the finger. */
+#qobuz-tabs .qobuz-tab, #tidal-tabs .qobuz-tab { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+/* Add to Home, over the pill held: the zone picker's popover (.mt-zone-popover), the pill's name over one boxed button. */
+.home-add-pop {
+  position: fixed; z-index: 90; width: 252px; box-sizing: border-box;
+  padding: 10px 10px 14px;
+  background: var(--bg-elev); border: 1px solid var(--border); border-radius: 14px;
+  box-shadow: var(--shadow-card);
+}
+.home-add-pop.hidden { display: none; }
+.home-add-title {
+  font-size: 11px; text-transform: uppercase; letter-spacing: .08em;
+  color: var(--text-faint); padding: 2px 8px 10px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.home-add-btn {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 11px 12px; border: 1px solid var(--border); border-radius: 10px;
+  background: transparent; color: var(--text); font: inherit; font-size: 15px; text-align: left; cursor: pointer;
+}
+.home-add-btn:hover { background: var(--bg-elev-2); }
+.home-add-btn svg { width: 20px; height: 20px; color: var(--accent); flex-shrink: 0; }
 
 /* Qobuz browser: artist matches strip (search results) */
 #qobuz-artists, #tidal-artists {
@@ -3953,11 +3909,7 @@ input.vol-range::-moz-range-thumb {
 }
 #modal-quality.is-hires { color: var(--accent-text); border-color: var(--accent); }
 
-/* Larger on the album detail artwork, which is far bigger than a tile. */
-/* Bottom left of the cover (v0.8.33: the bottom right is the booklet's; the
-   rate under the title since bug list item 28). */
-#modal-source { width: 28px; height: 28px; top: auto; bottom: 8px; left: 8px; right: auto; border-radius: 8px; }
-#modal-source::before { -webkit-mask-size: 16px 16px; mask-size: 16px 16px; }
+/* The album page's sleeve wears the page's mark at its top right, in proportion (item 565: cover-mark.css). */
 /* The album's booklet (v0.8.33): a disc in the cover's bottom right, as the
    page's other buttons are; never on Now playing. */
 #modal-booklet { position: absolute; right: 8px; bottom: 8px; z-index: 3; width: 38px; height: 38px; padding: 0; border-radius: 50%; }
@@ -3984,17 +3936,7 @@ input.vol-range::-moz-range-thumb {
 }
 /* Square until drawn (a CD booklet's shape), then the page's own. */
 .booklet-page { display: block; width: 100%; max-width: 1100px; height: auto; aspect-ratio: 1 / 1; margin: 0 auto 10px; background: rgba(255, 255, 255, .06); }
-/* TIDAL — its overlapping-diamond mark (evenodd leaves the overlap open,
-   which is what gives the logo its character). */
-.album-source.tidal::before {
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%3E%3Cpath%20fill-rule%3D'evenodd'%20fill%3D'%23fff'%20d%3D'M7.6%205.4%20L12%209.8%20L7.6%2014.2%20L3.2%209.8%20Z%20M16.4%205.4%20L20.8%209.8%20L16.4%2014.2%20L12%209.8%20Z%20M12%2010.6%20L16.4%2015%20L12%2019.4%20L7.6%2015%20Z'%2F%3E%3C%2Fsvg%3E");
-          mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%3E%3Cpath%20fill-rule%3D'evenodd'%20fill%3D'%23fff'%20d%3D'M7.6%205.4%20L12%209.8%20L7.6%2014.2%20L3.2%209.8%20Z%20M16.4%205.4%20L20.8%209.8%20L16.4%2014.2%20L12%209.8%20Z%20M12%2010.6%20L16.4%2015%20L12%2019.4%20L7.6%2015%20Z'%2F%3E%3C%2Fsvg%3E");
-}
-/* Qobuz — its "Q" mark. */
-.album-source.qobuz::before {
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%3E%3Cpath%20fill-rule%3D'evenodd'%20fill%3D'%23fff'%20d%3D'M12%202.6%20a9.4%209.4%200%201%200%200%2018.8%20a9.4%209.4%200%201%200%200%20-18.8%20Z%20M12%206.6%20a5.4%205.4%200%201%201%200%2010.8%20a5.4%205.4%200%201%201%200%20-10.8%20Z'%2F%3E%3Crect%20x%3D'12.6'%20y%3D'13.4'%20width%3D'3.6'%20height%3D'9'%20rx%3D'1.4'%20transform%3D'rotate(-42%2014.4%2017.9)'%20fill%3D'%23fff'%2F%3E%3C%2Fsvg%3E");
-          mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%3E%3Cpath%20fill-rule%3D'evenodd'%20fill%3D'%23fff'%20d%3D'M12%202.6%20a9.4%209.4%200%201%200%200%2018.8%20a9.4%209.4%200%201%200%200%20-18.8%20Z%20M12%206.6%20a5.4%205.4%200%201%201%200%2010.8%20a5.4%205.4%200%201%201%200%20-10.8%20Z'%2F%3E%3Crect%20x%3D'12.6'%20y%3D'13.4'%20width%3D'3.6'%20height%3D'9'%20rx%3D'1.4'%20transform%3D'rotate(-42%2014.4%2017.9)'%20fill%3D'%23fff'%2F%3E%3C%2Fsvg%3E");
-}
+/* Qobuz's and TIDAL's glyphs are cover-mark.css's (item 565), the Shelf's page's too. */
 .album-source.local::before {
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'%23fff'%3E%3Crect%20x%3D'3'%20y%3D'4'%20width%3D'3'%20height%3D'16'%20rx%3D'1.2'%2F%3E%3Crect%20x%3D'8.5'%20y%3D'4'%20width%3D'3'%20height%3D'16'%20rx%3D'1.2'%2F%3E%3Crect%20x%3D'14'%20y%3D'4'%20width%3D'3'%20height%3D'16'%20rx%3D'1.2'%2F%3E%3Crect%20x%3D'18.6'%20y%3D'4.9'%20width%3D'3'%20height%3D'16'%20rx%3D'1.2'%20transform%3D'rotate(14%2020.1%2012.9)'%2F%3E%3C%2Fsvg%3E");
           mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'%23fff'%3E%3Crect%20x%3D'3'%20y%3D'4'%20width%3D'3'%20height%3D'16'%20rx%3D'1.2'%2F%3E%3Crect%20x%3D'8.5'%20y%3D'4'%20width%3D'3'%20height%3D'16'%20rx%3D'1.2'%2F%3E%3Crect%20x%3D'14'%20y%3D'4'%20width%3D'3'%20height%3D'16'%20rx%3D'1.2'%2F%3E%3Crect%20x%3D'18.6'%20y%3D'4.9'%20width%3D'3'%20height%3D'16'%20rx%3D'1.2'%20transform%3D'rotate(14%2020.1%2012.9)'%2F%3E%3C%2Fsvg%3E");
@@ -5024,6 +4966,9 @@ button.cap-chip:active { transform: scale(.96); }
   --accent-soft:  rgba(201,164,92,.15);
   --on-accent:    #17191c;
   --bg-veil:      rgba(23,25,28,.88);
+  /* The zone picker's and the volume sheet's ground (item 573, Mallard's):
+     the page's ground at .97, darker than the veil (zone-picker.css). */
+  --picker-bg:    rgba(23,25,28,.97);
   --glass-edge:   rgba(201,164,92,.22);
   --danger:       #e8836b;
   --panel-hairline: rgba(236,235,230,.08);
@@ -5087,14 +5032,8 @@ button.cap-chip:active { transform: scale(.96); }
 [data-palette="hifi"] .search-ico { color: var(--plum); }
 /* The side menu's icons. */
 [data-palette="hifi"] .menu-item svg { color: var(--plum); }
-/* Volume, on Now playing and above the mini player: the speaker, the number,
-   the 0 and 100, the − and + and the thumb all in the brass. */
-[data-palette="hifi"] .vol-readout .vol-icon,
-[data-palette="hifi"] .vol-readout .vol-value,
-[data-palette="hifi"] .vol-scale { color: var(--plum); }
-[data-palette="hifi"] .vol-step { color: var(--plum); border-color: var(--plum); }
-[data-palette="hifi"] input.vol-range::-webkit-slider-thumb { width: 22px; height: 22px; margin-top: -8px; background: var(--plum); }
-[data-palette="hifi"] input.vol-range::-moz-range-thumb { width: 22px; height: 22px; background: var(--plum); }
+/* Volume, on Now playing and above the mini player: in the brass, in the
+   zone picker's family (zone-picker.css, item 573). */
 /* Glyphs on their own — the mini player's zone and volume, Now playing's
    device and volume, previous and next — in the brass. */
 [data-palette="hifi"] .mt-btn,
@@ -5162,12 +5101,12 @@ button.cap-chip:active { transform: scale(.96); }
 
 /* Browse by genre: cards in six earthy tones, each with a soft disc. */
 [data-palette="hifi"] .home-genre-card {
-  position: relative; overflow: hidden; min-height: 88px; align-items: flex-end;
-  font-family: var(--font-display); font-weight: 400; font-size: 18px;
-  border-radius: 14px; border-color: rgba(239,230,212,.10); background: #3b2a22; color: var(--card-ink);
+  position: relative; overflow: hidden; min-height: 56px; padding: 12px; align-items: flex-end;   /* smaller (item 564): as Mallard */
+  font-family: var(--font-display); font-weight: 400; font-size: 15px; line-height: 1.3;
+  border-radius: 12px; border-color: rgba(239,230,212,.10); background: #3b2a22; color: var(--card-ink);
 }
 [data-palette="hifi"] .home-genre-card::after {
-  content: ""; position: absolute; right: -18px; top: -18px; width: 64px; height: 64px;
+  content: ""; position: absolute; right: -12px; top: -12px; width: 44px; height: 44px;
   border-radius: 50%; background: #c97b5a; opacity: .5;
 }
 [data-palette="hifi"] .home-genre-card:nth-child(6n+2) { background: #26382f; }
@@ -5413,6 +5352,7 @@ button.cap-chip:active { transform: scale(.96); }
   .modal:not(.np-mode) .modal-facts { order: 1; margin: 0; column-gap: 10px; }
   .modal:not(.np-mode) #modal-date:not(:empty) + .modal-facts::before { content: "·"; }
   .modal:not(.np-mode) #modal-quality:not(.hidden) + .modal-total:not(:empty)::before { content: "·"; margin-right: 10px; }
+  .modal:not(.np-mode) :is(#modal-quality:not(.hidden), .modal-total:not(:empty)) ~ .modal-genre:not(:empty)::before { content: "·"; margin-right: 10px; }
   .modal:not(.np-mode) #modal-title { order: 2; flex-basis: 100%; margin: 10px 0 0; font-family: var(--font-display); font-weight: 400; font-size: 30px; line-height: 1.13; }
   .modal:not(.np-mode) .modal-subtitle { order: 3; flex-basis: 100%; margin-top: 6px; font-size: 17px; }
   .modal:not(.np-mode) .modal-head > :not(#modal-date, .modal-facts, #modal-title, .modal-subtitle) { order: 4; flex-basis: 100%; }
@@ -6148,3 +6088,28 @@ html.native-over.native-over-settings #settings-overlay:not(.hidden) { visibilit
 .history-empty { color: var(--text-dim); }
 .history-share { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--text-dim); font-size: 13.5px; }
 
+
+/* The Library's bookmarks (item 567, app/bookmarks.js and home-bookmarks.js; Mallard's marks-screen.css): the ribbon
+   after Focus and Sort, the Bookmarks screen's rows with a 2 × 2 of the first four albums each opens, and Home's tiles. */
+.lib-ctl-bookmarks { flex: 0 0 auto; }
+.lib-ctl-bookmarks svg { width: 15px; height: 15px; display: block; }
+.marks-page { grid-column: 1 / -1; display: flex; flex-direction: column; padding: 4px 0 24px; }
+.bm-add { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 0; background: none; border: 0;
+  border-bottom: 1px solid var(--panel-hairline); color: var(--accent-text); font: inherit; text-align: left; cursor: pointer; }
+.bm-add-name { font-size: 15px; font-weight: 600; }
+.bm-list { display: flex; flex-direction: column; }
+.bm-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--panel-hairline); }
+.bm-open { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 14px; background: none; border: 0; padding: 0;
+  color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.bm-words { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.bm-name { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.bm-sub { color: var(--text-dim); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bm-act { flex: 0 0 auto; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: none;
+  color: var(--text-dim); font: inherit; font-size: 13px; cursor: pointer; }
+.bm-act.is-del { color: var(--danger, #e8836b); }
+.bm-empty { color: var(--text-dim); margin: 12px 0; }
+.marks-art { flex: 0 0 auto; width: 56px; height: 56px; border-radius: 6px; overflow: hidden; background: var(--bg-elev-2, #262a2f);
+  display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 1px; }
+.marks-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.marks-art.is-one { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+.home-bookmark-tile .album-art-wrap .marks-art { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; gap: 2px; }

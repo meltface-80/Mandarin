@@ -37,6 +37,7 @@ test("the taste graph: acts near what you play, weighted by days played and rece
 
 const { haveFfmpeg, makeLibrary } = require("./fixtures");
 const { signIn } = require("./auth-helper");
+const { scanned } = require("./scanned");
 const { FakeDeezer } = require("./fake-deezer");
 const PORT = ports.port(), B = "http://127.0.0.1:" + PORT;
 
@@ -58,7 +59,7 @@ test("the taste graph built from your plays; the share card's suggestions are go
     const token = await signIn(B);
     const ask = p => fetch(B + p, { headers: { Authorization: "Bearer " + token } });
     const get = async p => (await ask(p)).json();
-    for (let i = 0; i < 100 && (await get("/api/status")).index_count !== 3; i++) await new Promise(r => setTimeout(r, 100));
+    await scanned(B, { Authorization: "Bearer " + token }, st => st.index_count === 3, "3 albums in");
     // Artist B, played on three days this month; Heavy Act (a stream, not in
     // the library) on ten — the act you play most needs no introduction.
     const albums = (await get("/api/library/albums?sort=album")).albums;

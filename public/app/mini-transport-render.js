@@ -40,10 +40,12 @@ function renderZone(zone) {
       titleEl.textContent  = zone ? "Nothing playing" : "No Zone Selected";
       artistEl.textContent = zone ? "Pick an album to play here" : "Tap the speaker to choose where to play";
       paintTransportArt("");
+      if (window.__placeCoverMark) window.__placeCoverMark(document.getElementById("mt-art"), null);
       iconPlay.classList.remove("hidden"); iconPause.classList.add("hidden");
       btnPP.setAttribute("aria-label", "Play");
       const muted = !!(zone && (zone.outputs || []).some(o => o.is_muted));
       iconVol.classList.toggle("hidden", muted); iconMute.classList.toggle("hidden", !muted);
+      volPop.classList.toggle("is-muted", muted);   // the sheet's speaker struck through too (item 573)
     }
     refreshVisibility();
     updateNpScreen();
@@ -60,7 +62,7 @@ function renderZone(zone) {
   const fmt = np.format || null;
   const fmtWord = !fmt ? "" : fmt.kind === "opus" ? ("Opus " + (fmt.text || "").replace(/\s*kbps$/i, "")).trim() : (fmt.text || "");
   const kicker = [zone.display_name, fmtWord].filter(Boolean).join(" · ");
-  const barSig = [np.line1, np.line2, np.line3, np.image_key, zone.state, muted, kicker].join("|");
+  const barSig = [np.line1, np.line2, np.line3, np.image_key, np.source, zone.state, muted, kicker].join("|");
   if (barSig !== lastBarSig) {
     lastBarSig = barSig;
     if (kickerEl) kickerEl.textContent = kicker;
@@ -70,6 +72,8 @@ function renderZone(zone) {
     const sub = [np.line2, np.line3].filter(Boolean).join(" · ");
     artistEl.textContent = sub || "—";
     paintTransportArt(np.image_key);
+    // Its service's mark on the cover, in a tile's proportion (cover-mark.js, item 565).
+    if (window.__placeCoverMark) window.__placeCoverMark(document.getElementById("mt-art"), np.image_key ? np.source : null, false, "mini-player.source");
 
     // Play/pause state
     iconPlay .classList.toggle("hidden",  playing);
@@ -78,6 +82,7 @@ function renderZone(zone) {
 
     iconVol .classList.toggle("hidden",  muted);
     iconMute.classList.toggle("hidden", !muted);
+    volPop.classList.toggle("is-muted", muted);   // the sheet's speaker struck through too (item 573)
   }
 
   // Volume UI — every tick, NOT barSig-gated: a zone switch can leave the
@@ -281,6 +286,8 @@ function updateNpScreen() {
     // Same URL as the big art, so the browser serves it from cache.
     if (window.__setModalAmbient) window.__setModalAmbient(bigArt.src);
   }
+  // Its service's mark on the cover, at the album page's size (cover-mark.js, item 565); only Now playing's tab shows it.
+  if (npModeVisible && bigArt && window.__placeCoverMark) window.__placeCoverMark(bigArt, np && np.image_key ? np.source : null, true, "now-playing.source");
 
   if (!npTrack || !onNowPlayingScreen()) return;
   // Playback modes belong to the ZONE, not to the track — a stopped zone can
@@ -351,4 +358,5 @@ function updateNpScreen() {
   const muted = (currentZone.outputs || []).some(o => o.is_muted);
   npIconVol .classList.toggle("hidden",  muted);
   npIconMute.classList.toggle("hidden", !muted);
+  if (npVolPopover) npVolPopover.classList.toggle("is-muted", muted);
 }

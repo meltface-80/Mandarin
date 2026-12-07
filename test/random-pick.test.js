@@ -12,6 +12,7 @@ const assert = require("node:assert/strict");
 const { haveFfmpeg, makeLibrary } = require("./fixtures");
 const { FakeHousehold } = require("./fake-sonos");
 const { signIn } = require("./auth-helper");
+const { scanned } = require("./scanned");
 const { Browser, findBrowser } = require("./browser-harness");
 
 const PORT = ports.port(), B = "http://127.0.0.1:" + PORT;
@@ -50,11 +51,7 @@ test("Random Album: chosen, then offered", { skip: (!haveFfmpeg() && "ffmpeg is 
   try {
     const token = await signIn(B);
     const H = { Authorization: "Bearer " + token };
-    for (let i = 0; i < 150; i++) {
-      const st = await (await fetch(B + "/api/status", { headers: H })).json();
-      if (st.index_count >= 3 && !st.scan.running && st.zone_count >= 2) break;
-      await sleep(100);
-    }
+    await scanned(B, H, st => st.index_count >= 3 && !st.scan.running && st.zone_count >= 2, "3 albums in, the scan ended, 2 rooms");
     const ids = (await (await fetch(B + "/api/library/albums?count=50", { headers: H })).json()).albums.map(a => a.offset);
 
     await t.test("the server chooses without playing", async () => {

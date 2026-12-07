@@ -17,12 +17,12 @@ const assert = require("node:assert");
 const path = require("path");
 const { haveFfmpeg, makeLibrary, gen } = require("./fixtures");
 const { signIn } = require("./auth-helper");
+const { scanned } = require("./scanned");
 const { Browser, findBrowser } = require("./browser-harness");
 const { createServer, built } = require("./server");
 
 const PORT = ports.port();
 const B = "http://127.0.0.1:" + PORT;
-const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // makeLibrary's three albums and eight more: one titled with a number, one with a leading "The"; genres whose
 // commonest first (Electronic 4, Rock 3, Jazz 2, Soul 1) is neither A → Z nor Z → A.
@@ -48,11 +48,7 @@ test("Shelf: the Order tab files it by artist, by catalogue №, by year or at r
     const token = await signIn(B);
     const H = { Authorization: "Bearer " + token };
     await fetch(B + "/api/settings/shelf", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, H), body: JSON.stringify({ enabled: true }) });   // a new install: Shelf off until switched on (v1.0.2)
-    for (let i = 0; i < 150; i++) {
-      const st = await (await fetch(B + "/api/status", { headers: H })).json();
-      if (st.index_count >= 11 && !st.scan.running) break;
-      await sleep(100);
-    }
+    await scanned(B, H, st => st.index_count >= 11 && !st.scan.running, "11 albums in, the scan ended");
     const list = (await (await fetch(B + "/api/shelf/albums", { headers: H })).json()).albums;
     const byArtist = list.map(a => a.t);
     assert.deepEqual(byArtist.slice(0, 4), ["Myth Takes", "The Original Soundtrack", "21", "Album One"], "by artist (!!!, 10cc, Adele, Artist A): signs, numbers, then letters");

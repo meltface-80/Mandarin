@@ -30,6 +30,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const { haveFfmpeg, makeLibrary } = require("./fixtures");
 const { signIn } = require("./auth-helper");
+const { scanned } = require("./scanned");
 const { Browser, findBrowser } = require("./browser-harness");
 
 const skip = (!haveFfmpeg() && "ffmpeg is not installed") || (!findBrowser() && !process.env.CI && "no Chromium or Chrome (set CHROME_PATH)");
@@ -122,6 +123,8 @@ const DRIVER = `(async () => {
   out.libBack = box($("topbar-back"));
   const focus = document.querySelector(".library-controls .lib-ctl-focus"), sort = document.querySelector(".library-controls .lib-ctl-sort");
   out.libFocus = focus && box(focus); out.libSort = sort && box(sort);
+  const marks = document.querySelector(".library-controls .lib-ctl-bookmarks");   // after them, as Mallard's (item 567)
+  out.libMarks = marks && box(marks);
   out.libGlass = shown(document.querySelector("#library-filter .lib-filter-btn"));
   out.libTitle = box($("album-count"));
   // Search on the Library: its filter ("starts with"), the strip back for its field.
@@ -192,7 +195,7 @@ test("the touch layout: Menu, Home, Library, Artists, Shelf when on and Search a
   await srv.start();
   try {
     const token = await signIn(B);
-    for (let i = 0; i < 100; i++) { const st = await (await fetch(B + "/api/status", { headers: { Authorization: "Bearer " + token } })).json(); if (st.index_count === 3) break; await new Promise(r => setTimeout(r, 100)); }
+    await scanned(B, { Authorization: "Bearer " + token }, st => st.index_count === 3, "3 albums in");
     for (const [w, h, touch] of [[390, 844, true], [844, 390, true], [820, 1180, true], [1180, 820, true], [1440, 900, false]]) {
       const size = `${w}x${h}${touch ? "" : " (a mouse)"}`;
       const b = await Browser.launch({ width: w, height: h, mouse: !touch });
@@ -249,7 +252,8 @@ test("the touch layout: Menu, Home, Library, Artists, Shelf when on and Search a
       assert.ok(r.libFocus && r.libSort, size + ": Focus and Sort are there");
       assert.ok(Math.abs((r.libFocus.t + r.libFocus.b) / 2 - (r.libBack.t + r.libBack.b) / 2) <= 2 && Math.abs((r.libSort.t + r.libSort.b) / 2 - (r.libBack.t + r.libBack.b) / 2) <= 2,
         `${size}: Focus and Sort up in ‹'s line (${JSON.stringify([r.libBack, r.libFocus, r.libSort])})`);
-      assert.ok(r.libSort.r >= w - 24 && r.libFocus.r <= r.libSort.l, `${size}: on the right, Focus then Sort`);
+      assert.ok(r.libMarks, size + ": Bookmarks is there");
+      assert.ok(r.libMarks.r >= w - 24 && r.libFocus.r <= r.libSort.l && r.libSort.r <= r.libMarks.l, `${size}: on the right, Focus, Sort, then Bookmarks (item 567)`);
       assert.equal(r.libGlass, false, size + ": the Library's glass gives way to Search in the row");
       assert.ok(!clear(r.filterStrip), size + ": the filter open, the strip is back under its field");
       assert.ok(r.filterField.w > w / 2, `${size}: the filter's field across the bar (${r.filterField.w})`);

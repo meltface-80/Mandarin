@@ -91,8 +91,8 @@
     ["S", () => S], ["W", () => W], ["H", () => H], ["TOP", () => TOP]]) Object.defineProperty(hub, k, { get, set });
   const pick = window.ShelfPick.create(hub), back = window.ShelfBack.create(hub), player = window.ShelfPlayer.create(hub);
   const queue = window.ShelfQueue.create(hub), ways = window.ShelfWays.create(hub), panes = window.ShelfPanes.create(hub);
-  const faces = window.ShelfFaces.create(hub);
-  Object.assign(hub, { pick, back, player, queue, ways, panes, faces });
+  const faces = window.ShelfFaces.create(hub), rows = window.ShelfRows.create(hub);   // rows: an upright phone or tablet's (item 569)
+  Object.assign(hub, { pick, back, player, queue, ways, panes, faces, rows });
 
   // Where a new letter or decade begins, in the order chosen (shelf-pick.js, v1.9.67).
   function computeTabs() {

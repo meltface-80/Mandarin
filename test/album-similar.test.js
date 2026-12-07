@@ -19,11 +19,11 @@ const path = require("path");
 const http = require("http");
 const { haveFfmpeg, gen } = require("./fixtures");
 const { signIn } = require("./auth-helper");
+const { scanned } = require("./scanned");
 const { Browser, findBrowser } = require("./browser-harness");
 const { built } = require("./server");
 
 const rules = built();
-const sleep = ms => new Promise(r => setTimeout(r, ms));
 const PORT = ports.port(), B = "http://127.0.0.1:" + PORT;
 const SLOW_MS = 1500;
 
@@ -84,7 +84,7 @@ test("the album view's sections under the review", { skip: rules || (!haveFfmpeg
   const b = await Browser.launch({ width: 1440, height: 900, mouse: true });
   try {
     const H = { Authorization: "Bearer " + token };
-    for (let i = 0; i < 150 && (await (await fetch(B + "/api/status", { headers: H })).json()).index_count < 7; i++) await sleep(100);
+    await scanned(B, H, st => st.index_count >= 7, "7 albums in");
     const page = await b.page(B + "/", { cookies: [{ name: "musicd_session", value: token, url: B }] });
     const r = await page.eval(`(async (deezer) => {
       const sleep = ms => new Promise(r => setTimeout(r, ms));

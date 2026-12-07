@@ -57,7 +57,9 @@
        and the manifest covers Android and desktop. -->
 
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/zone-picker.css">
   <link rel="stylesheet" href="/album-embed.css">
+  <link rel="stylesheet" href="/cover-mark.css">
 </head>
 <body>
   <!-- Phone landscape blocker: hidden on portrait / tablet / desktop via CSS -->
@@ -282,6 +284,12 @@
              list you reorder and the rows that render cannot drift apart.
              Reordering MOVES these nodes; it never rebuilds them from markup
              (CLAUDE.md pre-flight step 4). -->
+        <!-- Bookmarks (item 567): the Library's saved views, each a 2 × 2 of the first four albums it shows with its
+             name and way; the title opens them all (app/home-bookmarks.js). Hidden while there are none. -->
+        <div class="home-section home-section-bookmarks hidden" data-row="bookmarks">
+          <h2 class="home-section-title home-section-link" id="home-bookmarks-title" role="button" tabindex="0" data-parity="home.bookmarks-title">Bookmarks</h2>
+          <div id="home-bookmarks" class="home-carousel"></div>
+        </div>
         <div class="home-section home-section-unplayed" data-row="unplayed">
           <h2 class="home-section-title home-section-link" id="home-unplayed-title" role="button" tabindex="0" data-parity="home.unplayed-title">Not played in 6 months</h2>
           <div id="home-unplayed" class="home-carousel"></div>
@@ -438,7 +446,7 @@
           <!-- decoding=async: the 800px cover is decoded off the main thread, so
                the panel's slide-in isn't held up by it. -->
           <img id="modal-img" alt="" decoding="async">
-          <span id="modal-source" class="album-source local hidden" data-parity="album.source" title="Local albums" aria-label="Local albums"></span>
+          <span id="modal-source" class="album-source hidden" data-parity="album.source"></span>
           <!-- The album's booklet (v0.8.33): bottom right, opposite the bit/sample
                badge, only when the album has one (a PDF in its folder). -->
           <button class="modal-booklet icon-btn hidden" id="modal-booklet" data-parity="album.booklet" type="button" aria-label="Booklet" title="Booklet">
@@ -527,6 +535,7 @@
             <div class="modal-facts" id="modal-facts" data-parity="album.facts">
               <span id="modal-quality" class="album-quality hidden"></span>
               <span class="modal-total" id="modal-total"></span>
+              <span class="modal-genre" id="modal-genre" data-parity="album.genre-main"></span>
             </div>
           </div>
           <!-- Its genres (bug list item 139), each opening its wall: a row of
@@ -626,13 +635,19 @@
                 </svg>
               </button>
               <div class="np-popover np-device-popover hidden" id="np-device-popover">
+                <!-- Mallard's zone picker (item 573, zone-picker.css): All zones' three over a hairline, the rooms, then Group zones and Device power. -->
+                <div class="np-popover-title" data-parity="now-playing.all-title">All zones</div>
+                <div class="zone-all-row">
+                  <button class="zone-all-btn" type="button" id="np-pause-all" data-parity="now-playing.pause-all" aria-label="Pause all zones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg><span>Pause</span></button>
+                  <button class="zone-all-btn" type="button" id="np-mute-all" data-parity="now-playing.mute-all" aria-label="Mute all zones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg><span>Mute</span></button>
+                  <button class="zone-all-btn" type="button" id="np-unmute-all" data-parity="now-playing.unmute-all" aria-label="Unmute all zones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg><span>Unmute</span></button>
+                </div>
                 <div class="np-popover-title" data-parity="now-playing.device-title">Play on</div>
                 <div class="np-device-list" id="np-device-list" data-parity="now-playing.device-room"></div>
-                <button class="np-popover-action" type="button" id="np-group-open" data-parity="now-playing.group">Group zones…</button>
-                <button class="np-popover-action" type="button" id="np-power-open" data-parity="now-playing.power">Device power…</button>
-                <button class="np-popover-action" type="button" id="np-pause-all" data-parity="now-playing.pause-all">Pause all zones</button>
-                <button class="np-popover-action" type="button" id="np-mute-all" data-parity="now-playing.mute-all">Mute all zones</button>
-                <button class="np-popover-action" type="button" id="np-unmute-all" data-parity="now-playing.unmute-all">Unmute all zones</button>
+                <div class="zone-tools-row">
+                  <button class="zone-all-btn" type="button" id="np-group-open" data-parity="now-playing.group" aria-label="Group zones…"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><circle cx="12" cy="14" r="3.4"/><circle cx="12" cy="6.4" r="1.1"/></svg><span>Group zones</span></button>
+                  <button class="zone-all-btn" type="button" id="np-power-open" data-parity="now-playing.power" aria-label="Device power…"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg><span>Device power</span></button>
+                </div>
               </div>
 
               <!-- Volume: tap the speaker to reveal the slider (hidden when fixed) -->
@@ -650,8 +665,11 @@
                   <div class="vol-controls" id="np-vol-controls">
                     <div class="vol-readout" aria-hidden="true" data-parity="now-playing.volume-level">
                       <span class="vol-icon">
-                        <svg viewBox="0 0 24 24" fill="currentColor">
+                        <svg class="vol-icon-on" viewBox="0 0 24 24" fill="currentColor">
                           <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/>
+                        </svg>
+                        <svg class="vol-icon-mute" viewBox="0 0 24 24" fill="currentColor">
+                          <path d="M16.5 12A4.5 4.5 0 0 0 14 8v2.2l2.5 2.5V12zM4.27 3 3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.17v2.06a8.99 8.99 0 0 0 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4 9.91 6.09 12 8.18V4z"/>
                         </svg>
                       </span>
                       <span class="vol-value" id="np-vol-value">50</span>
@@ -763,6 +781,11 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
           <span>History</span>
         </button>
+        <!-- The Library's bookmarks (item 567, app/bookmarks.js): saved views of the Library, the Bookmarks screen. -->
+        <button class="menu-item" type="button" data-action="bookmarks" data-parity="menu.bookmarks">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
+          <span>Bookmarks</span>
+        </button>
         <div class="menu-sep"></div>
         <button class="menu-item" type="button" data-action="rescan-library" aria-label="Rescan library" data-parity="menu.rescan">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.3L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.3L3 16"/><path d="M3 21v-5h5"/></svg>
@@ -838,21 +861,30 @@
     </div>
 
     <div class="mt-zone-popover hidden" id="mt-zone-popover" role="dialog" aria-label="Play on">
+      <!-- Mallard's zone picker (item 573, zone-picker.css): All zones' three over a hairline, the rooms, then Group zones and Device power. -->
+      <div class="np-popover-title" data-parity="mini-player.all-title">All zones</div>
+      <div class="zone-all-row">
+        <button class="zone-all-btn" type="button" id="mt-pause-all" data-parity="mini-player.pause-all" aria-label="Pause all zones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg><span>Pause</span></button>
+        <button class="zone-all-btn" type="button" id="mt-mute-all" data-parity="mini-player.mute-all" aria-label="Mute all zones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg><span>Mute</span></button>
+        <button class="zone-all-btn" type="button" id="mt-unmute-all" data-parity="mini-player.unmute-all" aria-label="Unmute all zones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg><span>Unmute</span></button>
+      </div>
       <div class="np-popover-title" data-parity="mini-player.device-title">Play on</div>
       <div class="np-device-list" id="mt-zone-list" data-parity="mini-player.device-room"></div>
-      <button class="np-popover-action" type="button" id="mt-group-open" data-parity="mini-player.group">Group zones…</button>
-      <button class="np-popover-action" type="button" id="mt-power-open" data-parity="mini-player.power">Device power…</button>
-      <button class="np-popover-action" type="button" id="mt-pause-all" data-parity="mini-player.pause-all">Pause all zones</button>
-      <button class="np-popover-action" type="button" id="mt-mute-all" data-parity="mini-player.mute-all">Mute all zones</button>
-      <button class="np-popover-action" type="button" id="mt-unmute-all" data-parity="mini-player.unmute-all">Unmute all zones</button>
+      <div class="zone-tools-row">
+        <button class="zone-all-btn" type="button" id="mt-group-open" data-parity="mini-player.group" aria-label="Group zones…"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><circle cx="12" cy="14" r="3.4"/><circle cx="12" cy="6.4" r="1.1"/></svg><span>Group zones</span></button>
+        <button class="zone-all-btn" type="button" id="mt-power-open" data-parity="mini-player.power" aria-label="Device power…"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg><span>Device power</span></button>
+      </div>
     </div>
 
     <!-- Volume sheet: [icon + value] [slider with min/max scale] [− +] -->
     <div class="mt-vol-popover vol-sheet hidden" id="mt-vol-popover" role="dialog" aria-label="Volume">
       <div class="vol-readout" aria-hidden="true" data-parity="mini-player.volume-level">
         <span class="vol-icon">
-          <svg viewBox="0 0 24 24" fill="currentColor">
+          <svg class="vol-icon-on" viewBox="0 0 24 24" fill="currentColor">
             <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/>
+          </svg>
+          <svg class="vol-icon-mute" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M16.5 12A4.5 4.5 0 0 0 14 8v2.2l2.5 2.5V12zM4.27 3 3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.17v2.06a8.99 8.99 0 0 0 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4 9.91 6.09 12 8.18V4z"/>
           </svg>
         </span>
         <span class="vol-value" id="mt-vol-value">50</span>
@@ -1684,6 +1716,17 @@
           </div>
         </div>
         <p class="settings-note" data-parity="settings-ui.note">Saved on this device only. On a desktop the text sizes go to +75% and +100%.</p>
+        <!-- The album's genres on the share card (bug list item 566, as Mallard's): the server's switch, share-card-prefs.js. -->
+        <div class="settings-block">
+          <div class="settings-row">
+            <span class="settings-label" data-parity="settings-ui.name">Genres on the share card <button data-parity="settings-ui.info" class="settings-info-btn" data-info="The album's genres on the share card, under the artist's name: its main genre first, then up to three more, in two rows at most. The card grows to hold them." aria-label="About Genres on the share card">ⓘ</button></span>
+            <label class="switch" data-parity="settings-ui.share-genres">
+              <input type="checkbox" id="share-card-genres" aria-label="Genres on the share card">
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+        </div>
+        <p class="settings-note" data-parity="settings-ui.share-note">Off by default. Kept on the server: both apps draw the same card.</p>
       </div>
 
       <!-- Home Screen: which carousels appear, and in what order. The list is
@@ -2053,6 +2096,8 @@
   <!-- The card's font, Manrope, is bundled (public/fonts, @font-face in
        style.css): no wait on Google Fonts, the same offline and away. -->
 
+  <script src="/cover-mark.js"></script>
+  <script src="/sharecard-genres.js"></script>
   <script src="/sharecard.js"></script>
   <script src="/biquad.js"></script>
   <script src="/srp.js"></script>
@@ -2060,5 +2105,6 @@
   <script src="/touchnav.js"></script>
   <script src="/nowdisc.js"></script>
   <script src="/features.js"></script>
+  <script src="/share-card-prefs.js"></script>
 </body>
 </html>

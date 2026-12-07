@@ -22,6 +22,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const { makeLibrary, haveFfmpeg } = require("./fixtures");
 const { signIn } = require("./auth-helper");
+const { scanned } = require("./scanned");
 const { Browser, findBrowser } = require("./browser-harness");
 const { until } = require("./helpers");
 
@@ -42,11 +43,7 @@ test("the page doesn't go stale when requests never answer", { skip, timeout: 12
   await srv.start();
   t.after(() => srv.stop());
   const token = await signIn(B);
-  for (let i = 0; i < 100; i++) {
-    const st = await (await fetch(B + "/api/status", { headers: { Authorization: "Bearer " + token } })).json();
-    if (st.index_count >= 3) break;
-    await sleep(100);
-  }
+  await scanned(B, { Authorization: "Bearer " + token }, st => st.index_count >= 3, "3 albums in");
   const b = await Browser.launch({ width: 390, height: 844 });
   t.after(() => b.close());
   const page = await b.page(B + "/", { cookies: [{ name: "musicd_session", value: token, url: B }], touch: true,

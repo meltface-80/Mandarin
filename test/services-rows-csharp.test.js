@@ -190,6 +190,9 @@ test("Qobuz's and Tidal's library rows, written by the C# server as the Node ser
   ctx.db.setSetting("qobuzSettings", { quality: "hires192", import: true });
   ctx.db.setSetting("tidalSettings", { quality: "hires", import: true });
   await ctx.library.reload();
+  // The scan the sign-ins began, done (item 572): at its end it files every album row with no artist, and a busy
+  // machine had it end after an album was opened here, filing that row ("artist_id" 4, not null as written).
+  await until(async () => (await get("library/folders")).j.scanning === false, 60000, "the scan done");
 
   await t.test("an album opened: the rows, the cover and the answer as the Node server's", async () => {
     // Tidal's albums listed first, as the browser lists them: opened, only their tracks are asked of Tidal.

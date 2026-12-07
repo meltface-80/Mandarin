@@ -90,6 +90,8 @@
       : state.kind === "mode" ? "Offline mode is on — tap for more" : "Mandarin can't be reached — tap for more");
     if (!state) closeOffline();
   }
+  // Whether the page is offline now, for the side menu (item 571): a row that needs the server says so rather than open.
+  window.__mandarinOffline = () => !!offState;
   const OFFLINE_WHY = {
     mode: ["You switched Offline mode on, so Mandarin is showing only the music on this phone: the albums you downloaded and the phone’s own music.",
            "Switch it off to see the server’s library again."],

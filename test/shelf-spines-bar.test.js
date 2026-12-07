@@ -4,7 +4,8 @@
  * it, never cut through by them (the cases are drawn one over another, nearest the front on top, not cut by one
  * another in a shared depth). Item 206 (Rouen v1.9.67 to v1.9.69-t1): the spines the one look, each in one line —
  * the artist, the album and its version down from the top, the format, the year and the catalogue number up from the
- * foot, on a phone too; a phone held upright shows the case in front as a tall card; the album view's chosen tracks
+ * foot, on a narrow screen too; a stage taller than the cover is wide shows the case in front as a tall card (a phone
+ * held upright is rows since item 569, test/shelf-rows.test.js); the album view's chosen tracks
  * played from under its cover, its parts on screen and apart; the Types tiles and the catalogue
  * order (Labels gone, item 492); and on a phone the choices full screen, Show N albums taking them away.
  *
@@ -21,12 +22,12 @@ const path = require("path");
 const zlib = require("zlib");
 const { haveFfmpeg, makeLibrary, gen } = require("./fixtures");
 const { signIn } = require("./auth-helper");
+const { scanned } = require("./scanned");
 const { Browser, findBrowser } = require("./browser-harness");
 const { createServer, built } = require("./server");
 
 const PORT = ports.port();
 const B = "http://127.0.0.1:" + PORT;
-const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // A PNG (8-bit RGB or RGBA, not interlaced, as Chrome takes them) → { w, h, at(x, y) → [r, g, b] }.
 function png(buf) {
@@ -92,11 +93,7 @@ test("Shelf: spines never through a turning case; one line along each spine; the
     const token = await signIn(B);
     const H = { Authorization: "Bearer " + token };
     await fetch(B + "/api/settings/shelf", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, H), body: JSON.stringify({ enabled: true }) });
-    for (let i = 0; i < 150; i++) {
-      const st = await (await fetch(B + "/api/status", { headers: H })).json();
-      if (st.index_count >= 10 && !st.scan.running) break;
-      await sleep(100);
-    }
+    await scanned(B, H, st => st.index_count >= 10 && !st.scan.running, "10 albums in, the scan ended");
     const at = async (size, look, fn) => {
       const b = await Browser.launch(Object.assign({ mouse: true }, size));
       try {
@@ -105,7 +102,8 @@ test("Shelf: spines never through a turning case; one line along each spine; the
       } finally { await b.close(); }
     };
 
-    for (const [name, size] of [["a tablet", { width: 1180, height: 820 }], ["a phone", { width: 390, height: 844 }]]) {
+    // A phone upright is rows (item 569): on its side, it is the shelf.
+    for (const [name, size] of [["a tablet", { width: 1180, height: 820 }], ["a phone on its side", { width: 844, height: 390 }]]) {
       await t.test(`spines, on ${name}: the shelf held halfway between two albums shows no spine through the turning covers`, async () => {
         const shot = await at(size, "spines", async (page) => {
           const r = await page.eval(`(async () => { ${READY}
@@ -147,8 +145,11 @@ test("Shelf: spines never through a turning case; one line along each spine; the
       const box = (el) => (typeof el === "string" ? $(el) : el).getBoundingClientRect();
       const front = () => [...document.querySelectorAll('.it[data-v="' + Math.round(S().p) + '"]')].find(e => e.getBoundingClientRect().width > 0);
       const viewOpen = () => !$("#open").classList.contains("hidden") && $("#open").classList.contains("on");
-      const turnOver = async () => { await until(() => front()); const m = box(front()), id = ++pid;
-        pe("pointerdown", m.left + m.width / 2, m.top + m.height / 2, id); pe("pointerup", m.left + m.width / 2, m.top + m.height / 2, id);
+      // upright (item 569), the row in front tapped: it opens the album as the case in front does
+      const turnOver = async () => {
+        if (document.documentElement.classList.contains("shelf-rows")) { await until(() => $("#rows .row.is-front")); $("#rows .row.is-front").click(); }
+        else { await until(() => front()); const m = box(front()), id = ++pid;
+          pe("pointerdown", m.left + m.width / 2, m.top + m.height / 2, id); pe("pointerup", m.left + m.width / 2, m.top + m.height / 2, id); }
         // the library's album view in its frame (item 218), its album up with its tracks
         const fd = () => { const f = document.querySelector("#open iframe"); return f && f.contentDocument; };
         await until(() => viewOpen() && fd() && fd().querySelector("#album-modal:not(.hidden) #modal-tracks li.t-row"), 20000);
@@ -175,7 +176,8 @@ test("Shelf: spines never through a turning case; one line along each spine; the
       });
     }
 
-    for (const [name, size] of [["a tablet", { width: 1180, height: 820 }], ["a phone", { width: 390, height: 844 }]]) {
+    // A phone upright is rows (item 569): a narrow screen that is not upright (near square) keeps the spines, the case in front a tall card.
+    for (const [name, size] of [["a tablet", { width: 1180, height: 820 }], ["a narrow screen, near square", { width: 400, height: 560 }]]) {
       await t.test(`the spines, on ${name}: one line each, the artist, the album and its version down from the top; the format, the year and the catalogue № up from the foot`, async () => {
         const r = await at(size, "spines", (page) => page.eval(`(async () => { ${READY} ${TURN}
           await goTo("Abbey Road");
@@ -194,7 +196,7 @@ test("Shelf: spines never through a turning case; one line along each spine; the
         assert.deepEqual([r.fm, r.yr, r.cat], ["FLAC 16/44.1", "2001", "V2940"], "the format, the year, the catalogue №");
         assert.equal(r.catShown, true, "the catalogue № on every spine, a phone's too (Rouen v1.9.69-t1)");
         assert.equal(r.ends.foot, true, "the catalogue № pinned to the foot");
-        // a stage taller than the cover is wide (a phone held upright; a tablet with the choices' lane open): a tall card
+        // a stage taller than the cover is wide (a narrow screen; a tablet with the choices' lane open): a tall card
         assert.equal(r.tall, true, "the case in front a tall card");
         assert.deepEqual(r.card, { a: "The Beatles", t: "Abbey Road", foot: ["FLAC 16/44.1", "1969", "PCS 7088"], shown: true }, "its names in the spine's order");
       });

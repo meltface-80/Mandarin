@@ -22,11 +22,13 @@ const playingOnThisPhone = () => { const z = zones.find(z => z.zone_id === selec
 async function invokeAlbumMulti(kind) {
   if (!albumSelected.length) return;
   const phone = albumSelected.filter(isPhoneAlbum);
-  const server = albumSelected.filter(a => !isPhoneAlbum(a));
+  let server = albumSelected.filter(a => !isPhoneAlbum(a));
   if (server.length && !selectedZoneId) { showToast("Pick a zone first", "error"); return; }
   const verb = kind === "play_now" ? "Playing" : kind === "play_next" ? "Playing next:" : "Queued";
   const said = [];
   try {
+    // A Qobuz or Tidal section's albums (item 568, home-services.js): the server makes them the library's rows first.
+    if (window.__homeServiceRows && server.some(a => a.service_album)) server = await window.__homeServiceRows.opened(server);
     if (server.length) {
       const r = await fetch("/api/play-multi", {
         method: "POST",
@@ -179,6 +181,7 @@ window.__libraryChanged = (opts) => {
   if (window.__searchActive && window.__searchActive()) return;
   if (window.__artistViewActive && window.__artistViewActive()) return;
   if (favouritesWallActive || laterWallActive || historyWallActive) return;
+  if (window.__homeServiceWall && window.__homeServiceWall.active()) return;   // a Qobuz or Tidal section's wall: the service's albums (item 568)
   if (libraryWallActive) { showLibraryWall(); return; }
   if (unplayedWallActive) return;   // a fixed wall: the tile is gone, the rest stands
   if (!grid.classList.contains("hidden") && !gone) loadRandom();

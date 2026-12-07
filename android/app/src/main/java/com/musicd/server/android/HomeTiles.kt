@@ -169,6 +169,8 @@ internal fun PickCardHome(p: Pick, prefs: WallPrefs, client: () -> ServerClient?
     Column(Modifier.parity("home.pick", Contract.label("home.pick", 0, p.artist, p.album)).width((156 * prefs.tile).dp).clickable(onClick = onTap)) {
         Box(Modifier.parity("home.pick-art").fillMaxWidth().aspectRatio(1f).clip(corners).background(MaterialTheme.colorScheme.surfaceVariant).border(1.dp, Color.White.copy(alpha = 0.06f), corners)) {
             cover?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+            // Its service's mark, top right, as a tile's (item 565; CoverMarks.kt).
+            TileMark(p.service, Modifier.parity("home.pick-source"))
         }
         // The page's .pick-artist and .pick-album: 13px at 600 and 12px dim, each at the font's own line, 6 under the cover.
         Text(p.artist, Modifier.parity("home.pick-artist").padding(top = 6.dp), color = MaterialTheme.colorScheme.onSurface, fontSize = (13 * prefs.text).sp, lineHeight = (18 * prefs.text).sp, fontWeight = FontWeight.W600, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -183,12 +185,12 @@ private val GENRE_GROUNDS = listOf(0xFF3B2A22L to 0xFFC97B5AL, 0xFF26382FL to 0x
 @Composable
 internal fun GenreCardView(card: GenreCard, index: Int, onTap: () -> Unit, modifier: Modifier = Modifier) {
     val (ground, disc) = GENRE_GROUNDS[index % 6]
-    val shape = RoundedCornerShape(14.dp)
-    Box(modifier.parity("home.genre", Contract.label("home.genre", 0, card.label)).defaultMinSize(minHeight = 88.dp).clip(shape).background(paletteColor(ground))
+    val shape = RoundedCornerShape(12.dp)   // smaller (item 564): 56 tall, 15 sp, as the page's style.css and Mallard
+    Box(modifier.parity("home.genre", Contract.label("home.genre", 0, card.label)).defaultMinSize(minHeight = 56.dp).clip(shape).background(paletteColor(ground))
         .border(1.dp, Color(0x1AEFE6D4), shape).clickable(onClick = onTap).drawBehind {
-            drawCircle(paletteColor(disc).copy(alpha = 0.5f), 32.dp.toPx(), Offset(size.width + 14.dp.toPx(), 14.dp.toPx()))
-        }.padding(start = 14.dp, top = 18.dp, end = 14.dp, bottom = 18.dp), contentAlignment = Alignment.BottomStart) {
-        Text(card.label, color = paletteColor(Palette.TEXT), fontFamily = youngSerif, fontWeight = FontWeight.W400, fontSize = 18.sp, lineHeight = 25.sp)
+            drawCircle(paletteColor(disc).copy(alpha = 0.5f), 22.dp.toPx(), Offset(size.width + 10.dp.toPx(), 10.dp.toPx()))
+        }.padding(12.dp), contentAlignment = Alignment.BottomStart) {
+        Text(card.label, color = paletteColor(Palette.TEXT), fontFamily = youngSerif, fontWeight = FontWeight.W400, fontSize = 15.sp, lineHeight = 20.sp)
     }
 }
 

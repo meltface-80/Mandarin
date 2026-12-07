@@ -20,6 +20,7 @@ const fs = require("fs");
 const path = require("path");
 const { haveFfmpeg, makeLibrary } = require("./fixtures");
 const { signIn } = require("./auth-helper");
+const { scanned } = require("./scanned");
 const { Browser, findBrowser } = require("./browser-harness");
 const { FakeHousehold } = require("./fake-sonos");
 
@@ -79,7 +80,7 @@ test("the share card is drawn from the page's own cover and tile, and asks for n
   try {
     const token = await signIn(B);
     const H = { headers: { Authorization: "Bearer " + token } };
-    for (let i = 0; i < 100; i++) { const st = await (await fetch(B + "/api/status", H)).json(); if (st.index_count === 3) break; await new Promise(r => setTimeout(r, 100)); }
+    await scanned(B, H.headers, st => st.index_count === 3, "3 albums in");
     let zones = [];
     for (let i = 0; i < 150; i++) { const z = await (await fetch(B + "/api/zones", H)).json(); zones = z.zones || []; if (zones.some(x => x.display_name === "Kitchen")) break; await new Promise(r => setTimeout(r, 100)); }
     const kitchen = zones.find(z => z.display_name === "Kitchen");

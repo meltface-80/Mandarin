@@ -104,12 +104,13 @@ internal fun MenuOver(nav: NavHostController, client: () -> ServerClient?) {
 
 /**
  * An item of the menu chosen ([what], its key in the contract): the menu closes and, as the row's buttons do, every native
- * screen over Home with it; Listen later, History, Pitchfork, Labels, Qobuz, Tidal and Settings open natively over Home;
+ * screen over Home with it; Listen later, History, Bookmarks, Pitchfork, Labels, Qobuz, Tidal and Settings open natively over Home;
  * Restart and Shut down ask and show the server's time away natively (PowerOver.kt, item 96); Shelf opens natively
  * too (item 207: it was the server's page in the phone's browser from item 111).
  */
 internal fun menuTap(nav: NavHostController, what: String, context: android.content.Context) {
     AppLog.line("MENU", "item $what")
+    if (offlineSays(context, what)) return
     NativeShell.menuOpen.value = false
     // Restart and Shut down: asked, and the server's time away shown, by the app itself (item 96).
     if (what.startsWith("power-")) { PowerKept.asking.value = what; return }
@@ -118,11 +119,24 @@ internal fun menuTap(nav: NavHostController, what: String, context: android.cont
     when (what) {
         "later" -> overHome(nav, ShellRoute.wall("later", z, ""))
         "history" -> overHome(nav, ShellRoute.history(z))
+        "bookmarks" -> overHome(nav, ShellRoute.bookmarks(z))
         "pitchfork" -> overHome(nav, ShellRoute.pitchfork("", z))
         "qobuz", "tidal" -> overHome(nav, ShellRoute.serviceBrowser(what, z))
         "settings" -> overHome(nav, ShellRoute.settings())
         "shelf" -> overHome(nav, ShellRoute.shelf(z))
     }
+}
+
+/**
+ * Offline, a row that needs the server ([what], its key: Qobuz, Tidal, Pitchfork, History, Rescan, Export) says "Offline"
+ * for a moment and the menu stays open, as Mallard's does (item 571), rather than opening a screen with nothing to show.
+ * True when it said so.
+ */
+private fun offlineSays(context: android.content.Context, what: String): Boolean {
+    if (!Menu.offlineStops(what, OfflineNow.on)) return false
+    AppLog.line("MENU", "$what offline: said Offline")
+    Toast.makeText(context, Menu.OFFLINE, Toast.LENGTH_SHORT).show()
+    return true
 }
 
 /** The page's slide (menuSlideIn: .24s, cubic-bezier(.2,.8,.2,1)); out, the same curve in .2s (item 199). */
@@ -199,8 +213,8 @@ private fun MenuDrawer(zoom: Double, client: () -> ServerClient?, scope: Corouti
                                 val activity = context as? MainActivity
                                 if (activity != null) scope.launch { delay(OFFLINE_SWITCH_MS); switchOffline(activity, to) }
                             },
-                            onRescan = { onClose(); rescan(context, client, scope) },
-                            onExport = { saveAs.launch(Export.fileName(java.time.LocalDate.now())) },
+                            onRescan = { if (!offlineSays(context, "rescan")) { onClose(); rescan(context, client, scope) } },
+                            onExport = { if (!offlineSays(context, "export")) saveAs.launch(Export.fileName(java.time.LocalDate.now())) },
                             onItem = onItem)
                     }
                     if (power) PowerPop(powerInfo, Modifier.align(Alignment.TopEnd).padding(top = 60.dp, end = 14.dp), onItem)
@@ -258,6 +272,8 @@ private fun MenuList(items: Menu.Items, offline: Boolean, sub: String, onOffline
         MenuItem(Modifier.parity("menu.later", Contract.label("menu.later")).clip(ITEM).clickable { onItem("later") }, R.drawable.mn_later, Contract.label("menu.later"))
         // Listening History (item 552): every track heard to its share, natively.
         MenuItem(Modifier.parity("menu.history", Contract.label("menu.history")).clip(ITEM).clickable { onItem("history") }, R.drawable.mn_history, Contract.label("menu.history"))
+        // The Library's bookmarks (item 567): their screen, natively.
+        MenuItem(Modifier.parity("menu.bookmarks", Contract.label("menu.bookmarks")).clip(ITEM).clickable { onItem("bookmarks") }, R.drawable.mn_bookmark, Contract.label("menu.bookmarks"))
         MenuSep()
         MenuItem(Modifier.parity("menu.rescan", Contract.label("menu.rescan")).clip(ITEM).clickable(onClick = onRescan), R.drawable.mn_rescan, Contract.label("menu.rescan"), sub)
         MenuSep()

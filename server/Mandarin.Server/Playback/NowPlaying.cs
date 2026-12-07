@@ -44,6 +44,9 @@ internal static class NowPlaying
             ["album_offset"] = st.AlbumOffset != null ? st.AlbumOffset : al != null ? al.Id : null,
             ["format"] = format == null ? null : new JsonObject { ["kind"] = format.Value.Kind, ["text"] = format.Value.Text },
         };
+        // The service it streams from (item 565): Qobuz's or Tidal's mark on Now playing's cover, the mini player's, the
+        // Shelf bar's and the share card's; none for a file of the library, or the phone's own.
+        if (Source(t, al) is { } service) o["source"] = service;
         // MQA (item 418): what its signalling says, and whether this room sends it untouched to a DAC that decodes it.
         if (t != null && Mqa.MqaStore.Of(c, [t.Id]).TryGetValue(t.Id, out var mq))
         {
@@ -55,6 +58,9 @@ internal static class NowPlaying
         if (SignalPath.Of(z, st, t) is { } signal) o["signal"] = signal;
         return o;
     }
+
+    /* "qobuz" or "tidal" for a track streamed from it (its path, else its album's service), else null. */
+    public static string? Source(PlayTrack? t, Album? al) => t == null ? null : StreamPlans.ServiceOf(t.Path) ?? al?.Service;
 
     /* [live] as it stands, copied under the hub's lock: what is written to it after is not half in this answer. */
     private static ZoneState Steady(ZoneState live)

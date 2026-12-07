@@ -196,7 +196,7 @@ internal sealed partial class Players
         {
             case "play":
                 if (p.Index < 0 && p.Queue.Count > 0) { await Jump(p, 0); break; }
-                if (st.State == "stopped" && p.Index >= 0 && p.Index < p.Queue.Count) { await Jump(p, p.Index); break; }
+                if (st.State == "stopped" && p.Index >= 0 && p.Index < p.Queue.Count) { await Jump(p, p.Index, HeldAt(p)); break; }
                 await Serially(p, r.Play);
                 Optimistic(id, s => { s.State = "playing"; s.Position = Hub.PositionNow(st); });
                 break;

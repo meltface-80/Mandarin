@@ -28,6 +28,7 @@ const { haveFfmpeg } = require("./fixtures");
 const { library, INIT, HELPERS, DRIVE } = require("./shelf-kit");
 const { FakeHousehold } = require("./fake-sonos");
 const { signIn } = require("./auth-helper");
+const { scanned } = require("./scanned");
 const { Browser, findBrowser } = require("./browser-harness");
 
 const PORT = ports.port();
@@ -141,11 +142,7 @@ test("Shelf in a browser", { skip: (!haveFfmpeg() && "ffmpeg is not installed") 
     const token = await signIn(B);
     const H = { Authorization: "Bearer " + token };
     await fetch(B + "/api/settings/shelf", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, H), body: JSON.stringify({ enabled: true }) });   // a new install: Shelf off until switched on (v1.0.2)
-    for (let i = 0; i < 150; i++) {
-      const st = await (await fetch(B + "/api/status", { headers: H })).json();
-      if (st.index_count >= 10 && !st.scan.running && st.zone_count >= 2) break;
-      await sleep(100);
-    }
+    await scanned(B, H, st => st.index_count >= 10 && !st.scan.running && st.zone_count >= 2, "10 albums in, the scan ended, 2 rooms");
     const open = (url = "/shelf") => b.page(B + url, { cookies: [{ name: "musicd_session", value: token, url: B }], init: INIT });
     const ready = `await until(() => window.__shelfState && window.__shelfState().N === 10 && document.getElementById("mt-zone").textContent === "Kitchen", 15000);`;
 

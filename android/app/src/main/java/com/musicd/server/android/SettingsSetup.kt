@@ -85,7 +85,7 @@ internal fun SettingsSetupPane(pane: String, client: () -> ServerClient?, onBack
     Box(Modifier.fillMaxSize()) {
         when (pane) {
             "smartpicks" -> PicksPane(client, onBack, showInfo)
-            "ui" -> UiPane(onBack, showInfo)
+            "ui" -> UiPane(client, onBack, showInfo)
             "display" -> DisplayPane(client, onBack, showInfo)
             "away" -> AwayPane(client, onBack, showInfo)
             "homescreen" -> HomeScreenPane(client, onBack)
@@ -161,9 +161,15 @@ private fun PicksPane(client: () -> ServerClient?, onBack: () -> Unit, info: (St
 }
 
 @Composable
-private fun UiPane(onBack: () -> Unit, info: (String) -> Unit) {
+private fun UiPane(client: () -> ServerClient?, onBack: () -> Unit, info: (String) -> Unit) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var prefs by remember { mutableStateOf(pagePrefs(context)) }
+    // The share card's genres (item 566): the server's switch, off until switched on, as last seen, then the server's (item 198).
+    val kept = remember { keptSetting("share-card") }
+    var genres by remember { mutableStateOf(kept?.optBoolean("genres") ?: false) }
+    var known by remember { mutableStateOf(kept != null) }
+    LaunchedEffect(Unit) { readSetting(client, "share-card")?.let { genres = it.optBoolean("genres"); known = true } }
     SettingsFrame {
         SettingsHead(Modifier.parity("settings-ui.back", Contract.label("settings-ui.back")).clip(CircleShape).clickable(onClick = onBack), R.drawable.np_back,
             "UI Settings", Modifier.parity("settings-ui.heading"))
@@ -180,6 +186,17 @@ private fun UiPane(onBack: () -> Unit, info: (String) -> Unit) {
             }
         }
         SetupNote("Saved on this device only. On a desktop the text sizes go to +75% and +100%.", Modifier.parity("settings-ui.note").padding(bottom = 12.dp))
+        Block {
+            val name = "Genres on the share card"
+            SetupRow(name, Modifier.parity("settings-ui.name"), Modifier.parity("settings-ui.info", Contract.label("settings-ui.info", 0, name)).clickable { info(SHARE_GENRES_INFO) }) {
+                Toggle(genres, Modifier.parity("settings-ui.share-genres", Contract.label("settings-ui.share-genres")).clickable {
+                    val was = genres; genres = !genres
+                    saveSetting(scope, context, client, "share-card", JSONObject().put("genres", genres), SetupSettings.shareGenresSaid(genres), undo = { genres = was },
+                        failed = "Couldn't change the share card: ") { j -> genres = j.optBoolean("genres", genres) }
+                }, known)
+            }
+        }
+        SetupNote("Off by default. Kept on the server: both apps draw the same card.", Modifier.parity("settings-ui.share-note").padding(bottom = 12.dp))
     }
 }
 

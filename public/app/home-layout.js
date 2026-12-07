@@ -227,6 +227,9 @@ if (DL) window.__musicdDownloadsChanged = () => {
 const rowIsOn = row => row.id === "downloads" ? (row.on || downloadList().length > 0) : row.on;
 
 const HOME_ROWS = [
+  // The Library's bookmarks (item 567, home-bookmarks.js): read on every visit, as they change from any device.
+  { id: "bookmarks", title: "Bookmarks",
+    load: () => { loadHomeBookmarks(); }, isFresh: () => false },
   { id: "unplayed", title: "Not played in 6 months",
     load: () => { loadHomeUnplayed(); }, isFresh: () => rowsTtlFresh() },
   { id: "later", title: "Listen later",
@@ -264,7 +267,7 @@ let homeLayout = HOME_ROWS.map(r => ({ id: r.id, on: true }));
 // fresh install has no history and no picks, and an empty labelled shelf
 // reads as a fault rather than an absence.
 function rowHidesWhenEmpty(id) {
-  return id === "unplayed" || id === "history" || id === "picks" || id === "favourites" || id === "later" || id === "phone";
+  return id === "bookmarks" || id === "unplayed" || id === "history" || id === "picks" || id === "favourites" || id === "later" || id === "phone";
 }
 function rowHasAnyContent(sectionEl) {
   return !!(sectionEl && sectionEl.querySelector(".album, .pick-card, .home-genre-tile"));
@@ -272,6 +275,8 @@ function rowHasAnyContent(sectionEl) {
 
 function applyHomeLayout() {
   if (!homeSections) return;
+  // The Qobuz and Tidal sections added to Home (item 568, home-services.js): their rows made, or taken away, first.
+  if (window.__homeServiceRows) window.__homeServiceRows.sync(homeLayout);
   for (const row of homeLayout) {
     const el = homeRowEl(row.id);
     if (!el) continue;

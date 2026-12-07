@@ -250,6 +250,7 @@ internal sealed partial class Hub
         if (played) OnPlayed?.Invoke(uid, next);
         if (listened) OnListened?.Invoke(uid, next);
         if (lowFired) OnQueueLow?.Invoke(uid, next);
+        NotePlaying(uid, prev, next);   // the last zone that played, a phone's trip (item 570: Handover.cs)
     }
 
     private static bool SameVolume(Volume? a, Volume? b) => a == null ? b == null : b != null && a.Value == b.Value && a.Muted == b.Muted;

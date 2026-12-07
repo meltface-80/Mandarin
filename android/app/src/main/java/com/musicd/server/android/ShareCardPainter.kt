@@ -10,6 +10,7 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import androidx.core.content.res.ResourcesCompat
+import com.musicd.server.client.CardGenres
 import com.musicd.server.client.CardLayout
 import com.musicd.server.client.CardLayout.ART
 import com.musicd.server.client.CardLayout.ART_R
@@ -26,10 +27,12 @@ import kotlin.math.roundToInt
  * The share card drawn, as sharecard.js draws it (bug list item 75; its layout measured by core's [CardLayout]): the
  * cover again, softened (drawn 24 wide and scaled back up) and darkened, as the ground; the glass pane on it; the sharp
  * cover with its hairline; the release, the title and the artist beside it; the review under a hairline with whose
- * words they are; Pitchfork's score (and Best New Music) on the cover's corner; the duck tile in the pane's corner.
+ * words they are; Pitchfork's score (and Best New Music) on the cover's top left, a Qobuz or Tidal album's mark at its top
+ * right (item 565); the album's genres on chips under the artist, while UI Settings says so (item 566); the duck tile in the
+ * pane's corner.
  * Manrope, as the page's canvas draws in; a word's top where the canvas's "top" baseline puts it (the em box's top).
  */
-internal class ShareCardPainter(context: Context) {
+internal class ShareCardPainter(private val context: Context) {
     private val faces = mapOf(400 to R.font.manrope_regular, 600 to R.font.manrope_semibold, 700 to R.font.manrope_bold)
         .mapValues { (_, id) -> runCatching { ResourcesCompat.getFont(context, id) }.getOrNull() ?: Typeface.DEFAULT }
 
@@ -48,10 +51,10 @@ internal class ShareCardPainter(context: Context) {
         drawText(text, if (center) x - p.measureText(text) / 2 else x, baseline, p)
     }
 
-    /** The card for [title] by [artist]: the release, the review and whose words, the score; [cover] and [logo] where there are. */
+    /** The card for [title] by [artist]: the release, the review and whose words, the score, the [genres]; [cover] and [logo] where there are; [source]'s mark. */
     fun draw(title: String, artist: String, releaseRaw: String, review: String, reviewSource: String, score: Double?, bestNew: Boolean,
-             cover: Bitmap?, logo: Bitmap?): Bitmap {
-        val l = CardLayout.measure({ t, w, s -> width(t, w, s) }, title, artist, releaseRaw, review, reviewSource)
+             cover: Bitmap?, logo: Bitmap?, source: String? = null, genres: List<String> = emptyList()): Bitmap {
+        val l = CardLayout.measure({ t, w, s -> width(t, w, s) }, title, artist, releaseRaw, review, reviewSource, genres)
         val h = l.cardH
         val bmp = Bitmap.createBitmap(CARD_W, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
@@ -90,6 +93,16 @@ internal class ShareCardPainter(context: Context) {
         y += l.title.lines.size * l.title.lh + CardLayout.BLOCK_GAP
         val ap = paint(400, l.artist.size, 0xFFCDD3D9.toInt())
         l.artist.lines.forEachIndexed { i, line -> c.words(line, TEXT_X.toFloat(), y + i * l.artist.lh, ap) }
+        // The genres on their translucent chips under the artist (item 566; core CardGenres, the page's sharecard-genres.js).
+        l.genreY?.let { gy ->
+            val chipFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = CardGenres.FILL }
+            val gp = paint(CardGenres.WEIGHT, CardGenres.SIZE, CardGenres.INK)
+            for (chip in l.genres.chips) {
+                val top = (gy + chip.y).toFloat()
+                c.drawRoundRect(RectF(chip.x.toFloat(), top, (chip.x + chip.w).toFloat(), top + CardGenres.CHIP_H), CardGenres.RADIUS.toFloat(), CardGenres.RADIUS.toFloat(), chipFill)
+                c.words(chip.text, chip.x + chip.w / 2f, top + (CardGenres.CHIP_H - CardGenres.SIZE) / 2f, gp, center = true)
+            }
+        }
         // The hairline across the pane, the review under it, and whose words they are.
         l.desc?.let { d ->
             val rule = l.ruleY + 0.5f
@@ -100,12 +113,14 @@ internal class ShareCardPainter(context: Context) {
             dy += d.lines.size * d.lh
             if (l.srcText.isNotEmpty()) c.words(l.srcText, ART_X.toFloat(), dy + CardLayout.SRC_GAP, paint(400, CardLayout.SRC_SIZE, 0xFFC2CAD3.toInt()))
         }
-        // Pitchfork's score on the cover's top-right corner, on its own opaque ground; Best New Music under it.
+        // The service's mark at the cover's top right, the album page's in proportion (item 565; core CardLayout.MARK).
+        mark(c, source, art)
+        // Pitchfork's score on the cover's top-left corner (its top right the mark's), on its own opaque ground; Best New Music under it.
         if (score != null && score.isFinite()) {
             val scoreText = if (score % 1.0 == 0.0) score.toLong().toString() else score.toString()
             val sp = paint(700, CardLayout.SCORE_SIZE)
             val sw = ceil(sp.measureText(scoreText)) + 30
-            val sx = ART_X + ART - CardLayout.SCORE_PAD - sw
+            val sx = CardLayout.SCORE_X.toFloat()
             val sy = (l.artY + CardLayout.SCORE_PAD).toFloat()
             val badge = RectF(sx, sy, sx + sw, sy + CardLayout.SCORE_H)
             c.drawRoundRect(badge, CardLayout.SCORE_R.toFloat(), CardLayout.SCORE_R.toFloat(), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF0C0E12.toInt() })
@@ -114,7 +129,7 @@ internal class ShareCardPainter(context: Context) {
             if (bestNew) {
                 val bp = paint(700, CardLayout.BNM_SIZE)
                 val bw = ceil(bp.measureText("BEST NEW MUSIC")) + 22
-                val bx = ART_X + ART - CardLayout.SCORE_PAD - bw
+                val bx = CardLayout.SCORE_X.toFloat()
                 val by = sy + CardLayout.SCORE_H + 8
                 c.drawRoundRect(RectF(bx, by, bx + bw, by + CardLayout.BNM_H), 8f, 8f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE8482B.toInt() })
                 c.words("BEST NEW MUSIC", bx + bw / 2, by + Math.round((CardLayout.BNM_H - CardLayout.BNM_SIZE) / 2.0) - 1, bp, center = true)
@@ -130,6 +145,20 @@ internal class ShareCardPainter(context: Context) {
             c.drawBitmap(logo, null, tile, fill)
         }
         return bmp
+    }
+
+    /** [source]'s mark on the cover [art]: the page's chip, rgba(10, 14, 20, .62), and its glyph in white (none for a file of the library). */
+    private fun mark(c: Canvas, source: String?, art: RectF) {
+        val icon = serviceGlyph(source) ?: return
+        val m = CardLayout.MARK
+        val x = m.left(art.left, art.width())
+        val y = art.top + m.inset
+        c.drawRoundRect(RectF(x, y, x + m.chip, y + m.chip), m.round, m.round, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x9E0A0E14.toInt() })
+        val glyph = ResourcesCompat.getDrawable(context.resources, icon, null)?.mutate() ?: return
+        val g0 = x + (m.chip - m.glyph) / 2; val g1 = y + (m.chip - m.glyph) / 2
+        glyph.setBounds(g0.roundToInt(), g1.roundToInt(), (g0 + m.glyph).roundToInt(), (g1 + m.glyph).roundToInt())
+        glyph.setTint(0xEBFFFFFF.toInt())
+        glyph.draw(c)
     }
 
     private fun stroke(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1f; this.color = color }

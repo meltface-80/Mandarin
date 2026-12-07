@@ -262,7 +262,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
             fun LazyListScope.sleeveItems(a: Album) {
                 // Centred under the sleeve, as a phone's (item 539: even on a tablet too), About's genres and score under it.
                 item { BoxWithConstraints { PhoneHead(a, cover, minOf(maxWidth, 300.dp), extras, onPage, badges = {
-                    SourceBadge(a.album.source, Modifier.align(Alignment.BottomStart))
+                    ServiceMark(a.album.source, page = true, modifier = Modifier.parity("album.source"))   // its service's, top right (item 565)
                     if (booklets.isNotEmpty()) BookletButton(booklets, disc, Modifier.align(Alignment.BottomEnd)) { onBooklet(offset, it) }
                 }) { discs -> onStepTo(discs.items[discs.index].offset, zone, discs) } } }
                 aboutHead(a, extras, onPage)
@@ -335,7 +335,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                 val versions = if (catalogue.isEmpty()) a.versions.size else maxOf(a.versions.size, 1) + catalogue.size
                 LazyColumn(Modifier.fillMaxSize().clipUnderTabs(held).padding(horizontal = 18.dp), state = list, contentPadding = pad) {
                     item { PhoneHead(a, cover, minOf(maxWidth * 0.67f, 300.dp), extras, onPage, badges = {
-                        SourceBadge(a.album.source, Modifier.align(Alignment.BottomStart))
+                        ServiceMark(a.album.source, page = true, modifier = Modifier.parity("album.source"))   // its service's, top right (item 565)
                         if (booklets.isNotEmpty()) BookletButton(booklets, disc, Modifier.align(Alignment.BottomEnd)) { onBooklet(offset, it) }
                     }) { discs -> onStepTo(discs.items[discs.index].offset, zone, discs) } }
                     actionItem(a)
@@ -381,7 +381,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
             }
             // Its editor (item 74), over the page; the page read again, and the walls told, once it changed the album.
             // Its Share card (item 75), centred above the mini player and the row, as the page keeps room for them.
-            if (sharing) album?.let { ShareSheet(it.album.title, it.album.subtitle, it.album.imageKey, 144.dp, client, it.releaseDate) { sharing = false } }
+            if (sharing) album?.let { ShareSheet(it.album.title, it.album.subtitle, it.album.imageKey, 144.dp, client, it.releaseDate, source = it.album.source) { sharing = false } }
             if (editing) album?.let { AlbumEditSheet(shown, it.album.title, it.album.subtitle, client, onClose = { editing = false }, onChanged = { loads++ }) }
         }
     }

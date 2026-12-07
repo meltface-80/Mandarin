@@ -113,9 +113,9 @@ internal fun NowPlayingScreen(zoneId: String, client: () -> ServerClient?, onBac
                     }
                 }
                 // The volume sheet, at the foot of the screen as the page's is (24px up), over whichever tab is on.
-                VolumeSheet(volumeOpen, { volumeOpen = false }, zoneId, view?.volume, ::act, above = false, inset = 24.dp)
+                VolumeSheet(volumeOpen, { volumeOpen = false }, zoneId, view?.volume, ::act, above = false, inset = 24.dp, muted = view?.muted == true)
                 // The Share card of what plays, natively (item 75): the mini player is hidden here, so no room is kept for it.
-                if (sharing) view?.let { ShareSheet(it.album, it.artist, it.imageKey, 0.dp, client, it.phoneAlbum?.let { k -> LocalMusic.album(k)?.date }) { sharing = false } }
+                if (sharing) view?.let { ShareSheet(it.album, it.artist, it.imageKey, 0.dp, client, it.phoneAlbum?.let { k -> LocalMusic.album(k)?.date }, source = it.source) { sharing = false } }
                 if (queueTab) {
                     QueueScreen(zoneId, client, changed = view?.answeredAtMs, modifier = Modifier.weight(1f).padding(horizontal = 18.dp))
                     return@Column
@@ -132,6 +132,8 @@ internal fun NowPlayingScreen(zoneId: String, client: () -> ServerClient?, onBac
                     Box(Modifier.parity("now-playing.cover").aspectRatio(1f).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
                         .border(1.dp, paletteColor(Palette.COVER_RING), RoundedCornerShape(12.dp))) {
                         cover?.let { Image(it, contentDescription = v.album, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+                        // Its service's mark, top right, the album page's size (item 565; CoverMarks.kt).
+                        ServiceMark(v.source, page = true, modifier = Modifier.parity("now-playing.source"))
                     }
                 }
                 Column(Modifier.fillMaxWidth().widthIn(max = 460.dp).padding(horizontal = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {

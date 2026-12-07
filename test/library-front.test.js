@@ -23,6 +23,7 @@ const path = require("path");
 const { spawnSync } = require("child_process");
 const { gen, haveSoxr, haveFlac32, FFMPEG } = require("./fixtures");
 const { signIn } = require("./auth-helper");
+const { scanned } = require("./scanned");
 const { built } = require("./server");
 const { recording } = require("./golden");
 const fs = require("fs");
@@ -122,11 +123,7 @@ test("the library in C# answers as the Node server did", { skip, timeout: 180000
     const token = await signIn(B);
     const H = { Authorization: "Bearer " + token };
     await fetch(B + "/api/settings/shelf", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, H), body: JSON.stringify({ enabled: true }) });   // a new install: Shelf off until switched on (v1.0.2)
-    for (let i = 0; i < 300; i++) {
-      const st = await (await fetch(B + "/api/status", { headers: H })).json();
-      if (st.index_count > 0 && !st.scan.running) break;
-      await new Promise(r => setTimeout(r, 100));
-    }
+    await scanned(B, H, st => st.index_count > 0 && !st.scan.running, "an album in, the scan ended");
     const JH = Object.assign({ "Content-Type": "application/json" }, H);
     const post = async (p, body) => { const r = await fetch(B + p, { method: "POST", headers: JH, body: JSON.stringify(body) }); assert.equal(r.status, 200, p); return r.json(); };
     const getJ = async (p) => (await fetch(B + p, { headers: H })).json();
@@ -269,7 +266,8 @@ test("the library in C# answers as the Node server did", { skip, timeout: 180000
     assert.deepEqual([r.hour, r.enabled], [7, false]);
     assert.equal((await fetch(B + "/api/settings/smart-picks", { method: "POST", headers: JH, body: JSON.stringify({ hour: 24 }) })).status, 400);
     r = await post("/api/settings/home-rows", { rows: [{ id: "random" }, { id: "history", on: false }, { id: "nope" }, { id: "random" }] });
-    assert.deepEqual(r.rows.slice(0, 4).map(x => x.id), ["downloads", "phone", "random", "history"], "the app's rows at the top, then as given");
+    assert.deepEqual(r.rows.slice(0, 5).map(x => x.id), ["downloads", "phone", "bookmarks", "random", "history"],
+      "the app's rows at the top, then the bookmarks (item 567: the first of the owner's where the layout lacks them), then as given");
     assert.equal((await fetch(B + "/api/settings/home-rows", { method: "POST", headers: JH, body: JSON.stringify({ rows: [{ id: "x" }] }) })).status, 400);
     await same("/api/settings/display", "after saving: ");
     await sameSmartPicks("after saving: ");   // in the recording's order

@@ -75,6 +75,7 @@ function openAlbum(album, opts) {
   modalActs.innerHTML    = isNP ? "" : `<div class="modal-loading" data-parity="album.notice">Loading…</div>`;
   modalTracks.innerHTML  = "";
   { const tt = document.getElementById("modal-total"); if (tt) tt.textContent = ""; }
+  { const mn = document.getElementById("modal-genre"); if (mn) mn.textContent = ""; }
   { const mg = document.getElementById("modal-genres"); if (mg) { mg.textContent = ""; mg.classList.add("hidden"); } }
   { const dl = document.getElementById("modal-date"); if (dl) dl.innerHTML = ""; const af = document.getElementById("album-about-facts"); if (af) { af.innerHTML = ""; af.classList.add("hidden"); } }
 

@@ -13,6 +13,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const { haveFfmpeg, makeLibrary } = require("./fixtures");
 const { signIn } = require("./auth-helper");
+const { scanned } = require("./scanned");
 const { FakeWeb, wiki } = require("./fake-web");
 const { FakeMusicBrainz } = require("./fake-musicbrainz");
 
@@ -73,14 +74,16 @@ test("a record's write-up: the same from either server", { skip: !haveFfmpeg() &
       assert.equal(r.headers.get("x-mandarin-answered"), "C#", p + ": made by the C# server");
       return { status: r.status, headers: r.headers, body: await r.json() };
     };
-    for (let i = 0; i < 150 && (await (await fetch(B + "/api/status", { headers: { Authorization: "Bearer " + token } })).json()).index_count !== 3; i++) await new Promise(res => setTimeout(res, 100));
+    await scanned(B, { Authorization: "Bearer " + token }, st => st.index_count === 3, "3 albums in");
 
     // An album's extras: Pitchfork's score and link, Wikipedia's words (Pitchfork's are never shown), Qobuz's year.
     const expected = {
       year: "1997", release_date: "1997",
       album: { description: ALBUM_TEXT, description_source: "Wikipedia", description_url: wikiAlbumUrl, year: "1997", label: null,
         url: pfUrl, source: "Pitchfork", score: 8.4, isBestNewMusic: true },
-      artist: { name: "Artist A (band)", description: ARTIST_TEXT, url: wikiArtistUrl, source: "Wikipedia" }
+      artist: { name: "Artist A (band)", description: ARTIST_TEXT, url: wikiArtistUrl, source: "Wikipedia" },
+      // Its genres, and whether the share card carries them: off until switched on (item 566).
+      genres: ["Rock"], card: { genres: false }
     };
     let x = await ask("album/extras?title=Album%20One&artist=Artist%20A");
     assert.deepStrictEqual(x.body, expected);

@@ -27,6 +27,10 @@ app/library-window.js
 app/library-wall.js
 app/library-controls.js
 app/library-focus.js
+app/bookmarks.js
+app/home-bookmarks.js
+app/home-services.js
+app/home-service-wall.js
 app/zone-grouping.js
 app/device-power.js
 app/album-tiles.js
@@ -110,6 +114,7 @@ app/device-recipes.js
 app/audio-devices.js
 app/audio-devices-page.js
 app/audio-devices-dsp.js
+app/transfer-prefs.js
 app/covers-reach.js
 app/scanner-words.js
 app/settings-scanner.js
