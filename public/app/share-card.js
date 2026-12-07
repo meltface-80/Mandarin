@@ -46,7 +46,7 @@ document.addEventListener("keydown", (e) => {
 
 // What the card shows, from an /api/album/extras answer (or none).
 function cardFields(j) {
-  const f = { releaseRaw: "", reviewText: "", reviewSource: "", score: null, bestNew: false };
+  const f = { releaseRaw: "", reviewText: "", reviewSource: "", score: null, bestNew: false, genres: [] };
   if (j) {
     if (j.year) f.releaseRaw = j.year;
     if (j.album && j.album.year && !f.releaseRaw) f.releaseRaw = String(j.album.year);
@@ -68,7 +68,9 @@ function cardFields(j) {
       if (j.album.description_source) f.reviewSource = String(j.album.description_source);
     }
   }
-  f.signature = [f.releaseRaw, f.reviewText, f.reviewSource, f.score, f.bestNew].join("|");
+  // The album's genres, four at most, only while UI Settings puts them on the card (card.genres; item 566).
+  if (j && j.card && j.card.genres === true && Array.isArray(j.genres)) f.genres = j.genres.map(String).filter(Boolean).slice(0, 4);
+  f.signature = [f.releaseRaw, f.reviewText, f.reviewSource, f.score, f.bestNew, f.genres.join("/")].join("|");
   return f;
 }
 // Draw the card and put it on screen (an object URL: no base64 copy of a
@@ -79,7 +81,7 @@ async function paintCard(f, coverUrl, title, artist, seq, source) {
     // The duck tile in the card's bottom-right corner (v0.7.5).
     coverUrl, wordmarkUrl: null, logoUrl: LOGO_URL, title, artist,
     releaseRaw: f.releaseRaw, review: f.reviewText,
-    reviewSource: f.reviewSource, score: f.score, bestNewMusic: f.bestNew,
+    reviewSource: f.reviewSource, score: f.score, bestNewMusic: f.bestNew, genres: f.genres,
     source   // the service's mark on its cover, Qobuz's or Tidal's (item 565)
   });
   if (seq !== shareSeq) return;

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New - Genres as Mallard shows them: an album's main genre on its page after the length, and up to four on the share card under the artist (Settings → Setup → UI Settings, off by default) (web and app)
 - New - A Qobuz or Tidal section on Home (web and app): hold one of the browser's section pills (New Releases, Best Sellers…), then Add to Home; it goes to the top of Home as a carousel like the other rows, under the pill's name, its title opening an album grid of all its albums (select and play them, or play or queue them all from its ⋯), moved or switched off in Settings → Home Screen, kept on the server for every device and in backups
 - New - The queue goes with the phone, as in Mallard: leaving home, the Android app takes the queue of the last zone that played, waiting for Play; home again, it goes to the Default Home Zone, waiting for Play, unless that zone is playing. Settings → Audio Devices: Transfer Queue (last playing zone), Stop Transfer Zone Playing, Away from Home Transfer Queue, Default Home Zone (web and app)
 - New - The Android app switches Offline mode on by itself when the server still can't be reached three minutes after going offline

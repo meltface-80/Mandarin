@@ -535,6 +535,7 @@
             <div class="modal-facts" id="modal-facts" data-parity="album.facts">
               <span id="modal-quality" class="album-quality hidden"></span>
               <span class="modal-total" id="modal-total"></span>
+              <span class="modal-genre" id="modal-genre" data-parity="album.genre-main"></span>
             </div>
           </div>
           <!-- Its genres (bug list item 139), each opening its wall: a row of
@@ -1715,6 +1716,17 @@
           </div>
         </div>
         <p class="settings-note" data-parity="settings-ui.note">Saved on this device only. On a desktop the text sizes go to +75% and +100%.</p>
+        <!-- The album's genres on the share card (bug list item 566, as Mallard's): the server's switch, share-card-prefs.js. -->
+        <div class="settings-block">
+          <div class="settings-row">
+            <span class="settings-label" data-parity="settings-ui.name">Genres on the share card <button data-parity="settings-ui.info" class="settings-info-btn" data-info="The album's genres on the share card, under the artist's name: its main genre first, then up to three more, in two rows at most. The card grows to hold them." aria-label="About Genres on the share card">ⓘ</button></span>
+            <label class="switch" data-parity="settings-ui.share-genres">
+              <input type="checkbox" id="share-card-genres" aria-label="Genres on the share card">
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+        </div>
+        <p class="settings-note" data-parity="settings-ui.share-note">Off by default. Kept on the server: both apps draw the same card.</p>
       </div>
 
       <!-- Home Screen: which carousels appear, and in what order. The list is
@@ -2085,6 +2097,7 @@
        style.css): no wait on Google Fonts, the same offline and away. -->
 
   <script src="/cover-mark.js"></script>
+  <script src="/sharecard-genres.js"></script>
   <script src="/sharecard.js"></script>
   <script src="/biquad.js"></script>
   <script src="/srp.js"></script>
@@ -2092,5 +2105,6 @@
   <script src="/touchnav.js"></script>
   <script src="/nowdisc.js"></script>
   <script src="/features.js"></script>
+  <script src="/share-card-prefs.js"></script>
 </body>
 </html>

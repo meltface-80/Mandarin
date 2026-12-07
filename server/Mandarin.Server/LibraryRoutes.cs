@@ -57,6 +57,7 @@ internal static partial class Library
         ["/api/album-scanner"] = AlbumScannerState,
         ["/api/waveform"] = Waveform,
         ["/api/settings/waveform"] = WaveformSettings,
+        ["/api/settings/share-card"] = ShareCardSettings,   // the share card's genres (item 566, ShareCardSettings.cs)
         ["/api/settings/acoustid-key"] = AcoustIdKeyState,
         ["/api/smart-picks"] = SmartPicks,
         ["/api/smart-picks/why"] = SmartPicksWhy,     // item 550, SmartPicksRoutes.cs
@@ -116,6 +117,7 @@ internal static partial class Library
         ["/api/covers/auto"] = SaveAutoCovers,
         ["/api/album-scanner"] = SaveAlbumScanner,
         ["/api/settings/waveform"] = SaveWaveformSettings,
+        ["/api/settings/share-card"] = SaveShareCardSettings,
         ["/api/settings/acoustid-key"] = SaveAcoustIdKey,
         ["/api/smart-picks/rebuild"] = RebuildSmartPicks,
         ["/api/smart-picks/block"] = BlockSmartPicksArtist,

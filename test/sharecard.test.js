@@ -109,3 +109,41 @@ test("the share card wears a Qobuz album's mark at its cover's top right, and th
     assert.ok(dark(r.qobuz.score) && dark(r.own.score), `the score on its own dark ground at the cover's top left: ${r.qobuz.score} ${r.own.score}`);
   } finally { await b.close(); srv.close(); }
 });
+
+// The album's genres under the artist (item 566, as Mallard's items 199 and 212): translucent chips from the words' left
+// edge, 24 under the artist; none drawn without them. On a 600 card (a white sleeve; "White Sky" by Peter Green, 1982):
+// the words' block 188 tall, 262 with a row of chips, centred on the 464 cover from 68, so the chips are 381 to 431 down.
+const GENRES = `<!doctype html><meta charset="utf-8"><body><script src="/sharecard-genres.js"></script><script src="/sharecard.js"></script></body>`;
+test("the share card carries the album's genres on chips under the artist (item 566)", { skip: !findBrowser() && !process.env.CI && "no Chromium or Chrome (set CHROME_PATH)", timeout: 60000 }, async () => {
+  const srv = http.createServer((req, res) => {
+    const p = req.url.split("?")[0];
+    if (p === "/") { res.setHeader("Content-Type", "text/html"); return res.end(GENRES); }
+    try { res.setHeader("Content-Type", "application/javascript"); res.end(fs.readFileSync(path.join(PUBLIC, p))); } catch (e) { res.statusCode = 404; res.end(); }
+  });
+  await new Promise(r => srv.listen(0, "127.0.0.1", r));
+  const b = await Browser.launch({ width: 800, height: 600 });
+  try {
+    const page = await b.page(`http://127.0.0.1:${srv.address().port}/`);
+    const r = await page.eval(`(async () => {
+      const draw = async (genres) => {
+        const sleeve = document.createElement("canvas"); sleeve.width = sleeve.height = 400;
+        sleeve.getContext("2d").fillStyle = "#fff"; sleeve.getContext("2d").fillRect(0, 0, 400, 400);
+        const blob = await ShareCard.render({ coverUrl: sleeve.toDataURL(), logoUrl: null, wordmarkUrl: null, title: "White Sky", artist: "Peter Green", releaseRaw: "1982", genres });
+        const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(blob); });
+        const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+        const ctx = c.getContext("2d"); ctx.drawImage(img, 0, 0);
+        const px = (x, y) => [...ctx.getImageData(x, y, 1, 1).data].slice(0, 3);
+        // The chip's left end, clear of its words; the glass beside the words' edge; under the chips.
+        return { h: img.height, chip: px(568, 406), glass: px(545, 406), under: [px(568, 440), px(545, 440)], above: [px(568, 377), px(545, 377)] };
+      };
+      return { with: await draw(["Rock", "Indie"]), without: await draw([]) };
+    })()`);
+    assert.deepEqual(page.errors, []);
+    assert.equal(r.with.h, 600, "still the 600 card");
+    const lighter = (a, b) => a.every((v, i) => v >= b[i] + 15);
+    const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 4);
+    assert.ok(lighter(r.with.chip, r.with.glass), `a translucent chip under the artist: ${r.with.chip} on the glass's ${r.with.glass}`);
+    assert.ok(near(...r.with.above) && near(...r.with.under), `the chip 381 to 431 down: ${r.with.above.join(" by ")}; ${r.with.under.join(" by ")}`);
+    assert.ok(near(r.without.chip, r.without.glass), `no genres, no chip: ${r.without.chip} by ${r.without.glass}`);
+  } finally { await b.close(); srv.close(); }
+});
