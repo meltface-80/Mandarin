@@ -398,7 +398,9 @@ test("the library in C# answers as the Node server did", { skip, timeout: 180000
     }
     // The Node server's "make these next" (a queue being played): handed to C# while it was there (recording).
     // The phone's downloads and its Opus away (v0.8.12): made by C#, the same audio as ffmpeg makes with the
-    // Node server's arguments (Opus compared decoded: its Ogg wrapper is numbered afresh each time).
+    // Node server's arguments (Opus compared decoded: its Ogg wrapper is numbered afresh each time). The Opus since
+    // item 579 is the owner's chain (OpusChain.cs; the recording's Opus arguments rewritten to it), with +3 dB written
+    // into the file's header after: written here too, by the test's own Ogg CRC, before the two are compared.
     const decoded = file => spawnSync(FFMPEG, ["-v", "error", "-i", file, "-f", "f32le", "-"], { maxBuffer: 1 << 28 }).stdout;
     const decodedBuf = buf => { const f = path.join(lib.root, "decode-" + Date.now() + ".opus"); fs.writeFileSync(f, buf); return decoded(f); };
     /* The Node server's plan for a download (lib/server/downloads.js): its type, its cache name, its arguments; recorded. */
@@ -406,11 +408,28 @@ test("the library in C# answers as the Node server did", { skip, timeout: 180000
       const d = await rec.want("download: " + t.title + " " + quality);
       return Object.assign({}, d, { key: d.key.replace("<id>-<mtime>-", `${t.id}-${Math.floor(Number(t.mtime) || 0)}-`) });
     };
+    /* An Ogg Opus file's header gain raised 3 dB (768, Q7.8), its first page's CRC made again (Ogg's CRC-32, unreflected). */
+    const raiseHeader = (file) => {
+      const d = fs.readFileSync(file);
+      const body = 27 + d[26], len = [...d.subarray(27, 27 + d[26])].reduce((a, b) => a + b, 0);
+      assert.equal(d.toString("latin1", body, body + 8), "OpusHead");
+      d.writeInt16LE(d.readInt16LE(body + 16) + 768, body + 16);
+      d.writeUInt32LE(0, 22);
+      let c = 0;
+      for (const b of d.subarray(0, body + len)) {
+        let r = (((c >>> 24) ^ b) & 0xff) << 24 >>> 0;
+        for (let k = 0; k < 8; k++) r = r & 0x80000000 ? ((r << 1) ^ 0x04c11db7) >>> 0 : (r << 1) >>> 0;
+        c = (((c << 8) >>> 0) ^ r) >>> 0;
+      }
+      d.writeUInt32LE(c, 22);
+      fs.writeFileSync(file, d);
+      return file;
+    };
     const nodeDownload = (t, d) => {
       const out = path.join(lib.root, "node-dl-" + t.id + "." + d.plan.ext);
       const run = spawnSync(FFMPEG, argsFor(d.args, t.path, out));
       assert.equal(run.status, 0, String(run.stderr));
-      return out;
+      return d.plan.ext === "opus" ? raiseHeader(out) : out;
     };
     for (const title of ["So What", "Take", "Hunter", "A"]) {
       const t = rowOf(title);
