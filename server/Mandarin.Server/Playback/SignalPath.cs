@@ -173,7 +173,7 @@ internal static class SignalPath
         return t.SampleRate is > 0 && (t.SampleRate != s.Rate || (t.Bits is > 0 && t.Bits > s.Bits));
     }
 
-    private static JsonObject Source(PlayTrack t, bool promised)
+    internal static JsonObject Source(PlayTrack t, bool promised)
     {
         var svc = StreamPlans.ServiceOf(t.Path);
         var name = Library.FormatName(t.Container, t.Lossless) ?? (t.Codec ?? "").ToUpperInvariant();
@@ -188,7 +188,7 @@ internal static class SignalPath
     }
 
     /* The lines and the steps; [alert]: the line to show in red (its upsampling clipped: item 348), its place among the lines said. */
-    private static JsonObject Path(string?[] lines, JsonArray steps, string? alert = null)
+    internal static JsonObject Path(string?[] lines, JsonArray steps, string? alert = null)
     {
         var said = lines.Where(l => !string.IsNullOrEmpty(l)).ToList();
         var o = new JsonObject { ["lines"] = new JsonArray(said.Select(l => (JsonNode)JsonValue.Create(l)!).ToArray()), ["steps"] = steps };
@@ -231,7 +231,7 @@ internal static class SignalPath
         return Step("fed", title, string.Join(", ", parts) + $" — as {f.By} reports it", quality);
     }
 
-    private static JsonObject Step(string kind, string title, string detail, string quality) =>
+    internal static JsonObject Step(string kind, string title, string detail, string quality) =>
         new() { ["kind"] = kind, ["title"] = title, ["detail"] = detail, ["quality"] = quality };
 
     /* A filter by its name alone ("Gaussian steep", "Long, minimum phase", "Standard"), and a modulator by its order. */

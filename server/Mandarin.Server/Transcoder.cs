@@ -30,6 +30,8 @@ using StreamPlans = Mandarin.Server.Playback.StreamPlans;
 internal static partial class Transcoder
 {
     private static string dir = "";
+    /* Where its files are kept (the phone's report is checked against them: Playback/PhoneHeard.cs). */
+    internal static string Dir => dir;
     private static long maxBytes;
     private static int concurrency;
     internal static readonly ConcurrentDictionary<string, ConvJob> Jobs = new();

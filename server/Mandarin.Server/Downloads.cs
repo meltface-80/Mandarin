@@ -26,6 +26,8 @@ internal static partial class Downloads
 {
     private const int OpusKbps = OpusChain.Kbps;
     private static string dir = "";
+    /* Where its files are kept (the phone's report is checked against them: Playback/PhoneHeard.cs). */
+    internal static string Dir => dir;
     private static long maxBytes;
     private static readonly ConcurrentDictionary<string, Task> Jobs = new();
     // Two at a time for the phone to keep, and two for the Opus made ahead of a

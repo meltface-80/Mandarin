@@ -112,6 +112,15 @@ internal static partial class PlaybackRoutes
                 await phones.Report(uid, req.Body);
                 return await Send(req.Ctx, new JsonObject { ["ok"] = true });
             }
+            // What the phone received and how it plays it (item 582, Playback/PhoneHeard.cs): checked against the files sent.
+            case "/api/phone/path":
+            {
+                var uid = Phones.UidFor(dev.Id);
+                long? tid = req.Body["track_id"] is JsonValue tv && tv.TryGetValue<double>(out var td) && double.IsInteger(td) && td > 0 ? (long)td : null;
+                var lib = tid is { } id ? PhoneHeard.PathOf(req.C, id) : null;
+                var ok = await PhoneHeard.Take(uid, req.Body, lib, Downloads.Dir, Transcoder.Dir);
+                return await Send(req.Ctx, new JsonObject { ["ok"] = ok }, ok ? 200 : 400);
+            }
             // The queue goes with the phone, home and away (item 570, Playback/Handover.Moves.cs): leaving home, and back.
             case "/api/phone/take" or "/api/phone/give":
             {

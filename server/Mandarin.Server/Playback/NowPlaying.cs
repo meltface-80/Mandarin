@@ -54,8 +54,9 @@ internal static class NowPlaying
             if (st.Sent?.Mqa == true) mj["untouched"] = true;
             o["mqa"] = mj;
         }
-        // Every step of the way, for Now playing's lines and its Signal path sheet (SignalPath.cs, item 247); a renderer's.
-        if (SignalPath.Of(z, st, t) is { } signal) o["signal"] = signal;
+        // Every step of the way, for Now playing's lines and its Signal path sheet (SignalPath.cs, item 247); a renderer's,
+        // or a phone's once it has said what it received (PhonePath.cs, item 582).
+        if ((SignalPath.Of(z, st, t) ?? PhonePath.Of(z, st, t)) is { } signal) o["signal"] = signal;
         return o;
     }
 
