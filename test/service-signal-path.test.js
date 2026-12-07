@@ -81,7 +81,9 @@ test("a Tidal stream's signal path: the source as Tidal gave it, and passed on a
     assert.equal((await api("audio-devices/" + id, { enabled: true }, "PATCH")).status, 200);
     await until(async () => (await api("zones")).zones.some(z => z.zone_id === id));
   }
-  const album = async title => (await api("library/albums?sort=album")).albums.find(a => a.title === title);
+  // An album by its title, once it is in the library: Tidal's import can be done before the first scan has filed the
+  // files (item 572).
+  const album = title => until(async () => (await api("library/albums?sort=album")).albums.find(a => a.title === title));
   // [title] played to the renderer: its signal path once the stream has been fetched (its output step said of what came).
   const played = async (title, line1, track = 0, zone = USB, said = /as it came/) => {
     assert.equal((await api("play-track", { offset: (await album(title)).offset, track, zone_or_output_id: zone, kind: "play_now", only: true })).status, 200);
@@ -128,7 +130,8 @@ test("a Tidal stream's signal path: the source as Tidal gave it, and passed on a
   tidal.denyHires = false;
   tidal.playbackCalls.length = 0;
   const cd = await played("T Hi-Res", "T Hi 1", 0, OLD);
-  assert.deepEqual(tidal.playbackCalls.map(c => c.quality), ["LOSSLESS"], "CD asked for: hi-res wouldn't go to this DAC as it is");
+  // Its own asks only: the other zone, still on T Hi 2, may fetch that one meanwhile (item 572).
+  assert.deepEqual(tidal.playbackCalls.filter(c => c.track_id === "9001").map(c => c.quality), ["LOSSLESS"], "CD asked for: hi-res wouldn't go to this DAC as it is");
   assert.equal(cd.steps.find(s => s.kind === "output").detail, "FLAC 16/44.1 kHz, the stream as it came");
   assert.equal(cd.steps.find(s => s.kind === "convert"), undefined);
 });

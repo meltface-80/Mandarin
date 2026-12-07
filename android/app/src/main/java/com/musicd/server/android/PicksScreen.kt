@@ -142,6 +142,8 @@ private fun PickCardFull(p: Pick, client: () -> ServerClient?, onOpen: (Long) ->
         Row(Modifier.fillMaxWidth()) {
             Box(Modifier.parity("picks.pick-art").size(96.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant).border(1.dp, Color.White.copy(alpha = 0.06f), RoundedCornerShape(12.dp))) {
                 cover?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+                // Its service's mark, top right, as a tile's (item 565; CoverMarks.kt).
+                TileMark(p.service, Modifier.parity("picks.pick-source"))
             }
             Column(Modifier.weight(1f).padding(start = 14.dp)) {
                 Text(p.artist, Modifier.parity("picks.pick-artist"), color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.W600)

@@ -62,6 +62,7 @@ import com.musicd.server.client.ShelfChoices
 import com.musicd.server.client.ShelfCorners
 import com.musicd.server.client.ShelfMotion
 import com.musicd.server.client.ShelfPlaying
+import com.musicd.server.client.ShelfRows
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -75,7 +76,8 @@ import kotlin.math.roundToInt
  * open over the whole screen, ShelfPick.kt) and the queue's at the right edge (it slides in, ShelfQueue.kt); the bar at
  * the foot (ShelfBar.kt) with the zone list and the volume over it (ShelfSheets.kt); the album view over the screen above
  * the bar once the case in front is turned over (the library's album page, AlbumScreen.kt; item 218); a word said for a moment at the top; and the gestures
- * said once. It plays in the room the app's screens play in.
+ * said once. Held upright, a phone or a tablet shows the shelf as rows instead (ShelfRowsList.kt, item 569). It plays in
+ * the room the app's screens play in.
  */
 @Composable
 internal fun ShelfScreen(zoneArg: String, client: () -> ServerClient?, onBack: () -> Unit, onPage: (String, String?) -> Unit,
@@ -128,13 +130,16 @@ internal fun ShelfScreen(zoneArg: String, client: () -> ServerClient?, onBack: (
         val rem = (maxWidth.value * 0.0055f + 8.5f).coerceIn(14f, 20f).dp
         val drawer = minOf(270.dp, maxWidth * 0.86f)
         val openZones = { zonesOpen = true; volumeOpen = false; play.readZones() }
+        val rows = ShelfRows.page(maxWidth.value.toInt(), maxHeight.value.toInt())   // a phone or a tablet upright (item 569)
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 val c = shelf.centre()
                 val said = if (c == null) arrayOf("", "", "0", "0")
                     else arrayOf(c.title, c.artist, ShelfChoices.fmt(ShelfMotion.mod(shelf.p.roundToInt(), shelf.n) + 1), ShelfChoices.fmt(shelf.n))
-                ShelfStage(shelf, art, said, { a -> shelf.lib?.let { shelf.choices.lineOf(it, a) }.orEmpty() },
-                    onTouch = { touched = System.currentTimeMillis(); zonesOpen = false; volumeOpen = false },
+                val onTouch = { touched = System.currentTimeMillis(); zonesOpen = false; volumeOpen = false }
+                // upright, the shelf as rows (ShelfRowsList), starting just under the Remote pill; else the shelf itself
+                if (rows) ShelfRowsList(shelf, client, onTouch, Modifier.fillMaxSize().statusBarsPadding().padding(top = 16.dp + rem * 2.6f + 8.dp))
+                else ShelfStage(shelf, art, said, { a -> shelf.lib?.let { shelf.choices.lineOf(it, a) }.orEmpty() }, onTouch = onTouch,
                     modifier = Modifier.fillMaxSize().statusBarsPadding().padding(top = 16.dp + rem * 3f))
                 shelf.note?.let { (title, why, acts) -> Note(shelf, title, why, acts, rem, Modifier.align(Alignment.Center)) }
                 // the queue, drawn in from the right down to the bar, its tab going with it (AnimatedVisibility named in full:
@@ -183,7 +188,8 @@ internal fun ShelfScreen(zoneArg: String, client: () -> ServerClient?, onBack: (
                     .padding(horizontal = rem * 1.15f, vertical = rem * 0.65f), color = paletteColor(Palette.TEXT), fontSize = (rem.value * 0.9f).sp, fontWeight = FontWeight.W600, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        help?.let { version -> ShelfHelp(rem) { never -> Store.setShelf(context, "help", JSONObject().put("seen", version).put("never", never).toString()); help = null } }
+        // how to flick the shelf: it waits while it is rows
+        if (!rows) help?.let { version -> ShelfHelp(rem) { never -> Store.setShelf(context, "help", JSONObject().put("seen", version).put("never", never).toString()); help = null } }
     }
 }
 

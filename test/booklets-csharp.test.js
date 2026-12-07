@@ -12,8 +12,8 @@
  *   - nothing outside an album's own booklets: another album's, a page past
  *     the end, an id made up, all 404; signed in only;
  *   - in a browser at a phone's size: the book bottom right of the cover,
- *     only on the album with one; the source badge bottom left above the
- *     rate; two booklets chosen from a sheet; the pages shown; Escape and the
+ *     only on the album with one; the service's mark at the top right (item
+ *     565), clear of it; two booklets chosen from a sheet; the pages shown; Escape and the
  *     phone's Back close the booklet, not the album.
  *
  * The C# server's alone: the Node server never had booklets.
@@ -55,7 +55,7 @@ const DRIVER = `(async () => {
   // The source badge shows only with a streaming service connected, and the rate only for some
   // files: both shown here to see where the source badge sits, with the rate and without it.
   const src = $("modal-source"), q = $("modal-quality"), qWas = [q.className, q.textContent];
-  src.className = "album-source local";
+  src.className = "album-source qobuz";
   q.className = "album-quality"; q.textContent = "24/96";
   out.source = box(src);
   out.quality = box(q);
@@ -184,12 +184,15 @@ test("an album's booklets: found, their pages drawn by the C# server, nothing el
     assert.equal(r.book_shown, true, "Album One's book");
     assert.equal(r.book_label, "2 booklets");
     assert.ok(Math.abs(r.book.r - (r.art.r - 8)) <= 2 && Math.abs(r.book.b - (r.art.b - 8)) <= 2, "bottom right of the cover: " + JSON.stringify(r));
-    assert.ok(Math.abs(r.source.l - (r.art.l + 8)) <= 2, "the source badge bottom left: " + JSON.stringify(r));
-    // The rate is a line of the album's head (item 28), so the source badge has the corner: at a phone's size, centred
-    // under the cover (item 349).
+    // The service's mark at the cover's top right, the page's proportion (item 565: 28 of a 275 sleeve, 8 in; it was
+    // bottom left), with a rate or without. The rate is a line of the album's head (item 28), centred under the cover (item 349).
+    const side = r.art.r - r.art.l, inset = side * 8 / 275, chip = side * 28 / 275;
     assert.ok(r.quality.t >= r.art.b, "the rate off the cover, under it: " + JSON.stringify(r));
-    assert.ok(Math.abs(r.source.b - (r.art.b - 8)) <= 2 && Math.abs(r.source_alone.b - (r.art.b - 8)) <= 2, "the source badge in the bottom left corner, with a rate or without: " + JSON.stringify(r));
-    assert.ok(r.source.r < r.book.l, "clear of the book: " + JSON.stringify(r));
+    for (const m of [r.source, r.source_alone]) {
+      assert.ok(Math.abs(m.r - (r.art.r - inset)) <= 1.5 && Math.abs(m.t - (r.art.t + inset)) <= 1.5, "the service's mark at the top right: " + JSON.stringify(r));
+      assert.ok(Math.abs(m.r - m.l - chip) <= 1.5, "in the page's proportion: " + JSON.stringify(r));
+    }
+    assert.ok(r.source.b < r.book.t, "clear of the book: " + JSON.stringify(r));
     assert.deepEqual(r.rows, ["Booklet · 2 pages", "Inlay · 1 page"]);
     assert.deepEqual(r.viewer && { ...r.viewer, first_drawn: r.viewer.first_drawn > 0 },
       { title: "Booklet", count: "1 / 2", pages: 2, first_drawn: true, asks_width: true, covers_album: true });

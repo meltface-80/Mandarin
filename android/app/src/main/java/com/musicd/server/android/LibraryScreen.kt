@@ -69,7 +69,7 @@ private val VIEW_SAVER = Saver<LibraryView, String>(save = { it.query() }, resto
  * style.css, the touch layout): the heading with the count at the top, the bar's Back over the albums top
  * left and Focus and Sort top right, the grid at UI Settings' columns and text size (or its list), paged 60
  * at a time as the end comes near, the banner where the library can't be read or nothing matches, and the
- * mini player and the row along the foot. The page opens it in its own [view] of the library (the sort and
+ * mini player and the row along the foot; the ribbon after Focus and Sort opens the Bookmarks (item 567, [onBookmarks]). The page opens it in its own [view] of the library (the sort and
  * the focus, as the query string the page's wall asks with) and to its [prefs]; a change here goes back to
  * the page ([onView]) so its own wall and Home's Library row follow. The row's Search opens the name filter
  * across the top. A tile opens the album's page over it ([onAlbum], with the wall as its list for previous
@@ -77,7 +77,7 @@ private val VIEW_SAVER = Saver<LibraryView, String>(save = { it.query() }, resto
  */
 @Composable
 internal fun LibraryScreen(viewQuery: String, prefs: WallPrefs, zoneId: String, client: () -> ServerClient?, onBack: () -> Unit, onAlbum: (Long, String, NavList) -> Unit,
-                           onView: (String) -> Unit, onNowPlaying: (String) -> Unit, onRoom: (String) -> Unit, onNav: (String) -> Unit, onPage: (String, String?) -> Unit) {
+                           onView: (String) -> Unit, onBookmarks: (String) -> Unit, onNowPlaying: (String) -> Unit, onRoom: (String) -> Unit, onNav: (String) -> Unit, onPage: (String, String?) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     // The view, the filter and the room held through an album's page or Now playing over the wall (item 339): plain
@@ -154,7 +154,7 @@ internal fun LibraryScreen(viewQuery: String, prefs: WallPrefs, zoneId: String, 
         // Top right: the ⋯ while albums are picked; the filter's field while filtering; else Focus and Sort.
         if (picks.isNotEmpty()) AlbumSelectMenu(picks.size, ::act, Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 12.dp), picks)
         else if (filtering) FilterField(typed, { typed = it }, onClear = { if (typed.isEmpty()) { filtering = false; change(view.copy(prefix = "")) } else typed = "" })
-        else LibraryPills(view.focusCount, onFocus = { focusOpen = true }, onSort = { sortOpen = true })
+        else LibraryPills(view.focusCount, onFocus = { focusOpen = true }, onSort = { sortOpen = true }, onBookmarks = { onBookmarks(zone) })
         Column(Modifier.align(Alignment.BottomCenter)) {
             MiniPlayer(zone, room, client, onOpen = { onNowPlaying(zone) }, onRoom = { id -> zone = id; onRoom(id) }, onPage = onPage)
             if (selecting && picks.isEmpty()) SelectBar(onCancel = { selecting = false })

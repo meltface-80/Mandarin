@@ -140,11 +140,11 @@ if (modalBtn) {
     const isNp = npModal && npModal.classList.contains("np-mode");
     const np = isNp && window.__getCurrentNp && window.__getCurrentNp();
     if (np) {
-      openShare({ title: np.line3 || "", artist: np.line2 || "", image_key: np.image_key });
+      openShare({ title: np.line3 || "", artist: np.line2 || "", image_key: np.image_key, source: np.source });
       return;
     }
     const a = window.__currentAlbum;
     if (!a) return;
-    openShare({ title: a.title || "", artist: a.subtitle || "", image_key: a.image_key });
+    openShare({ title: a.title || "", artist: a.subtitle || "", image_key: a.image_key, source: a.source });
   });
 }

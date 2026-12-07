@@ -94,10 +94,8 @@ const ShareCard = (() => {
   const LOGO_D    = 96;
   const LOGO_PAD  = 32;
 
-  // The dark the card is built on, and the pane drawn over the softened cover.
-  // The score badge sits INSIDE the cover's top-right corner, so the surface
-  // under it is the album art itself — unknown, and possibly white. It carries
-  // its own opaque ground for exactly that reason: everything else on this card
+  // The score badge sits INSIDE the cover's top-left corner (the top right is the service's mark, item 565), on the
+  // album art itself — unknown, possibly white — so it carries its own opaque ground: everything else on this card
   // is solved against a worst-case sleeve, and a badge over the art cannot be.
   const SCORE_PAD   = 14;   // inset from the cover's edges
   const SCORE_H     = 54;
@@ -135,6 +133,7 @@ const ShareCard = (() => {
   const SRC_H       = SRC_SIZE + 4;
   const SRC_GAP     = 26;
 
+  // The dark the card is built on, and the pane drawn over the softened cover.
   const GROUND    = '#12151a';
   const PANE_FILL = 'rgba(18,21,26,.5)';
 
@@ -450,16 +449,16 @@ const ShareCard = (() => {
       }
     }
 
-    // --- Pitchfork score, over the cover's top-right corner ---
-    //
-    // Only the number and the Best New Music flag, never a word of the review:
-    // fetchAlbumBios nulls Pitchfork's prose before it leaves the server, and
-    // the chip under the card is the link to read it at theirs.
+    // --- The service's mark at the cover's top right, the album page's in proportion (item 565; cover-mark.js) ---
+    if (typeof window !== 'undefined' && window.__drawCoverMark) window.__drawCoverMark(ctx, data.source, ART_X, ART_Y, ART_W, true);
+
+    // --- Pitchfork score, over the cover's top-left corner (the top right the service's since item 565) ---
+    // Only the number and the Best New Music flag, never a word of the review (fetchAlbumBios nulls Pitchfork's prose).
     if (data.score != null && isFinite(data.score)) {
       const scoreStr = String(data.score);
       ctx.font = `700 ${SCORE_SIZE}px "Manrope", sans-serif`;
       const sw = Math.ceil(ctx.measureText(scoreStr).width) + 30;
-      const sx = ART_X + ART_W - SCORE_PAD - sw;
+      const sx = ART_X + SCORE_PAD;
       const sy = ART_Y + SCORE_PAD;
 
       ctx.save();
@@ -483,7 +482,7 @@ const ShareCard = (() => {
       if (data.bestNewMusic) {
         ctx.font = `700 ${BNM_SIZE}px "Manrope", sans-serif`;
         const bw = Math.ceil(ctx.measureText('BEST NEW MUSIC').width) + 22;
-        const bx = ART_X + ART_W - SCORE_PAD - bw;
+        const bx = ART_X + SCORE_PAD;
         const by = sy + SCORE_H + 8;
         ctx.save();
         roundRectPath(ctx, bx, by, bw, BNM_H, 8);
