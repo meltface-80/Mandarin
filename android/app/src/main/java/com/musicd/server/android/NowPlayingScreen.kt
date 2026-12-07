@@ -113,7 +113,7 @@ internal fun NowPlayingScreen(zoneId: String, client: () -> ServerClient?, onBac
                     }
                 }
                 // The volume sheet, at the foot of the screen as the page's is (24px up), over whichever tab is on.
-                VolumeSheet(volumeOpen, { volumeOpen = false }, zoneId, view?.volume, ::act, above = false, inset = 24.dp)
+                VolumeSheet(volumeOpen, { volumeOpen = false }, zoneId, view?.volume, ::act, above = false, inset = 24.dp, muted = view?.muted == true)
                 // The Share card of what plays, natively (item 75): the mini player is hidden here, so no room is kept for it.
                 if (sharing) view?.let { ShareSheet(it.album, it.artist, it.imageKey, 0.dp, client, it.phoneAlbum?.let { k -> LocalMusic.album(k)?.date }, source = it.source) { sharing = false } }
                 if (queueTab) {

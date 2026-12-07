@@ -45,6 +45,7 @@ function renderZone(zone) {
       btnPP.setAttribute("aria-label", "Play");
       const muted = !!(zone && (zone.outputs || []).some(o => o.is_muted));
       iconVol.classList.toggle("hidden", muted); iconMute.classList.toggle("hidden", !muted);
+      volPop.classList.toggle("is-muted", muted);   // the sheet's speaker struck through too (item 573)
     }
     refreshVisibility();
     updateNpScreen();
@@ -81,6 +82,7 @@ function renderZone(zone) {
 
     iconVol .classList.toggle("hidden",  muted);
     iconMute.classList.toggle("hidden", !muted);
+    volPop.classList.toggle("is-muted", muted);   // the sheet's speaker struck through too (item 573)
   }
 
   // Volume UI — every tick, NOT barSig-gated: a zone switch can leave the
@@ -356,4 +358,5 @@ function updateNpScreen() {
   const muted = (currentZone.outputs || []).some(o => o.is_muted);
   npIconVol .classList.toggle("hidden",  muted);
   npIconMute.classList.toggle("hidden", !muted);
+  if (npVolPopover) npVolPopover.classList.toggle("is-muted", muted);
 }
