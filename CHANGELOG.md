@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed - The album page's main genre after the length reads "Alt. & Indie" rather than being cut to "Alternative &…"; the share card and About keep the full name (web and app)
+
 ## v1.3.11
 
 Bookmarks; Qobuz and Tidal sections on Home; the queue goes with the phone; the Shelf as a list on a phone; genres on the album page and the share card; Offline mode by itself.
