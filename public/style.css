@@ -856,7 +856,9 @@ main { padding-top: calc(var(--topbar-h) + 14px); }
   font-size: 14px; color: var(--text-dim); font-variant-numeric: tabular-nums;
 }
 #modal-quality:not(.hidden) + .modal-total:not(:empty)::before { content: "· "; }
-.modal-facts:has(#modal-quality.hidden):has(.modal-total:empty) { display: none; }
+/* Its main genre at the line's end (item 566), after a dot when the rate or the length is before it. */
+:is(#modal-quality:not(.hidden), .modal-total:not(:empty)) ~ .modal-genre:not(:empty)::before { content: "· "; }
+.modal-facts:has(#modal-quality.hidden):has(.modal-total:empty):has(.modal-genre:empty) { display: none; }
 .modal:not(.np-mode) .modal-tab-pane { grid-area: pane; min-width: 0; margin-top: 20px; }
 .modal:not(.np-mode) .modal-aside { grid-area: aside; }
 .modal:not(.np-mode) #modal-genres { grid-area: genres; margin-top: 14px; }
@@ -5399,6 +5401,7 @@ button.cap-chip:active { transform: scale(.96); }
   .modal:not(.np-mode) .modal-facts { order: 1; margin: 0; column-gap: 10px; }
   .modal:not(.np-mode) #modal-date:not(:empty) + .modal-facts::before { content: "·"; }
   .modal:not(.np-mode) #modal-quality:not(.hidden) + .modal-total:not(:empty)::before { content: "·"; margin-right: 10px; }
+  .modal:not(.np-mode) :is(#modal-quality:not(.hidden), .modal-total:not(:empty)) ~ .modal-genre:not(:empty)::before { content: "·"; margin-right: 10px; }
   .modal:not(.np-mode) #modal-title { order: 2; flex-basis: 100%; margin: 10px 0 0; font-family: var(--font-display); font-weight: 400; font-size: 30px; line-height: 1.13; }
   .modal:not(.np-mode) .modal-subtitle { order: 3; flex-basis: 100%; margin-top: 6px; font-size: 17px; }
   .modal:not(.np-mode) .modal-head > :not(#modal-date, .modal-facts, #modal-title, .modal-subtitle) { order: 4; flex-basis: 100%; }

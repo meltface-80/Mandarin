@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New - Genres as Mallard shows them: an album's main genre on its page after the length, and up to four on the share card under the artist (Settings → Setup → UI Settings, off by default) (web and app)
 - Changed - Qobuz's and Tidal's logo at the top right of every cover of theirs, in proportion to it: the album page, Now playing, the mini player, the Shelf bar, Smart Picks, the Qobuz and Tidal browsers and search, and the share card (its Pitchfork score now top left) (web and app)
 
 ## v1.3.10

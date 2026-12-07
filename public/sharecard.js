@@ -12,7 +12,7 @@
  *   |    | +--------+   RELEASED 2009                     |  |
  *   |    | | cover  |   Album Title                       |  |
  *   |    | | 424px  |   by Artist                         |  |
- *   |    | +--------+                                     |  |
+ *   |    | +--------+   [Rock] [Indie]   (item 566)       |  |
  *   |    | ---------------------------------------------- |  |
  *   |    | The description, across the WHOLE pane rather  |  |
  *   |    | than squeezed into the column beside the art…  |  |
@@ -31,11 +31,6 @@
  *  The height is therefore computed, not fixed: everything is measured first,
  *  then the canvas is sized, then it is drawn. A card with no description comes
  *  out at the 600px it always was.
- *
- *  The card used to be a hard vertical split: art on the left half, a flat
- *  #0e1012 slab on the right. It now reads the way the app does — the artwork
- *  IS the background, and a translucent pane sits on it holding the sharp
- *  cover and the text.
  *
  *  THE SOFTENING IS A DOWNSCALE, NOT A BLUR. `ctx.filter = 'blur()'` is not
  *  dependable across the browsers this runs in, so the ground is the cover
@@ -249,11 +244,14 @@ const ShareCard = (() => {
     // the smallest size overflows is the last line ellipsized.
     const title  = fitText(ctx, data.title || '', TEXT_W, 4, 700, [56, 48, 42, 36, 31, 27], 68 / 56);
     const artist = fitText(ctx, 'by ' + (data.artist || ''), TEXT_W, 4, 400, [37, 32, 28, 24, 21], 48 / 37);
+    // The genres' chips under the artist, while the card carries them, never into the duck's column (item 566).
+    const G = typeof window !== 'undefined' && window.__shareCardGenres;
+    const genres = G ? G.measure(ctx, data.genres, TEXT_X, PANE_X + PANE_W - LOGO_PAD - LOGO_D) : { chips: [], h: 0 };
 
     const headerTextH = (metaText ? META_H + META_GAP : 0)
                       + title.lines.length * title.lh
                       + BLOCK_GAP
-                      + artist.lines.length * artist.lh;
+                      + artist.lines.length * artist.lh + genres.h;
     // The header is as tall as the taller of its two columns. A four-line title
     // beside a 424px cover now makes the CARD taller instead of evicting the
     // description, which is the whole point of moving it below.
@@ -288,7 +286,7 @@ const ShareCard = (() => {
     const cardH = Math.max(MIN_CARD_H,
                            Math.min(MAX_CARD_H, contentH + PANE_PAD * 2 + INSET * 2));
 
-    return { metaText, title, artist, desc,
+    return { metaText, title, artist, desc, genres,
              // The source is only drawn with the text it attributes.
              srcText: desc ? srcText : '',
              headerTextH, headerH, contentH, cardH };
@@ -407,6 +405,7 @@ const ShareCard = (() => {
     ctx.fillStyle = '#cdd3d9';
     ctx.font = `400 ${artist.size}px "Manrope", sans-serif`;
     artist.lines.forEach((line, i) => ctx.fillText(line, TEXT_X, ry + i * artist.lh));
+    if (layout.genres.chips.length) window.__shareCardGenres.draw(ctx, layout.genres, ry + artist.lines.length * artist.lh);
 
     // --- The hairline, and the description under it ---
     //

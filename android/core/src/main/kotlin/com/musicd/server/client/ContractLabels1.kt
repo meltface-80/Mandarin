@@ -284,6 +284,7 @@ internal object ContractLabels1 {
         "settings-ui.menu" to listOf("Menu & Home Screen text"),
         "settings-ui.layout" to listOf("Grid layout"),
         "settings-ui.tile" to listOf("Tile size"),
+        "settings-ui.share-genres" to listOf("Genres on the share card"),
         "settings-display.back" to listOf("Back to settings"),
         "settings-display.info" to listOf("About {setting}"),
         "settings-display.enabled" to listOf("Wall display"),

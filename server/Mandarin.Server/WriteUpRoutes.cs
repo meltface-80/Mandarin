@@ -61,8 +61,6 @@ internal static partial class Library
         return v;
     }
 
-    /* Whether the share card carries the write-up (Settings → Share Card): on unless switched off. */
-
     private static object? Field(object? o, string k) => o is JsObj j ? j[k] : Undef.V;
 
     /* GET /api/album/extras?title=&artist=[&day=1][&fast=1] */
@@ -104,6 +102,9 @@ internal static partial class Library
         o["release_date"] = dayNow ?? (al != null && !string.IsNullOrEmpty(al.Date) ? al.Date : year);
         o["album"] = TJs.Truthy(bios) ? Field(bios, "album") : null;
         o["artist"] = TJs.Truthy(bios) ? Field(bios, "artist") : null;
+        // The album's genres, its main first, and whether the share card carries them (item 566, ShareCardSettings.cs).
+        o["genres"] = al != null ? al.Genres.Select(g => (object?)g).ToList() : new List<object?>();
+        o["card"] = new JsObj { ["genres"] = ShareCardGenresOn() };
         return await SendJs(ctx, o);
     }
 

@@ -162,14 +162,14 @@ test("the album view on a tablet and a phone: a 160px sleeve, the title beside i
       assert.ok(r.rest.menu.t >= r.share.b, `${size}: the menu (${r.rest.menu.t}) stays clear of Share (${r.share.b})`);
       assert.equal(r.label, "", size + ": no record label at the head of About, though the extras name one (item 492)");
       if (!tablet) {
-        // A phone held upright (item 349): the cover centred on top, two thirds of the page; the date, rate and length
-        // centred under it; the title across the page under them; the tabs, the tracks the one open, the review About's.
+        // A phone held upright (item 349): the cover centred on top, two thirds of the page; the date, rate, length and
+        // main genre centred under it; the title across the page under them; the tabs, the tracks the one open, the review About's.
         const [title, artist, date, facts] = r.head;
         const mid = r.viewport[0] / 2;
         assert.ok(Math.abs(r.art.r - r.art.l - Math.min(r.viewport[0] * 0.67, 300)) < 2, `${size}: the cover two thirds of the page (${r.art.r - r.art.l})`);
         assert.ok(Math.abs((r.art.l + r.art.r) / 2 - mid) < 2, `${size}: the cover centred (${JSON.stringify(r.art)})`);
         assert.match(date.text, /^\S.*2006$/, size + ": the date alone");
-        assert.equal(facts.text, "16/44.1 " + r.total, size + ": the rate and the length (the dots between them drawn by style.css)");
+        assert.equal(facts.text, "16/44.1 " + r.total + " Rock", size + ": the rate, the length and the main genre (item 566; the dots between them drawn by style.css)");
         assert.ok(date.t >= r.art.b && Math.abs(date.t - facts.t) < 6, `${size}: the date and the facts on one line under the cover (${JSON.stringify([date, facts])})`);
         assert.ok(Math.abs((date.l + facts.r) / 2 - mid) < 3, `${size}: that line centred (${date.l}–${facts.r})`);
         assert.ok(title.t >= facts.b && title.l < r.art.l && artist.t >= title.b - 1, `${size}: the title across the page under them, the artists under it (${JSON.stringify([title, artist])})`);
@@ -201,7 +201,7 @@ test("the album view on a tablet and a phone: a 160px sleeve, the title beside i
       const [title, artist, date, facts] = r.head;
       assert.equal(artist.text, "Artist A", size + ": the artists");
       assert.match(date.text, /^\S.*2006$/, size + ": the date");
-      assert.equal(facts.text, "16/44.1 " + r.total, size + ": the rate and the length");
+      assert.equal(facts.text, "16/44.1 " + r.total + " Rock", size + ": the rate, the length and the main genre (item 566)");
       for (let i = 1; i < r.head.length; i++) assert.ok(r.head[i].t >= r.head[i - 1].b - 1, `${size}: a line each, in order (${JSON.stringify(r.head)})`);
       for (const line of r.head) assert.ok(line.l > r.headArt.r, `${size}: beside the sleeve (${JSON.stringify(line)})`);
       assert.ok(r.headArt.b - facts.b >= 0 && r.headArt.b - facts.b <= 6, `${size}: the last line at the sleeve's foot (${facts.b}, ${r.headArt.b})`);

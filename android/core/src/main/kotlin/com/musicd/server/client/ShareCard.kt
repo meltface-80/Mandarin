@@ -9,10 +9,12 @@ import org.json.JSONObject
  * suggested under it went with item 336; the card always carries its review.
  */
 
-/** What the card shows: the release (raw), the review and whose words they are, Pitchfork's score and flag. */
-data class CardFields(val releaseRaw: String, val reviewText: String, val reviewSource: String, val score: Double?, val bestNew: Boolean) {
+/** What the card shows: the release (raw), the review and whose words they are, Pitchfork's score and flag, the genres (item 566). */
+data class CardFields(val releaseRaw: String, val reviewText: String, val reviewSource: String, val score: Double?, val bestNew: Boolean,
+                      val genres: List<String> = emptyList()) {
     /** What decides whether the card must be drawn again once the full answer comes. */
-    val signature: String get() = listOf(releaseRaw, reviewText, reviewSource, score?.let(::num).orEmpty(), bestNew.toString()).joinToString("|")
+    val signature: String get() = listOfNotNull(releaseRaw, reviewText, reviewSource, score?.let(::num).orEmpty(), bestNew.toString(),
+        genres.joinToString("/").ifEmpty { null }).joinToString("|")
 
     /** With [raw] as its date where the answer had none: the phone's own album's from its tags, the server off or not knowing it (item 541). */
     fun orRelease(raw: String?): CardFields = if (releaseRaw.isEmpty() && !raw.isNullOrEmpty()) copy(releaseRaw = raw) else this
@@ -28,7 +30,7 @@ data class CardFields(val releaseRaw: String, val reviewText: String, val review
             val score = a?.takeIf { it.has("score") && !it.isNull("score") }?.optDouble("score")?.takeIf { !it.isNaN() }
             val review = a?.let { text(it, "description") }?.let(ShareCard::trimReview).orEmpty()
             val source = if (review.isNotEmpty()) a?.let { text(it, "description_source") }.orEmpty() else ""
-            return CardFields(release, review, source, score, a?.optBoolean("isBestNewMusic") ?: false)
+            return CardFields(release, review, source, score, a?.optBoolean("isBestNewMusic") ?: false, CardGenres.parse(j))
         }
     }
 }
@@ -108,11 +110,13 @@ object CardLayout {
 
     /** Everything measured, and where it goes: the card's height, the pane's, where its block, the cover and the words start. */
     data class Layout(val metaText: String?, val title: Fit, val artist: Fit, val desc: Fit?, val srcText: String, val headerTextH: Int, val headerH: Int,
-                      val contentH: Int, val cardH: Int) {
+                      val contentH: Int, val cardH: Int, val genres: CardGenres.Chips = CardGenres.NONE) {
         val paneH: Int get() = cardH - INSET * 2
         val contentY: Int get() = INSET + maxOf(PANE_PAD, Math.round((paneH - contentH) / 2.0).toInt())
         val artY: Int get() = contentY + Math.round((headerH - ART) / 2.0).toInt()
         val textY: Int get() = contentY + Math.round((headerH - headerTextH) / 2.0).toInt()
+        /** Where the genres' chips' top is, 24 under the artist (item 566); none without them. */
+        val genreY: Int? get() = if (genres.chips.isEmpty()) null else textY + headerTextH - genres.h + CardGenres.GAP
         /** Where the hairline is, over the review. */
         val ruleY: Int get() = contentY + headerH + RULE_GAP
     }
@@ -164,12 +168,14 @@ object CardLayout {
         return Fit(lines, size, Math.round(size * lhRatio).toInt())
     }
 
-    /** The card measured: [measure] a width at a weight and a size; the review dropped below two lines' room. */
-    fun measure(measure: (String, Int, Int) -> Float, title: String, artist: String, releaseRaw: String, review: String, reviewSource: String): Layout {
+    /** The card measured: [measure] a width at a weight and a size; the review dropped below two lines' room; [genres]' chips under the artist. */
+    fun measure(measure: (String, Int, Int) -> Float, title: String, artist: String, releaseRaw: String, review: String, reviewSource: String,
+                genres: List<String> = emptyList()): Layout {
         val metaText = releaseDate(releaseRaw)?.let { "Released $it" }
         val t = fit(measure, title, TEXT_W, 4, 700, TITLE_SIZES, 68.0 / 56)
         val a = fit(measure, "by $artist", TEXT_W, 4, 400, ARTIST_SIZES, 48.0 / 37)
-        val headerTextH = (if (metaText != null) META_H + META_GAP else 0) + t.lines.size * t.lh + BLOCK_GAP + a.lines.size * a.lh
+        val g = CardGenres.measure(measure, genres, TEXT_X, INSET + PANE_W - LOGO_PAD - LOGO_D)   // never into the duck's column (item 566)
+        val headerTextH = (if (metaText != null) META_H + META_GAP else 0) + t.lines.size * t.lh + BLOCK_GAP + a.lines.size * a.lh + g.h
         val headerH = maxOf(ART, headerTextH)
         val src = reviewSource.trim()
         val srcH = if (src.isNotEmpty()) SRC_GAP + SRC_H else 0
@@ -179,7 +185,7 @@ object CardLayout {
         val descH = if (desc != null) RULE_GAP + 1 + RULE_GAP + desc.lines.size * desc.lh + srcH else 0
         val contentH = headerH + descH
         val cardH = maxOf(MIN_CARD_H, minOf(MAX_CARD_H, contentH + PANE_PAD * 2 + INSET * 2))
-        return Layout(metaText, t, a, desc, if (desc != null) src else "", headerTextH, headerH, contentH, cardH)
+        return Layout(metaText, t, a, desc, if (desc != null) src else "", headerTextH, headerH, contentH, cardH, g)
     }
 }
 

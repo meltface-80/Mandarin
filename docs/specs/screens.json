@@ -661,7 +661,7 @@
       }
     },
     "share-card": {
-      "page": "the Share card (an album's or Now playing's share): over the screen, ✕ in the corner, the card drawn (the cover softened behind a glass pane holding the cover, the release, the title, the artist and the review, Pitchfork's score on the cover's top left, a Qobuz or Tidal album's mark at its top right (item 565), the duck in the corner); Copy image and Share (the app: Copy image), and Download; the hint (no links, suggestions or settings since item 336)",
+      "page": "the Share card (an album's or Now playing's share): over the screen, ✕ in the corner, the card drawn (the cover softened behind a glass pane holding the cover, the release, the title, the artist (the album's genres on chips under it while UI Settings says so, item 566) and the review, Pitchfork's score on the cover's top left, a Qobuz or Tidal album's mark at its top right (item 565), the duck in the corner); Copy image and Share (the app: Copy image), and Download; the hint (no links, suggestions or settings since item 336)",
       "native": ["android/app/src/main/java/com/musicd/server/android/ShareSheet.kt"],
       "preview": false,
       "items": {
@@ -737,7 +737,7 @@
       }
     },
     "settings-ui": {
-      "page": "Settings' UI Settings (in Setup): Back, its title; the album and artist text, the grid screen title, the menu and Home text, the grid's layout and the tile size, each chosen from a list; the note that they are this device's",
+      "page": "Settings' UI Settings (in Setup): Back, its title; the album and artist text, the grid screen title, the menu and Home text, the grid's layout and the tile size, each chosen from a list; the note that they are this device's; Genres on the share card, on or off (the server's switch, off until switched on: item 566), and its note",
       "native": ["android/app/src/main/java/com/musicd/server/android/SettingsSetup.kt"],
       "preview": false,
       "items": {
@@ -751,7 +751,9 @@
         "layout": { "kind": "action", "label": "Grid layout" },
         "caret": { "kind": "shows", "each": true },
         "tile": { "kind": "action", "label": "Tile size" },
-        "note": { "kind": "shows" }
+        "note": { "kind": "shows" },
+        "share-genres": { "kind": "action", "label": "Genres on the share card" },
+        "share-note": { "kind": "shows" }
       }
     },
     "settings-display": {
@@ -1246,6 +1248,7 @@
         "select-later": { "kind": "action", "label": "Listen later", "when": "selecting tracks" },
         "select-clear": { "kind": "action", "label": "Clear selection", "when": "selecting tracks" },
         "genre": { "kind": "action", "label": "{genre}", "each": true, "when": "its files carry a genre (bug list item 139)" },
+        "genre-main": { "kind": "shows", "when": "its files carry a genre: the main one, the first it lists, at the end of the facts line (item 566, as Mallard's)" },
         "credits": { "kind": "shows", "when": "who played, wrote or made it is known (bug list item 132)" },
         "credit": { "kind": "action", "label": "{name}", "each": true, "when": "who played, wrote or made it is known" },
         "credit-art": { "kind": "shows", "each": true, "when": "who played, wrote or made it is known" },
