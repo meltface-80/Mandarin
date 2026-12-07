@@ -40,4 +40,23 @@ async function scanned(base, headers, ok, what) {
   }
 }
 
-module.exports = { scanned };
+/**
+ * A rescan that is made, not turned away. While a scan is running (the watcher's, after files were moved in), POST
+ * /api/library/rescan answers {status: "busy"} and starts nothing, and the running scan may have read the folders
+ * before the change: the change then waits for the watcher's next look, past a test's wait. Asked again until it
+ * runs; past 60 s it throws "the library rescanned". Its answer is returned.
+ * @param {string} base  "http://127.0.0.1:<port>"
+ * @param {Record<string, string>} headers  sent with each ask (a signed-in device's Authorization)
+ * @returns {Promise<any>} the rescan's answer
+ */
+async function rescanned(base, headers) {
+  const t0 = Date.now();
+  for (;;) {
+    const j = await (await fetch(base + "/api/library/rescan", { method: "POST", headers })).json().catch(() => ({}));
+    if (j.status !== "busy") return j;
+    if (Date.now() - t0 > WAIT_MS) throw new Error("the library rescanned: a scan was still running after 60 s");
+    await new Promise(r => setTimeout(r, 200));
+  }
+}
+
+module.exports = { scanned, rescanned };
