@@ -21,12 +21,12 @@ const path = require("path");
 const zlib = require("zlib");
 const { haveFfmpeg, makeLibrary, gen } = require("./fixtures");
 const { signIn } = require("./auth-helper");
+const { scanned } = require("./scanned");
 const { Browser, findBrowser } = require("./browser-harness");
 const { createServer, built } = require("./server");
 
 const PORT = ports.port();
 const B = "http://127.0.0.1:" + PORT;
-const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // A PNG (8-bit RGB or RGBA, not interlaced, as Chrome takes them) → { w, h, at(x, y) → [r, g, b] }.
 function png(buf) {
@@ -92,11 +92,7 @@ test("Shelf: spines never through a turning case; one line along each spine; the
     const token = await signIn(B);
     const H = { Authorization: "Bearer " + token };
     await fetch(B + "/api/settings/shelf", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, H), body: JSON.stringify({ enabled: true }) });
-    for (let i = 0; i < 150; i++) {
-      const st = await (await fetch(B + "/api/status", { headers: H })).json();
-      if (st.index_count >= 10 && !st.scan.running) break;
-      await sleep(100);
-    }
+    await scanned(B, H, st => st.index_count >= 10 && !st.scan.running, "10 albums in, the scan ended");
     const at = async (size, look, fn) => {
       const b = await Browser.launch(Object.assign({ mouse: true }, size));
       try {

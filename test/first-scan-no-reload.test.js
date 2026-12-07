@@ -20,6 +20,7 @@ const os = require("os");
 const path = require("path");
 const { gen, haveFfmpeg } = require("./fixtures");
 const { signIn } = require("./auth-helper");
+const { scanned } = require("./scanned");
 const { Browser, findBrowser } = require("./browser-harness");
 const { createServer, built } = require("./server");
 
@@ -38,7 +39,7 @@ test("a page opened on an empty library fills as albums come, and is not reloade
   const token = await signIn(B);
   const H = { Authorization: "Bearer " + token };
   const status = async () => (await (await fetch(B + "/api/status", { headers: H })).json());
-  for (let i = 0; i < 200 && !(await status()).scan.last; i++) await sleep(100);
+  await scanned(B, H, s => s.scan.last, "the first scan ended");
 
   const b = await Browser.launch({ width: 1280, height: 900 });
   t.after(() => b.close());

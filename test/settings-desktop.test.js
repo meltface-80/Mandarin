@@ -10,6 +10,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const { haveFfmpeg, makeLibrary } = require("./fixtures");
 const { signIn } = require("./auth-helper");
+const { scanned } = require("./scanned");
 const { Browser, findBrowser } = require("./browser-harness");
 
 const skip = (!haveFfmpeg() && "ffmpeg is not installed") || (!findBrowser() && !process.env.CI && "no Chromium or Chrome (set CHROME_PATH)");
@@ -88,11 +89,7 @@ test("Settings on a tablet or desktop: the list at the side menu's width, each p
   try {
     const token = await signIn(B);
     const H = { Authorization: "Bearer " + token };
-    for (let i = 0; i < 100; i++) {
-      const st = await (await fetch(B + "/api/status", { headers: H })).json();
-      if (st.index_count >= 3 && !st.library_importing) break;
-      await new Promise(r => setTimeout(r, 100));
-    }
+    await scanned(B, H, st => st.index_count >= 3 && !st.library_importing, "3 albums in, no import under way");
     const run = async (size) => {
       const b = await Browser.launch(size);
       try {

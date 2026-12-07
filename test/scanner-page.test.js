@@ -14,6 +14,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const { haveFfmpeg, makeLibrary } = require("./fixtures");
 const { signIn } = require("./auth-helper");
+const { scanned } = require("./scanned");
 const { Browser, findBrowser } = require("./browser-harness");
 
 const skip = (!haveFfmpeg() && "ffmpeg is not installed") || (!findBrowser() && !process.env.CI && "no Chromium or Chrome (set CHROME_PATH)");
@@ -139,13 +140,7 @@ async function withPage(lib, fn) {
     const token = await signIn(B);
     const H = { Authorization: "Bearer " + token, "Content-Type": "application/json" };
     // The first scan done, however busy the machine (item 572): it was given 10 s and then gone on without.
-    let scanned = false;
-    for (let i = 0; i < 600 && !scanned; i++) {
-      const st = await (await fetch(B + "/api/status", { headers: H })).json();
-      scanned = st.index_count >= 3 && !st.library_importing;
-      if (!scanned) await new Promise(r => setTimeout(r, 100));
-    }
-    assert.ok(scanned, "the library scanned");
+    await scanned(B, H, st => st.index_count >= 3 && !st.library_importing, "3 albums in, no import under way");
     // Album One left unidentified, Hi Res proposed, Best Of applied, as the scan would have them.
     const key = t => ctx.db.raw.prepare("SELECT key FROM albums WHERE title = ?").get(t).key;
     const put = ctx.db.raw.prepare("INSERT INTO album_matches(key, mbid, distance, status, candidate, checked_at, applied_at, itunes) VALUES(?, ?, ?, ?, ?, ?, ?, 'asked')");

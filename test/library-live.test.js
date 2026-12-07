@@ -21,6 +21,7 @@ const assert = require("node:assert");
 const path = require("path");
 const { makeLibrary, gen, haveFfmpeg } = require("./fixtures");
 const { signIn } = require("./auth-helper");
+const { scanned } = require("./scanned");
 const { Browser, findBrowser } = require("./browser-harness");
 const { createServer, built } = require("./server");
 
@@ -43,14 +44,14 @@ test("albums added show up by themselves: Home's Library row and the Library wal
   const token = await signIn(B);
   const H = { Authorization: "Bearer " + token };
   const status = async () => (await (await fetch(B + "/api/status", { headers: H })).json());
-  for (let i = 0; i < 200 && (await status()).index_count < 3; i++) await sleep(100);
+  await scanned(B, H, s => s.index_count >= 3, "3 albums in");
   // A new album copied in, and the library scan that finds it.
   let n = 0;
   const add = async (title) => {
     const before = (await status()).index_count;
     gen(path.join(lib.music, "New Artist " + (++n), title, "01 One.flac"), { tags: { title: "One", artist: "New Artist " + n, album: title, track: 1 } });
     await fetch(B + "/api/library/rescan", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, H), body: "{}" });
-    for (let i = 0; i < 300 && (await status()).index_count <= before; i++) await sleep(100);
+    await scanned(B, H, s => s.index_count > before, title + " in");
   };
 
   await t.test("the mark: on a signed-in device's answers only, and moved by an album added", async () => {
