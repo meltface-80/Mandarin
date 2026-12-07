@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- New - Bookmarks (web and app): the Library's Focus and Sort saved under a name and opened again in one tap, from the ribbon after Focus and Sort, the side menu or a Home row; kept on the server for every device and in backups
+
 ## v1.3.10
 
 Tidal in hi-res; Qobuz and Tidal asked for what each player takes; History; Smart Picks rebuilt; one backup of everything; every MusicBrainz release in the pack.
