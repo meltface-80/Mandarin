@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- New - The Shelf on a phone or tablet held upright is a list you scroll: each album's cover, artist and title, genre, quality and year; tap to open, Spin moves the list (web and app). On its side and on a computer, the 3D shelf as before
+
 ## v1.3.10
 
 Tidal in hi-res; Qobuz and Tidal asked for what each player takes; History; Smart Picks rebuilt; one backup of everything; every MusicBrainz release in the pack.

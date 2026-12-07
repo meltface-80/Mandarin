@@ -236,6 +236,7 @@ internal object ContractLabels2 {
         "album.similar-albums-more" to listOf("More", "Less"),
         "shelf.back" to listOf("Back to Mandarin"),
         "shelf.stage" to listOf("{album} by {artist}, {n} of {count}. Arrow keys move along the shelf, Enter turns the case over."),
+        "shelf.row" to listOf("{album} by {artist}"),
         "shelf.undo" to listOf("Undo last choice"),
         "shelf.note-reset" to listOf("Reset shelf"),
         "shelf.pick-tab" to listOf("Show the choices", "Hide the choices"),

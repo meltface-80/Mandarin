@@ -85,7 +85,10 @@ const DRIVE = `
   const $f = (s) => { const d = fdoc(); return d ? d.querySelector(s) : null; };
   const viewOpen = () => !ov.classList.contains("hidden") && ov.classList.contains("on");
   const albumShown = (t) => { const m = $f("#album-modal"); return !!m && !m.classList.contains("hidden") && !!$f("#modal-tracks li.t-row") && (!t || ($f("#modal-title") || {}).textContent === t); };
-  const turnOver = async () => { await until(() => front(), 4000); const c = mid(front()), t = S().title; tap(c.x, c.y);
+  // Upright (a phone or a tablet, item 569) the shelf is rows: the row in front tapped opens it, as the case does.
+  const turnOver = async () => { const t = S().title;
+    if (document.documentElement.classList.contains("shelf-rows")) { await until(() => $("#rows .row.is-front"), 4000); $("#rows .row.is-front").click(); }
+    else { await until(() => front(), 4000); const c = mid(front()); tap(c.x, c.y); }
     await until(() => viewOpen() && !ov.classList.contains("loading") && albumShown(t), 20000);
     await until(() => ov.getAnimations({ subtree: false }).every(a => a.playState !== "running"), 4000); await new Promise(r => requestAnimationFrame(r)); };
   // At rest: no move under way, on a case, nothing on the shelf still moving; then a frame.
