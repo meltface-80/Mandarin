@@ -1,0 +1,95 @@
+/*
+ * zone-picker.css — the zone picker (the mini player's #mt-zone-popover, Now playing's #np-device-popover) and the volume
+ * sheet (#mt-vol-popover, #np-vol-popover) in Mallard's look (bug list item 573, the owner: "Adopt the visual appearance
+ * of the zone selector within Mallard … I want the volume slider for Mandarin to have visual appearance similar to the
+ * new zone selector"). From Mallard's zone-picker.css and zone-views.css (its items 195, 214 and 261), less the volume
+ * Mallard puts inside its picker: Mandarin's sheet stays where it was, opened by its own button.
+ *
+ * THE PICKER: 252 wide on the darker ground (--picker-bg: the page's ground at .97), its brass edge, corners of 14, 10 of
+ * padding, the modal shadow. ALL ZONES over three boxed buttons (Pause, Mute, Unmute: an 18 brass glyph over its word at
+ * 11/600, the raised ground in the brass edge, corners of 10), a hairline; PLAY ON over the rooms (15, corners of 8, the
+ * one playing here brass and bold on the soft brass); a hairline over Group zones and Device power, boxed the same.
+ * THE SHEET: the picker's ground, edge, corners and shadow; the speaker (22) and the level (18/600) in brass as the
+ * picker's volume has them; a 6 track, brass to the thumb, the thumb a 22 brass disc with its shadow a pixel under it;
+ * the scale's ends 14 in brass; − and + brass rings of 38, 16 apart. A muted room's speaker is struck through.
+ * The Android app's PlayOnMenu and VolumeSheet draw the same numbers (core ZonePicker; test/zone-picker-numbers.test.js).
+ * Copyright (c) 2026 Lewis Menzies (Music Duck / MusicD). Released under the MIT License.
+ */
+
+/* ---- The picker ---------------------------------------------------------------------------------------------------- */
+.mt-zone-popover, .np-popover.np-device-popover {
+  width: 252px; min-width: 0;
+  padding: 10px;
+  background: var(--picker-bg);
+  border: 1px solid var(--glass-edge);
+  border-radius: 14px;
+  box-shadow: var(--shadow-modal);
+  text-align: left;   /* Now playing centres its text: the picker is left, as Mallard's (its item 195) */
+}
+
+/* A row of boxed buttons, under ALL ZONES (a hairline under it) and under the rooms (a hairline over it). */
+.zone-all-row, .zone-tools-row { display: flex; gap: 6px; }
+.zone-all-row { padding: 0 4px 10px; margin-bottom: 8px; border-bottom: 1px solid var(--panel-hairline); }
+.zone-tools-row { padding: 10px 4px 2px; margin-top: 8px; border-top: 1px solid var(--panel-hairline); }
+.zone-all-btn {
+  flex: 1 1 0; min-width: 0;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 8px 4px; margin: 0;
+  background: var(--bg-elev); border: 1px solid var(--glass-edge); border-radius: 10px;
+  color: var(--text); font: inherit; font-size: 11px; font-weight: 600; line-height: 15px;
+  cursor: pointer;
+  transition: background .15s ease;
+}
+.zone-all-btn svg { width: 18px; height: 18px; flex: 0 0 auto; color: var(--accent-text); }
+.zone-all-btn span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zone-all-btn:hover { background: var(--bg-elev-2); }
+.zone-all-btn:active { transform: scale(.97); }
+
+/* ---- The volume sheet ---------------------------------------------------------------------------------------------- */
+.vol-sheet, .np-popover.vol-sheet {
+  background: var(--picker-bg);
+  border: 1px solid var(--glass-edge);
+  border-radius: 14px;
+  box-shadow: var(--shadow-modal);
+}
+.vol-readout { gap: 8px; }
+.vol-readout .vol-icon { color: var(--accent); }
+.vol-readout .vol-icon svg { width: 22px; height: 22px; }
+.vol-readout .vol-icon .vol-icon-mute { display: none; }
+.vol-sheet.is-muted .vol-readout .vol-icon .vol-icon-on { display: none; }
+.vol-sheet.is-muted .vol-readout .vol-icon .vol-icon-mute { display: block; }
+.vol-readout .vol-value {
+  min-width: 34px;
+  font-size: 18px; font-weight: 600; line-height: 1.2; color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.vol-scale { color: var(--accent); font-size: 14px; }
+
+/* The track, drawn as the track; the thumb lifted (6 − 22) / 2 = −8 onto its middle. */
+input.vol-range::-webkit-slider-runnable-track {
+  height: 6px; border-radius: 3px; border: 0;
+  background: linear-gradient(to right,
+    var(--accent) 0%, var(--accent) var(--vol-fill, 50%),
+    var(--border) var(--vol-fill, 50%), var(--border) 100%);
+}
+input.vol-range::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 22px; height: 22px; margin-top: -8px; border-radius: 50%;
+  background: var(--accent); border: 0;
+  box-shadow: 0 1px 0 rgba(0,0,0,.45);
+}
+input.vol-range::-moz-range-track { height: 6px; border-radius: 3px; background: var(--border); }
+input.vol-range::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--accent); }
+input.vol-range::-moz-range-thumb {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--accent); border: 0;
+  box-shadow: 0 1px 0 rgba(0,0,0,.45);
+}
+
+/* − and +: brass rings of 38 on the raised ground, 16 apart (the row's 14 and 2 more). */
+.vol-step {
+  width: 38px; height: 38px;
+  background: var(--bg-elev-2); border: 1px solid var(--accent); color: var(--accent);
+}
+.vol-step + .vol-step { margin-left: 2px; }
+.vol-step-icon { width: 19px; height: 19px; }
