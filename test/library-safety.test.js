@@ -45,8 +45,13 @@ async function until(fn, what, ms = 60000) {
 }
 /* A folder let go (the page's Forget on a missing folder): { status, removed, error }. */
 async function forget(s, dir) {
-  const r = await s.postJ("/api/library/forget-folder", { dir });
-  return Object.assign({ status: r.status }, r.j);
+  // A scan running is refused ("try again when it's done"): the watch's own, after a test moved a folder, done first
+  // (item 574). Asked again until it is; any other answer is the test's.
+  for (const t0 = Date.now(); ;) {
+    const r = await s.postJ("/api/library/forget-folder", { dir });
+    if (!(r.status === 409 && /scan is running/.test(String(r.j && r.j.error))) || Date.now() - t0 > 30000) return Object.assign({ status: r.status }, r.j);
+    await new Promise(res => setTimeout(res, 200));
+  }
 }
 /* A music folder added in Settings, and the scan it starts waited for until [ready]. */
 async function addFolder(s, dir, ready) {

@@ -101,11 +101,14 @@ test("Edit album's Match by sound at a phone's size: beside Find match, how far 
   try {
     const token = await signIn(B);
     const H = { Authorization: "Bearer " + token, "Content-Type": "application/json" };
-    for (let i = 0; i < 100; i++) {
+    // The first scan done, however busy the machine (item 574): it was given 10 s and then gone on without.
+    let scanned = false;
+    for (let i = 0; i < 600 && !scanned; i++) {
       const st = await (await fetch(B + "/api/status", { headers: H })).json();
-      if (st.index_count >= 1 && !st.library_importing) break;
-      await new Promise(r => setTimeout(r, 100));
+      scanned = st.index_count >= 1 && !st.library_importing;
+      if (!scanned) await new Promise(r => setTimeout(r, 100));
     }
+    assert.ok(scanned, "the library scanned");
     ctx.db.setSetting("acoustidKey", "good-key");
     // As the scan left it: unidentified, nothing near by name.
     const key = ctx.db.raw.prepare("SELECT key FROM albums WHERE title = 'Rip 9'").get().key;
