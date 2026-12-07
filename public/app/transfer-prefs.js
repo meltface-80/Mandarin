@@ -106,11 +106,13 @@
     if (k === "homeRoom") save({ homeRoom: t.value });
     else if (k) save({ [k]: !!t.checked });
   });
-  // Asked as the pane opens (another device may have changed them), and once now.
-  document.addEventListener("click", (e) => {
-    const t = e.target;
-    if (t && t.closest && t.closest('[data-pane="playback"].settings-nav-item')) load();
-  });
+  // Asked each time the pane is shown (another device may have changed them), however it was opened: never on a page
+  // that doesn't show it, as the Shelf's album frame (item 570).
+  const view = block.closest(".settings-view");
+  const shown = () => !!view && !view.classList.contains("hidden");
+  let was = false;
+  const look = () => { const now = shown(); if (now && !was) load(); was = now; };
+  if (view) new MutationObserver(look).observe(view, { attributes: true, attributeFilter: ["class"] });
   draw();
-  load();
+  look();
 })();
