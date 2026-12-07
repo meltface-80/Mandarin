@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Changed - Opus away from home is made by the same chain as Mallard's: the file in 64-bit float, 3 dB of headroom, resampled to 48 kHz by soxr at its very high quality, handed to the encoder as 32-bit float at 256 kbps, and +3 dB written into the Opus file's own header, which the app's decoder applies as it plays: the same level, the peaks between the samples whole, and what is stored within full scale. Every Opus made before is made again the first time it is asked for
 - Fixed - The album page's main genre after the length reads "Alt. & Indie" rather than being cut to "Alternative &…"; the share card and About keep the full name (web and app)
 
 ## v1.3.11
