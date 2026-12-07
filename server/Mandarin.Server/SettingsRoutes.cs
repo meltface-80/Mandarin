@@ -135,7 +135,7 @@ internal static partial class Library
                 if (HomeSections.IsId(id))
                 {
                     var sec = kept == null ? HomeSections.Kept(ro) : kept.Select(k => k.Sec).FirstOrDefault(k => k.Id == id);
-                    if (sec != null && on && out_.Count(x => x.Item3 != null) < HomeSections.Max) out_.Add((id, true, sec));
+                    if (sec != null && on) out_.Add((id, true, sec));
                 }
                 else if (HomeRowIds.Contains(id)) out_.Add((id, on, null));
             }

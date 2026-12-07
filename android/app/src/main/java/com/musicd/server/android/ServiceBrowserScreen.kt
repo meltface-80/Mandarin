@@ -117,22 +117,19 @@ internal object ServiceBrowsers {
  * picture, name and biography, their albums with Load more. A tile opens the album's own page natively (the server makes
  * its library rows first, [onAlbum] with its offset); its favourite is read again when the browser comes back.
  * [kept] holds what it shows; [startArtist] an artist to open straight away (the search's), [startSearch] words to search
- * for straight away (Pitchfork's Find on Qobuz), [startTab] the section to open on (Home's row of it, item 568). A pill
- * held offers Add to Home above it (HomeAddPop.kt), the section then a row of Home's.
+ * for straight away (Pitchfork's Find on Qobuz). A pill held offers Add to Home above it (item 568, HomeAddPop.kt), the
+ * section then a row of Home's.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun ServiceBrowserScreen(kept: ServiceKept, startArtist: Pair<String, String>?, startSearch: String, prefs: WallPrefs, client: () -> ServerClient?, onClose: () -> Unit, onAlbum: (Long) -> Unit,
-                                  startTab: String = "") {
+internal fun ServiceBrowserScreen(kept: ServiceKept, startArtist: Pair<String, String>?, startSearch: String, prefs: WallPrefs, client: () -> ServerClient?, onClose: () -> Unit, onAlbum: (Long) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
     val service = kept.service
     val (cols, _) = wallColumns(prefs)
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
-    // The section asked to open on is its own tab before Tidal has said its lists.
-    fun tabOf(id: String): ServiceTab = kept.tabs.firstOrNull { it.id == id }
-        ?: ServiceTab(id, id, "featured").takeIf { id.isNotEmpty() && id == startTab } ?: kept.tabs.first()
+    fun tabOf(id: String): ServiceTab = kept.tabs.firstOrNull { it.id == id } ?: kept.tabs.first()
     // The pill held (item 568): Add to Home offered above it.
     var held by remember { mutableStateOf<String?>(null) }
     fun addHome(t: ServiceTab) {
@@ -210,7 +207,6 @@ internal fun ServiceBrowserScreen(kept: ServiceKept, startArtist: Pair<String, S
     LaunchedEffect(Unit) {
         if (!kept.started) {
             kept.started = true
-            if (startTab.isNotEmpty()) kept.tab = startTab
             showTab(kept.tab)
             if (startSearch.isNotBlank()) kept.field = startSearch
             startArtist?.let { (id, name) -> if (id.isNotEmpty()) showArtist(id, name) }

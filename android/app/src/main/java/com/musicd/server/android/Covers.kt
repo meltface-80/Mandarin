@@ -101,6 +101,8 @@ internal fun rememberTileCover(key: String?, size: Int, client: () -> ServerClie
     LaunchedEffect(key, size) {
         if (key == null || image != null) return@LaunchedEffect
         image = if (key.startsWith("phone-")) withContext(Dispatchers.IO) { Covers.phone(context, key, size) }
+        // A Qobuz or Tidal section's album on Home or its wall (item 568): its cover at the service's own address.
+        else if (key.startsWith("https://") || key.startsWith("http://")) withContext(Dispatchers.IO) { fetchWebImage(key) }
         else Covers.server(context, client() ?: return@LaunchedEffect, key, size)
     }
     return image

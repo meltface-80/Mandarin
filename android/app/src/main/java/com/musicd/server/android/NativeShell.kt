@@ -158,8 +158,6 @@ private fun Shell(client: () -> ServerClient?) {
                 // The Library's bookmarks (item 567): their screen, or the Library opened on one.
                 onBookmarks = { nav.navigate(ShellRoute.bookmarks(args.second)) },
                 onBookmark = { view -> openBookmark(nav, view) },
-                // A Qobuz or Tidal section's row (item 568): its title opens the browser on that section.
-                onService = { service, tab -> nav.navigate(ShellRoute.serviceBrowser(service, args.second, tab = tab)) },
                 onNowPlaying = { id -> nav.navigate(ShellRoute.nowPlaying(id)) { launchSingleTop = true } },
                 onRoom = NativeShell::roomChosen,
                 onNav = NativeShell::homeNav,
@@ -225,7 +223,17 @@ private fun Shell(client: () -> ServerClient?) {
         composable(ShellRoute.WALL, arguments = listOf(navArgument(ShellRoute.KIND) { type = NavType.StringType }, navArgument(ShellRoute.ZONE) { type = NavType.StringType; defaultValue = "" },
             navArgument(ShellRoute.FILTER) { type = NavType.StringType; defaultValue = "" })) { entry ->
             val zone = entry.arguments?.getString(ShellRoute.ZONE).orEmpty()
-            WallScreen(entry.arguments?.getString(ShellRoute.KIND).orEmpty(), entry.arguments?.getString(ShellRoute.FILTER).orEmpty(), WallPrefs.parse(NativeShell.prefs), zone, client,
+            val kind = entry.arguments?.getString(ShellRoute.KIND).orEmpty()
+            // A Qobuz or Tidal section's wall (item 568): its row's id the kind.
+            if (com.musicd.server.client.HomeServices.isSection(kind)) ServiceWall(kind, WallPrefs.parse(NativeShell.prefs), zone, client,
+                onBack = { nav.popBackStack() },
+                onAlbum = { offset, z, list -> nav.navigate(ShellRoute.album(offset, z, "", AlbumLists.put(list), list.index)) },
+                onNowPlaying = { id -> nav.navigate(ShellRoute.nowPlaying(id)) { launchSingleTop = true } },
+                onRoom = NativeShell::roomChosen,
+                onNav = { what -> navTap(nav, what) },
+                onPage = { what, arg -> handOver(nav, what, arg) }
+            )
+            else WallScreen(kind, entry.arguments?.getString(ShellRoute.FILTER).orEmpty(), WallPrefs.parse(NativeShell.prefs), zone, client,
                 onBack = { nav.popBackStack() },
                 onAlbum = { offset, z, list -> nav.navigate(ShellRoute.album(offset, z, "", AlbumLists.put(list), list.index)) },
                 onNowPlaying = { id -> nav.navigate(ShellRoute.nowPlaying(id)) { launchSingleTop = true } },

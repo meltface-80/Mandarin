@@ -72,7 +72,7 @@ private val ROW_GAP = 20.dp
  */
 @Composable
 internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerClient?, onAlbum: (Long, String, NavList) -> Unit, onWall: (String, String) -> Unit, onLibrary: () -> Unit, onPicks: () -> Unit,
-                        onBookmarks: () -> Unit, onBookmark: (LibraryView) -> Unit, onService: (String, String) -> Unit,
+                        onBookmarks: () -> Unit, onBookmark: (LibraryView) -> Unit,
                         onNowPlaying: (String) -> Unit, onRoom: (String) -> Unit, onNav: (String) -> Unit, onPage: (String, String?) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -158,7 +158,8 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
             for (row in HomeKept.layout) {
                 if (!HomeKept.on(row)) continue
                 val sec = HomeServices.section(row)
-                if (sec != null) { item(row.id) { ServiceRow(sec, prefs, onTitle = { onService(sec.service, sec.tab) }, onOpen = ::openService) }; continue }
+                // A Qobuz or Tidal section (item 568): its title the album grid of its albums (the wall of its row's id, ServiceWall.kt).
+                if (sec != null) { item(row.id) { ServiceRow(sec, prefs, coverPx, client, onTitle = { onWall(row.id, "") }, onOpen = ::openService) }; continue }
                 when (row.id) {
                     "picks" -> if (HomeKept.picks.isNotEmpty()) item(row.id) {
                         Column {

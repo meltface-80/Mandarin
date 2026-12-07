@@ -96,6 +96,10 @@ internal object ContractLabels1 {
         "library.select-clear" to listOf("Clear selection"),
         "wall.back" to listOf("Back to Home"),
         "wall.reshuffle" to listOf("Shuffle new albums"),
+        "wall.page-menu" to listOf("Actions for these albums"),
+        "wall.play-all" to listOf("Play all"),
+        "wall.queue-all" to listOf("Add all to queue"),
+        "wall.select-albums" to listOf("Select albums"),
         "wall.album" to listOf("{album} by {artist}", "{album}"),
         "wall.select-cancel" to listOf("Cancel selection"),
         "wall.select-menu" to listOf("Actions for {n} selected albums", "Actions for 1 selected album"),
@@ -297,11 +301,5 @@ internal object ContractLabels1 {
         "settings-shelf.back" to listOf("Back to settings"),
         "settings-shelf.info" to listOf("About {setting}"),
         "settings-shelf.enabled" to listOf("Shelf"),
-        "settings-away.back" to listOf("Back to settings"),
-        "settings-away.enabled" to listOf("Built-in Tailscale"),
-        "settings-away.signin" to listOf("Sign in to Tailscale"),
-        "settings-away.signout" to listOf("Sign out of Tailscale"),
-        "settings-away.info" to listOf("More information", "About {setting}"),
-        "settings-away.phone-open" to listOf("Tailscale"),
     )
 }

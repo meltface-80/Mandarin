@@ -209,13 +209,17 @@
       }
     },
     "wall": {
-      "page": "a wall Home links to (its row's heading tapped): Listen later, Favourites, Recently played, Not played in 6 months, or Random albums with its reshuffle, or a genre's albums (a card of Browse by genre tapped, with the reshuffle too); in the Android app, Downloaded albums and Music on device (the latter with the Library wall's Focus and Sort); the heading, the bar's Back over the albums, the tiles in #album-grid; the mini player and the row are their own screens",
-      "native": ["android/app/src/main/java/com/musicd/server/android/WallScreen.kt", "android/app/src/main/java/com/musicd/server/android/AlbumTile.kt", "android/app/src/main/java/com/musicd/server/android/WallGrid.kt", "android/app/src/main/java/com/musicd/server/android/WallSelect.kt"],
+      "page": "a wall Home links to (its row's heading tapped): Listen later, Favourites, Recently played, Not played in 6 months, or Random albums with its reshuffle, or a genre's albums (a card of Browse by genre tapped, with the reshuffle too), or a Qobuz or Tidal section's albums (its title on Home tapped, item 568: every album of it, the bar's ⋯ playing or queueing them all); in the Android app, Downloaded albums and Music on device (the latter with the Library wall's Focus and Sort); the heading, the bar's Back over the albums, the tiles in #album-grid; the mini player and the row are their own screens",
+      "native": ["android/app/src/main/java/com/musicd/server/android/WallScreen.kt", "android/app/src/main/java/com/musicd/server/android/AlbumTile.kt", "android/app/src/main/java/com/musicd/server/android/WallGrid.kt", "android/app/src/main/java/com/musicd/server/android/WallSelect.kt", "android/app/src/main/java/com/musicd/server/android/ServiceWall.kt"],
       "preview": false,
       "items": {
         "back": { "kind": "action", "label": "Back to Home" },
         "title": { "kind": "shows" },
         "reshuffle": { "kind": "action", "label": "Shuffle new albums", "when": "the random wall, or a genre's" },
+        "page-menu": { "kind": "action", "label": "Actions for these albums", "when": "a Qobuz or Tidal section's wall with albums, none picked (item 568)" },
+        "play-all": { "kind": "action", "label": "Play all", "in": "page-menu" },
+        "queue-all": { "kind": "action", "label": "Add all to queue", "in": "page-menu" },
+        "select-albums": { "kind": "action", "label": "Select albums", "in": "page-menu" },
         "banner": { "kind": "shows", "when": "the wall is empty, or the library can't be read yet" },
         "album": { "kind": "action", "label": ["{album} by {artist}", "{album}"], "each": true },
         "album-art": { "kind": "shows", "each": true },
@@ -232,7 +236,7 @@
         "select-play-now": { "kind": "action", "label": "Play now", "in": "select-menu" },
         "select-play-next": { "kind": "action", "label": "Play next", "in": "select-menu" },
         "select-queue": { "kind": "action", "label": "Add to end of queue", "in": "select-menu" },
-        "select-later": { "kind": "action", "label": "Listen later", "in": "select-menu" },
+        "select-later": { "kind": "action", "label": "Listen later", "in": "select-menu", "when": "none of a Qobuz or Tidal section's albums picked (item 568)" },
         "select-merge": { "kind": "action", "label": "Merge albums", "in": "select-menu", "when": "two albums or more of your own files picked (bug list item 512): one album, the first volume or disc first" },
         "select-unmerge": { "kind": "action", "label": "Unmerge", "in": "select-menu", "when": "one album picked that is a merge of albums (item 512)" },
         "select-clear": { "kind": "action", "label": "Clear selection", "in": "select-menu" }
@@ -310,7 +314,7 @@
         "bookmark": { "kind": "action", "label": "{name}", "each": true, "when": "there are bookmarks" },
         "bookmark-art": { "kind": "shows", "each": true, "when": "there are bookmarks" },
         "bookmark-name": { "kind": "shows", "each": true, "when": "there are bookmarks" },
-        "service-title": { "kind": "action", "label": "{section}", "each": true, "when": "a Qobuz or Tidal section added to Home from its browser (item 568): it opens the browser on that section" },
+        "service-title": { "kind": "action", "label": "{section}", "each": true, "when": "a Qobuz or Tidal section added to Home from its browser (item 568), its name the pill's: it opens the album grid of its albums (wall)" },
         "aotd-badge": { "kind": "shows", "when": "today's album, not yet played today: its ★ Today, on its tile in the strip" },
         "downloads-title": { "kind": "action", "label": "Downloaded albums", "when": "the Android app, with an album on the phone or on its way" },
         "phone-title": { "kind": "action", "label": "Music on device", "when": "the Android app, with a folder of music on the phone" },

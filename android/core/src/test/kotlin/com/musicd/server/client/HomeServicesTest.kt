@@ -7,7 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** A Qobuz or Tidal section on Home (item 568): the words, the row's parts, and Settings → Home Screen with it, as the page's home-services.js. */
+/** A Qobuz or Tidal section on Home (item 568): the words, the row's parts, its albums as tiles and as the library's, and Settings → Home Screen with it, as the page's home-services.js. */
 class HomeServicesTest {
     private val best = HomeRow("svc:qobuz:best-sellers", true, null, "Best Sellers")
     private val rising = HomeRow("svc:tidal:rising", true, null, "Rising")
@@ -27,12 +27,28 @@ class HomeServicesTest {
         assertFalse(HomeServices.isSection("later"))
     }
 
-    @Test fun `the words - Add to Home, what it says, the section's name in the list`() {
+    @Test fun `the words - Add to Home, what it says, the section's name in the list the pill's, the service before it only where two share it`() {
         assertEquals("Add to Home", HomeServices.ADD)
         assertEquals("“Best Sellers” added to Home", HomeServices.added("Best Sellers", false))
         assertEquals("“Best Sellers” is on Home already", HomeServices.added("Best Sellers", true))
-        assertEquals("New Releases · Qobuz", HomeServices.listed("New Releases", "qobuz"))
-        assertEquals("New Releases · Tidal", HomeServices.listed("New Releases", "tidal"))
+        val qNew = HomeRow("svc:qobuz:new-releases", true, null, "New Releases")
+        val tNew = HomeRow("svc:tidal:new-releases", true, null, "new releases ")
+        assertEquals(mapOf(best.id to "Best Sellers", rising.id to "Rising"), HomeServices.names(listOf(HomeRow("later", true, null), best, rising)))
+        assertEquals(mapOf(qNew.id to "Qobuz New Releases", tNew.id to "Tidal new releases", best.id to "Best Sellers"), HomeServices.names(listOf(qNew, tNew, best)))
+    }
+
+    @Test fun `a section's albums as Home's and the walls' tiles, then as the library's once the server has made them its rows`() {
+        val albums = listOf(ServiceAlbum("qobuz", "a1", "One", "", "X", "https://img/1.jpg", false), ServiceAlbum("qobuz", "a2", "Two", "Deluxe", "Y", null, true),
+            ServiceAlbum("qobuz", "a3", "Three", "", "Z", null, false))
+        val tiles = albums.mapIndexed { i, a -> HomeServices.summary(a, i) }
+        assertEquals(AlbumSummary(-1_000_000L, "One", "X", "https://img/1.jpg", null, null, null, "qobuz"), tiles[0])
+        assertEquals("Two Deluxe", tiles[1].title)
+        assertTrue("under the library's, apart from a phone's", tiles.all { it.offset < 0 } && tiles.map { it.offset }.toSet().size == 3)
+        assertEquals(listOf(0, 1, 2), tiles.map { HomeServices.placeOf(it.offset) })
+        // Chosen: Three then One; the server made One and Three its rows, Two it couldn't.
+        val got = HomeServices.resolved(listOf(tiles[2], tiles[0], tiles[1]), albums, mapOf("a1" to 41L, "a3" to 43L))
+        assertEquals(listOf(43L to "Three", 41L to "One"), got.map { it.offset to it.title })
+        assertEquals(listOf("play_now", "queue", "select"), HomeServices.PAGE)
     }
 
     @Test fun `what Add to Home sends, and where a section's albums are read`() {
@@ -52,12 +68,12 @@ class HomeServicesTest {
         assertEquals("Couldn’t load.", HomeServices.failure("tidal", "HTTP 500"))
     }
 
-    @Test fun `Settings → Home Screen lists a section by its name and service, moved past and switched as the rest`() {
+    @Test fun `Settings → Home Screen lists a section by the pill's name, moved past and switched as the rest`() {
         val rows = listOf(HomeRow("later", true, null), best, HomeRow("soon", true, null), rising, HomeRow("history", false, null))
         val listed = HomeRowsSettings.listed(rows, 0)
         assertEquals("later,svc:qobuz:best-sellers,svc:tidal:rising,history", listed.joinToString(",") { it.id })
-        assertEquals(ListedRow("svc:qobuz:best-sellers", "Best Sellers · Qobuz", null, true), listed[1])
-        assertEquals("Rising · Tidal", listed[2].name)
+        assertEquals(ListedRow("svc:qobuz:best-sellers", "Best Sellers", null, true), listed[1])
+        assertEquals("Rising", listed[2].name)
         // Moved: past the row the list doesn't show, as the page's drag.
         assertEquals("later,rising,soon,best,history", ids(HomeRowsSettings.swapped(rows, best.id, 1)).replace("svc:qobuz:best-sellers", "best").replace("svc:tidal:rising", "rising"))
         assertEquals("best,later,soon,rising,history", ids(HomeRowsSettings.swapped(rows, best.id, -1)).replace("svc:qobuz:best-sellers", "best").replace("svc:tidal:rising", "rising"))

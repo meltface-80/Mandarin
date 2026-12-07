@@ -3,7 +3,7 @@
 ## Unreleased
 
 - New - Bookmarks (web and app): the Library's Focus and Sort saved under a name and opened again in one tap, from the ribbon after Focus and Sort, the side menu or a Home row; kept on the server for every device and in backups
-- New - A Qobuz or Tidal section on Home (web and app): hold one of the browser's section pills (New Releases, Best Sellers…), then Add to Home; it becomes a carousel like the other rows, its title opening the section, moved or switched off in Settings → Home Screen, kept on the server for every device and in backups
+- New - A Qobuz or Tidal section on Home (web and app): hold one of the browser's section pills (New Releases, Best Sellers…), then Add to Home; it goes to the top of Home as a carousel like the other rows, under the pill's name, its title opening an album grid of all its albums (select and play them, or play or queue them all from its ⋯), moved or switched off in Settings → Home Screen, kept on the server for every device and in backups
 
 ## v1.3.10
 

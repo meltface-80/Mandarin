@@ -2,8 +2,9 @@
 // "Qobuz section - add to home screen (same for Tidal). Long press on one of the section pills shows a popup asking to
 // add to home screen as a carousel like all others"). A section held in its browser and added is a row of Home's layout
 // (the setting "homeRows", which a backup carries) with the id "svc:<service>:<tab>" and the pill's name as its title:
-// moved and switched in Settings → Home Screen as the rest, and switched off it is forgotten until added again. Its
-// albums are the browser's own (/api/<service>/new-releases or /featured?type=<tab>), so nothing here asks the service.
+// moved and switched in Settings → Home Screen as the rest, and switched off it is forgotten until added again; as many
+// as are added (Mallard keeps no count). Its albums are the browser's own (/api/<service>/new-releases or
+// /featured?type=<tab>); HomeSectionRoutes.cs makes the chosen ones library rows to be played.
 // The rules alone, free of the database; SettingsRoutes.cs keeps the layout and HomeSectionRoutes.cs adds to it.
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -15,8 +16,6 @@ internal static partial class HomeSections
 {
     /** The start of a section's row id. */
     public const string Prefix = "svc:";
-    /** The most a layout keeps: Qobuz's five and Tidal's lists, with room over. */
-    public const int Max = 24;
     /** The longest title kept: a pill's name, cut there. */
     public const int TitleMax = 80;
 
