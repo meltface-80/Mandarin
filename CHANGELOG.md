@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New - The Android app switches Offline mode on by itself when the server still can't be reached three minutes after going offline
+- New - Offline, Qobuz, Tidal, Pitchfork, History, Rescan library and Export library in the side menu say "Offline" for a moment instead of opening on nothing (web and app)
 - New - The Shelf on a phone or tablet held upright is a list you scroll: each album's cover, artist and title, genre, quality and year; tap to open, Spin moves the list (web and app). On its side and on a computer, the 3D shelf as before
 - Changed - Qobuz's and Tidal's logo at the top right of every cover of theirs, in proportion to it: the album page, Now playing, the mini player, the Shelf bar, Smart Picks, the Qobuz and Tidal browsers and search, and the share card (its Pitchfork score now top left) (web and app)
 - New - Bookmarks (web and app): the Library's Focus and Sort saved under a name and opened again in one tap, from the ribbon after Focus and Sort, the side menu or a Home row; kept on the server for every device and in backups

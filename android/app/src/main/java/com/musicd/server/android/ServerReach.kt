@@ -7,6 +7,7 @@ import android.os.Looper
 import android.os.SystemClock
 import com.musicd.server.client.AwayStood
 import com.musicd.server.client.LookWait
+import com.musicd.server.client.OfflineAuto
 import com.musicd.server.client.OfflineKind
 import com.musicd.server.client.OneLoop
 import com.musicd.server.client.Retry
@@ -17,7 +18,8 @@ import java.util.concurrent.Executors
  * until the WebView went). Online the screens ask the server; offline (Offline mode on, no network, or the server not
  * answering) they are answered by the phone ([OfflineNow]), and the server is looked for now and then, the screens going
  * back to it once it answers. The timings are the page's: three looks over about ten seconds at the start, then one every
- * quarter of a minute, two missed in a row being offline.
+ * quarter of a minute, two missed in a row being offline. Still not found three minutes after going offline, looked for
+ * on screen, Offline mode is switched on by itself, as Mallard does (item 571, core [OfflineAuto]).
  */
 internal class ServerReach(private val a: MainActivity) {
     private val main = Handler(Looper.getMainLooper())
@@ -40,6 +42,8 @@ internal class ServerReach(private val a: MainActivity) {
     /** Away acted on by the screens once it has stood three seconds on screen (item 487): [NativeShell.away]. */
     private val stood = AwayStood()
     private val awayAgain = Runnable { awayLook() }
+    /** Offline mode switched on by itself once the server has been missed three minutes more on screen (item 571, as Mallard). */
+    private val auto = OfflineAuto()
     /** The wait's end if the look hasn't answered by then: its repair of the way to the server can take twenty seconds. */
     private val waitMost = Runnable { if (wait.waiting) phoneAnswers("not found in time") }
     /** The server looked for off screen and not found, in a row. */
@@ -80,6 +84,7 @@ internal class ServerReach(private val a: MainActivity) {
         reached = false
         liveFailures = 0
         OfflineNow.goOnline(Store.playRoom(a))
+        auto.reset()
         main.removeCallbacks(serverWatch)
         // The screens to the server: one whose load failed asks again (item 157).
         Reach.bump()
@@ -91,6 +96,8 @@ internal class ServerReach(private val a: MainActivity) {
         onScreen = true
         awayLook()
         if (offline) {
+            // Off screen nothing was watched: the three minutes before Offline mode switches itself on start again (item 571).
+            auto.restart(SystemClock.elapsedRealtime())
             // The server is looked for at once, and until that look answers the screens keep its rooms (item 485).
             if (!Store.offlineMode(a) && Away.hasNetwork(a)) {
                 AppLog.line("REACH", "on screen again offline: the screens keep the server's rooms as last answered while it is looked for")
@@ -160,6 +167,7 @@ internal class ServerReach(private val a: MainActivity) {
         AppLog.line("REACH", "offline: the screens answered by the phone (" + (if (Store.offlineMode(a)) "Offline mode" else "the server can't be reached") + ")", anomaly = !Store.offlineMode(a))
         offline = true
         reached = false
+        if (Store.offlineMode(a)) auto.reset() else auto.lost(SystemClock.elapsedRealtime())
         ++seq
         waitOver()
         OfflineNow.goOffline(if (Store.offlineMode(a)) OfflineKind.MODE else OfflineKind.APP, Store.phoneZone(a))
@@ -236,7 +244,7 @@ internal class ServerReach(private val a: MainActivity) {
             if (!offline || a.isFinishing) return
             // Offline mode: the server isn't looked for (switching it off does that).
             if (Store.offlineMode(a)) { waitOver(); return }
-            if (!Away.hasNetwork(a)) { waitOver(); main.postDelayed(this, 10_000); return }
+            if (!Away.hasNetwork(a)) { waitOver(); if (missedLong()) return; main.postDelayed(this, 10_000); return }
             val mine = look
             watching.execute {
                 runCatching { Away.checkAndWait(a) }
@@ -248,10 +256,23 @@ internal class ServerReach(private val a: MainActivity) {
                     wait.answered(mine, back)
                     if (waited && !wait.waiting && !back) phoneAnswers("not found") else OfflineNow.looking.value = wait.waiting
                     // Off screen, less and less often (item 158: every ten seconds all night).
-                    if (back) { AppLog.line("REACH", "the server is back"); watchMisses = 0; go() } else main.postDelayed(this, if (onScreen) 10_000L else Retry.offScreen(++watchMisses))
+                    if (back) { AppLog.line("REACH", "the server is back"); watchMisses = 0; go() } else if (!missedLong()) main.postDelayed(this, if (onScreen) 10_000L else Retry.offScreen(++watchMisses))
                 }
             }
         }
+    }
+
+    /**
+     * A look for the server missed, or found no network to look over (item 571): counted, and once three minutes more of
+     * them have gone by on screen, Offline mode switched on as the side menu's switch does it, as Mallard does. True then,
+     * and nothing more is looked for (Offline mode on, only switching it off looks again).
+     */
+    private fun missedLong(): Boolean {
+        if (!auto.looked(false, SystemClock.elapsedRealtime(), onScreen)) return false
+        AppLog.line("REACH", "the server not found for three minutes more: Offline mode switched on", anomaly = true)
+        Store.setOfflineMode(a, true)
+        a.offlineModeChanged()
+        return true
     }
 
     /**
