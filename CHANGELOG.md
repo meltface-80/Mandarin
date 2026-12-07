@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- New - The Android app switches Offline mode on by itself when the server still can't be reached three minutes after going offline
+- New - Offline, Qobuz, Tidal, Pitchfork, History, Rescan library and Export library in the side menu say "Offline" for a moment instead of opening on nothing (web and app)
+
 ## v1.3.10
 
 Tidal in hi-res; Qobuz and Tidal asked for what each player takes; History; Smart Picks rebuilt; one backup of everything; every MusicBrainz release in the pack.

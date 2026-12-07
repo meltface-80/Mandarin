@@ -110,6 +110,7 @@ internal fun MenuOver(nav: NavHostController, client: () -> ServerClient?) {
  */
 internal fun menuTap(nav: NavHostController, what: String, context: android.content.Context) {
     AppLog.line("MENU", "item $what")
+    if (offlineSays(context, what)) return
     NativeShell.menuOpen.value = false
     // Restart and Shut down: asked, and the server's time away shown, by the app itself (item 96).
     if (what.startsWith("power-")) { PowerKept.asking.value = what; return }
@@ -123,6 +124,18 @@ internal fun menuTap(nav: NavHostController, what: String, context: android.cont
         "settings" -> overHome(nav, ShellRoute.settings())
         "shelf" -> overHome(nav, ShellRoute.shelf(z))
     }
+}
+
+/**
+ * Offline, a row that needs the server ([what], its key: Qobuz, Tidal, Pitchfork, History, Rescan, Export) says "Offline"
+ * for a moment and the menu stays open, as Mallard's does (item 571), rather than opening a screen with nothing to show.
+ * True when it said so.
+ */
+private fun offlineSays(context: android.content.Context, what: String): Boolean {
+    if (!Menu.offlineStops(what, OfflineNow.on)) return false
+    AppLog.line("MENU", "$what offline: said Offline")
+    Toast.makeText(context, Menu.OFFLINE, Toast.LENGTH_SHORT).show()
+    return true
 }
 
 /** The page's slide (menuSlideIn: .24s, cubic-bezier(.2,.8,.2,1)); out, the same curve in .2s (item 199). */
@@ -199,8 +212,8 @@ private fun MenuDrawer(zoom: Double, client: () -> ServerClient?, scope: Corouti
                                 val activity = context as? MainActivity
                                 if (activity != null) scope.launch { delay(OFFLINE_SWITCH_MS); switchOffline(activity, to) }
                             },
-                            onRescan = { onClose(); rescan(context, client, scope) },
-                            onExport = { saveAs.launch(Export.fileName(java.time.LocalDate.now())) },
+                            onRescan = { if (!offlineSays(context, "rescan")) { onClose(); rescan(context, client, scope) } },
+                            onExport = { if (!offlineSays(context, "export")) saveAs.launch(Export.fileName(java.time.LocalDate.now())) },
                             onItem = onItem)
                     }
                     if (power) PowerPop(powerInfo, Modifier.align(Alignment.TopEnd).padding(top = 60.dp, end = 14.dp), onItem)
