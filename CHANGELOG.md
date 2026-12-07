@@ -3,6 +3,7 @@
 ## Unreleased
 
 - New - Bookmarks (web and app): the Library's Focus and Sort saved under a name and opened again in one tap, from the ribbon after Focus and Sort, the side menu or a Home row; kept on the server for every device and in backups
+- Changed - Home's genre tiles are smaller (56 tall, the name at 15, as Mallard's); a long name wraps inside its tile
 
 ## v1.3.10
 
