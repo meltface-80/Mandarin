@@ -14,7 +14,7 @@
 // with a ReplayGain (?g=), with a zone's DSP (?o=, read from audio_devices as
 // the device fetches) and 32-bit output (where ffmpeg writes it), planned as
 // the Node server plans them (Playback/StreamPlans.cs). Opus for the phone
-// away (?q=opus) is Downloads.cs's. Since v0.8.47 (stage 4.5) a track streamed
+// away (?q=opus) is Downloads.cs's (a streamed track's, Services/ServiceOpus.cs). Since v0.8.47 (stage 4.5) a track streamed
 // from Qobuz or Tidal too, once the services are this server's: always from
 // the transcode folder, fetched from the service as a device asks for it (its
 // play reported, on Qobuz), as it comes or converted like a file
@@ -151,8 +151,9 @@ internal static partial class Streams
         // Qobuz or Tidal (v0.8.47): this server's once the services are, else the Node server's.
         var svc = Services.Catalogue.Of(t.Path);
         if (t.Path.Contains("://", StringComparison.Ordinal) && (svc == null || !Jobs.Holds("services"))) return Refuse(ctx, 404);
-        // Away from home: Opus 256, as the phone downloads it (Downloads.cs, v0.8.12). A streamed track: the cached FLAC.
-        if (opus && svc == null) return await Downloads.StreamOpus(ctx, id);
+        // Away from home: Opus 256, as the phone downloads it (Downloads.cs, v0.8.12); a streamed track fetched as it comes
+        // and made Opus the same way (Services/ServiceOpus.cs, item 580).
+        if (opus) return svc == null ? await Downloads.StreamOpus(ctx, id) : await Services.ServiceOpus.Answer(ctx, id, t.Path, t.Rate, t.Bits, t.Channels, t.Duration, svc);
         if (gq is null) { if (ListOne(raw, "g") is { } one) gq = (true, one); else return Refuse(ctx, 400); }
         double? gain = null;
         if (gq.Value.Here)
