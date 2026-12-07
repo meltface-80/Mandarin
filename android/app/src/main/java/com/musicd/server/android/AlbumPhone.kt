@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.musicd.server.client.Album
 import com.musicd.server.client.AlbumExtras
+import com.musicd.server.client.GenreShort
 import com.musicd.server.client.albumDate
 import com.musicd.server.client.AlbumVersion
 import com.musicd.server.client.CatalogueVersion
@@ -80,7 +81,7 @@ import com.musicd.server.client.albumLength
 /** The tabs: Tracks, Credits, About, and Versions where it has some. */
 internal val ALBUM_TABS = listOf("tracks", "credits", "about", "versions")
 
-/** The date, the rate (its chip, hi-res in brass), the length and the main genre (item 566, as Mallard's), centred under the cover. */
+/** The date, the rate (its chip, hi-res in brass), the length and the main genre (item 566, as Mallard's; a long one by its short name, item 577), centred under the cover. */
 @Composable
 internal fun CentredFacts(a: Album, extras: AlbumExtras?) {
     val dim = MaterialTheme.colorScheme.onSurfaceVariant
@@ -98,7 +99,7 @@ internal fun CentredFacts(a: Album, extras: AlbumExtras?) {
             }
         }
         if (length.isNotEmpty()) parts += { Text(length, color = dim, fontSize = 14.sp, lineHeight = 19.sp) }
-        a.genres.firstOrNull { it.isNotBlank() }?.let { g -> parts += { Text(g, Modifier.parity("album.genre-main"), color = dim, fontSize = 14.sp, lineHeight = 19.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) } }
+        a.genres.firstOrNull { it.isNotBlank() }?.let { g -> parts += { Text(GenreShort.of(g), Modifier.parity("album.genre-main"), color = dim, fontSize = 14.sp, lineHeight = 19.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) } }
         parts.forEachIndexed { i, part -> if (i > 0) Text("·", color = dim, fontSize = 14.sp); part() }
     }
 }
