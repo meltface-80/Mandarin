@@ -288,13 +288,27 @@ const OPEN_HOME = `(async () => {
   const until = async (fn, ms = 30000) => { const t0 = Date.now(); while (!fn()) { if (Date.now() - t0 > ms) return false; await sleep(50); } return true; };
   const day = await fetch("/api/home/album-of-the-day", { cache: "no-store" }).then(r => r.json()).catch(() => null);
   const today = () => !(day && day.album) || document.querySelector("#home-today .home-aotd");
+  // The Library's bookmark (item 567, put in by the test) on its row, its 2 × 2 drawn.
   if (!(await until(() => document.querySelectorAll("#home-library .album").length > 1 && document.querySelectorAll("#home-genres .home-genre-card").length > 0 &&
+    document.querySelectorAll("#home-bookmarks .home-bookmark-tile .marks-art img").length > 0 &&
     today() && /Kitchen/.test((document.getElementById("mt-kicker") || {}).textContent || "")))) return "no Home";
   await sleep(500);
   return "open";
 })()`;
 
 /* Smart Picks: the day's picks there (put in by the test), the row's heading tapped, the cards up. */
+// The Library's bookmarks (item 567): one made by the test, the screen from the side menu, its row and its 2 × 2 drawn.
+const OPEN_BOOKMARKS = `(async () => {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const until = async (fn, ms = 30000) => { const t0 = Date.now(); while (!fn()) { if (Date.now() - t0 > ms) return false; await sleep(50); } return true; };
+  if (!(await until(() => document.querySelectorAll("#home-library .album").length > 1 && /Kitchen/.test((document.getElementById("mt-kicker") || {}).textContent || "")))) return "no Home";
+  window.__showBookmarks();
+  if (!(await until(() => document.querySelectorAll(".marks-page .bm-row .marks-art img").length > 0))) return "no list";
+  await sleep(300);
+  return "open";
+})()`;
+// A bookmark of the Library's, for Home's row and the Bookmarks screen (item 567).
+const BOOKMARK = (api) => api("bookmarks", { name: "Rock, newest first", view: { sort: "year", dir: "desc", genre: ["Rock"] } });
 // Listening History (item 552): from the side menu, its list drawn.
 const OPEN_HISTORY = `(async () => {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -460,9 +474,10 @@ const SHELF = { url: "/shelf", before: (api) => api("settings/shelf", { enabled:
 /* How the page is brought to each screen of the contract, and what holds it; `shared`: screens of the contract's under the same root, held by their own checks. */
 const SCREENS = {
   // Home and what opens from it first, before any screen's check plays an album: today's album is still on Home, so its badge is checked too.
-  "home": { open: OPEN_HOME, root: "body", shared: ["mini-player", "nav"] },
+  "home": { open: OPEN_HOME, root: "body", shared: ["mini-player", "nav"], before: BOOKMARK },
   "picks": { open: OPEN_PICKS, root: "body", shared: ["mini-player", "nav"] },
   "history": { open: OPEN_HISTORY, root: ".history-page" },
+  "bookmarks": { open: OPEN_BOOKMARKS, root: ".marks-page", before: BOOKMARK },
   "picks-why": { open: OPEN_PICK_SHEET("picks.why", "picks-why.seed"), root: ".lib-sheet-backdrop" },
   "picks-tune": { open: OPEN_PICK_SHEET("picks.tune", "picks-tune.window"), root: ".lib-sheet-backdrop" },
   "pick-tune": { open: OPEN_PICK_SHEET("picks.pick-tune", "pick-tune.more"), root: ".lib-sheet-backdrop" },

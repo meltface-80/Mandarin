@@ -155,6 +155,9 @@ private fun Shell(client: () -> ServerClient?) {
                 onWall = { kind, filter -> nav.navigate(ShellRoute.wall(kind, args.second, filter)) },
                 onLibrary = { nav.navigate(ShellRoute.library(NativeShell.libraryView, args.first, args.second)) },
                 onPicks = { nav.navigate(ShellRoute.picks(args.second)) },
+                // The Library's bookmarks (item 567): their screen, or the Library opened on one.
+                onBookmarks = { nav.navigate(ShellRoute.bookmarks(args.second)) },
+                onBookmark = { view -> openBookmark(nav, view) },
                 onNowPlaying = { id -> nav.navigate(ShellRoute.nowPlaying(id)) { launchSingleTop = true } },
                 onRoom = NativeShell::roomChosen,
                 onNav = NativeShell::homeNav,
@@ -208,6 +211,8 @@ private fun Shell(client: () -> ServerClient?) {
                 onAlbum = { offset, zone, list -> nav.navigate(ShellRoute.album(offset, zone, "library", AlbumLists.put(list), list.index)) },
                 // The view changed here: Home's Library row follows, and the next opening.
                 onView = NativeShell::keepLibraryView,
+                // The ribbon after Focus and Sort (item 567): the Bookmarks screen over the wall; Back returns here.
+                onBookmarks = { zone -> nav.navigate(ShellRoute.bookmarks(zone)) },
                 onNowPlaying = { id -> nav.navigate(ShellRoute.nowPlaying(id)) { launchSingleTop = true } },
                 onRoom = NativeShell::roomChosen,
                 onNav = { what -> navTap(nav, what) },

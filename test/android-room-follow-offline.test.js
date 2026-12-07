@@ -48,7 +48,7 @@ test("the wait begins as the app comes back on screen offline, and ends with the
   const watch = reach.slice(reach.indexOf("private val serverWatch"), reach.indexOf("private val netWatch"));
   assert.match(watch, /val mine = look\s+watching\.execute \{/);
   assert.match(watch, /if \(!offline \|\| a\.isFinishing\) return@post[\s\S]*?val waited = wait\.waiting\s+wait\.answered\(mine, back\)\s+if \(waited && !wait\.waiting && !back\) phoneAnswers\("not found"\) else OfflineNow\.looking\.value = wait\.waiting[\s\S]*?if \(back\) \{/);
-  assert.match(watch, /if \(Store\.offlineMode\(a\)\) \{ waitOver\(\); return \}\s+if \(!Away\.hasNetwork\(a\)\) \{ waitOver\(\); main\.postDelayed\(this, 10_000\); return \}/);
+  assert.match(watch, /if \(Store\.offlineMode\(a\)\) \{ waitOver\(\); return \}\s+if \(!Away\.hasNetwork\(a\)\) \{ waitOver\(\); if \(missedLong\(\)\) return; main\.postDelayed\(this, 10_000\); return \}/);
 });
 
 test("the wait never outlasts the screen, a start, or its few seconds", () => {
