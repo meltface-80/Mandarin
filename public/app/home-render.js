@@ -63,6 +63,7 @@ function refreshHomeRows() {
     if (row.id === "unplayed" ? ttlFresh : row.isFresh()) continue;
     row.load();
   }
+  if (window.__homeServiceRows) window.__homeServiceRows.refresh();   // the Qobuz and Tidal sections (item 568)
   // The strip under the greeting, on every visit: Random Album at once,
   // Album of the day asked for (v0.6.1).
   refreshAotd();

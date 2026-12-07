@@ -48,6 +48,9 @@ function refreshSelectMenu(kind, n) {
   const noun = kind === "tracks" ? "track" : "album";
   if (selMenuTitle) selMenuTitle.textContent = `${n} ${noun}${n === 1 ? "" : "s"} selected`;
   mergeMenuShown(kind, n);   // Merge albums, Unmerge (item 512, album-merge.js)
+  // A Qobuz or Tidal section's albums (item 568) aren't the library's: no Listen later for them.
+  const later = selMenu && selMenu.querySelector('[data-sel-act="later"]');
+  if (later) later.classList.toggle("hidden", kind === "albums" && albumSelected.some(a => a && a.service_album));
   if (selMenuBtn) {
     selMenuBtn.setAttribute("aria-label",
       `Actions for ${n} selected ${noun}${n === 1 ? "" : "s"}`);

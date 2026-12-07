@@ -275,6 +275,8 @@ function rowHasAnyContent(sectionEl) {
 
 function applyHomeLayout() {
   if (!homeSections) return;
+  // The Qobuz and Tidal sections added to Home (item 568, home-services.js): their rows made, or taken away, first.
+  if (window.__homeServiceRows) window.__homeServiceRows.sync(homeLayout);
   for (const row of homeLayout) {
     const el = homeRowEl(row.id);
     if (!el) continue;
