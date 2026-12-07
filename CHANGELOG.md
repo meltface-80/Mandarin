@@ -3,6 +3,7 @@
 ## Unreleased
 
 - New - The queue goes with the phone, as in Mallard: leaving home, the Android app takes the queue of the last zone that played, waiting for Play; home again, it goes to the Default Home Zone, waiting for Play, unless that zone is playing. Settings → Audio Devices: Transfer Queue (last playing zone), Stop Transfer Zone Playing, Away from Home Transfer Queue, Default Home Zone (web and app)
+- Changed - Home's genre tiles are smaller (56 tall, the name at 15, as Mallard's); a long name wraps inside its tile
 
 ## v1.3.10
 
