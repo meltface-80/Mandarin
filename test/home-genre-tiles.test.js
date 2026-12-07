@@ -22,7 +22,9 @@ const NAMES = ["Rock", "Jazz", "Alternative & Indie", "Jazz Fusion & Jazz Rock",
 // Genre cards as Home draws them (device-power.js: a button.home-genre-card in .home-genre-grid), each measured.
 const MEASURE = `(async () => {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
-  for (let i = 0; i < 200 && !document.getElementById("home-view"); i++) await sleep(50);
+  // Home shown, not only there: a card in a hidden view measures 0 (item 574).
+  const homeShown = () => { const v = document.getElementById("home-view"); return !!v && v.getClientRects().length > 0 && v.getBoundingClientRect().height > 0; };
+  for (let i = 0; i < 600 && !homeShown(); i++) await sleep(50);
   const grid = document.createElement("div");
   grid.className = "home-genre-grid";
   for (const n of ${JSON.stringify(NAMES)}) {

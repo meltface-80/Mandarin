@@ -42,10 +42,16 @@ async function libraryServer(t, lib, overrides = {}) {
     album(id) { return getJ("/api/album?offset=" + id); },
     /** A scan asked for (Settings → Rescan), its result once made (scan.last). */
     async scan({ force = false } = {}) {
-      const r = await postJ("/api/library/rescan", { force });
-      if (r.status !== 200) throw new Error("rescan: " + r.status + " " + JSON.stringify(r.j));
-      if (r.j && r.j.scan_status) return Object.assign({}, r.j, { status: r.j.scan_status });
-      return settled();
+      // Turned away while a scan runs ({status: "busy"}: the watch's own, after a test moved a folder): that one
+      // ended, then asked again, so the scan returned is the one asked for (item 574).
+      for (const t0 = Date.now(); ;) {
+        const r = await postJ("/api/library/rescan", { force });
+        if (r.status !== 200) throw new Error("rescan: " + r.status + " " + JSON.stringify(r.j));
+        if (r.j && r.j.scan_status) return Object.assign({}, r.j, { status: r.j.scan_status });
+        if (!(r.j && r.j.status === "busy")) return settled();
+        if (Date.now() - t0 > 60000) throw new Error("rescan: a scan was still running after 60 s");
+        await settled();
+      }
     },
     /** The program started again (Settings → Restart), its first scan made. */
     restart() { return ctx.restart(token); },

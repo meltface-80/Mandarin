@@ -14,6 +14,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const { haveFfmpeg, makeLibrary } = require("./fixtures");
 const { signIn } = require("./auth-helper");
+const { scanned } = require("./scanned");
 const { Browser, findBrowser } = require("./browser-harness");
 
 const skip = (!haveFfmpeg() && "ffmpeg is not installed") || (!findBrowser() && !process.env.CI && "no Chromium or Chrome (set CHROME_PATH)");
@@ -111,11 +112,7 @@ test("no labels browser, the artist title, and UI Settings, in a browser", { ski
   try {
     const token = await signIn(B);
     const H = { Authorization: "Bearer " + token, "Content-Type": "application/json" };
-    for (let i = 0; i < 100; i++) {
-      const s = await (await fetch(B + "/api/status", { headers: H })).json();
-      if (s.index_count >= 3 && !s.library_importing) break;
-      await new Promise(r => setTimeout(r, 100));
-    }
+    await scanned(B, H, s => s.index_count >= 3 && !s.library_importing, "3 albums in, no import under way");
     const b = await Browser.launch({ width: 390, height: 844 });
     let r;
     try {
@@ -185,11 +182,7 @@ test("the Library's controls under the top bar on phones, tablets and desktops",
   try {
     const token = await signIn(B2);
     const H = { Authorization: "Bearer " + token };
-    for (let i = 0; i < 100; i++) {
-      const s = await (await fetch(B2 + "/api/status", { headers: H })).json();
-      if (s.index_count >= 3 && !s.library_importing) break;
-      await new Promise(r => setTimeout(r, 100));
-    }
+    await scanned(B2, H, s => s.index_count >= 3 && !s.library_importing, "3 albums in, no import under way");
     for (const size of [{ width: 360, height: 760 }, { width: 390, height: 844 }, { width: 820, height: 1180 }, { width: 1180, height: 820 }, { width: 1440, height: 900, mouse: true }]) {
       const b = await Browser.launch(size);
       let r;

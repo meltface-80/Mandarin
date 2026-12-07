@@ -15,6 +15,7 @@ const path = require("path");
 const fs = require("fs");
 const { haveFfmpeg, makeLibrary, gen } = require("./fixtures");
 const { signIn } = require("./auth-helper");
+const { scanned } = require("./scanned");
 const { Browser, findBrowser } = require("./browser-harness");
 const { createServer, built } = require("./server");
 
@@ -113,7 +114,7 @@ test("item 424 at a phone's size: Library clean-up's merged albums, Split… by 
     const H = { Authorization: "Bearer " + token, "Content-Type": "application/json" };
     const get = async p => (await fetch(B + p, { headers: H })).json();
     // The first scan done (a scan after the merge below would take it apart, as item 424 has it).
-    for (let i = 0; i < 600; i++) { const st = (await get("/api/status")).scan; if (st && st.last && !st.running) break; await new Promise(r => setTimeout(r, 100)); }
+    await scanned(B, H, s => s.scan && s.scan.last && !s.scan.running, "the first scan ended");
     let ones = [];
     for (let i = 0; i < 200 && ones.length < 2; i++) {
       ones = ctx.db.raw.prepare("SELECT a.id, COUNT(t.id) AS n FROM albums a JOIN tracks t ON t.album_id = a.id WHERE a.title = 'Album One' GROUP BY a.id ORDER BY n DESC").all();

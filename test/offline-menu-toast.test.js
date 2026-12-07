@@ -14,6 +14,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { haveFfmpeg, makeLibrary } = require("./fixtures");
 const { signIn } = require("./auth-helper");
+const { scanned } = require("./scanned");
 const { Browser, findBrowser } = require("./browser-harness");
 
 const PORT = ports.port(), B = "http://127.0.0.1:" + PORT;
@@ -62,7 +63,7 @@ const TAP = `(async () => {
       toast: shown($("toast")) ? $("toast").textContent : "",
       menuOpen: shown($("menu-overlay")),
       pitchfork: shown($("pitchfork-overlay")),
-      asked: window.__asked.slice(before).filter(a => !/ \\/api\\/(status|zones|now-playing|queue)/.test(a)),
+      asked: window.__asked.slice(before).filter(a => !/ \\/api\\/(status|zones|now-playing|queue|update\\/status)/.test(a)),   // the page's own polls; the update check's too, once after start (item 574)
     };
     if (shown($("menu-overlay"))) document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     await until(() => !shown($("menu-overlay")));
@@ -79,7 +80,7 @@ test("offline, a menu row that needs the server says Offline and the menu stays 
   try {
     const token = await signIn(B);
     const H = { Authorization: "Bearer " + token };
-    for (let i = 0; i < 100 && (await (await fetch(B + "/api/status", { headers: H })).json()).index_count < 3; i++) await new Promise(r => setTimeout(r, 100));
+    await scanned(B, H, st => st.index_count >= 3, "3 albums in");
     const tap = async (offline) => {
       const page = await b.page(B + "/", { cookies: [{ name: "musicd_session", value: token, url: B }], init: init(offline) });
       const r = await page.eval(TAP);

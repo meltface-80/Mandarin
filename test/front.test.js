@@ -114,6 +114,7 @@ const fs = require("fs");
 const path = require("path");
 const { makeLibrary } = require("./fixtures");
 const { signIn } = require("./auth-helper");
+const { scanned } = require("./scanned");
 const { createServer, built } = require("./server");
 
 const skip = built();
@@ -147,7 +148,7 @@ test("which server answers: sign-in, the gate, the page and the library in C#", 
     assert.deepEqual([x.status, x.by], [200, "C#"], "the devices");
     assert.equal((await x.r.json()).devices.length, 1);
     // The library read on first start (a 503 until then, from the Node server).
-    for (let i = 0; i < 150; i++) { if ((await (await fetch(B + "/api/status", { headers: H })).json()).index_count >= 3) break; await new Promise(r => setTimeout(r, 100)); }
+    await scanned(B, H, st => st.index_count >= 3, "3 albums in");
     x = await by("/api/library/albums", { headers: H });
     assert.deepEqual([x.status, x.by], [200, "C#"], "the library: read by C# " + JSON.stringify([x.status, x.by]));
     assert.equal((await x.r.json()).total, 3);
@@ -261,7 +262,7 @@ test("v0.8.21: write-ups and Pitchfork answered by C#", { skip, timeout: 60000 }
   try {
     const token = await signIn(B);
     const H = { Authorization: "Bearer " + token };
-    for (let i = 0; i < 150; i++) { if ((await (await fetch(B + "/api/status", { headers: H })).json()).index_count >= 3) break; await new Promise(r => setTimeout(r, 100)); }
+    await scanned(B, H, st => st.index_count >= 3, "3 albums in");
     for (const p of ["/api/album/extras?fast=1&title=Album%20One&artist=Artist%20A", "/api/album/extras?title=Album%20One&artist=Artist%20A", "/api/artist-bio?artist=Artist%20A",
       "/api/pitchfork/review?url=" + encodeURIComponent("https://pitchfork.com/reviews/albums/x/") + "&album=Album%20One",
       "/api/search/external?q=album&parts=pitchfork"]) {
@@ -288,7 +289,7 @@ test("v0.8.22: backups, built-in Tailscale, the tag filter, the album editor and
     const H = { Authorization: "Bearer " + token }, J = Object.assign({ "Content-Type": "application/json" }, H);
     const by = r => r.headers.get("x-mandarin-answered");
     const post = (p, body) => fetch(B + p, { method: "POST", headers: J, body: JSON.stringify(body) });
-    for (let i = 0; i < 150; i++) { if ((await (await fetch(B + "/api/status", { headers: H })).json()).index_count >= 3) break; await new Promise(r => setTimeout(r, 100)); }
+    await scanned(B, H, st => st.index_count >= 3, "3 albums in");
     for (const p of ["/api/backup", "/api/tailscale", "/api/filters/tags"]) {
       const r = await fetch(B + p, { headers: H });
       assert.deepEqual([r.status, by(r)], [200, "C#"], p);
@@ -409,7 +410,7 @@ test("v0.8.44: Qobuz's and Tidal's albums opened, favourited, their page, Clean 
       return [r.status, r.headers.get("x-mandarin-answered") || "Node", await r.json().catch(() => null)];
     };
     // The library read on first start (Clean up waits for a scan under way).
-    for (let i = 0; i < 300; i++) { const st = (await by("/api/status"))[2]; if (st.index_count >= 3 && !st.library_importing) break; await new Promise(r => setTimeout(r, 100)); }
+    await scanned(B, H, st => st.index_count >= 3 && !st.library_importing, "3 albums in, no import under way");
     for (const [s, name] of [["qobuz", "Qobuz"], ["tidal", "Tidal"]]) {
       for (const p of ["open", "favorite", "unfavorite"])
         assert.deepEqual(await by(`/api/${s}/${p}`, { album_id: "1" }), [401, "C#", { error: "Not signed in to " + name, connected: false }], s + "/" + p);
@@ -479,7 +480,7 @@ test("v0.8.47: Qobuz and Tidal whole (signing in and out, playing, their streams
       const r = await fetch(B + p, body ? { method: "POST", headers: H, body: JSON.stringify(body) } : { headers: H });
       return [r.status, r.headers.get("x-mandarin-answered") || "Node", await r.json().catch(() => null)];
     };
-    for (let i = 0; i < 300; i++) { const st = (await by("/api/status"))[2]; if (st.index_count >= 3 && !st.library_importing) break; await new Promise(r => setTimeout(r, 100)); }
+    await scanned(B, H, st => st.index_count >= 3 && !st.library_importing, "3 albums in, no import under way");
     for (const [s, name] of [["qobuz", "Qobuz"], ["tidal", "Tidal"]]) {
       const st = await by(`/api/settings/${s}`);
       assert.deepEqual([st[0], st[1], st[2].connected], [200, "C#", false], s + ": signed out, by C#");
