@@ -4,12 +4,12 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,8 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -55,7 +53,6 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
@@ -65,6 +62,7 @@ import com.musicd.server.client.Palette
 import com.musicd.server.client.Room
 import com.musicd.server.client.ServerClient
 import com.musicd.server.client.VolumeScale
+import com.musicd.server.client.ZonePicker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -76,9 +74,10 @@ import kotlinx.coroutines.withContext
  */
 
 /**
- * Play on: the rooms, the one playing here marked, each a tap to play there;
- * then Group zones and Device power, the app's own sheets over the screen
- * (RoomSheets.kt, item 68), and the all-room actions.
+ * Play on in Mallard's zone picker look (item 573, PlayOnParts.kt; the page's public/zone-picker.css): ALL ZONES' Pause,
+ * Mute and Unmute boxed over a hairline; PLAY ON's rooms, the one playing here a brass pill, each a tap to play there;
+ * over a hairline, Group zones and Device power boxed the same, which open the app's own sheets over the screen
+ * (RoomSheets.kt, item 68).
  */
 @Composable
 internal fun PlayOnMenu(zoneId: String, client: () -> ServerClient?, act: ((ServerClient) -> Unit) -> Unit, onRoom: (String) -> Unit,
@@ -95,55 +94,36 @@ internal fun PlayOnMenu(zoneId: String, client: () -> ServerClient?, act: ((Serv
         IconButton(onClick = { open = !open }, modifier = Modifier.parity("now-playing.device mini-player.device", Contract.label("now-playing.device")).size(size)) {
             Icon(painterResource(R.drawable.np_device), contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(iconSize))
         }
-        // The page's popover (.np-device-popover): 230 wide on the raised ground with its edge and corners of 12, 10 of padding;
-        // its title small capitals, each room 15px (the one here brass and bold), then the actions 14px brass over a hairline each.
-        val faint = paletteColor(Palette.TEXT_FAINT)
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }, shape = RoundedCornerShape(12.dp), containerColor = paletteColor(Palette.BG_ELEV_2),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline), modifier = Modifier.width(230.dp).padding(horizontal = 10.dp, vertical = 2.dp)) {
-            Text("PLAY ON", Modifier.parity("now-playing.device-title mini-player.device-title").padding(start = 8.dp, top = 2.dp, end = 8.dp, bottom = 8.dp),
-                fontSize = 11.sp, lineHeight = 15.sp, letterSpacing = 0.08.em, color = faint)
-            for (r in rooms) {
-                val here = r.id == zoneId
-                DropdownMenuItem(
-                    text = {
-                        Column {
-                            Text(r.name, fontSize = 15.sp, lineHeight = 18.75.sp, fontWeight = if (here) FontWeight.W600 else FontWeight.W400, color = if (here) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurface)
-                            if (r.outputs.size > 1) Text(r.outputs.joinToString(" + "), fontSize = 12.sp, lineHeight = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    },
-                    onClick = { open = false; if (!here) onRoom(r.id) }, contentPadding = PaddingValues(10.dp),
-                    modifier = Modifier.parity("now-playing.device-room mini-player.device-room", Contract.label("now-playing.device-room", 0, r.name))
-                )
+        // The page's picker (#mt-zone-popover, #np-device-popover): 252 wide on the darker ground, its brass edge and corners of 14, 10 in.
+        val shape = RoundedCornerShape(ZonePicker.CORNER.dp)
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, shape = shape, containerColor = paletteColor(Palette.PICKER_BG),
+            border = BorderStroke(1.dp, paletteColor(Palette.GLASS_EDGE)), modifier = Modifier.width(ZonePicker.WIDTH.dp).padding(horizontal = ZonePicker.PADDING.dp, vertical = 2.dp)) {
+            PopTitle("All zones", Modifier.parity("now-playing.all-title mini-player.all-title"))
+            PopButtons {
+                PopButton(R.drawable.zone_pause, "Pause", Modifier.parity("now-playing.pause-all mini-player.pause-all", Contract.label("now-playing.pause-all")).clickable { open = false; act { it.pauseAll() } })
+                PopButton(R.drawable.zone_mute, "Mute", Modifier.parity("now-playing.mute-all mini-player.mute-all", Contract.label("now-playing.mute-all")).clickable { open = false; act { it.muteAll(true) } })
+                PopButton(R.drawable.zone_unmute, "Unmute", Modifier.parity("now-playing.unmute-all mini-player.unmute-all", Contract.label("now-playing.unmute-all")).clickable { open = false; act { it.muteAll(false) } })
             }
-            // Each action 8 under the last, over a hairline (the page's .np-popover-action): 14px at 600 in the brass, 38 tall.
-            val actionPad = PaddingValues(horizontal = 10.dp, vertical = 9.dp)
-            ActionGap()
-            DropdownMenuItem(text = { Text(Contract.label("now-playing.group"), fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.W600, color = MaterialTheme.colorScheme.secondary) }, onClick = { open = false; sheet = "group" }, contentPadding = actionPad,
-                modifier = Modifier.parity("now-playing.group mini-player.group", Contract.label("now-playing.group")).height(38.dp))
-            ActionGap()
-            DropdownMenuItem(text = { Text(Contract.label("now-playing.power"), fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.W600, color = MaterialTheme.colorScheme.secondary) }, onClick = { open = false; sheet = "power" }, contentPadding = actionPad,
-                modifier = Modifier.parity("now-playing.power mini-player.power", Contract.label("now-playing.power")).height(38.dp))
-            ActionGap()
-            DropdownMenuItem(text = { Text(Contract.label("now-playing.pause-all"), fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.W600, color = MaterialTheme.colorScheme.secondary) }, onClick = { open = false; act { it.pauseAll() } }, contentPadding = actionPad,
-                modifier = Modifier.parity("now-playing.pause-all mini-player.pause-all", Contract.label("now-playing.pause-all")).height(38.dp))
-            ActionGap()
-            DropdownMenuItem(text = { Text(Contract.label("now-playing.mute-all"), fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.W600, color = MaterialTheme.colorScheme.secondary) }, onClick = { open = false; act { it.muteAll(true) } }, contentPadding = actionPad,
-                modifier = Modifier.parity("now-playing.mute-all mini-player.mute-all", Contract.label("now-playing.mute-all")).height(38.dp))
-            ActionGap()
-            DropdownMenuItem(text = { Text(Contract.label("now-playing.unmute-all"), fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.W600, color = MaterialTheme.colorScheme.secondary) }, onClick = { open = false; act { it.muteAll(false) } }, contentPadding = actionPad,
-                modifier = Modifier.parity("now-playing.unmute-all mini-player.unmute-all", Contract.label("now-playing.unmute-all")).height(38.dp))
+            PopHairline()
+            PopTitle("Play on", Modifier.parity("now-playing.device-title mini-player.device-title"))
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                for (r in rooms) {
+                    val here = r.id == zoneId
+                    PopRoom(r.name, r.outputs.takeIf { it.size > 1 }?.joinToString(" + "), here,
+                        Modifier.parity("now-playing.device-room mini-player.device-room", Contract.label("now-playing.device-room", 0, r.name)).clickable { open = false; if (!here) onRoom(r.id) })
+                }
+            }
+            PopHairline(top = 8, bottom = 10)
+            PopButtons {
+                PopButton(R.drawable.np_device, "Group zones", Modifier.parity("now-playing.group mini-player.group", Contract.label("now-playing.group")).clickable { open = false; sheet = "group" })
+                PopButton(R.drawable.mn_power, "Device power", Modifier.parity("now-playing.power mini-player.power", Contract.label("now-playing.power")).clickable { open = false; sheet = "power" })
+            }
+            Spacer(Modifier.height(2.dp))
         }
     }
     // Grouped, the room is a new one (Roon mints a room for each set of speakers): the page told first, so its list has it, then followed here.
     if (sheet == "group") GroupSheet(zoneId, client, scope, onClose = { sheet = "" }) { id -> NativeShell.keepZone(id); onRoom(id) }
     if (sheet == "power") PowerSheet(client) { sheet = "" }
-}
-
-/** The room before each of Play on's actions: 8, then the hairline. */
-@Composable
-private fun ActionGap() {
-    Spacer(Modifier.height(8.dp))
-    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
 }
 
 /**
@@ -171,26 +151,25 @@ internal class SheetAt(private val above: Boolean, private val inset: Int) : Pop
 }
 
 /**
- * The volume sheet, as the page's (`.vol-sheet`, one for Now playing and
- * the mini player): a glass pill the width of the screen with the speaker
- * and the level in brass, the slider over the speaker's own scale (its ends
- * written under it; none for a speaker that only steps), and the − and + in
- * brass rings. The level follows a drag at once and is sent as it ends, as
- * the page's slider does; a tap outside closes it. A room with no volume
- * says it is fixed. Drawn by the screen, in the composable the sheet is
- * placed against ([above] it, or at its foot [inset] up).
+ * The volume sheet, as the page's (`.vol-sheet`, one for Now playing and the mini player), in the zone picker's family
+ * (item 573, core ZonePicker; the page's zone-picker.css): a pill the width of the screen on the picker's darker ground in
+ * its brass edge, corners of 14; the speaker (struck through while the room is [muted]) and the level in brass, 22 and
+ * 18; the slider over the speaker's own scale (a 6 track, brass to the 22 thumb, its ends written under it; none for a
+ * speaker that only steps); − and + brass rings of 38, 16 apart. The level follows a drag at once and is sent as it
+ * ends, as the page's slider does; a tap outside closes it. A room with no volume says it is fixed. Drawn by the
+ * screen, in the composable the sheet is placed against ([above] it, or at its foot [inset] up).
  */
 @Composable
 internal fun VolumeSheet(open: Boolean, onClose: () -> Unit, zoneId: String, volume: VolumeScale?, act: ((ServerClient) -> Unit) -> Unit,
-                         above: Boolean, inset: Dp = 0.dp) {
+                         above: Boolean, inset: Dp = 0.dp, muted: Boolean = false) {
     if (!open) return
     val insetPx = with(LocalDensity.current) { inset.roundToPx() }
     val at = remember(above, insetPx) { SheetAt(above, insetPx) }
     Popup(popupPositionProvider = at, onDismissRequest = onClose, properties = PopupProperties(focusable = true)) {
         val brass = MaterialTheme.colorScheme.primary
         val dim = MaterialTheme.colorScheme.onSurfaceVariant
-        val shape = RoundedCornerShape(16.dp)
-        Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp).shadow(24.dp, shape).clip(shape).background(paletteColor(Palette.BG_VEIL))
+        val shape = RoundedCornerShape(ZonePicker.CORNER.dp)
+        Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp).shadow(24.dp, shape).clip(shape).background(paletteColor(Palette.PICKER_BG))
                 .border(1.dp, paletteColor(Palette.GLASS_EDGE), shape).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 30.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             val s = volume
@@ -204,54 +183,65 @@ internal fun VolumeSheet(open: Boolean, onClose: () -> Unit, zoneId: String, vol
             var dragging by remember { mutableStateOf<Double?>(null) }
             // The speaker and the level, in the brass.
             Row(Modifier.parity("now-playing.volume-level mini-player.volume-level"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(painterResource(R.drawable.np_volume), contentDescription = null, tint = brass, modifier = Modifier.size(26.dp))
-                Text((dragging ?: s.value)?.let { Math.round(it).toString() } ?: "—", Modifier.widthIn(min = 42.dp), fontSize = 26.sp, fontWeight = FontWeight.W600, color = brass, maxLines = 1)
+                Icon(painterResource(if (muted) R.drawable.np_mute else R.drawable.np_volume), contentDescription = null, tint = brass, modifier = Modifier.size(ZonePicker.SPEAKER.dp))
+                Text((dragging ?: s.value)?.let { Math.round(it).toString() } ?: "—", Modifier.widthIn(min = 34.dp), fontSize = ZonePicker.LEVEL_TEXT.sp, fontWeight = FontWeight.W600, color = brass, maxLines = 1)
             }
-            // The slider: a 6dp track, brass to the thumb, with the scale's ends written under it. The thumb can't hang off either end, as the page's can't.
-            if (!s.incremental) {
-                val span = (s.max - s.min).takeIf { it > 0 } ?: 1.0
-                fun at(x: Float, width: Float, thumbW: Float): Double = s.min + span * (if (width <= thumbW) 0f else ((x - thumbW / 2) / (width - thumbW)).coerceIn(0f, 1f))
-                Box(Modifier.parity("now-playing.volume-slider mini-player.volume-slider", Contract.label("now-playing.volume-slider")).weight(1f).height(30.dp)
-                        .pointerInput(s) {
-                            val thumbW = 22.dp.toPx()
-                            detectDragGestures(
-                                onDragStart = { dragging = at(it.x, size.width.toFloat(), thumbW) },
-                                onDrag = { change, _ -> dragging = at(change.position.x, size.width.toFloat(), thumbW) },
-                                onDragEnd = { val d = dragging; dragging = null; if (d != null) act { it.zoneVolume(zoneId, d) } },
-                                onDragCancel = { dragging = null }
-                            )
-                        }
-                        .pointerInput(s) {
-                            val thumbW = 22.dp.toPx()
-                            detectTapGestures { val d = at(it.x, size.width.toFloat(), thumbW); act { it.zoneVolume(zoneId, d) } }
-                        }) {
-                    val rest = paletteColor(Palette.BORDER)
-                    val level = ((dragging ?: s.value ?: s.min) - s.min) / span
-                    Canvas(Modifier.fillMaxSize()) {
-                        val thumbW = 22.dp.toPx(); val trackH = 6.dp.toPx(); val top = (size.height - trackH) / 2
-                        val head = thumbW / 2 + level.toFloat().coerceIn(0f, 1f) * (size.width - thumbW)
-                        drawRoundRect(rest, Offset(0f, top), Size(size.width, trackH), CornerRadius(trackH / 2))
-                        drawRoundRect(brass, Offset(0f, top), Size(head, trackH), CornerRadius(trackH / 2))
-                        drawCircle(Color.Black.copy(alpha = 0.45f), thumbW / 2, Offset(head, size.height / 2 + 1.dp.toPx()))
-                        drawCircle(brass, thumbW / 2, Offset(head, size.height / 2))
-                    }
-                    Row(Modifier.fillMaxWidth().align(Alignment.TopStart).offset(y = 33.dp).padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(Math.round(s.min).toString(), fontSize = 14.sp, color = brass)
-                        Text(Math.round(s.max).toString(), fontSize = 14.sp, color = brass)
-                    }
-                }
-            }
-            // A step down and up: brass rings of 44 on the raised ground, the glyph drawn at the page's weight. Outlined buttons: a plain
-            // button's border modifier lay outside its 48 touch target and drew the ring 48 wide (bug list item 54).
+            if (!s.incremental) VolumeSlider(zoneId, s, act, dragging, { dragging = it }, Modifier.weight(1f))
+            // A step down and up: brass rings on the raised ground, 16 apart (the row's 14 and 2), the glyph drawn at the page's weight.
+            // Outlined buttons: a plain button's border modifier lay outside its 48 touch target and drew the ring 48 wide (bug list item 54).
             val ring = IconButtonDefaults.outlinedIconButtonColors(containerColor = paletteColor(Palette.BG_ELEV_2), contentColor = brass)
             OutlinedIconButton(onClick = { step(zoneId, s, -1, act) }, colors = ring, border = BorderStroke(1.dp, brass),
-                modifier = Modifier.parity("now-playing.volume-down mini-player.volume-down", Contract.label("now-playing.volume-down")).size(44.dp)) {
-                Icon(painterResource(R.drawable.np_minus), contentDescription = null, modifier = Modifier.size(22.dp))
+                modifier = Modifier.parity("now-playing.volume-down mini-player.volume-down", Contract.label("now-playing.volume-down")).size(ZonePicker.STEP.dp)) {
+                Icon(painterResource(R.drawable.np_minus), contentDescription = null, modifier = Modifier.size((ZonePicker.STEP / 2).dp))
             }
             OutlinedIconButton(onClick = { step(zoneId, s, 1, act) }, colors = ring, border = BorderStroke(1.dp, brass),
-                modifier = Modifier.parity("now-playing.volume-up mini-player.volume-up", Contract.label("now-playing.volume-up")).size(44.dp)) {
-                Icon(painterResource(R.drawable.np_plus), contentDescription = null, modifier = Modifier.size(22.dp))
+                modifier = Modifier.parity("now-playing.volume-up mini-player.volume-up", Contract.label("now-playing.volume-up"))
+                    .padding(start = (ZonePicker.STEP_GAP - 14).dp).size(ZonePicker.STEP.dp)) {
+                Icon(painterResource(R.drawable.np_plus), contentDescription = null, modifier = Modifier.size((ZonePicker.STEP / 2).dp))
             }
+        }
+    }
+}
+
+/**
+ * The slider on the room's scale [s] (the page's input.vol-range): a 6 track, brass to the thumb, the thumb a 22 brass
+ * disc with its shadow a pixel under it, the scale's ends 14 in brass under it; the thumb never hangs off either end
+ * (core ZonePicker.thumbCentre). [dragging] is the level under the finger, shown by the caller as it moves and sent
+ * as the drag ends; a tap sends at once.
+ */
+@Composable
+private fun VolumeSlider(zoneId: String, s: VolumeScale, act: ((ServerClient) -> Unit) -> Unit, dragging: Double?, onDragging: (Double?) -> Unit, modifier: Modifier) {
+    val brass = MaterialTheme.colorScheme.primary
+    val span = (s.max - s.min).takeIf { it > 0 } ?: 1.0
+    fun at(x: Float, width: Float, thumbW: Float): Double = s.min + span * ZonePicker.fractionAt(x, width, thumbW)
+    var held by remember { mutableStateOf<Double?>(null) }
+    Box(modifier.parity("now-playing.volume-slider mini-player.volume-slider", Contract.label("now-playing.volume-slider")).height(30.dp)
+            .pointerInput(s) {
+                val thumbW = ZonePicker.THUMB.dp.toPx()
+                detectDragGestures(
+                    onDragStart = { held = at(it.x, size.width.toFloat(), thumbW); onDragging(held) },
+                    onDrag = { change, _ -> held = at(change.position.x, size.width.toFloat(), thumbW); onDragging(held) },
+                    onDragEnd = { val d = held; held = null; onDragging(null); if (d != null) act { it.zoneVolume(zoneId, d) } },
+                    onDragCancel = { held = null; onDragging(null) }
+                )
+            }
+            .pointerInput(s) {
+                val thumbW = ZonePicker.THUMB.dp.toPx()
+                detectTapGestures { val d = at(it.x, size.width.toFloat(), thumbW); act { it.zoneVolume(zoneId, d) } }
+            }) {
+        val rest = paletteColor(Palette.BORDER)
+        val level = ((dragging ?: s.value ?: s.min) - s.min) / span
+        Canvas(Modifier.fillMaxSize()) {
+            val thumbW = ZonePicker.THUMB.dp.toPx(); val trackH = ZonePicker.TRACK.dp.toPx(); val top = (size.height - trackH) / 2
+            val head = ZonePicker.thumbCentre(level, size.width, thumbW)
+            drawRoundRect(rest, Offset(0f, top), Size(size.width, trackH), CornerRadius(trackH / 2))
+            drawRoundRect(brass, Offset(0f, top), Size(head, trackH), CornerRadius(trackH / 2))
+            drawCircle(Color.Black.copy(alpha = 0.45f), thumbW / 2, Offset(head, size.height / 2 + 1.dp.toPx()))
+            drawCircle(brass, thumbW / 2, Offset(head, size.height / 2))
+        }
+        Row(Modifier.fillMaxWidth().align(Alignment.TopStart).offset(y = 33.dp).padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(Math.round(s.min).toString(), fontSize = ZonePicker.SCALE_TEXT.sp, color = brass)
+            Text(Math.round(s.max).toString(), fontSize = ZonePicker.SCALE_TEXT.sp, color = brass)
         }
     }
 }
