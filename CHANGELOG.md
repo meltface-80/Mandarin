@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- New - The queue goes with the phone, as in Mallard: leaving home, the Android app takes the queue of the last zone that played, waiting for Play; home again, it goes to the Default Home Zone, waiting for Play, unless that zone is playing. Settings → Audio Devices: Transfer Queue (last playing zone), Stop Transfer Zone Playing, Away from Home Transfer Queue, Default Home Zone (web and app)
+
 ## v1.3.10
 
 Tidal in hi-res; Qobuz and Tidal asked for what each player takes; History; Smart Picks rebuilt; one backup of everything; every MusicBrainz release in the pack.

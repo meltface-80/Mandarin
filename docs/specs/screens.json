@@ -1049,8 +1049,8 @@
       }
     },
     "settings-audio": {
-      "page": "Settings' Audio Devices: Back, its title; the zone the controls play to, chosen from a list, with its ⓘ; the devices, each a row (its icon, name, what it is and whether it plays, opening its page) with its switch where it can be switched, Hide / unhide (then each ticked, and OK or Cancel) and Look again; Waveform on or off; their notes",
-      "native": ["android/app/src/main/java/com/musicd/server/android/SettingsAudio.kt"],
+      "page": "Settings' Audio Devices: Back, its title; the zone the controls play to, chosen from a list, with its ⓘ; the devices, each a row (its icon, name, what it is and whether it plays, opening its page) with its switch where it can be switched, Hide / unhide (then each ticked, and OK or Cancel) and Look again; the queue's handover (item 570): Transfer Queue (last playing zone) with its ⓘ, Stop Transfer Zone Playing, Away from Home Transfer Queue with its ⓘ, each on or off, and the Default Home Zone chosen from a list (the last playing zone, then each zone), the second and the fourth dimmed while the switch above is off; Waveform on or off; their notes",
+      "native": ["android/app/src/main/java/com/musicd/server/android/SettingsAudio.kt", "android/app/src/main/java/com/musicd/server/android/SettingsTransfer.kt"],
       "preview": false,
       "items": {
         "back": { "kind": "action", "label": "Back to settings" },
@@ -1067,6 +1067,10 @@
         "pick": { "kind": "action", "label": "{device}", "each": true, "when": "hiding devices" },
         "rule": { "kind": "shows", "when": "hiding devices, some hidden" },
         "hide-note": { "kind": "shows", "when": "hiding devices" },
+        "transfer-out": { "kind": "action", "label": "Transfer Queue (last playing zone)" },
+        "transfer-stop": { "kind": "action", "label": "Stop Transfer Zone Playing" },
+        "transfer-in": { "kind": "action", "label": "Away from Home Transfer Queue" },
+        "transfer-home": { "kind": "action", "label": "Default Home Zone" },
         "waveform": { "kind": "action", "label": "Waveform" }
       }
     },
