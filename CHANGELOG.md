@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New - The queue goes with the phone, as in Mallard: leaving home, the Android app takes the queue of the last zone that played, waiting for Play; home again, it goes to the Default Home Zone, waiting for Play, unless that zone is playing. Settings → Audio Devices: Transfer Queue (last playing zone), Stop Transfer Zone Playing, Away from Home Transfer Queue, Default Home Zone (web and app)
 - New - The Android app switches Offline mode on by itself when the server still can't be reached three minutes after going offline
 - New - Offline, Qobuz, Tidal, Pitchfork, History, Rescan library and Export library in the side menu say "Offline" for a moment instead of opening on nothing (web and app)
 - New - The Shelf on a phone or tablet held upright is a list you scroll: each album's cover, artist and title, genre, quality and year; tap to open, Spin moves the list (web and app). On its side and on a computer, the 3D shelf as before
