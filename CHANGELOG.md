@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Changed - Qobuz's and Tidal's logo at the top right of every cover of theirs, in proportion to it: the album page, Now playing, the mini player, the Shelf bar, Smart Picks, the Qobuz and Tidal browsers and search, and the share card (its Pitchfork score now top left) (web and app)
+- Changed - The zone picker looks like Mallard's: All zones' Pause, Mute and Unmute and Group zones and Device power as buttons; the volume slider matches it (web and app)
 
 ## v1.3.10
 
