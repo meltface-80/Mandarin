@@ -26,6 +26,7 @@ const path = require("path");
 const { spawnSync } = require("child_process");
 const { makeLibrary, haveFfmpeg, gen, pdf } = require("./fixtures");
 const { signIn } = require("./auth-helper");
+const { scanned } = require("./scanned");
 const { Browser, findBrowser } = require("./browser-harness");
 
 const FFMPEG = process.env.FFMPEG_PATH || "ffmpeg";
@@ -120,7 +121,7 @@ test("an album's booklets: found, their pages drawn by the C# server, nothing el
   t.after(() => srv.stop());
   const token = await signIn(B);
   const H = { headers: { Authorization: "Bearer " + token } };
-  for (let i = 0; i < 100; i++) { const st = await (await fetch(B + "/api/status", H)).json(); if (st.index_count >= 4) break; await new Promise(r => setTimeout(r, 100)); }
+  await scanned(B, H.headers, st => st.index_count >= 4, "4 albums in");
   const albums = (await (await fetch(B + "/api/library/albums?sort=album", H)).json()).albums;
   const albumOne = albums.find(a => a.title === "Album One"), hiRes = albums.find(a => a.title === "Hi Res"), single = albums.find(a => a.title === "Single");
   assert.ok(albumOne && hiRes && single, "the albums: " + JSON.stringify(albums.map(a => a.title)));

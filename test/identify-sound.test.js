@@ -26,6 +26,7 @@ const { FakeAcoustId } = require("./fake-acoustid");
 const { FakeITunes } = require("./fake-itunes");
 const { createServer, built } = require("./server");
 const { score } = require("./score");
+const { rescanned } = require("./scanned");
 
 const rules = built();
 const skip = rules || (!haveFfmpeg() && "ffmpeg is not installed");
@@ -143,7 +144,7 @@ test("item 414c end to end: matched by sound, a split vote, never what's applied
     // One file touched since: fingerprinted again, the rest not.
     const at = new Date(Date.now() + 5000);
     fs.utimesSync(split[0], at, at);
-    await fetch(s.base + "/api/library/rescan", { method: "POST", headers: { Authorization: "Bearer " + s.token } });
+    await rescanned(s.base, { Authorization: "Bearer " + s.token });
     await until(() => ctx.db.raw.prepare("SELECT mtime FROM tracks WHERE path = ?").get(split[0]).mtime >= Math.floor(at.getTime() / 1000) - 1, 30000);
     const lookups = aid.lookups().length;
     await api("identify/recheck", { offset: sp.album.offset });
@@ -160,7 +161,7 @@ test("item 414c end to end: matched by sound, a split vote, never what's applied
     fs.renameSync(path.join(lib.root, "later", "Artist E"), path.join(lib.music, "Artist E"));
     fs.renameSync(path.join(lib.root, "later", "Artist L"), path.join(lib.music, "Artist L"));
     const moved = list => list.map(f => f.replace(path.join(lib.root, "later"), lib.music));
-    await fetch(s.base + "/api/library/rescan", { method: "POST", headers: { Authorization: "Bearer " + s.token } });
+    await rescanned(s.base, { Authorization: "Bearer " + s.token });
     const albums = await until(async () => { const x = await api("library/albums"); const a = (x.albums || x).filter ? (x.albums || x) : []; return a.length >= 6 && a; }, 30000);
     const offset = t => albums.find(a => a.title === t).offset;
     assert.equal((await api("identify/match", { offset: offset("Hand Rip"), query: "hand-chosen", how: "pick" })).status, 200);

@@ -11,6 +11,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const { haveFfmpeg, makeLibrary } = require("./fixtures");
 const { signIn } = require("./auth-helper");
+const { scanned } = require("./scanned");
 const { Browser, findBrowser } = require("./browser-harness");
 
 const skip = (!haveFfmpeg() && "ffmpeg is not installed") || (!findBrowser() && !process.env.CI && "no Chromium or Chrome (set CHROME_PATH)");
@@ -57,11 +58,7 @@ test("an artist's name and the errors said beside it are shown as text, never ru
   await srv.start();
   try {
     const token = await signIn(B);
-    for (let i = 0; i < 100; i++) {
-      const st = await (await fetch(B + "/api/status", { headers: { Authorization: "Bearer " + token } })).json();
-      if (st.index_count >= 3 && !st.library_importing) break;
-      await new Promise(r => setTimeout(r, 100));
-    }
+    await scanned(B, { Authorization: "Bearer " + token }, st => st.index_count >= 3 && !st.library_importing, "3 albums in, no import under way");
     const b = await Browser.launch({ width: 390, height: 844 });
     let r;
     try {

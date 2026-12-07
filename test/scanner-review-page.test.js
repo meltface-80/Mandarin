@@ -11,6 +11,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const { haveFfmpeg, makeLibrary } = require("./fixtures");
 const { signIn } = require("./auth-helper");
+const { scanned } = require("./scanned");
 const { Browser, findBrowser } = require("./browser-harness");
 const { FakeMusicBrainz } = require("./fake-musicbrainz");
 
@@ -73,11 +74,7 @@ test("To confirm and Unidentified as a review at a phone's size: how sure and wh
   try {
     const token = await signIn(B);
     const H = { Authorization: "Bearer " + token, "Content-Type": "application/json" };
-    for (let i = 0; i < 100; i++) {
-      const st = await (await fetch(B + "/api/status", { headers: H })).json();
-      if (st.index_count >= 3 && !st.library_importing) break;
-      await new Promise(r => setTimeout(r, 100));
-    }
+    await scanned(B, H, st => st.index_count >= 3 && !st.library_importing, "3 albums in, no import under way");
     // As the scan would have them since item 414b: two proposals with their confidence, reasons and the releases kept; one unidentified.
     const key = t => ctx.db.raw.prepare("SELECT key FROM albums WHERE title = ?").get(t).key;
     const put = ctx.db.raw.prepare("INSERT INTO album_matches(key, mbid, distance, status, candidate, checked_at, applied_at, itunes) VALUES(?, ?, ?, ?, ?, ?, ?, 'asked')");

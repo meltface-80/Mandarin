@@ -23,6 +23,7 @@ const path = require("path");
 const { spawnSync } = require("child_process");
 const { gen, haveSoxr, haveFlac32, FFMPEG } = require("./fixtures");
 const { signIn } = require("./auth-helper");
+const { scanned } = require("./scanned");
 const { built } = require("./server");
 const { recording } = require("./golden");
 const fs = require("fs");
@@ -122,11 +123,7 @@ test("the library in C# answers as the Node server did", { skip, timeout: 180000
     const token = await signIn(B);
     const H = { Authorization: "Bearer " + token };
     await fetch(B + "/api/settings/shelf", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, H), body: JSON.stringify({ enabled: true }) });   // a new install: Shelf off until switched on (v1.0.2)
-    for (let i = 0; i < 300; i++) {
-      const st = await (await fetch(B + "/api/status", { headers: H })).json();
-      if (st.index_count > 0 && !st.scan.running) break;
-      await new Promise(r => setTimeout(r, 100));
-    }
+    await scanned(B, H, st => st.index_count > 0 && !st.scan.running, "an album in, the scan ended");
     const JH = Object.assign({ "Content-Type": "application/json" }, H);
     const post = async (p, body) => { const r = await fetch(B + p, { method: "POST", headers: JH, body: JSON.stringify(body) }); assert.equal(r.status, 200, p); return r.json(); };
     const getJ = async (p) => (await fetch(B + p, { headers: H })).json();

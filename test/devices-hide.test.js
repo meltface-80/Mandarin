@@ -10,6 +10,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const { haveFfmpeg, makeLibrary } = require("./fixtures");
 const { signIn } = require("./auth-helper");
+const { scanned } = require("./scanned");
 const { Browser, findBrowser } = require("./browser-harness");
 const { FakeHousehold } = require("./fake-sonos");
 const { createServer, built } = require("./server");
@@ -26,12 +27,10 @@ test("Audio Devices: Hide / unhide ticks, OK, the notice, and bringing one back"
   try {
     const token = await signIn(B);
     const H = { Authorization: "Bearer " + token };
-    for (let i = 0; i < 100; i++) {
-      const st = await (await fetch(B + "/api/status", { headers: H })).json();
+    await scanned(B, H, async st => {
       const devs = (await (await fetch(B + "/api/audio-devices", { headers: H })).json()).devices || [];
-      if (st.index_count === 3 && devs.length >= 2) break;
-      await new Promise(r => setTimeout(r, 150));
-    }
+      return st.index_count === 3 && devs.length >= 2;
+    }, "3 albums in, 2 devices known");
     const b = await Browser.launch({ width: 390, height: 844 });
     let r;
     try {

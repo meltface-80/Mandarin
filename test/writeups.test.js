@@ -13,6 +13,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const { haveFfmpeg, makeLibrary } = require("./fixtures");
 const { signIn } = require("./auth-helper");
+const { scanned } = require("./scanned");
 const { FakeWeb, wiki } = require("./fake-web");
 const { FakeMusicBrainz } = require("./fake-musicbrainz");
 
@@ -73,7 +74,7 @@ test("a record's write-up: the same from either server", { skip: !haveFfmpeg() &
       assert.equal(r.headers.get("x-mandarin-answered"), "C#", p + ": made by the C# server");
       return { status: r.status, headers: r.headers, body: await r.json() };
     };
-    for (let i = 0; i < 150 && (await (await fetch(B + "/api/status", { headers: { Authorization: "Bearer " + token } })).json()).index_count !== 3; i++) await new Promise(res => setTimeout(res, 100));
+    await scanned(B, { Authorization: "Bearer " + token }, st => st.index_count === 3, "3 albums in");
 
     // An album's extras: Pitchfork's score and link, Wikipedia's words (Pitchfork's are never shown), Qobuz's year.
     const expected = {
