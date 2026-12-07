@@ -202,7 +202,7 @@ test("v0.8.49 (stage 6, parts 1 and 2): a phone zone and the Sonos rooms by C#, 
       await same("other", "POST", "/api/control", S => ({ zone_or_output_id: S.zone, command: "pause" }));
       const got = await commands(["load", "pause"]);
       assert.equal(got.commands[0].items.length, 3);
-      assert.match(got.commands[0].items[0].url, /\/stream\/t\d+\.flac\?s=/);
+      assert.match(got.commands[0].items[0].url, /\/stream\/t\d+\.orig\.flac\?s=/, "the file as it is (item 581)");
       // The refusals, word for word.
       await same("other", "POST", "/api/play", S => ({ offset: 999999, zone_or_output_id: S.zone, kind: "play_now" }));
       await same("other", "POST", "/api/play", S => ({ zone_or_output_id: S.zone, kind: "play_now" }));

@@ -667,7 +667,7 @@
      "op": "load",
      "items": [
       {
-       "url": "<base>/stream/t<Song 1>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 1>.orig.flac?s=<sig>",
        "track_id": "<Song 1>",
        "title": "Song 1",
        "artist": "Artist A",
@@ -677,7 +677,7 @@
        "gain_db": null
       },
       {
-       "url": "<base>/stream/t<Song 2>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 2>.orig.flac?s=<sig>",
        "track_id": "<Song 2>",
        "title": "Song 2",
        "artist": "Artist A",
@@ -687,7 +687,7 @@
        "gain_db": null
       },
       {
-       "url": "<base>/stream/t<Song 3>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 3>.orig.flac?s=<sig>",
        "track_id": "<Song 3>",
        "title": "Song 3",
        "artist": "Artist A",
@@ -805,7 +805,7 @@
      "op": "load",
      "items": [
       {
-       "url": "<base>/stream/t<Song 1>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 1>.orig.flac?s=<sig>",
        "track_id": "<Song 1>",
        "title": "Song 1",
        "artist": "Artist A",
@@ -815,7 +815,7 @@
        "gain_db": null
       },
       {
-       "url": "<base>/stream/t<Song 2>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 2>.orig.flac?s=<sig>",
        "track_id": "<Song 2>",
        "title": "Song 2",
        "artist": "Artist A",
@@ -825,7 +825,7 @@
        "gain_db": null
       },
       {
-       "url": "<base>/stream/t<Song 3>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 3>.orig.flac?s=<sig>",
        "track_id": "<Song 3>",
        "title": "Song 3",
        "artist": "Artist A",
@@ -1640,7 +1640,7 @@
      "at": "<clock>",
      "items": [
       {
-       "url": "<base>/stream/t<Song 1>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 1>.orig.flac?s=<sig>",
        "track_id": "<Song 1>",
        "title": "Song 1",
        "artist": "Artist A",
@@ -1650,7 +1650,7 @@
        "gain_db": null
       },
       {
-       "url": "<base>/stream/t<Song 2>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 2>.orig.flac?s=<sig>",
        "track_id": "<Song 2>",
        "title": "Song 2",
        "artist": "Artist A",
@@ -1660,7 +1660,7 @@
        "gain_db": null
       },
       {
-       "url": "<base>/stream/t<Song 3>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 3>.orig.flac?s=<sig>",
        "track_id": "<Song 3>",
        "title": "Song 3",
        "artist": "Artist A",
@@ -1820,7 +1820,7 @@
      "at": "<clock>",
      "items": [
       {
-       "url": "<base>/stream/t<Hi 1>.flac?s=<sig>",
+       "url": "<base>/stream/t<Hi 1>.orig.flac?s=<sig>",
        "track_id": "<Hi 1>",
        "title": "Hi 1",
        "artist": "Artist B",
@@ -1830,7 +1830,7 @@
        "gain_db": null
       },
       {
-       "url": "<base>/stream/t<Hi 2>.flac?s=<sig>",
+       "url": "<base>/stream/t<Hi 2>.orig.flac?s=<sig>",
        "track_id": "<Hi 2>",
        "title": "Hi 2",
        "artist": "Artist B",
@@ -1951,7 +1951,7 @@
      "at": "<clock>",
      "items": [
       {
-       "url": "<base>/stream/t<Song 1>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 1>.orig.flac?s=<sig>",
        "track_id": "<Song 1>",
        "title": "Song 1",
        "artist": "Artist A",
@@ -2466,7 +2466,7 @@
      "op": "load",
      "items": [
       {
-       "url": "<base>/stream/t<Song 1>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 1>.orig.flac?s=<sig>",
        "track_id": "<Song 1>",
        "title": "Song 1",
        "artist": "Artist A",
@@ -2476,7 +2476,7 @@
        "gain_db": null
       },
       {
-       "url": "<base>/stream/t<Song 2>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 2>.orig.flac?s=<sig>",
        "track_id": "<Song 2>",
        "title": "Song 2",
        "artist": "Artist A",
@@ -2486,7 +2486,7 @@
        "gain_db": null
       },
       {
-       "url": "<base>/stream/t<Song 3>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 3>.orig.flac?s=<sig>",
        "track_id": "<Song 3>",
        "title": "Song 3",
        "artist": "Artist A",
@@ -2506,7 +2506,7 @@
      "at": "<clock>",
      "items": [
       {
-       "url": "<base>/stream/t<Song 1>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 1>.orig.flac?s=<sig>",
        "track_id": "<Song 1>",
        "title": "Song 1",
        "artist": "Artist A",
@@ -2516,7 +2516,7 @@
        "gain_db": null
       },
       {
-       "url": "<base>/stream/t<Song 2>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 2>.orig.flac?s=<sig>",
        "track_id": "<Song 2>",
        "title": "Song 2",
        "artist": "Artist A",
@@ -2526,7 +2526,7 @@
        "gain_db": null
       },
       {
-       "url": "<base>/stream/t<Song 3>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 3>.orig.flac?s=<sig>",
        "track_id": "<Song 3>",
        "title": "Song 3",
        "artist": "Artist A",
@@ -3385,7 +3385,7 @@
      "op": "load",
      "items": [
       {
-       "url": "<base>/stream/t<Song 1>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 1>.orig.flac?s=<sig>",
        "track_id": "<Song 1>",
        "title": "Song 1",
        "artist": "Artist A",
@@ -3395,7 +3395,7 @@
        "gain_db": null
       },
       {
-       "url": "<base>/stream/t<Song 2>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 2>.orig.flac?s=<sig>",
        "track_id": "<Song 2>",
        "title": "Song 2",
        "artist": "Artist A",
@@ -3405,7 +3405,7 @@
        "gain_db": null
       },
       {
-       "url": "<base>/stream/t<Song 3>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 3>.orig.flac?s=<sig>",
        "track_id": "<Song 3>",
        "title": "Song 3",
        "artist": "Artist A",
@@ -3425,7 +3425,7 @@
      "at": "<clock>",
      "items": [
       {
-       "url": "<base>/stream/t<Song 1>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 1>.orig.flac?s=<sig>",
        "track_id": "<Song 1>",
        "title": "Song 1",
        "artist": "Artist A",
@@ -3435,7 +3435,7 @@
        "gain_db": null
       },
       {
-       "url": "<base>/stream/t<Song 2>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 2>.orig.flac?s=<sig>",
        "track_id": "<Song 2>",
        "title": "Song 2",
        "artist": "Artist A",
@@ -3445,7 +3445,7 @@
        "gain_db": null
       },
       {
-       "url": "<base>/stream/t<Song 3>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 3>.orig.flac?s=<sig>",
        "track_id": "<Song 3>",
        "title": "Song 3",
        "artist": "Artist A",
@@ -3592,7 +3592,7 @@
      "local": true,
      "items": [
       {
-       "url": "<base>/stream/t<Song 1>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 1>.orig.flac?s=<sig>",
        "track_id": "<Song 1>",
        "title": "Song 1",
        "artist": "Artist A",
@@ -3602,7 +3602,7 @@
        "gain_db": null
       },
       {
-       "url": "<base>/stream/t<Song 2>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 2>.orig.flac?s=<sig>",
        "track_id": "<Song 2>",
        "title": "Song 2",
        "artist": "Artist A",
@@ -3612,7 +3612,7 @@
        "gain_db": null
       },
       {
-       "url": "<base>/stream/t<Song 3>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 3>.orig.flac?s=<sig>",
        "track_id": "<Song 3>",
        "title": "Song 3",
        "artist": "Artist A",
@@ -3704,7 +3704,7 @@
      "local": true,
      "items": [
       {
-       "url": "<base>/stream/t<Song 1>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 1>.orig.flac?s=<sig>",
        "track_id": "<Song 1>",
        "title": "Song 1",
        "artist": "Artist A",
@@ -3714,7 +3714,7 @@
        "gain_db": null
       },
       {
-       "url": "<base>/stream/t<Song 2>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 2>.orig.flac?s=<sig>",
        "track_id": "<Song 2>",
        "title": "Song 2",
        "artist": "Artist A",
@@ -3724,7 +3724,7 @@
        "gain_db": null
       },
       {
-       "url": "<base>/stream/t<Song 3>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 3>.orig.flac?s=<sig>",
        "track_id": "<Song 3>",
        "title": "Song 3",
        "artist": "Artist A",
@@ -3858,7 +3858,7 @@
      "op": "load",
      "items": [
       {
-       "url": "<base>/stream/t<Song 1>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 1>.orig.flac?s=<sig>",
        "track_id": "<Song 1>",
        "title": "Song 1",
        "artist": "Artist A",
@@ -3868,7 +3868,7 @@
        "gain_db": null
       },
       {
-       "url": "<base>/stream/t<Song 2>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 2>.orig.flac?s=<sig>",
        "track_id": "<Song 2>",
        "title": "Song 2",
        "artist": "Artist A",
@@ -3878,7 +3878,7 @@
        "gain_db": null
       },
       {
-       "url": "<base>/stream/t<Song 3>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 3>.orig.flac?s=<sig>",
        "track_id": "<Song 3>",
        "title": "Song 3",
        "artist": "Artist A",
@@ -3986,7 +3986,7 @@
      "op": "load",
      "items": [
       {
-       "url": "<base>/stream/t<Song 1>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 1>.orig.flac?s=<sig>",
        "track_id": "<Song 1>",
        "title": "Song 1",
        "artist": "Artist A",
@@ -3996,7 +3996,7 @@
        "gain_db": null
       },
       {
-       "url": "<base>/stream/t<Song 2>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 2>.orig.flac?s=<sig>",
        "track_id": "<Song 2>",
        "title": "Song 2",
        "artist": "Artist A",
@@ -4006,7 +4006,7 @@
        "gain_db": null
       },
       {
-       "url": "<base>/stream/t<Song 3>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 3>.orig.flac?s=<sig>",
        "track_id": "<Song 3>",
        "title": "Song 3",
        "artist": "Artist A",
@@ -5491,7 +5491,7 @@
      "op": "load",
      "items": [
       {
-       "url": "<base>/stream/t<Song 1>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 1>.orig.flac?s=<sig>",
        "track_id": "<Song 1>",
        "title": "Song 1",
        "artist": "Artist A",
@@ -5501,7 +5501,7 @@
        "gain_db": null
       },
       {
-       "url": "<base>/stream/t<Song 2>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 2>.orig.flac?s=<sig>",
        "track_id": "<Song 2>",
        "title": "Song 2",
        "artist": "Artist A",
@@ -5511,7 +5511,7 @@
        "gain_db": null
       },
       {
-       "url": "<base>/stream/t<Song 3>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 3>.orig.flac?s=<sig>",
        "track_id": "<Song 3>",
        "title": "Song 3",
        "artist": "Artist A",
@@ -5598,7 +5598,7 @@
      "op": "load",
      "items": [
       {
-       "url": "<base>/stream/t<Song 1>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 1>.orig.flac?s=<sig>",
        "track_id": "<Song 1>",
        "title": "Song 1",
        "artist": "Artist A",
@@ -5608,7 +5608,7 @@
        "gain_db": null
       },
       {
-       "url": "<base>/stream/t<Song 2>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 2>.orig.flac?s=<sig>",
        "track_id": "<Song 2>",
        "title": "Song 2",
        "artist": "Artist A",
@@ -5618,7 +5618,7 @@
        "gain_db": null
       },
       {
-       "url": "<base>/stream/t<Song 3>.flac?s=<sig>",
+       "url": "<base>/stream/t<Song 3>.orig.flac?s=<sig>",
        "track_id": "<Song 3>",
        "title": "Song 3",
        "artist": "Artist A",

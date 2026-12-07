@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Changed - A Qobuz or Tidal track away from home comes as Opus 256 by the same chain as a file of the library, where before it came as the FLAC the service gave, hi-res over the phone's data. It is fetched from the service at its original quality and made Opus once; asked for again, the Opus already made is sent
+- Changed - Lossless to the phone is the file as it is, at home and away: any rate up to 192 kHz and up to 24 bits, where before anything above 24-bit/48 kHz was converted to FLAC 24/48 first. Above 192 kHz it comes as FLAC at 176.4 or 192 kHz, and DSD as PCM, as Android's own player takes them
 - Changed - Opus away from home is made by the same chain as Mallard's: the file in 64-bit float, 3 dB of headroom, resampled to 48 kHz by soxr at its very high quality, handed to the encoder as 32-bit float at 256 kbps, and +3 dB written into the Opus file's own header, which the app's decoder applies as it plays: the same level, the peaks between the samples whole, and what is stored within full scale. Every Opus made before is made again the first time it is asked for
 - Fixed - The album page's main genre after the length reads "Alt. & Indie" rather than being cut to "Alternative &…"; the share card and About keep the full name (web and app)
 
