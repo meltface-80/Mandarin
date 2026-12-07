@@ -72,6 +72,7 @@ public sealed partial class WatchTests
         await File.WriteAllTextAsync(Path.Combine(b, "other.flac"), "x");
         await Task.Delay(Settled);
         Assert.True(Scans() == before, "a folder removed from the library is let go");
+        NothingReadForNothing(s.Server.Logs);
     }
 
     [Test]
@@ -113,6 +114,44 @@ public sealed partial class WatchTests
         Assert.True(after - (@base + during) <= 2, $"a scan or two more for the last of it ({after - @base - during})");
         await Task.Delay(Settled);
         Assert.Equal(after, Scans());
+        NothingReadForNothing(s.Server.Logs);
+    }
+
+    [Test]
+    public async Task A_change_heard_while_a_scan_runs_is_read_once_it_ends_and_then_nothing_more()
+    {
+        // Item 575: with the gap over, a change heard while a scan ran set the timer for now, again and again until the
+        // scan ended (a core kept busy all the while), and one of those timers, gone off as the next was set, read the
+        // library once more with nothing changed. No gap here, so each change during a scan sets that going.
+        var root = Directory.CreateTempSubdirectory("musicd-watch-").FullName;
+        var a = Path.Combine(root, "a"); Directory.CreateDirectory(a);
+        await using var s = await LibraryServer.Start(new Fixtures.Library(root, a, Path.Combine(root, "data")), env: new Dictionary<string, string>
+        {
+            ["MANDARIN_WATCH_QUIET_MS"] = "100", ["MANDARIN_WATCH_GAP_MS"] = "0", ["MANDARIN_WATCH_MAX_MS"] = "0"
+        });
+        int Scans() => s.Server.Logs.Count(l => ScanRe().IsMatch(l));
+        s.Server.SetSetting("music_folders", new[] { a });
+        await s.Scan();
+        var probe = Path.Combine(a, "probe");
+        for (int i = 0; i < 100 && Scans() == 0; i++) { await File.WriteAllTextAsync(probe, i.ToString(System.Globalization.CultureInfo.InvariantCulture)); await Task.Delay(100); }
+        await Until(() => Scans() >= 1);
+        await Task.Delay(Settled);
+        for (int round = 0; round < 5; round++)
+        {
+            int @base = Scans();
+            // A change, its scan begun, and another while that scan reads.
+            await File.WriteAllTextAsync(Path.Combine(a, $"first{round}.flac"), "x");
+            await Until(() => Scans() >= @base + 1);
+            await File.WriteAllTextAsync(Path.Combine(a, $"during{round}.flac"), "x");
+            await Until(() => Scans() >= @base + 2);
+            Assert.True(Scans() >= @base + 2, "the change heard during the scan is read once it ends");
+            await Task.Delay(Settled);
+        }
+        // Then quiet: nothing more read.
+        int after = Scans();
+        await Task.Delay(Settled);
+        Assert.Equal(after, Scans());
+        NothingReadForNothing(s.Server.Logs);
     }
 
     [Test]
@@ -151,6 +190,7 @@ public sealed partial class WatchTests
         Directory.Delete(Path.Combine(a, "Artist"), true);
         await Until(() => Scans() >= @base + 1);
         Assert.True(Scans() >= @base + 1, "the album removed was noticed");
+        NothingReadForNothing(s.Server.Logs);
     }
 
     [Test]
@@ -190,7 +230,14 @@ public sealed partial class WatchTests
         await File.AppendAllTextAsync(table, Line(22, Path.Combine(a, "nas"), "cifs") + "\n");
         await Until(() => s.Server.Logs.Any(l => l.Contains("[watch] looking at " + a + " every", StringComparison.Ordinal)));
         Assert.Contains(s.Server.Logs, l => l.Contains("[watch] looking at " + a + " every", StringComparison.Ordinal) && l.Contains("(cifs) in it", StringComparison.Ordinal));
+        NothingReadForNothing(s.Server.Logs);
     }
+
+    // Item 575: a reading only for a change. A timer that had already gone off when the watcher set the next one went off
+    // too, and a scan under way set the timer again and again until it ended, so the library was read once more with
+    // nothing changed ("[watch] 0 changes"): a scan more than the tests counted, now and then, on a busy runner.
+    private static void NothingReadForNothing(IEnumerable<string> logs) =>
+        Assert.DoesNotContain(logs, l => l.Contains("[watch] 0 changes in the music folders", StringComparison.Ordinal));
 
     [GeneratedRegex(@"\[watch\] \d+ changes? in the music folders")]
     private static partial Regex ScanRe();

@@ -33,6 +33,8 @@ internal sealed partial class Watcher(Func<List<string>> roots, Func<Task> onCha
     private string? mountsThen;
     private long lastRun, firstPending;
     private int pending, polling;
+    // Which setting of the timer counts (item 575): one that had already gone off as the next was set is let go.
+    private int armed;
     private bool running, stopped;
     private readonly HashSet<string> unheard = new(StringComparer.Ordinal);
     private (string Dir, string Name)? last;
@@ -179,19 +181,23 @@ internal sealed partial class Watcher(Func<List<string>> roots, Func<Task> onCha
         timer?.Dispose();
         var now = Now();
         var due = Math.Max(lastRun + minGapMs, Math.Min(now + quietMs, firstPending + maxWaitMs));
-        timer = new Timer(_ => Fire(), null, Math.Max(0, due - now), Timeout.Infinite);
+        var mine = ++armed;
+        timer = new Timer(_ => Fire(mine), null, Math.Max(0, due - now), Timeout.Infinite);
     }
 
-    private void Fire()
+    // Item 575: a timer let go once it had gone off still runs, and a scan under way set the timer again at once, over and
+    // over, until it ended; one of those read the library once more with nothing changed. Now only the timer last set
+    // reads, only for a change, and a scan under way is left to set it as it ends.
+    private void Fire(int mine)
     {
         int n;
         (string Dir, string Name)? l;
         lock (gate)
         {
+            if (mine != armed) return;
             timer?.Dispose();
             timer = null;
-            if (stopped) return;
-            if (running) { Arm(); return; }
+            if (stopped || pending == 0 || running) return;
             n = pending;
             pending = 0;
             firstPending = 0;
