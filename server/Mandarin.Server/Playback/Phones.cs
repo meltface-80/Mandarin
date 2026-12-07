@@ -243,8 +243,11 @@ internal sealed partial class Phones
     public int Waiting { get { lock (zm.Gate) return Map.Values.Sum(p => p.Waiters.Count); } }
 
     /*
-     * The phone's USB DAC as a stream target: null (the Sonos rule) with no DAC in use. Its Output settings (item 265)
-     * as a renderer's: upsampled, in a shape, to the highest rate allowed, or made DSD, sent as a DSF its USB driver
+     * The phone as a stream target. With no DAC in use, the file as it is (item 581, the owner's "when lossless, send
+     * as it is"; before, the Sonos rule's 24/48): any rate Android's own decoders and player take, up to 192 kHz, up to
+     * 24 bits, in a container they read; above that FLAC at the top of the file's own family (352.8 kHz to 176.4), DSD
+     * as PCM, nothing upsampled and no DSP of the server's (the phone runs its own). Its USB DAC's Output settings (item
+     * 265) as a renderer's: upsampled, in a shape, to the highest rate allowed, or made DSD, sent as a DSF its USB driver
      * gives the DAC natively or as DoP; but nothing made DSD while the phone's own DSP, which runs on PCM, is on.
      */
     public JsObj? TargetFor(string uid)
@@ -254,7 +257,8 @@ internal sealed partial class Phones
         lock (zm.Gate)
         {
             var p = Map.GetValueOrDefault(uid);
-            if (p?.UsbCaps is not { } caps) return null;
+            if (p == null) return null;
+            if (p.UsbCaps is not { } caps) return AsItIs(uid, p.Name);
             (c, name) = (caps, p.Name);
         }
         DeviceRecord? r;
@@ -273,6 +277,14 @@ internal sealed partial class Phones
         if (Biquad.Active(dsp)) target["dsd_out"] = null;   // the phone runs its own DSP, on PCM, as it plays (the server runs a renderer's: item 263)
         return target;
     }
+
+    /* The rates the phone takes as they are with no DAC: Android's own decoders' and player's, 192 kHz at most. */
+    private static readonly double[] PhoneRates = [44100, 48000, 88200, 96000, 176400, 192000];
+
+    /* The phone's own player, no DAC in use: the file as it is within what Android takes (item 581). */
+    private static JsObj AsItIs(string uid, string name) => Jv.Obj(("id", uid), ("name", name),
+        ("rates", PhoneRates.Select(r => (object?)r).ToList()), ("maxBits", 24.0), ("containers", PhoneContainers.Select(x => (object?)x).ToList()),
+        ("mode", "original"), ("bits", "auto"), ("dsd", null), ("dsdMimes", null), ("dsp", null));
 
     /* The DAC's [kind] ("rates", "bits", "dsd") as a device page shows a device's: each on, said by the DAC (item 265); null with none in use. */
     public List<object?>? UsbChips(string uid, string kind)
