@@ -39,6 +39,8 @@ internal static partial class SpotifyLive
     public static void Start(string data)
     {
         dataDir = data;
+        // A track's making left from before (item 591) is never whole: none can be this run's yet.
+        SpotifyMakes.Clear(SpotifyTracks.Made);
         Player = new Soloist(data, Setup, Server.Log);
         Player.Changed += Changed;
         Player.Expired += () => _ = Fetch();

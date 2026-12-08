@@ -140,7 +140,7 @@ internal static partial class Transcoder
             done.Finished.TrySetResult();
             return done;
         }
-        var job = new ConvJob { Key = key, Part = dest + ".part", Final = dest };
+        var job = new ConvJob { Key = key, Part = dest + ".part", Final = dest, Track = t.Path };
         var existing = Jobs.GetOrAdd(key, job);
         if (existing != job) return existing;
 
@@ -232,6 +232,13 @@ internal static partial class Transcoder
      */
     private static void Ended(ConvJob job, string dest, string src, StringBuilder err, int code, Action? before = null)
     {
+        // A Spotify track whose making ended short of it (item 591): ffmpeg read it to the end it was given, but it is never
+        // kept as the track.
+        if (code == 0 && !Connect.SpotifyMakes.Whole(job.Track))
+        {
+            err.Append("Spotify's sound ended short of the track");
+            code = -1;
+        }
         if (code == 0 && File.Exists(job.Part) && job.Resume?.Whole == false)
         {
             // Begun again part way (a device's seek: item 272), a gap left in it: not kept; the next play makes it whole.
@@ -271,6 +278,9 @@ internal static partial class Transcoder
             if (len != last) { last = len; job.Wake(); }
         }
     });
+
+    /* Whether a device is reading a making of the track at [path] as it is made (item 591). */
+    public static bool Followed(string path) => Jobs.Values.Any(j => j.Track == path && Volatile.Read(ref j.Following) > 0);
 
     /* Queue conversions to be made in the background, in order. */
     public static void Prefetch(IEnumerable<(ConvTrack T, ConvPlan P)> items)

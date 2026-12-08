@@ -16,6 +16,9 @@ internal sealed partial class SpotifyCatalogue : Catalogue
 {
     public SpotifyApi Api { get; }
 
+    // Its tracks made under names of their own since item 591: those kept before could be cut short, and are never sent again.
+    protected override double TierMore() => 100;
+
     public SpotifyCatalogue(string? baseUrl, string? accountsUrl, int busyWaitMs = 5000, int intervalMs = 2000) : base("spotify", "Spotify")
     {
         Api = new SpotifyApi(baseUrl, accountsUrl, Account, OnToken) { BusyWaitMs = busyWaitMs, IntervalMs = intervalMs };

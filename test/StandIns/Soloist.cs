@@ -80,7 +80,7 @@ public static class Soloist
 
     /// <summary>
     /// One track by itself (item 588), as Music Assistant plays Spotify: writes down beside the script what it was started
-    /// with (single.log: the track, the data dir, the account's prefs as it found them); stops at once, saying so, where no
+    /// with (single.log: the track, the device name in brackets, the data dir, the account's prefs as it found them); stops at once, saying so, where no
     /// account is paired in its data dir; else silent a second and a half (starting), then the PulseAudio stand-in's tone
     /// for STANDIN_TRACK_MS (3000), then silent again, and gone.
     /// </summary>
@@ -88,7 +88,7 @@ public static class Soloist
     {
         var data = arg("--data-dir");
         var prefs = Path.Combine(data, "settings", "Users", "tester-user", "prefs");
-        File.AppendAllText(Path.Combine(dir, "single.log"), $"{arg("--single-track")} {data} {(File.Exists(prefs) ? File.ReadAllText(prefs).Replace("\n", " ", StringComparison.Ordinal) : "none")}\n");
+        File.AppendAllText(Path.Combine(dir, "single.log"), $"{arg("--single-track")} [{arg("--device-name")}] {data} {(File.Exists(prefs) ? File.ReadAllText(prefs).Replace("\n", " ", StringComparison.Ordinal) : "none")}\n");
         if (!Directory.Exists(Path.Combine(data, "settings", "Users", "tester-user")))
         {
             await Console.Error.WriteLineAsync("ERROR: no account signed in");
