@@ -59,11 +59,7 @@
      them, or reach another phone. The server decides this by where each request comes from, so it holds for any device:
      an iPhone or a laptop on Tailscale can browse the library but has nothing to play to. At home everything is as
      before.</p>
-  <p data-i18n="away.away-only-phone.p2">Away, tracks stream as <b>Opus 256 kbps</b> by default (about a quarter of a CD-quality FLAC's data), made through a
-     64-bit float resample to Opus's 48 kHz and decoded on the phone by the app's own libopus; <b>Settings → Setup →
-     Downloads → Stream as</b> in the app can send the original files instead. Albums you've downloaded play from the
-     phone. On a weak signal the track that's playing comes first: the tracks after it are fetched only once it has
-     enough.</p>
+  <p data-i18n="away.away-only-phone.p2">Away, tracks stream as <b>Opus 256 kbps</b> by default (about a quarter of a CD-quality FLAC's data), made as Mallard makes it: the file at its own quality in 64-bit float, 3 dB of headroom, resampled to Opus's 48 kHz by soxr at its very high quality, encoded from 32-bit float, and the 3 dB written back into its header for the phone to give back where it can't clip. A Qobuz or Tidal track is made the same way; each is made once and kept. <b>Settings → Setup → Downloads → Stream as</b> in the app can send the original files instead, as they are, up to 24/192. Albums you've downloaded play from the phone. On a weak signal the track that's playing comes first: the tracks after it are fetched only once it has enough.</p>
   <p data-i18n="away.away-only-phone.p3">At home the app keeps its own Tailscale running only while the phone is playing, so walking out of the house doesn't
      stop the music; back home, the phone plays from home again, and the engine stops as soon as the app is off screen
      or the phone stops playing. Away, while the phone's player is paused and the app is off screen, the tracks ahead
