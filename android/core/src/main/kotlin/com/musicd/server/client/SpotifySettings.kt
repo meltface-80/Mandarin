@@ -38,11 +38,27 @@ object SpotifySettings {
         val li = j.optJSONObject("last_import")
         val importStatus = when {
             !import -> "Off: your Spotify albums are not in the library. Switch on to show them."
-            importing -> "Bringing your Spotify albums into the library…"
+            importing -> importing(j.optJSONObject("progress"))
             li != null -> li.optInt("albums").let { n -> "$n Spotify album" + (if (n == 1) "" else "s") + " in the library · updated " + at(li.optLong("at")) }
             else -> "The library is brought up to date shortly."
         }
         return SpotifyAccount(on, if (on) "Signed in as $who" else "", import, importing, importStatus)
+    }
+
+    /**
+     * What is said while the import runs, how far it is where the server says ([p]: its "progress", item 594): the saved
+     * list being read, so many of so many, then the albums being brought in.
+     */
+    fun importing(p: JSONObject?): String {
+        val done = p?.optInt("done") ?: 0
+        val of = p?.optInt("of") ?: 0
+        fun n(x: Int) = String.format(java.util.Locale.ROOT, "%,d", x)
+        return when {
+            p?.optString("phase") == "reading" && of > 0 -> "Reading your saved albums on Spotify: ${n(done)} of ${n(of)}…"
+            p?.optString("phase") == "reading" -> "Reading your saved albums on Spotify…"
+            p?.optString("phase") == "bringing" && of > 0 -> "Bringing your Spotify albums into the library: ${n(done)} of ${n(of)}…"
+            else -> "Bringing your Spotify albums into the library…"
+        }
     }
 
     /** What is said once Update library now has finished ([j]: the server's answer). */
