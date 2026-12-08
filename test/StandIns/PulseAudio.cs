@@ -6,8 +6,8 @@ namespace Mandarin.StandIns;
 /// file=…) as the real one writes what Soloist plays: S32 LE stereo at 44.1 kHz, here a 440 Hz tone of 24-bit
 /// samples (the lowest byte zero), as Spotify's lossless 24-bit is carried; silence while a file "quiet" is beside the
 /// socket (Soloist's stand-in playing one track by itself, item 588); at the pitch in a file "tone" beside it where there is
-/// one (Soloist's stand-in sent part way into its track, item 592: what comes after the seek told from what came before).
-/// Until it is killed.
+/// one (Soloist's stand-in sent part way into its track, item 592: what comes after the seek told from what came before);
+/// nothing at all while a file "dry" is (item 593: a sound server that writes nothing once nothing plays). Until it is killed.
 /// </summary>
 public static class PulseAudio
 {
@@ -27,11 +27,13 @@ public static class PulseAudio
         // A run of one track (SoloistSingle's folder) is silent until Soloist plays, as the real one is: nothing of the
         // tone before Soloist's stand-in has started (item 592: else what comes before a seek seems the track's start).
         if (socket.Contains("mandarin-track-", StringComparison.Ordinal)) await File.WriteAllTextAsync(quiet, "");
+        var dry = Path.Combine(Path.GetDirectoryName(socket)!, "dry");
         long n = 0;
         try
         {
             for (; ; )
             {
+                if (File.Exists(dry)) { await Task.Delay(100); continue; }
                 // Nothing playing (Soloist's stand-in says so by the file "quiet" beside the socket): silence, as the real one writes.
                 if (File.Exists(quiet))
                 {

@@ -14,7 +14,7 @@ public sealed partial class SpotifyMakesTests
     [System.Text.RegularExpressions.GeneratedRegex(@"spotify:track:trk1: [0-9]+\.[0-9] s of 60 s made, cut short: Soloist stopped \(0\)")]
     private static partial System.Text.RegularExpressions.Regex Said();
 
-    internal static async Task<(Session S, FakeServer Cdn, long Album, long[] Tracks)> Started(double[] lengths, int toneMs = 3000)
+    internal static async Task<(Session S, FakeServer Cdn, long Album, long[] Tracks)> Started(double[] lengths, int toneMs = 3000, bool dry = false)
     {
         var bin = Directory.CreateTempSubdirectory("mandarin-spotify-bin-").FullName;
         StandIn.Script("pulseaudio", Path.Combine(bin, "pulseaudio"));
@@ -23,7 +23,7 @@ public sealed partial class SpotifyMakesTests
         var s = await Session.Started(env: new Dictionary<string, string>
         {
             ["PATH"] = bin + ":" + Environment.GetEnvironmentVariable("PATH"), ["SOLOIST_URL"] = cdn.Base + "/soloist_release_x86_64.tar.gz",
-            ["STANDIN_TRACK_MS"] = toneMs.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            ["STANDIN_TRACK_MS"] = toneMs.ToString(System.Globalization.CultureInfo.InvariantCulture), ["STANDIN_DRY"] = dry ? "1" : ""
         });
         s.Server.Exec("INSERT OR REPLACE INTO settings(key, value) VALUES('spotify', $1)", "{\"token\":\"standin\",\"user\":{\"id\":\"tester\"}}");
         s.Server.Exec("INSERT INTO albums(key, title, artist, sort_title, sort_artist, dir, track_count, duration, max_rate, max_bits, lossless, container, compilation, added_at, updated_at) " +
@@ -110,6 +110,33 @@ public sealed partial class SpotifyMakesTests
             await Session.Until(() => Task.FromResult(!Directory.EnumerateFiles(Path.Combine(s.Lib.Data, "transcode")).Any()), 10000, "nothing kept");
             Assert.Equal(time, Runs(s).Count(l => l.StartsWith("spotify:track:trk1 ", StringComparison.Ordinal)));
         }
+    }
+
+    [Test]
+    public async Task A_track_ends_where_the_sound_server_falls_silent_after_it_and_the_next_one_plays()
+    {
+        if (!OperatingSystem.IsLinux()) Assert.Skip("Spotify Soloist runs on Linux only");
+        Needs.Server(); Needs.Ffmpeg();
+        // Item 593: after the track, Soloist's sound server writes nothing at all, and Soloist stays (the owner's log: a
+        // track that never ended, every one after it refused).
+        var (s, cdn, _, tracks) = await Started([3, 3], dry: true);
+        await using var session = s;
+        await using var soloist = cdn;
+        foreach (var (track, name) in new[] { (tracks[0], "the first"), (tracks[1], "the next") })
+        {
+            using var within = new CancellationTokenSource(TimeSpan.FromSeconds(45));
+            byte[] body;
+            try
+            {
+                using var r = await Fetch(s, s.Base + $"/stream/t{track}.44100-24.flac", within.Token);
+                Assert.Equal(200, (int)r.StatusCode);
+                body = await r.Content.ReadAsByteArrayAsync(within.Token);
+            }
+            catch (OperationCanceledException) { throw new Xunit.Sdk.XunitException($"{name}: never ended"); }
+            var seconds = SpotifyTracksTests.Decoded(body).Length / 2 / 44100.0;
+            Assert.True(seconds is > 2.5 and < 8, $"{name}: {seconds:0.00} s");
+        }
+        Assert.Contains(s.Server.Logs, l => System.Text.RegularExpressions.Regex.IsMatch(l, @"spotify:track:trk1: [0-9.]+ s of 3 s made$"));
     }
 
     [Test]

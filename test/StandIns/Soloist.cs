@@ -82,7 +82,8 @@ public static class Soloist
     /// One track by itself (item 588), as Music Assistant plays Spotify: writes down beside the script what it was started
     /// with (single.log: the track, the device name in brackets, the data dir, the account's prefs as it found them); stops at once, saying so, where no
     /// account is paired in its data dir; else silent a second and a half (starting), then the PulseAudio stand-in's tone
-    /// for STANDIN_TRACK_MS (3000), then silent again, and gone. Its WebSocket (--ws; ws.port in its data dir) says
+    /// for STANDIN_TRACK_MS (3000), then silent again, and gone; with STANDIN_DRY=1, its sound server writing nothing at
+    /// all from then on, and it stays (item 593), until it is killed. Its WebSocket (--ws; ws.port in its data dir) says
     /// playing as the tone starts; a seek (item 592) is written down (seeks.log), the tone goes up an octave (880 Hz)
     /// and the rest of the track from there plays, and then it says where it is.
     /// </summary>
@@ -107,6 +108,11 @@ public static class Soloist
         track.Play(length);
         while (DateTime.UtcNow < track.Until) await Task.Delay(50);
         File.WriteAllText(quiet, "");
+        if (Environment.GetEnvironmentVariable("STANDIN_DRY") == "1")
+        {
+            File.WriteAllText(Path.Combine(Path.GetDirectoryName(quiet)!, "dry"), "");
+            await Task.Delay(Timeout.Infinite);
+        }
         return 0;
     }
 

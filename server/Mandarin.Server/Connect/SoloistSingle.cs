@@ -6,8 +6,9 @@
 // at 44.1 kHz, cut to the track (SoloistCut.cs). Nothing playing within thirty seconds, or Soloist gone before it
 // played, is said (Failed), with Soloist's own word where it gave one; the key never in it. It plays as a device of its
 // own (TrackName), as Music Assistant's has, never under Spotify Connect's name: two players on one account under one
-// name, its tracks stopped part way through, sooner while the Spotify app was open (item 591). Begun part way ([from]
-// seconds in, item 592): sent there once it plays, its sound before that left out (SoloistSeek.cs).
+// name, its tracks stopped part way through, sooner while the Spotify app was open (item 591). The pipe is waited on a
+// while at a time, never read blindly (PipeWait.cs, item 593): nothing from it for two seconds after the track is its end.
+// Begun part way ([from] seconds in, item 592): sent there once it plays, its sound before that left out (SoloistSeek.cs).
 using System.Diagnostics;
 
 namespace Mandarin.Server.Connect;
@@ -35,7 +36,8 @@ internal sealed class SoloistSingle(SoloistSetup setup, string connectData, stri
     private string said = "";
     private byte[] pending = [];
     private int pendingAt;
-    private long startedAt, paceFrom, paceFrames;
+    private long startedAt, paceFrom, paceFrames, dryFrom;
+    private const int DryMs = 2000;   // nothing from the pipe this long after the track has played: its end
     private bool playing;
 
     /* Spotify Connect's own folder under [dataRoot] (Soloist.cs), where the sign-in is. */
@@ -162,6 +164,20 @@ internal sealed class SoloistSingle(SoloistSetup setup, string connectData, stri
                 return n;
             }
             if (cut.Ended || ct.IsCancellationRequested || pipe == null) return 0;
+            // Nothing written for a while (item 593): before the track, said where Soloist stopped or it never played;
+            // after it, its end where nothing has come for two seconds (PulseAudio writes nothing once it stops).
+            if (!Libc.Readable(pipe.SafeFileHandle, 250))
+            {
+                if (dryFrom == 0) dryFrom = Environment.TickCount64;
+                if (!cut.Started)
+                {
+                    if (SoloistGone()) throw new Failed(WhyStopped());
+                    if (Environment.TickCount64 - startedAt > StartMs) throw new Failed($"{uri} didn't start playing within {StartMs / 1000} seconds" + (said != "" ? ": " + said : ""));
+                }
+                else if (Environment.TickCount64 - dryFrom >= DryMs) return 0;
+                continue;
+            }
+            dryFrom = 0;
             int got;
             try { got = pipe.Read(raw, have, raw.Length - have); }
             catch (IOException) { return 0; }
