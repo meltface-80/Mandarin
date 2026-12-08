@@ -292,7 +292,7 @@ class PhonePlayerService : MediaLibraryService() {
                 reportSoon()
             }
         })
-        Away.watch(this); SignalReport.watch(this, player, this::keyFor, this::usbNow, { gainAt(player.currentMediaItemIndex) }, { dsp.active })   // what it got, said (item 583)
+        Away.watch(this); SignalReport.watch(this, player, this::keyFor, this::usbNow, { gainAt(player.currentMediaItemIndex) }, { dsp.active }, { usbSink?.gainBack() })   // what it got, said (items 583, 585)
         // A new network (Wi-Fi or mobile data): a different number of tracks ahead.
         Away.listen(onNetwork)
 

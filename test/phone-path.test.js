@@ -4,6 +4,7 @@
  * the server checks the bytes against the file it sent. Now playing's signal for the phone says every step, and ticks
  * it only where the phone holds the very bytes sent (and, for the Opus made away, its decoder applies the header's +3 dB
  * and the chain's mark is in what it holds): never on the phone's word alone. Android's audio is never called lossless.
+ * Item 585: where the phone gave the header's gain back (float, the DAC's volume, or not at all) and any samples clipped.
  */
 const ports = require("./ports");
 const test = require("node:test");
@@ -115,6 +116,38 @@ test("item 582: the phone says what it received; the server ticks it only for th
     assert.equal(step(s, "received").quality, "pending");
     assert.match(step(s, "received").detail, /the file’s header has \+3 dB, which the phone’s decoder \(c2\.android\.opus\.decoder\) isn’t known to apply/);
 
+    // Item 585: the app's libopus leaves the header's gain to the phone, which gives it back where it can't clip.
+    // To Android's audio: in 64-bit float.
+    await call("POST", "/api/phone/path", Object.assign({}, opusReport, { gain_by: "float", gain_back_db: 3 }));
+    s = await signal();
+    assert.equal(s.lines[0], "Opus 256 · 48 kHz ✓", JSON.stringify(s));
+    assert.deepEqual(s.steps.map(x => x.kind), ["source", "float", "headroom", "resample", "encode", "header", "received", "decode", "header-gain", "gain", "output-device"]);
+    assert.equal(step(s, "header-gain").title, "+3 dB · the header’s gain");
+    assert.match(step(s, "header-gain").detail, /^Given back on the phone in 64-bit float/);
+    assert.match(step(s, "received").detail, /header’s \+3 dB read by the phone, and the chain’s mark/);
+    assert.doesNotMatch(step(s, "decode").detail, /header’s gain applied/);
+    // To a USB DAC: by its own volume, all of it, nothing clipped.
+    const usbOpus = Object.assign({}, opusReport, { out: "usb", out_rate: 48000, out_bits: 24, gain_by: "dac", gain_back_db: 3, clipped: 0 });
+    await call("POST", "/api/phone/path", usbOpus);
+    s = await signal();
+    assert.equal(s.lines[0], "Opus 256 · 48 kHz ✓");
+    assert.match(step(s, "header-gain").detail, /^Given back by the DAC’s own volume, not on the samples, so none is pushed past full scale$/);
+    assert.match(step(s, "output-device").detail, /; no sample clipped — as the phone reports it$/);
+    assert.equal(s.lines[1], "ReplayGain −6.5 dB · USB 24/48");
+    // The DAC's volume near its top: some of it, and said.
+    await call("POST", "/api/phone/path", Object.assign({}, usbOpus, { gain_back_db: 1 }));
+    s = await signal();
+    assert.equal(step(s, "header-gain").title, "+1 dB of the header’s +3 dB");
+    assert.match(step(s, "header-gain").detail, /as far as its top, not on the samples: it plays 2 dB quieter than the file’s own level$/);
+    assert.equal(s.lines[1], "+2 dB not given back · ReplayGain −6.5 dB · USB 24/48");
+    // Fixed volume: none of it; and samples clipped on the way (ReplayGain up, say), counted and said in red.
+    await call("POST", "/api/phone/path", Object.assign({}, usbOpus, { gain_by: "none", gain_back_db: 0, clipped: 12 }));
+    s = await signal();
+    assert.equal(step(s, "header-gain").title, "The header’s +3 dB not given back");
+    assert.equal(step(s, "header-gain").quality, "pending");
+    assert.match(step(s, "output-device").detail, /; 12 samples over full scale held at it \(clipped\) this track — as the phone reports it$/);
+    assert.equal(step(s, "output-device").quality, "lossy");
+    assert.equal(s.lines[1], "+3 dB not given back · ReplayGain −6.5 dB · USB 24/48 · Clipped 12");
     // A report of another track than the one playing: nothing said of this one.
     await call("POST", "/api/phone/path", Object.assign({}, report, { track_id: id + 1 }));
     assert.equal(await signal(), undefined);

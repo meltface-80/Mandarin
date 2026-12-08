@@ -51,6 +51,8 @@ public final class OpusDecoder
   private static final int DRM_ERROR = -2;
 
   public final boolean outputFloat;
+  /** The stream's OpusHead, its output gain not applied (item 585): handed on with the output format. */
+  public final byte[] head;
   public final int channelCount;
 
   @Nullable private final CryptoConfig cryptoConfig;
@@ -108,7 +110,6 @@ public final class OpusDecoder
       throw new OpusDecoderException("Invalid header length");
     }
     channelCount = getChannelCount(headerBytes);
-    int gain = readSignedLittleEndian16(headerBytes, 16);
 
     byte[] streamMap = new byte[max(channelCount, 8)];
     int numStreams;
@@ -131,8 +132,12 @@ public final class OpusDecoder
       numCoupled = headerBytes[20] & 0xFF;
       System.arraycopy(headerBytes, 21, streamMap, 0, channelCount);
     }
+    // MANDARIN (item 585): the header's gain isn't applied here, where a sample it puts over full scale would be held
+    // at it on the way to a USB DAC; the OpusHead goes on with the output format (LibopusAudioRenderer) and the sink
+    // gives the gain back where it can't clip (DspSink, UsbAudioSink: OpusGain).
+    head = headerBytes.clone();
     nativeDecoderContext =
-        opusInit(SAMPLE_RATE, channelCount, numStreams, numCoupled, gain, streamMap);
+        opusInit(SAMPLE_RATE, channelCount, numStreams, numCoupled, /* gain= */ 0, streamMap);
     if (nativeDecoderContext == 0) {
       throw new OpusDecoderException("Failed to initialize decoder");
     }
@@ -321,12 +326,6 @@ public final class OpusDecoder
   private static int samplesToBytes(int samples, int channelCount, boolean outputFloat) {
     int bytesPerChannel = outputFloat ? 4 : 2;
     return samples * channelCount * bytesPerChannel;
-  }
-
-  private static int readSignedLittleEndian16(byte[] input, int offset) {
-    int value = input[offset] & 0xFF;
-    value |= (input[offset + 1] & 0xFF) << 8;
-    return (short) value;
   }
 
   private native long opusInit(

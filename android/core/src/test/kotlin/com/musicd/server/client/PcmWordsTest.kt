@@ -56,4 +56,15 @@ class PcmWordsTest {
         assertEquals(0, PcmWords.of8(0x80))
         assertEquals(PcmWords.of16(-32768), PcmWords.of8(0))
     }
+
+    @Test fun `a sample over full scale is held at it and counted, one at full scale or under is not`() {
+        val before = PcmWords.clipped
+        assertEquals(Int.MAX_VALUE, PcmWords.of(1.4))
+        assertEquals(Int.MIN_VALUE, PcmWords.of(-1.2))
+        assertEquals(before + 2, PcmWords.clipped)
+        PcmWords.of(1.0); PcmWords.of(-1.0); PcmWords.of(0.999); PcmWords.of(0.0)
+        assertEquals("full scale itself is no clip", before + 2, PcmWords.clipped)
+        PcmWords.scaled(PcmWords.of16(32767), 1.5)
+        assertEquals("a gain up past full scale", before + 3, PcmWords.clipped)
+    }
 }

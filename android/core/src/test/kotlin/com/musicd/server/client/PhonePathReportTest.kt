@@ -61,6 +61,13 @@ class PhonePathReportTest {
         assertEquals(0.0, flac.getDouble("gain_db"), 0.0)
         assertEquals("usb", flac.getString("out"))
         assertEquals(24, flac.getInt("out_bits"))
+        assertEquals(true, flac.isNull("gain_by"))
+        assertEquals(0L, flac.getLong("clipped"))
+        val usb = PhonePathReport.toJson(PhonePathReport.Heard(12, true, 5_000_000, null, "libopus", "float", 48000, 2, 3.0, null, null, true, 48000, 24, false,
+            gainBy = OpusGain.DAC, gainBackDb = 1.5, clipped = 42))
+        assertEquals("dac", usb.getString("gain_by"))
+        assertEquals(1.5, usb.getDouble("gain_back_db"), 0.0)
+        assertEquals(42L, usb.getLong("clipped"))
     }
 
     @Test fun theDecodersPcmAndTheUsbDriversFormat() {

@@ -138,7 +138,11 @@ public class LibopusAudioRenderer extends DecoderAudioRenderer<OpusDecoder> {
   protected final Format getOutputFormat(OpusDecoder decoder) {
     @C.PcmEncoding
     int pcmEncoding = decoder.outputFloat ? C.ENCODING_PCM_FLOAT : C.ENCODING_PCM_16BIT;
-    return Util.getPcmFormat(pcmEncoding, decoder.channelCount, OpusDecoder.SAMPLE_RATE);
+    // MANDARIN (item 585): the OpusHead with it, for the sink to give its gain back (OpusGain).
+    return Util.getPcmFormat(pcmEncoding, decoder.channelCount, OpusDecoder.SAMPLE_RATE)
+        .buildUpon()
+        .setInitializationData(java.util.Collections.singletonList(decoder.head))
+        .build();
   }
 
   @Nullable

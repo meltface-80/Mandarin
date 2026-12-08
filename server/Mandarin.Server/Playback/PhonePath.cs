@@ -7,8 +7,11 @@
 //   converted to; then what the phone received (its SHA-256 the server's file's, or not), what its decoder gave out,
 //   its volume levelling and DSP, and where the samples went: the app's USB driver, at what depth and rate, or
 //   Android's audio, whose mixer says nothing of what it does to them, so it is never called lossless.
-// The tick on the first line only where the phone holds the very bytes sent, and for Opus, where its decoder applies the
+// The tick on the first line only where the phone holds the very bytes sent, and for Opus, where the phone read the
 // header's +3 dB the file has and the chain's mark is in what it holds. Nothing is ticked on the phone's word alone.
+// Since item 585 the phone gives the header's gain back where it can't clip, and says where: in 64-bit float to
+// Android's audio, or on a USB DAC by its volume (its own, or the software one), never past full scale; with fixed
+// volume not at all. Its step says which, and how much; and any samples held at full scale on the way to a USB DAC.
 using System.Text.Json.Nodes;
 
 namespace Mandarin.Server.Playback;
@@ -32,7 +35,7 @@ internal static class PhonePath
             if (srcRate != 48000)
                 steps.Add(SignalPath.Step("resample", "Resampling", $"{(srcRate > 0 ? Khz(srcRate) + " → " : "To ")}48 kHz, by SoX’s resampler (soxr) at its very high quality, in 64-bit float", "enhanced"));
             steps.Add(SignalPath.Step("encode", "Opus", $"{N(OpusChain.Kbps)} kbps, from 32-bit float, by libopus", "lossy"));
-            steps.Add(SignalPath.Step("header", $"+{N(OpusChain.HeadroomDb)} dB", "Written into the file’s header (OpusHead), for the phone’s decoder to apply in float: the file’s own level again", "enhanced"));
+            steps.Add(SignalPath.Step("header", $"+{N(OpusChain.HeadroomDb)} dB", "Written into the file’s header (OpusHead), for the phone to give back where it can’t clip: the file’s own level again", "enhanced"));
             output = $"Opus {N(OpusChain.Kbps)} · 48 kHz";
         }
         else
@@ -61,9 +64,14 @@ internal static class PhonePath
         var (received, verified) = Received(h, made);
         steps.Add(received);
         if (h.Decoder != null || h.Pcm != null)
-            steps.Add(SignalPath.Step("decode", "Decoded", $"{(h.Decoder != null ? "By " + h.Decoder + ": " : "")}{Pcm(h.Pcm)}{(h.Rate > 0 ? $" at {Khz(h.Rate)} kHz" : "")}{(h.Channels > 0 ? $", {h.Channels}ch" : "")}{(made ? ", the header’s gain applied" : "")} — as the phone reports it",
+            steps.Add(SignalPath.Step("decode", "Decoded", $"{(h.Decoder != null ? "By " + h.Decoder + ": " : "")}{Pcm(h.Pcm)}{(h.Rate > 0 ? $" at {Khz(h.Rate)} kHz" : "")}{(h.Channels > 0 ? $", {h.Channels}ch" : "")}{(made && h.GainBy == null ? ", the header’s gain applied" : "")} — as the phone reports it",
                 made || h.Pcm == "float" ? "enhanced" : "lossless"));
         var how = new List<string>();
+        if (made && GainBack(h) is { } back)
+        {
+            steps.Add(back.Step);
+            if (back.How != null) how.Add(back.How);
+        }
         if (h.GainDb != 0)
         {
             steps.Add(SignalPath.Step("gain", "Volume levelling", $"{Db(h.GainDb)} · ReplayGain, on the phone", "enhanced"));
@@ -76,11 +84,15 @@ internal static class PhonePath
         }
         if (h.Out == "usb")
         {
-            // The app's USB driver writes whole words: a sample over full scale (Opus's +3 dB, a gain up) is held at it.
-            var over = made || h.GainDb > 0 || h.Dsp ? "; a sample over full scale is held at full scale" : "";
+            // The app's USB driver writes whole words: a sample over full scale (a gain up, the DSP) is held at it; the
+            // phone counts them (item 585). An app from before says nothing of them.
+            var counted = h.GainBy != null || h.Clipped > 0;
+            var over = h.Clipped > 0 ? $"; {Tags.Js.Num(h.Clipped)} sample{(h.Clipped == 1 ? "" : "s")} over full scale held at it (clipped) this track"
+                : counted ? "; no sample clipped" : made || h.GainDb > 0 || h.Dsp ? "; a sample over full scale is held at full scale" : "";
             var exact = !made && !h.Dsp && h.GainDb == 0 && h.Sent == t.Path && (h.OutRate == 0 || h.OutRate == srcRate) && (h.OutBits == 0 || h.OutBits >= srcBits);
-            steps.Add(SignalPath.Step("output-device", "USB DAC", $"{(h.OutBits > 0 ? $"{N(h.OutBits)}-bit" : "PCM")}{(h.OutRate > 0 ? $" at {Khz(h.OutRate)} kHz" : "")}, by the app’s own USB driver{over} — as the phone reports it", exact ? "lossless" : "enhanced"));
+            steps.Add(SignalPath.Step("output-device", "USB DAC", $"{(h.OutBits > 0 ? $"{N(h.OutBits)}-bit" : "PCM")}{(h.OutRate > 0 ? $" at {Khz(h.OutRate)} kHz" : "")}, by the app’s own USB driver{over} — as the phone reports it", h.Clipped > 0 ? "lossy" : exact ? "lossless" : "enhanced"));
             how.Add($"USB{(h.OutBits > 0 && h.OutRate > 0 ? $" {N(h.OutBits)}/{Khz(h.OutRate)}" : "")}");
+            if (h.Clipped > 0) how.Add($"Clipped {Tags.Js.Num(h.Clipped)}");
         }
         else
         {
@@ -89,6 +101,22 @@ internal static class PhonePath
         }
         var first = output + (verified ? " ✓" : "");
         return SignalPath.Path([first, string.Join(" · ", how)], steps, h.Sha256 != null && h.Sent == null ? first : null);
+    }
+
+    /* Where the phone gave the Opus header's gain back (item 585), as a step, and for the second line where it isn't all given; null from an app from before. */
+    private static (JsonObject Step, string? How)? GainBack(PhoneReport h)
+    {
+        if (h.GainBy == null || h.HeaderGainDb is not { } owed || owed == 0) return null;
+        var given = h.GainBackDb ?? 0;
+        var all = Math.Abs(given - owed) < 0.05;
+        var rest = Db(owed - given);
+        return h.GainBy switch
+        {
+            "float" => (SignalPath.Step("header-gain", $"{Db(owed)} · the header’s gain", "Given back on the phone in 64-bit float, on its way to Android’s audio, which carries a sample over full scale on", "enhanced"), null),
+            "dac" or "software" when all => (SignalPath.Step("header-gain", $"{Db(owed)} · the header’s gain", $"Given back by the DAC’s {(h.GainBy == "dac" ? "own volume" : "volume in software")}, not on the samples, so none is pushed past full scale", "enhanced"), null),
+            "dac" or "software" => (SignalPath.Step("header-gain", $"{Db(given)} of the header’s {Db(owed)}", $"Given back by the DAC’s {(h.GainBy == "dac" ? "own volume" : "volume in software")} as far as its top, not on the samples: it plays {Db(owed - given).TrimStart('+')} quieter than the file’s own level", "enhanced"), $"{rest} not given back"),
+            _ => (SignalPath.Step("header-gain", $"The header’s {Db(owed)} not given back", "The DAC is at fixed volume, so the gain isn’t put on the samples, where it would push peaks past full scale: it plays that much quieter than the file’s own level, for the amplifier to make up", "pending"), $"{rest} not given back"),
+        };
     }
 
     /* The step for what the phone holds, and whether it is ticked: the server's bytes, and for Opus its header as made. */
@@ -104,7 +132,7 @@ internal static class PhonePath
         // The gain the phone's decoder applies (the app's libopus applies the header's; Android's own isn't known to: none said).
         var gainApplied = h.HeaderGainDb is { } hg && h.SentGainDb is { } sg && Math.Abs(hg - sg) < 0.01;
         var markHeld = h.SentMarked && h.Made == OpusChain.Mark;
-        if (gainApplied && markHeld) return (SignalPath.Step("received", "Received", detail + $"; its header’s {Db(h.SentGainDb!.Value)} applied by the phone’s decoder, and the chain’s mark in what it holds", "lossless"), true);
+        if (gainApplied && markHeld) return (SignalPath.Step("received", "Received", detail + $"; its header’s {Db(h.SentGainDb!.Value)} {(h.GainBy == null ? "applied by the phone’s decoder" : "read by the phone")}, and the chain’s mark in what it holds", "lossless"), true);
         var wrong = new List<string>();
         if (!gainApplied)
         {
