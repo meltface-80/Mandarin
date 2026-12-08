@@ -1,7 +1,7 @@
 // Written by tools/quality/parity.js from docs/specs/screens.json (npm run parity -- write); never by hand.
 package com.musicd.server.client
 
-/** The screens contract's labels, part 1 of 2 (Contract.kt joins them). */
+/** The screens contract's labels, part 1 of 3 (Contract.kt joins them). */
 internal object ContractLabels1 {
     val labels: Map<String, List<String>> = mapOf(
         "now-playing.back" to listOf("Back"),
@@ -190,6 +190,7 @@ internal object ContractLabels1 {
         "menu.pitchfork" to listOf("Pitchfork"),
         "menu.qobuz" to listOf("Qobuz"),
         "menu.tidal" to listOf("Tidal"),
+        "menu.spotify" to listOf("Spotify"),
         "menu.shelf" to listOf("Shelf"),
         "menu.later" to listOf("Listen later"),
         "menu.history" to listOf("History"),

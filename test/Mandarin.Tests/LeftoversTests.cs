@@ -1,20 +1,22 @@
 namespace Mandarin.Tests;
 
 /// <summary>
-/// What a service Mandarin no longer has left behind goes as the server starts (bug list items 152, 525, 531): its albums with
-/// their hearts, its marks, its settings and its folder; the library's own albums and settings stay. And what the
-/// playlists left when they were taken out: their settings and the albums the services' playlists held.
+/// What a service Mandarin no longer has left behind goes as the server starts (bug list items 152, 531): its albums with
+/// their hearts, its marks, its settings and its folder; the library's own albums and settings stay, and since Spotify
+/// is back (item 586) its stay too. And what the playlists left when they were taken out: their settings and the albums
+/// the services' playlists held.
 /// </summary>
 public sealed class LeftoversTests
 {
     [Test]
-    public async Task A_gone_service_s_albums_settings_and_folder_go_as_the_server_starts()
+    public async Task Spotify_s_albums_settings_and_folder_stay_as_the_server_starts_now_it_is_back()
     {
         var lib = Fixtures.MakeLibrary();
         await (await Session.Started(lib: lib)).DisposeAsync();
         var db = Path.Combine(lib.Data, "musicd.db");
         SqliteDump.Exec(db, """
-            INSERT INTO albums(key, title, artist, dir, added_at, updated_at) VALUES('spotify:a1', 'Gone', 'Someone', 'spotify://album/a1', 1, 2);
+            INSERT INTO albums(id, key, title, artist, dir, added_at, updated_at) VALUES(7000, 'spotify:a1', 'Kept', 'Someone', 'spotify://album/a1', 1, 2);
+            INSERT INTO tracks(id, album_id, path, mtime, size, title) VALUES(7001, 7000, 'spotify://track/t1', 0, 0, 'Kept 1');
             INSERT INTO favourites(key, added_at) VALUES('spotify:a1', 1);
             INSERT INTO cache(ns, key, value, ts) VALUES('spotify-kept', 'spotify:a1', '{}', 1);
             INSERT INTO settings(key, value) VALUES('spotify', '{"token":"t"}');
@@ -25,19 +27,15 @@ public sealed class LeftoversTests
         Directory.CreateDirectory(folder);
         File.WriteAllText(Path.Combine(folder, "soloist"), "");
 
-        await using (var s = await Session.Started(lib: lib))
-        {
-            Assert.Null(await s.Album("Gone"));
-            Assert.NotNull(await s.Album("Album One"));
-        }
+        await using (var s = await Session.Started(lib: lib)) Assert.NotNull(await s.Album("Album One"));
         using var c = SqliteDump.Open(db);
         string[] Col(string sql) => SqliteDump.All(c, sql).Select(r => (string)r!.AsObject().First().Value!).ToArray();
-        Assert.Empty(Col("SELECT key FROM albums WHERE key LIKE 'spotify:%'"));
-        Assert.Empty(Col("SELECT key FROM favourites WHERE key LIKE 'spotify:%'"));
-        Assert.Empty(Col("SELECT ns FROM cache WHERE ns LIKE 'spotify%'"));
-        Assert.Empty(Col("SELECT key FROM settings WHERE key LIKE 'spotify%'"));
+        Assert.Equal(["spotify:a1"], Col("SELECT key FROM albums WHERE key LIKE 'spotify:%'"));
+        Assert.Equal(["spotify:a1"], Col("SELECT key FROM favourites WHERE key LIKE 'spotify:%'"));
+        Assert.Equal(["spotify-kept"], Col("SELECT ns FROM cache WHERE ns LIKE 'spotify%'"));
+        Assert.Equal(["spotify", "spotifySettings"], Col("SELECT key FROM settings WHERE key LIKE 'spotify%' ORDER BY key"));
         Assert.Equal(["30"], Col("SELECT value FROM settings WHERE key = 'displaySeconds'"));
-        Assert.False(Directory.Exists(Path.Combine(lib.Data, "spotify")));
+        Assert.True(File.Exists(Path.Combine(folder, "soloist")));
     }
 
     [Test]
