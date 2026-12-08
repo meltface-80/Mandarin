@@ -90,6 +90,7 @@ app/service-browser-views.js
 app/service-browsers.js
 app/pitchfork.js
 app/check-update.js
+app/os-update.js
 app/bridge-updates.js
 app/play-unheard.js
 app/artist-foot.js

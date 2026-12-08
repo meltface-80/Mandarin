@@ -107,6 +107,7 @@ internal object ContractLabels2 {
         "settings-system.check" to listOf("Check for update", "{state}"),
         "settings-system.app-check" to listOf("Check for update", "{state}"),
         "settings-system.bridge-update" to listOf("Check for update", "{state}"),
+        "settings-system.os-update" to listOf("Check for update", "{state}"),
         "history.search" to listOf("Search the history"),
         "history.sort" to listOf("Sort"),
         "history.entry" to listOf("Play {title} again"),
