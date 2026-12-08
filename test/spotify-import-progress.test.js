@@ -70,7 +70,9 @@ test("Spotify's import: how far it is, said; the library filled as it goes", { s
       }, 60000, "the import");
       const reading = seen.filter(p => p.phase === "reading" && p.of > 0);
       assert.ok(reading.length > 0, "the list's reading said: " + JSON.stringify(seen.slice(0, 5)));
-      assert.ok(reading.every(p => p.of === 12 && p.done > 0 && p.done < 12), "so many read of the list's twelve: " + JSON.stringify(reading));
+      // A page (two) at a time, up to all twelve: twelve of twelve is said between the list's last page and the bringing in.
+      assert.ok(reading.every(p => p.of === 12 && p.done > 0 && p.done <= 12 && p.done % 2 === 0), "so many read of the list's twelve: " + JSON.stringify(reading));
+      assert.ok(reading.some(p => p.done < 12), "said part way through the list: " + JSON.stringify(reading));
       const bringing = seen.filter(p => p.phase === "bringing");
       assert.ok(bringing.length > 0, "the albums' bringing in said");
       assert.ok(bringing.every(p => p.of === 12 && p.done >= 0 && p.done < 12), JSON.stringify(bringing));

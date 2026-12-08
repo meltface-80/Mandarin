@@ -12,6 +12,7 @@
 - Fixed - No gap between Spotify tracks on a Mandarin Bridge (item 595): a renderer is told its next track only once that track is whole, and a Spotify track is made as it plays, one at a time, so the next was never whole before the one playing ended. The Bridge's run ended with the one track and the next was started by hand some seven seconds after it fell silent. A Bridge reads its run as a stream, so a Spotify track is now told to it at once and made into its run the moment the one before has been made
 - Fixed - Spotify's import says how far it is, and your albums fill the library as it goes (item 594): a large saved library (17,631 albums took 47 minutes) said only "Bringing your Spotify albums into the library…" for the whole of it, with nothing on the walls until the end, so it looked as if nothing was happening. Settings → Services → Spotify now says "Reading your saved albums on Spotify: 4,350 of 17,631…", then "Bringing your Spotify albums into the library: 2,000 of 17,631…", and the albums brought in so far are on the walls every couple of minutes (web and app)
 - Fixed - Spotify Connect's "Needs PulseAudio" says Mandarin OS 0.1.18 or later: 0.1.17 went without PulseAudio, with Spotify (web and app)
+- Fixed - The Spotify import progress test could fail on a build machine (item 599): it took the moment after the saved list's last page, said as all of them read (12 of 12), for a fault; it now holds that each count is a whole page, up to all of them, and that the reading is said part way through
 
 ## v1.3.12
 
