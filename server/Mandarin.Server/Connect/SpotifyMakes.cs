@@ -10,21 +10,30 @@
 // nothing needs it: the play that starts another track (GiveWay, from Items), a device asking for another track while
 // no device is reading this one (skipped from), or every ask for it let go. A making that ends short of the track
 // (Soloist stopped, or it gave way) is never whole: its readers are cut, so that nothing short is kept as the track.
+//
+// A device's ask from a point (a seek, item 592) reads a making from there where it has come that far (one made whole,
+// or the one being made); else the track is made from there, a making of its own, never kept as the track. Read from a
+// point, a making is a device's: it never gives way to another track asked for now (the next, fetched for a gapless
+// start) while the device reads it.
 namespace Mandarin.Server.Connect;
 
 /// <summary>One Spotify track being made, or made: its samples in <see cref="File"/>, as they come.</summary>
-internal sealed class SpotifyMake(string id, double seconds)
+internal sealed class SpotifyMake(string id, double seconds, double from = 0)
 {
     /// <summary>The track's Spotify id.</summary>
     public string Id { get; } = id;
     /// <summary>Its length as the catalogue has it, seconds (0: not known).</summary>
     public double Seconds { get; } = seconds;
+    /// <summary>Begun this far into the track, seconds (a seek past what was made, item 592); 0: from its start.</summary>
+    public double From { get; } = from;
     /// <summary>Where its samples are written: S32 LE stereo at 44.1 kHz, no header.</summary>
     public string File = "";
     /// <summary>Asked for by a device now, not only made ahead of play.</summary>
     public bool Now;
     /// <summary>Its asks still reading or waiting.</summary>
     public int Readers;
+    /// <summary>Of those, a device's own read from a point (item 592): while one reads, it never gives way.</summary>
+    public int Devices;
     /// <summary>Stopped: it gives way.</summary>
     public readonly CancellationTokenSource Stop = new();
     private long bytes;
@@ -59,27 +68,58 @@ internal static class SpotifyMakes
     /// <summary>The making itself: [m]'s samples written to its file until its end or [stop] (SpotifyTracks.Make).</summary>
     internal static Func<SpotifyMake, CancellationToken, Task> Maker = SpotifyTracks.Make;
 
-    /// <summary>Track [id] ([seconds] long) asked for ([ahead]: made ahead of play, else by a device now): its making, joined.</summary>
-    public static SpotifyMake Join(string id, double seconds, bool ahead)
+    /// <summary>
+    /// Track [id] ([seconds] long) asked for ([ahead]: made ahead of play, else by a device now; [from]: by a device from
+    /// that point, seconds): its making, joined, and where in its file the ask reads from (bytes).
+    /// </summary>
+    public static (SpotifyMake M, long Offset) Join(string id, double seconds, bool ahead, double? from = null)
     {
         lock (gate)
         {
-            var m = (running?.Id == id ? running : null) ?? waiting.Find(w => w.Id == id) ?? made.FindLast(w => w.Id == id);
-            if (m == null)
+            long offset = 0;
+            SpotifyMake? m;
+            if (from is { } at)
             {
-                m = new SpotifyMake(id, seconds);
-                Place(m, ahead);
+                (m, offset) = Reaching(id, at);
+                if (m == null)
+                {
+                    // Not made that far: made from there, before any other.
+                    m = new SpotifyMake(id, seconds, at) { Now = true };
+                    waiting.Insert(0, m);
+                }
+                m.Devices++;
             }
-            else if (!ahead && !m.Now)
+            else
             {
-                m.Now = true;
-                if (waiting.Remove(m)) Place(m, false);
+                m = (running?.Id == id && running.From == 0 ? running : null) ?? waiting.Find(w => w.Id == id && w.From == 0) ?? made.FindLast(w => w.Id == id);
+                if (m == null)
+                {
+                    m = new SpotifyMake(id, seconds);
+                    Place(m, ahead);
+                }
+                else if (!ahead && !m.Now)
+                {
+                    m.Now = true;
+                    if (waiting.Remove(m)) Place(m, false);
+                }
             }
             m.Readers++;
             Prefer(m);
             Pump();
-            return m;
+            return (m, offset);
         }
+    }
+
+    // Track [id]'s making that has come [at] seconds into it (made whole, or being made), and where that is in its file.
+    private static (SpotifyMake?, long) Reaching(string id, double at)
+    {
+        foreach (var m in made.AsEnumerable().Reverse().Prepend(running))
+        {
+            if (m == null || m.Id != id || m.From > at || m.Stop.IsCancellationRequested) continue;
+            var offset = (long)Math.Round((at - m.From) * Soloist.Rate) * 8;
+            if (m.Bytes > offset) return (m, offset);
+        }
+        return (null, 0);
     }
 
     /// <summary>
@@ -93,7 +133,7 @@ internal static class SpotifyMakes
 
     private static void Prefer(SpotifyMake m)
     {
-        if (!m.Now || m.Done || running == null || running == m || running.Stop.IsCancellationRequested || Followed(running.Id)) return;
+        if (!m.Now || m.Done || running == null || running == m || running.Stop.IsCancellationRequested || running.Devices > 0 || Followed(running.Id)) return;
         Server.Log($"[spotify] spotify:track:{running.Id}: no longer played; spotify:track:{m.Id} is made instead");
         running.Stop.Cancel();
     }
@@ -117,12 +157,18 @@ internal static class SpotifyMakes
         lock (gate) return made.Any(m => m.Id == id);
     }
 
-    /// <summary>One ask for [m] let go: with none left, it is no longer made.</summary>
-    public static void Leave(SpotifyMake m)
+    /// <summary>One ask for [m] let go ([device]: one read from a point): with none left, it is no longer made.</summary>
+    public static void Leave(SpotifyMake m, bool device = false)
     {
         lock (gate)
         {
-            if (--m.Readers > 0 || m.Done) return;
+            if (device) m.Devices--;
+            if (--m.Readers > 0) return;
+            if (m.Done)
+            {
+                if (m.From > 0) Forget(m);   // made from a point: read by its device alone
+                return;
+            }
             if (waiting.Remove(m)) Over(m);
             else if (running == m) m.Stop.Cancel();
         }
@@ -166,15 +212,17 @@ internal static class SpotifyMakes
         lock (gate)
         {
             if (running == m) running = null;
-            if (m.Whole && !m.Stop.IsCancellationRequested)
+            if (m.Stop.IsCancellationRequested) m.Whole = false;
+            if (m.Whole && m.From == 0)
             {
                 made.Add(m);
                 while (made.Count > Kept) { Forget(made[0]); made.RemoveAt(0); }
             }
             else
             {
-                m.Whole = false;
-                Forget(m);
+                // Made from a point: never kept as the track, read to its end (whole) by its device.
+                if (m.From == 0) m.Whole = false;
+                if (m.From == 0 || m.Readers == 0) Forget(m);
             }
             Over(m);
             Pump();

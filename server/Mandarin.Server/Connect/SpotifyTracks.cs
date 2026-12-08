@@ -7,6 +7,8 @@
 // Spotify plays one thing at a time for an account: each track is made once, by one Soloist run, and every ask for it
 // (made ahead of play, ?ahead=1, or by a device now) reads that making from its start (SpotifyMakes.cs, item 591). A
 // making cut short is never sent whole: the answer is cut, so ffmpeg fails and nothing short is kept as the track.
+// ?from=<seconds>: from that point, for a device that seeks (Streams.From.cs, item 592): from what is made where it has
+// come that far, else made from there.
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Mandarin.Server.Playback;
@@ -36,14 +38,15 @@ internal static partial class SpotifyTracks
         return null;
     }
 
-    /* Track [id]'s address ([seconds] long; [ahead]: made ahead of play) on this server's own port, signed for a day. */
-    public static string Address(string id, double seconds, bool ahead)
+    /* Track [id]'s address ([seconds] long; [ahead]: made ahead of play; [from]: from that point) on this server's own port, signed for a day. */
+    public static string Address(string id, double seconds, bool ahead, double? from = null)
     {
         var hub = Hub.Current ?? throw new InvalidOperationException("the server isn't up yet");
         var port = hub.Config.Port;
         string secret;
         using (var c = Db.Open()) secret = hub.Secret(c);
-        var url = $"http://127.0.0.1:{port.ToString(CultureInfo.InvariantCulture)}{Prefix}{id}.wav?d={seconds.ToString("0.###", CultureInfo.InvariantCulture)}" + (ahead ? "&ahead=1" : "");
+        var url = $"http://127.0.0.1:{port.ToString(CultureInfo.InvariantCulture)}{Prefix}{id}.wav?d={seconds.ToString("0.###", CultureInfo.InvariantCulture)}" + (ahead ? "&ahead=1" : "")
+            + (from is { } f ? "&from=" + f.ToString("0.###", CultureInfo.InvariantCulture) : "");
         return Signing.SignExpiring(secret, url, days: 1);
     }
 
@@ -73,26 +76,27 @@ internal static partial class SpotifyTracks
         if (HttpMethods.IsHead(ctx.Request.Method)) { ctx.Response.ContentType = "audio/wav"; return true; }
         var ahead = ctx.Request.Query["ahead"].ToString() == "1";
         var seconds = double.TryParse(ctx.Request.Query["d"].ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ? d : 0;
-        var m = SpotifyMakes.Join(id, seconds, ahead);
-        try { await Send(ctx, m); }
-        finally { SpotifyMakes.Leave(m); }
+        double? from = double.TryParse(ctx.Request.Query["from"].ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var f) && double.IsFinite(f) && f >= 0 ? f : null;
+        var (m, offset) = SpotifyMakes.Join(id, seconds, ahead, from);
+        try { await Send(ctx, m, offset); }
+        finally { SpotifyMakes.Leave(m, device: from != null); }
         return true;
     }
 
-    // [m]'s samples to [ctx] as they come, from its start: 409 where it gave way before any came, 502 where it couldn't
-    // be made; cut where it ended short of the track.
-    private static async Task Send(HttpContext ctx, SpotifyMake m)
+    // [m]'s samples to [ctx] as they come, from [offset] in its file: 409 where it gave way before any came, 502 where it
+    // couldn't be made; cut where it ended short of the track.
+    private static async Task Send(HttpContext ctx, SpotifyMake m, long offset)
     {
         var aborted = ctx.RequestAborted;
         try
         {
-            while (m.Bytes == 0 && !m.Done && !aborted.IsCancellationRequested)
+            while (m.Bytes <= offset && !m.Done && !aborted.IsCancellationRequested)
             {
                 await Task.WhenAny(m.More, Task.Delay(500, aborted));
                 SpotifyMakes.Waiting(m);
             }
             if (aborted.IsCancellationRequested) return;
-            if (m.Bytes == 0)
+            if (m.Bytes <= offset)
             {
                 if (m.Why == "") Gave(ctx, "spotify:track:" + m.Id);
                 else { ctx.Response.StatusCode = 502; await ctx.Response.WriteAsync(m.Why, CancellationToken.None); }
@@ -101,6 +105,7 @@ internal static partial class SpotifyTracks
             ctx.Response.ContentType = "audio/wav";
             await ctx.Response.Body.WriteAsync(Header(), aborted);
             await using var fs = new FileStream(m.File, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1);
+            fs.Seek(offset, SeekOrigin.Begin);
             var buf = new byte[1 << 16];
             while (true)
             {
@@ -138,7 +143,7 @@ internal static partial class SpotifyTracks
         var folder = Made;
         Directory.CreateDirectory(folder);
         m.File = Path.Combine(folder, $"{m.Id}-{Guid.NewGuid():N}.raw");
-        using var run = new SoloistSingle(SpotifyLive.TrackSetup(), SoloistSingle.ConnectData(SpotifyLive.DataDir), Path.Combine(SpotifyLive.DataDir, "spotify", "track"), uri, m.Seconds, Server.Log);
+        using var run = new SoloistSingle(SpotifyLive.TrackSetup(), SoloistSingle.ConnectData(SpotifyLive.DataDir), Path.Combine(SpotifyLive.DataDir, "spotify", "track"), uri, m.Seconds, Server.Log, m.From);
         var buf = new byte[1 << 15];
         try
         {
@@ -159,9 +164,10 @@ internal static partial class SpotifyTracks
         }
         var made = m.Bytes / 8.0 / Soloist.Rate;
         var through = run.Through / (double)Soloist.Rate;
-        m.Whole = !stop.IsCancellationRequested && m.Bytes > 0 && (m.Seconds <= 0 || through >= m.Seconds - 2);
+        m.Whole = !stop.IsCancellationRequested && m.Bytes > 0 && (m.Seconds <= 0 || m.From + through >= m.Seconds - 2);
         var said = m.Whole ? "" : stop.IsCancellationRequested ? ", given way" : ", cut short: " + run.Ending();
-        Server.Log($"[spotify] {uri}: {made.ToString("0.0", CultureInfo.InvariantCulture)} s of {m.Seconds.ToString("0.#", CultureInfo.InvariantCulture)} s made{said}");
+        var begun = m.From > 0 ? $" from {m.From.ToString("0.#", CultureInfo.InvariantCulture)} s" : "";
+        Server.Log($"[spotify] {uri}: {made.ToString("0.0", CultureInfo.InvariantCulture)} s of {m.Seconds.ToString("0.#", CultureInfo.InvariantCulture)} s made{begun}{said}");
     }
 
     /* Where the makings are written (SpotifyMakes.cs). */

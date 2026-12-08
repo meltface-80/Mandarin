@@ -5,8 +5,9 @@ namespace Mandarin.StandIns;
 /// (module-native-protocol-unix socket=…), and Spotify's sound written into the pipe sink's pipe (module-pipe-sink
 /// file=…) as the real one writes what Soloist plays: S32 LE stereo at 44.1 kHz, here a 440 Hz tone of 24-bit
 /// samples (the lowest byte zero), as Spotify's lossless 24-bit is carried; silence while a file "quiet" is beside the
-/// socket (Soloist's stand-in playing one track by itself, item 588); nothing at all while a file "dry" is (item 593: a
-/// sound server that writes nothing once nothing plays). Until it is killed.
+/// socket (Soloist's stand-in playing one track by itself, item 588); at the pitch in a file "tone" beside it where there is
+/// one (Soloist's stand-in sent part way into its track, item 592: what comes after the seek told from what came before);
+/// nothing at all while a file "dry" is (item 593: a sound server that writes nothing once nothing plays). Until it is killed.
 /// </summary>
 public static class PulseAudio
 {
@@ -22,6 +23,10 @@ public static class PulseAudio
         const int Rate = 44100, Frames = 4410;
         var buf = new byte[Frames * 8];
         var quiet = Path.Combine(Path.GetDirectoryName(socket)!, "quiet");
+        var tone = Path.Combine(Path.GetDirectoryName(socket)!, "tone");
+        // A run of one track (SoloistSingle's folder) is silent until Soloist plays, as the real one is: nothing of the
+        // tone before Soloist's stand-in has started (item 592: else what comes before a seek seems the track's start).
+        if (socket.Contains("mandarin-track-", StringComparison.Ordinal)) await File.WriteAllTextAsync(quiet, "");
         var dry = Path.Combine(Path.GetDirectoryName(socket)!, "dry");
         long n = 0;
         try
@@ -36,9 +41,12 @@ public static class PulseAudio
                     await pipe.WriteAsync(buf);
                     continue;
                 }
+                var hz = 440.0;
+                try { if (File.Exists(tone)) hz = double.Parse(File.ReadAllText(tone), System.Globalization.CultureInfo.InvariantCulture); }
+                catch (Exception e) when (e is IOException or FormatException) { /* being written */ }
                 for (int i = 0; i < Frames; i++, n++)
                 {
-                    int s24 = (int)Math.Round(Math.Sin(2 * Math.PI * 440 * n / Rate) * 0x3FFFFF);
+                    int s24 = (int)Math.Round(Math.Sin(2 * Math.PI * hz * n / Rate) * 0x3FFFFF);
                     int s32 = s24 << 8;
                     BitConverter.TryWriteBytes(buf.AsSpan(i * 8), s32);
                     BitConverter.TryWriteBytes(buf.AsSpan(i * 8 + 4), s32);

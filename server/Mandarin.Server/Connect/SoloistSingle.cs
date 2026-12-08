@@ -8,11 +8,12 @@
 // own (TrackName), as Music Assistant's has, never under Spotify Connect's name: two players on one account under one
 // name, its tracks stopped part way through, sooner while the Spotify app was open (item 591). The pipe is waited on a
 // while at a time, never read blindly (PipeWait.cs, item 593): nothing from it for two seconds after the track is its end.
+// Begun part way ([from] seconds in, item 592): sent there once it plays, its sound before that left out (SoloistSeek.cs).
 using System.Diagnostics;
 
 namespace Mandarin.Server.Connect;
 
-internal sealed class SoloistSingle(SoloistSetup setup, string connectData, string root, string uri, double seconds, Action<string> log) : IDisposable
+internal sealed class SoloistSingle(SoloistSetup setup, string connectData, string root, string uri, double seconds, Action<string> log, double from = 0) : IDisposable
 {
     public const int StartMs = 30_000;
 
@@ -24,7 +25,8 @@ internal sealed class SoloistSingle(SoloistSetup setup, string connectData, stri
     /* Why the track couldn't be played, to be said. */
     public sealed class Failed(string message) : Exception(message);
 
-    private readonly SoloistCut cut = new(seconds);
+    private readonly SoloistCut cut = new(from > 0 && seconds > from ? seconds - from : seconds);   // begun part way: what is left of it
+    private SoloistSeek? seek;
     private readonly object gate = new();
     private string runDir = "", fifo = "";
     private Process? pulse, soloist;
@@ -79,6 +81,7 @@ internal sealed class SoloistSingle(SoloistSetup setup, string connectData, stri
         catch (InvalidOperationException e) { throw new Failed(e.Message); }
         pipe = OpenPipe(fifo);
         StartSoloist(data, cache, env);
+        if (from > 0) { seek = new SoloistSeek(data, from, m => Log($"{uri}: {m}")); seek.Start(); }   // begun part way (item 592)
         startedAt = paceFrom = Environment.TickCount64;
         Log($"{uri}: playing it by itself (Soloist)");
     }
@@ -187,7 +190,9 @@ internal sealed class SoloistSingle(SoloistSetup setup, string connectData, stri
             have += got;
             int usable = have - have % Frame;
             var stopped = SoloistGone();
-            pending = cut.Take(raw.AsSpan(0, usable), stopped);
+            if (seek is { Why: { Length: > 0 } no }) throw new Failed(no);
+            var left = seek?.Drop(usable) ?? 0;   // begun part way: its sound before the point left out
+            pending = cut.Take(raw.AsSpan(left, usable - left), stopped);
             pendingAt = 0;
             Array.Copy(raw, usable, raw, 0, have - usable);
             have -= usable;
@@ -242,6 +247,7 @@ internal sealed class SoloistSingle(SoloistSetup setup, string connectData, stri
             catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { /* gone */ }
             x.Dispose();
         }
+        seek?.Dispose();
         pipe?.Dispose();
         pipe = null;
         if (runDir != "")
