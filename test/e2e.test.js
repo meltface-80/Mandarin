@@ -189,8 +189,8 @@ test("MusicD Server end to end", { skip }, async (t) => {
     await t.test("the share card always has its review: no settings for it, no links (item 336)", async () => {
       const x = await api("album/extras?fast=1&title=Album%20One&artist=Artist%20A");
       assert.equal(x.status, 200);
-      // The card's one setting is item 566's genres (off until switched on); none for the review.
-      assert.deepEqual([x.card, x.links], [{ genres: false }, undefined]);
+      // The card's one setting is item 566's genres (on until switched off, item 584); none for the review.
+      assert.deepEqual([x.card, x.links], [{ genres: true }, undefined]);
       assert.equal((await api("settings/share-links")).status, 404);
       assert.equal((await api("settings/share-links", { card_review: false })).status, 404);
     });
