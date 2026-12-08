@@ -70,6 +70,9 @@
     </div>
     <figure class="shot"><img src="img/signal-path.jpg" alt="Now playing with the signal path: Source, Output, The DAC is fed" loading="lazy" decoding="async" data-i18n-attr="alt:signal-path.shot1"><figcaption data-i18n="signal-path.reading-it.figcaption1"><b>Now playing</b> with its signal path open: the file, the output to FiiO R7 USB, and what its DAC is fed.</figcaption></figure>
   </div>
+  <h2 data-i18n="signal-path.phone.title">On the phone</h2>
+  <p data-i18n="signal-path.phone.p1">On <b>This phone</b> the path goes on to the phone: what the server made (for Opus away, 64-bit float, −3 dB, 48 kHz by soxr, Opus 256 and +3 dB in its header), what the phone received, its decoder, its volume levelling and DSP, and the app's USB driver or Android's audio. The phone says what it holds and the server checks it: the ✓ shows only where the phone has the very bytes the server sent, by their SHA-256, and <i>Not what was sent</i> is said in red otherwise. Android's audio is never called lossless: its mixer doesn't say what it does.</p>
+  <p data-i18n="signal-path.phone.p2">To a USB DAC, Opus's +3 dB is given back by the DAC's own volume, or by the software volume of a DAC with none, never on the samples; with fixed volume it isn't, and the step says so. Any sample still held at full scale on the way (ReplayGain or the DSP turned up) is counted: <i>Clipped</i> and the number, in red.</p>
   <h2 data-i18n="signal-path.proof-is-sq.title">Proof is SQ-tool's job</h2>
   <p data-i18n="signal-path.proof-is-sq.p1">The signal path says only what is known, and whose word it is. Whether every sample reaches the DAC is for a
      recording of what it was fed to prove: that is <a href="sq-tool.html">SQ-tool</a>.</p>
