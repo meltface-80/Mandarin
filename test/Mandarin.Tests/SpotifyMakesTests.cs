@@ -14,7 +14,7 @@ public sealed partial class SpotifyMakesTests
     [System.Text.RegularExpressions.GeneratedRegex(@"spotify:track:trk1: [0-9]+\.[0-9] s of 60 s made, cut short: Soloist stopped \(0\)")]
     private static partial System.Text.RegularExpressions.Regex Said();
 
-    private static async Task<(Session S, FakeServer Cdn, long Album, long[] Tracks)> Started(double[] lengths, int toneMs = 3000)
+    internal static async Task<(Session S, FakeServer Cdn, long Album, long[] Tracks)> Started(double[] lengths, int toneMs = 3000)
     {
         var bin = Directory.CreateTempSubdirectory("mandarin-spotify-bin-").FullName;
         StandIn.Script("pulseaudio", Path.Combine(bin, "pulseaudio"));
@@ -40,14 +40,14 @@ public sealed partial class SpotifyMakesTests
     }
 
     // A device's fetch of [url], answered as soon as its sound starts.
-    private static Task<HttpResponseMessage> Fetch(Session s, string url, CancellationToken ct)
+    internal static Task<HttpResponseMessage> Fetch(Session s, string url, CancellationToken ct)
     {
         var req = new HttpRequestMessage(HttpMethod.Get, url);
         foreach (var (k, v) in s.H) req.Headers.TryAddWithoutValidation(k, v);
         return Http.Client.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
     }
 
-    private static string[] Runs(Session s) =>
+    internal static string[] Runs(Session s) =>
         File.Exists(Path.Combine(s.Lib.Data, "spotify", "soloist", "single.log")) ? File.ReadAllLines(Path.Combine(s.Lib.Data, "spotify", "soloist", "single.log")) : [];
 
     [Test]

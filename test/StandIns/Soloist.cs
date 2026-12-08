@@ -82,7 +82,9 @@ public static class Soloist
     /// One track by itself (item 588), as Music Assistant plays Spotify: writes down beside the script what it was started
     /// with (single.log: the track, the device name in brackets, the data dir, the account's prefs as it found them); stops at once, saying so, where no
     /// account is paired in its data dir; else silent a second and a half (starting), then the PulseAudio stand-in's tone
-    /// for STANDIN_TRACK_MS (3000), then silent again, and gone.
+    /// for STANDIN_TRACK_MS (3000), then silent again, and gone. Its WebSocket (--ws; ws.port in its data dir) says
+    /// playing as the tone starts; a seek (item 592) is written down (seeks.log), the tone goes up an octave (880 Hz)
+    /// and the rest of the track from there plays, and then it says where it is.
     /// </summary>
     private static async Task<int> Single(string dir, Func<string, string> arg)
     {
@@ -94,13 +96,64 @@ public static class Soloist
             await Console.Error.WriteLineAsync("ERROR: no account signed in");
             return 1;
         }
-        var quiet = Path.Combine(Environment.GetEnvironmentVariable("PULSE_RUNTIME_PATH") ?? dir, "quiet");
+        var pulse = Environment.GetEnvironmentVariable("PULSE_RUNTIME_PATH") ?? dir;
+        var quiet = Path.Combine(pulse, "quiet");
         File.WriteAllText(quiet, "");
+        var length = int.TryParse(Environment.GetEnvironmentVariable("STANDIN_TRACK_MS"), out var ms) ? ms : 3000;
+        var track = new SingleTrack();
+        if (arg("--ws") != "") await SingleSocket(data, Path.Combine(dir, "seeks.log"), Path.Combine(pulse, "tone"), length, track);
         await Task.Delay(1500);
         File.Delete(quiet);
-        await Task.Delay(int.TryParse(Environment.GetEnvironmentVariable("STANDIN_TRACK_MS"), out var ms) ? ms : 3000);
+        track.Play(length);
+        while (DateTime.UtcNow < track.Until) await Task.Delay(50);
         File.WriteAllText(quiet, "");
         return 0;
+    }
+
+    /// <summary>Where the one track is: started when, playing until when.</summary>
+    private sealed class SingleTrack
+    {
+        private readonly TaskCompletionSource playing = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public DateTime Until = DateTime.MaxValue;
+        public Task Playing => playing.Task;
+        public void Play(int ms) { Until = DateTime.UtcNow.AddMilliseconds(ms); playing.TrySetResult(); }
+    }
+
+    // The one track's WebSocket: playing once it plays; a seek written down, the tone an octave up, the rest played from there.
+    private static async Task SingleSocket(string data, string seeks, string tone, int length, SingleTrack track)
+    {
+        var b = WebApplication.CreateSlimBuilder();
+        b.Logging.ClearProviders();
+        b.WebHost.ConfigureKestrel(k => k.Listen(IPAddress.Loopback, 0));
+        var app = b.Build();
+        app.UseWebSockets();
+        app.Run(async ctx =>
+        {
+            if (!ctx.WebSockets.IsWebSocketRequest) { ctx.Response.StatusCode = 400; return; }
+            using var ws = await ctx.WebSockets.AcceptWebSocketAsync();
+            async Task Say(JsonObject o) => await ws.SendAsync(Encoding.UTF8.GetBytes(o.ToJsonString()), WebSocketMessageType.Text, true, CancellationToken.None);
+            JsonObject At(long at) => new() { ["position_ms"] = at, ["timestamp_ms"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), ["speed"] = 1 };
+            await track.Playing;
+            await Say(new JsonObject { ["type"] = "playback_state", ["status"] = "playing", ["is_active"] = true, ["volume"] = 100, ["position"] = At(0) });
+            var buf = new byte[1 << 16];
+            while (ws.State == WebSocketState.Open)
+            {
+                var got = await ws.ReceiveAsync(buf, CancellationToken.None);
+                if (got.MessageType == WebSocketMessageType.Close) return;
+                var said = Encoding.UTF8.GetString(buf, 0, got.Count);
+                File.AppendAllText(seeks, said + "\n");
+                if (JsonNode.Parse(said) is not JsonObject c || (string?)c["command"] != "seek") continue;
+                var to = (long?)c["position_ms"] ?? 0;
+                File.WriteAllText(tone + ".new", "880");
+                File.Move(tone + ".new", tone, overwrite: true);
+                track.Until = DateTime.UtcNow.AddMilliseconds(Math.Max(0, length - to));
+                await Task.Delay(150);
+                await Say(new JsonObject { ["type"] = "position_sync", ["position"] = At(to) });
+            }
+        });
+        await app.StartAsync();
+        File.WriteAllText(Path.Combine(data, "ws.addr"), "127.0.0.1");
+        File.WriteAllText(Path.Combine(data, "ws.port"), new Uri(app.Urls.First()).Port.ToString(CultureInfo.InvariantCulture));
     }
 
     private static JsonObject Named(string name) => new() { ["entity"] = new JsonObject { ["decorations"] = new JsonObject { ["identity"] = new JsonObject { ["name"] = name } } } };
