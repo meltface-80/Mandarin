@@ -29,6 +29,14 @@ class SpotifySettingsTest {
         assertEquals("5 Spotify albums in the library", SpotifySettings.updated(JSONObject("""{"result":{"albums":5}}""")))
     }
 
+    @Test fun `the import's progress said, so many of so many (item 594)`() {
+        fun said(progress: String) = SpotifySettings.parse(JSONObject("""{"connected":true,"import":true,"importing":true$progress}"""), { "" }).importStatus
+        assertEquals("Bringing your Spotify albums into the library…", said(""))
+        assertEquals("Reading your saved albums on Spotify…", said(""","progress":{"phase":"reading","done":0,"of":0}"""))
+        assertEquals("Reading your saved albums on Spotify: 4,350 of 17,631…", said(""","progress":{"phase":"reading","done":4350,"of":17631}"""))
+        assertEquals("Bringing your Spotify albums into the library: 2,000 of 17,631…", said(""","progress":{"phase":"bringing","done":2000,"of":17631}"""))
+    }
+
     private fun freePort() = ServerSocket(0).use { it.localPort }
     private fun get(url: String): Int = (URL(url).openConnection() as HttpURLConnection).run { connectTimeout = 3000; readTimeout = 3000; val c = responseCode; disconnect(); c }
 

@@ -31,6 +31,7 @@ class FakeSpotify {
     this.grants = [];                  // { grant_type, ... } every /api/token call
     this.calls = [];                   // { path, auth } every /v1 call
     this.tokenDelayMs = 0;
+    this.imgDelayMs = 0;               // each cover answered this late (an import's albums then come in slowly)
     this.busyOnce = false;             // the next /v1 call answered 429, Retry-After: 1
     this.busyFor = 0;
     this.busyAtCall = 0;               // the /v1 call of this number (counting from the first) answered busy once                  // every /v1 call answered 429 with this Retry-After (seconds) until it is 0 again
@@ -96,7 +97,10 @@ class FakeSpotify {
     const u = new URL(req.url, this.base);
     let body = "";
     for await (const c of req) body += c;
-    if (u.pathname.startsWith("/img/")) { res.writeHead(200, { "Content-Type": "image/jpeg" }); return res.end(Buffer.from([0xff, 0xd8, 0xff, 0xd9])); }
+    if (u.pathname.startsWith("/img/")) {
+      const cover = () => { res.writeHead(200, { "Content-Type": "image/jpeg" }); res.end(Buffer.from([0xff, 0xd8, 0xff, 0xd9])); };
+      return this.imgDelayMs > 0 ? void setTimeout(cover, this.imgDelayMs) : cover();
+    }
     if (u.pathname === "/api/token" && req.method === "POST") {
       const f = Object.fromEntries(new URLSearchParams(body));
       this.grants.push(f);
