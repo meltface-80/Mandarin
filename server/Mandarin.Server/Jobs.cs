@@ -120,6 +120,8 @@ internal static partial class Jobs
             // One request to Spotify every two seconds at most (item 518); the tests' own gap.
             cfg["spotify_interval_ms"] is JsonValue si && si.TryGetValue<double>(out var siv) && siv >= 0 ? (int)siv : 2000)
         { DataDir = dataDir, PaceMs = cfg["spotify_pace_ms"] is JsonValue sp && sp.TryGetValue<double>(out var spv) && spv >= 0 ? (int)spv : 1000 };
+        // How often an import under way tells the library of its albums (item 594): every two minutes; the tests' own.
+        Services.Catalogue.ToldEveryMs = cfg["service_told_ms"] is JsonValue st && st.TryGetValue<double>(out var stv) && stv >= 0 ? stv : 120_000;
         // What a service no longer here left behind (items 152, 531: iBroadcast's), and gone albums and tracks (item 179): gone before the library is read.
         Orphans.Sweep(Log);
         if (Services.Leftovers.Remove(dataDir, Log)) _ = Library.Tell(new JsonObject { ["services"] = "changed" });

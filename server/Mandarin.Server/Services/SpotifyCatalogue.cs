@@ -103,13 +103,13 @@ internal sealed partial class SpotifyCatalogue : Catalogue
 
     private readonly object savedGate = new();
     private (double At, Task<List<object?>> Task)? saved;
-    /* The saved albums, one reading shared by everyone asking within the minute; [fresh] (the import) read anew. */
-    internal Task<List<object?>> Saved(bool fresh = false, bool patient = false)
+    /* The saved albums, one reading shared by everyone asking within the minute; [fresh] (the import) read anew, [onPage] told as it goes. */
+    internal Task<List<object?>> Saved(bool fresh = false, bool patient = false, Action<int, int>? onPage = null)
     {
         lock (savedGate)
         {
             if (!fresh && saved is { } s && NowMs() - s.At < 60_000 && !s.Task.IsFaulted) return s.Task;
-            var t = Api.SavedAlbums(patient);
+            var t = Api.SavedAlbums(patient, onPage);
             saved = (NowMs(), t);
             return t;
         }
@@ -200,7 +200,7 @@ internal sealed partial class SpotifyCatalogue : Catalogue
         var order = new List<string>();
         var want = new Dictionary<string, JsObj>(StringComparer.Ordinal);
         listed.Clear();
-        foreach (var x in await Saved(fresh: true, patient: true))
+        foreach (var x in await Saved(fresh: true, patient: true, onPage: Reading))   // how far, said (item 594)
         {
             if (SpotifyApi.Inner(x, "album") is not JsObj a || Js.IsNullish(a["id"])) continue;
             listed[Js.Str(a["id"])] = a;

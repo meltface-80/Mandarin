@@ -138,7 +138,7 @@ const ENV = {
 const FLAGS = { upnpMulticast: "UPNP_DISCOVERY", identify: "IDENTIFY", localAudio: "LOCAL_AUDIO" };
 // The rest laid over the configuration (MANDARIN_CONFIG), by the names the hand-over carried them under.
 const CONFIG = {
-  qobuzSyncDelayMs: "service_sync_delay_ms", serviceWatchMs: "service_watch_ms", acoustidBuiltIn: "acoustid_built_in", fanartBuiltIn: "fanart_built_in", upnpOfflineMs: "upnp_offline_ms",
+  qobuzSyncDelayMs: "service_sync_delay_ms", serviceWatchMs: "service_watch_ms", serviceToldMs: "service_told_ms", acoustidBuiltIn: "acoustid_built_in", fanartBuiltIn: "fanart_built_in", upnpOfflineMs: "upnp_offline_ms",
   localDevices: "local_devices", massRemoval: "mass_removal", tailscaleWatchdog: "tailscale_watchdog",
   // Spotify's gaps (item 499): an artist a second while new from those followed is gathered; a 429 without a wait said.
   spotifyPaceMs: "spotify_pace_ms", spotifyBusyWaitMs: "spotify_busy_wait_ms",
