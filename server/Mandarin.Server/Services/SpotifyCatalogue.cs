@@ -230,6 +230,12 @@ internal sealed partial class SpotifyCatalogue : Catalogue
 
     // ------------------------------------------------------------ playing (item 499)
 
-    public override Task<Resolved> Resolve(StreamTrack t, JsObj p) =>
-        throw new ServiceError("Playing Spotify comes with Mandarin's next Spotify update", 409);
+    /* Where a track's audio is (item 588): Mandarin's own address for it, Soloist playing it by itself (Connect/SpotifyTracks.cs). */
+    public override Task<Resolved> Resolve(StreamTrack t, JsObj p)
+    {
+        var id = TrackIdOf(t.Path) ?? throw new ServiceError("Spotify has no such track", 404);
+        if (Connect.SpotifyTracks.Unready() is { } why) throw new ServiceError(why, 409);
+        // WAV, so never copied as it comes: made into what the device takes, as Spotify's 24 bits at 44.1 kHz.
+        return Task.FromResult(new Resolved(Connect.SpotifyTracks.Address(id, t.Duration, p["ahead"] is true), Connect.Soloist.Rate, 24, "audio/wav"));
+    }
 }

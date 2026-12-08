@@ -69,9 +69,6 @@ internal sealed partial class Soloist
         });
     }
 
-    /// <summary>Whether its WebSocket is open and it is signed in: a command sent now is taken (item 517).</summary>
-    public bool Ready { get { lock (gate) return SignedIn && ws is { State: WebSocketState.Open }; } }
-
     /* A command to Soloist: {"type":"command","command":…} with [extra] fields ("" for none). Whether it was sent: not when it isn't up. */
     public async Task<bool> Command(string command, string extra = "")
     {

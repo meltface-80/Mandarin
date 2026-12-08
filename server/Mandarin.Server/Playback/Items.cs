@@ -107,9 +107,12 @@ internal static class Items
     public static void Prefetch(IEnumerable<PlayItem> items)
     {
         var work = new List<(ConvTrack, ConvPlan)>();
+        int spotify = 0;
         foreach (var it in items)
         {
             if (it.Track == null || it.Plan == null || !Jv.T(it.Plan["transcode"])) continue;
+            // Spotify's, one at a time as Spotify plays them (item 588): the first and the one after it, no further.
+            if (Connect.SpotifyTracks.IsSpotify(it.Track) && ++spotify > 2) continue;
             work.Add((new ConvTrack(it.Track.Id, it.Track.Path, Hub.TierOrMtime(it.Track)), ConvPlan.Of(it.Plan)));
             if (work.Count == 40) break;
         }
@@ -167,16 +170,6 @@ internal static class Items
     public static async Task<JsonObject> PlayTracks(Hub hub, string zoneId, List<PlayTrack> tracks, string how, double startAt = 0, double seconds = 0, bool? shuffled = null)
     {
         if (tracks.Count == 0) throw new HubError(500, "Nothing to play");
-        // Spotify's: played by Mandarin's own Spotify player into the room (item 517, Connect/SpotifyFromLibrary.cs); among your
-        // own files, left out (Spotify gives no sound to queue), the rest played.
-        if (tracks.All(Connect.SpotifyLive.IsSpotify)) return await Connect.SpotifyLive.PlayFromLibrary(hub, zoneId, tracks, how, (int)Math.Max(0, startAt));
-        if (tracks.Any(Connect.SpotifyLive.IsSpotify))
-        {
-            var before = tracks.Count;
-            tracks = tracks.Where(t => !Connect.SpotifyLive.IsSpotify(t)).ToList();
-            startAt = Math.Min(startAt, tracks.Count - 1);
-            Server.Log($"[spotify] {before - tracks.Count} Spotify track(s) left out of a queue of other music: Spotify plays a whole album at a time");
-        }
         List<PlayItem> items;
         using (var c = Db.Open())
         {
@@ -187,6 +180,8 @@ internal static class Items
         // (246): only where this play replaces its queue, and never what another room plays or has queued (item 337: a
         // queued album stopped the one playing, its stream cut mid-track).
         var start = (int)Math.Max(0, startAt);
+        // A Spotify track to play now: Spotify plays one thing at a time, so what it was making for another queue gives way (item 588).
+        if (how == "play_now" && start < tracks.Count && Connect.SpotifyTracks.IsSpotify(tracks[start])) Connect.SpotifyTracks.GiveWay();
         if (how == "play_now")
             Upsample.MadeAsPlayed.Only(items.Where(it => it.Track != null && it.Plan != null && Jv.T(it.Plan["transcode"]))
                 .Select(it => Transcoder.KeyFor(new ConvTrack(it.Track!.Id, it.Track.Path, Hub.TierOrMtime(it.Track)), ConvPlan.Of(it.Plan!)))

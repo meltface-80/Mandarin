@@ -30,7 +30,7 @@ internal sealed partial class Soloist : IDisposable
 {
     public const int Rate = 44100;
     private const int FrameBytes = 8;      // 2 channels of S32
-    private const int ExitExpired = 10;    // Soloist: this build is past its 90 days
+    internal const int ExitExpired = 10;   // Soloist: this build is past its 90 days
 
     private sealed class NotReady(string message) : Exception(message);
     private const string NoKey = "needs your Soloist API key";
@@ -119,7 +119,7 @@ internal sealed partial class Soloist : IDisposable
         if (!OperatingSystem.IsLinux()) throw new NotReady("Spotify Soloist runs on Linux only");
         if (s.ApiKey == "") throw new NotReady(NoKey);
         if (s.Soloist == "" || !File.Exists(s.Soloist)) throw new NotReady("needs Spotify Soloist: Download it here");
-        if (s.PulseAudio == "") throw new NotReady("needs PulseAudio for Soloist's sound (Mandarin OS has it from 0.1.13; elsewhere: apt install pulseaudio)");
+        if (s.PulseAudio == "") throw new NotReady("needs PulseAudio for Soloist's sound (Mandarin OS has it from 0.1.18; elsewhere: apt install pulseaudio)");
 
         key = s.ApiKey;
         // Its folders hold its Spotify sign-in and its log: Mandarin's only.

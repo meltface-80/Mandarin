@@ -14,7 +14,7 @@ class SpotifyConnectTest {
         assertEquals("Download Soloist", none.download)
         assertEquals("", none.build)
         assertFalse(none.again)
-        assertEquals("Needs PulseAudio for Soloist's sound: update Mandarin OS (0.1.13 or later).",
+        assertEquals("Needs PulseAudio for Soloist's sound: update Mandarin OS (0.1.18 or later).",
             SpotifyConnectSettings.parse(JSONObject("""{"has_key":true,"pulseaudio":false}"""), { it }).status)
         val waiting = SpotifyConnectSettings.parse(JSONObject("""{"has_key":true,"pulseaudio":true,"status":"signed in · choose Lounge in the Spotify app's devices",
             "playback":"idle","soloist":{"version":"soloist 1.3.9 (20261111)","expires":"2027-02-09","fetching":false,"error":""}}"""), { "9 Feb 2027" })

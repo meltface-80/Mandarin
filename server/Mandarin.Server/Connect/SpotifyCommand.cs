@@ -17,13 +17,15 @@
 //     allows: [{ zone, duration }]                    SpotifyNow.Allow (item 503): a zone's flags, Spotify's controls laid over them
 //     now_texts: [{ proof, query }]
 //     heards: [[position, aheadMs]]                   SpotifyNow.Heard (item 506): Now playing's position, less what is sent ahead
+//     cuts: [{ seconds, chunks: [{ runs: [[frames, 1 | 0]], stopped }] }]   SoloistCut (item 588): a track cut from the pipe
 //     prefs_normalise: [bool]                         with prefs: Spotify's loudness normalisation asked for too (item 507)
 //     plans: [query]                                  SpotifyRoomPlan.PlanOf (item 507): the plan the room keeps of what it was sent
 //     signals: [{ proof, query, normalise, fed?: { by, kind, rate, bits, volume, untouched, matches }, confirmed }] }
 //                                                     SpotifyNow.Signal: the signal path, the device's word checked                 SpotifyNow.NowText: Now playing's format line for a proof and a room's sound
 //   → { follows, proofs, builds: [{ expires, plan }], prefs: [{ changed, text }], entities, cleans, paces,
 //       rooms: [{ rate, bits, factor, shape, query, words }], reads: [the same], listening: [{ port, inode, loopback } | null],
-//       port_words: [text], allows: [zone], now_texts: [text], heards: [seconds]; prefs also carry the global store's text }
+//       port_words: [text], allows: [zone], now_texts: [text], heards: [seconds], cuts: [{ sent: [runs], ended, started }];
+//       prefs also carry the global store's text }
 using System.Globalization;
 using System.Text.Json;
 using Mandarin.Server.Tags;
@@ -117,7 +119,37 @@ internal static class SpotifyCommand
             return Scan.JsJson.Parse(SpotifyNow.Signal(S(g["proof"]), sound, g["normalise"] is true, sent, fed, g["confirmed"] is true).ToJsonString());
         }).ToList();
         o["heards"] = L(job["heards"]).Select(h => { var x = L(h); return (object?)SpotifyNow.Heard(Tags.Js.ToNumber(x[0]), (int)Tags.Js.ToNumber(x[1])); }).ToList();
+        o["cuts"] = L(job["cuts"]).Select(c => Cut(O(c))).ToList();
         return o;
+    }
+
+    // A track cut from the pipe (SoloistCut, item 588): each chunk's runs of [frames, sound 1 | silence 0] in, what was sent of
+    // each out as runs the same way, and where it ended (the chunk's index; -1 for not yet).
+    private static object? Cut(JsObj c)
+    {
+        var cut = new SoloistCut(Tags.Js.ToNumber(c["seconds"]) is var d && double.IsFinite(d) ? d : 0);
+        var sent = new List<object?>();
+        double ended = -1;
+        foreach (var (k0, i) in L(c["chunks"]).Select((k, i) => (O(k), i)))
+        {
+            var bytes = new List<byte>();
+            foreach (var r in L(k0["runs"]).Select(L))
+                for (int f = 0; f < (int)Tags.Js.ToNumber(r[0]); f++)
+                    bytes.AddRange(Tags.Js.ToNumber(r[1]) != 0 ? [0, 1, 0, 0, 0, 1, 0, 0] : new byte[8]);
+            var got = cut.Take(bytes.ToArray(), k0["stopped"] is true);
+            var runs = new List<object?>();
+            for (int f = 0; f < got.Length / 8; f++)
+            {
+                double sound = got.AsSpan(f * 8, 8).IndexOfAnyExcept((byte)0) >= 0 ? 1 : 0;
+                if (runs.LastOrDefault() is List<object?> last && (double)last[1]! == sound) last[0] = (double)last[0]! + 1;
+                else runs.Add(new List<object?> { 1.0, sound });
+            }
+            sent.Add(runs);
+            if (ended < 0 && cut.Ended) ended = i;
+        }
+        var x = new JsObj();
+        x["sent"] = sent; x["ended"] = ended; x["started"] = cut.Started;
+        return x;
     }
 
     private static RoomSound Read(string q) => SpotifyRoomPlan.Read(new QueryCollection(Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(q)));
