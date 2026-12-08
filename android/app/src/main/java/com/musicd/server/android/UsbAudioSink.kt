@@ -7,6 +7,7 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
+import com.musicd.server.client.OpusGain
 import com.musicd.server.client.PcmWords
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -34,6 +35,11 @@ import java.nio.ByteOrder
  * the new one and given half a second of silence first (item 322), so the DAC settles at its new rate on nothing and
  * the music's first moment is heard whole, with no click as it locks: zeros, DSD's idle pattern, or DoP's under its
  * alternating markers. The position leaves the silence out.
+ *
+ * An Opus file's header gain (item 585: the server's +3 dB) comes with the format, not on the samples: given back here
+ * by the volume, never past full scale (OpusGain). A DAC with its own volume has it raised by the gain as the track
+ * reaches the DAC (the frames before it played first); one without, the software gain takes it on, as far as ×1.
+ * With fixed volume it isn't given back. A sample still over full scale is held at it, and counted (PcmWords.clipped).
  */
 @UnstableApi
 class UsbAudioSink(private val inner: AudioSink, private val context: Context) : ForwardingAudioSink(inner) {
@@ -69,6 +75,9 @@ class UsbAudioSink(private val inner: AudioSink, private val context: Context) :
     private var words = false       // PCM carried as 32-bit words (DspSink, takesWords), not as float
     private var settle: ByteBuffer? = null   // the silence still to go ahead of the music, at a change of format
     private var afterSilence = 0L            // the frames the DAC has taken once that silence is played
+    @Volatile private var owed = 0.0         // the Opus header's gain of the stream being packed (item 585), in dB
+    private var dacOwed = 0.0                // ... for the DAC's own volume, once it has taken [dacAt] frames
+    private var dacAt = -1L
 
     private fun wantUsb(f: Format): Boolean =
         Store.usbDirect(context) && UsbDac.device() != null && f.sampleMimeType == MimeTypes.AUDIO_RAW &&
@@ -114,6 +123,8 @@ class UsbAudioSink(private val inner: AudioSink, private val context: Context) :
             }
             val kind = if (plan.first == "dop") "dop" else "dsd"
             // The next track as the one playing (item 304): its stream kept, nothing of the last dropped, the DoP marker going on.
+            owed = 0.0; dacAt = -1
+            if (UsbDriver.owedDb != 0.0) UsbDriver.owe(0.0)
             if (mode == plan.first && keeps(kind, plan.second)) { drained = false; return }
             val probe = UsbDriver.streamFor(UsbDac.info(), plan.second, kind == "dsd") ?: throw DsdUnplayable.make("no stream", inputFormat)
             val sil = silence(kind, probe.channels * probe.subslot, probe.subslot)
@@ -134,9 +145,14 @@ class UsbAudioSink(private val inner: AudioSink, private val context: Context) :
             // The next track at the rate playing (item 304): its stream kept, as Android's own sink keeps its track.
             words = inputFormat.pcmEncoding == C.ENCODING_PCM_32BIT
             drained = false
+            // The DAC's volume takes the new track's gain as its first frame is heard: what is in the ring before it first.
+            owed = OpusGain.db(inputFormat.initializationData.firstOrNull())
+            dacOwed = owed; dacAt = UsbDriver.played() + UsbDriver.pending()
             return
         }
         val change = usb
+        owed = if (wantUsb(inputFormat)) OpusGain.db(inputFormat.initializationData.firstOrNull()) else 0.0
+        UsbDriver.owedDb = owed; dacAt = -1   // set before the open, which sets the DAC's volume ahead of the first note
         if (wantUsb(inputFormat) && UsbDriver.open(context, inputFormat.sampleRate)) {
             usb = true; mode = "pcm"; words = inputFormat.pcmEncoding == C.ENCODING_PCM_32BIT
             rate = inputFormat.sampleRate; channels = inputFormat.channelCount
@@ -199,6 +215,7 @@ class UsbAudioSink(private val inner: AudioSink, private val context: Context) :
             if (sil.hasRemaining()) return false
             settle = null
         }
+        due()
         if (!startSet) { startUs = presentationTimeUs; playedAtStart = maxOf(UsbDriver.played(), afterSilence); startSet = true; if (playing) UsbDriver.play() }
         // The same buffer comes back until it is taken: packed once, written as the ring has room.
         if (outFor !== buffer) { if (mode == "pcm") pack(buffer) else packDsd(buffer); outFor = buffer; outPos = 0 }
@@ -222,8 +239,10 @@ class UsbAudioSink(private val inner: AudioSink, private val context: Context) :
         val samples = buffer.remaining() / 4
         room(samples * subslot)
         val src = buffer.duplicate().order(if (words) ByteOrder.LITTLE_ENDIAN else ByteOrder.nativeOrder())
-        // 1 (the usual: a DAC with its own volume control, or fixed volume) leaves the samples untouched.
-        val gain = UsbDriver.softwareGain().toDouble()
+        // 1 (the usual: a DAC with its own volume control, or fixed volume) leaves the samples untouched; a software
+        // volume takes the Opus header's gain on, as far as ×1.
+        val slider = UsbDriver.softwareGain().toDouble()
+        val gain = if (owed != 0.0 && UsbDriver.softwareVolume) OpusGain.software(slider, owed) else slider
         for (i in 0 until samples) {
             val w = if (words) PcmWords.scaled(src.getInt(), gain) else PcmWords.of(src.getFloat().toDouble() * gain)
             PcmWords.put(out, w, subslot)
@@ -288,6 +307,24 @@ class UsbAudioSink(private val inner: AudioSink, private val context: Context) :
         out.flip()
     }
 
+    /** The DAC's own volume given the Opus gain of the track reaching it, once the frames ahead of it are played. */
+    private fun due() {
+        if (dacAt >= 0 && UsbDriver.played() >= dacAt) { dacAt = -1; if (UsbDriver.owedDb != dacOwed) UsbDriver.owe(dacOwed) }
+    }
+
+    /**
+     * Where the Opus header's gain of the track playing went, and how much of it (item 585), for the signal path:
+     * [OpusGain.DAC], [OpusGain.SOFTWARE] or [OpusGain.NONE] (fixed volume); null when not playing to the DAC.
+     */
+    fun gainBack(): Pair<String, Double>? {
+        if (!usb || mode != "pcm") return null
+        return when {
+            UsbDriver.hasVolume && !UsbDriver.fixed() -> OpusGain.DAC to UsbDriver.givenDb
+            UsbDriver.softwareVolume -> UsbDriver.softwareGain().toDouble().let { g -> OpusGain.SOFTWARE to OpusGain.given(g, OpusGain.software(g, owed)) }
+            else -> OpusGain.NONE to 0.0
+        }
+    }
+
     override fun play() { playing = true; if (usb) UsbDriver.play() else inner.play() }
     override fun pause() { playing = false; if (usb) UsbDriver.pause() else inner.pause() }
     override fun handleDiscontinuity() { if (usb) startSet = false else inner.handleDiscontinuity() }
@@ -298,11 +335,12 @@ class UsbAudioSink(private val inner: AudioSink, private val context: Context) :
         if (!usb) return inner.getCurrentPositionUs(sourceEnded)
         if (!startSet || rate <= 0) return AudioSink.CURRENT_POSITION_NOT_SET
         // Frames the DAC has taken at the stream's own rate: with DoP that is twice the renderer's frames.
+        due()
         val played = (UsbDriver.played() - playedAtStart).coerceAtLeast(0)
         return startUs + played * 1_000_000L / rate
     }
     override fun setVolume(volume: Float) { if (!usb) inner.setVolume(volume) }
-    override fun flush() { if (usb) { UsbDriver.flush(); startSet = false; drained = false; outFor = null; settle = null; afterSilence = 0 } else inner.flush() }
-    override fun reset() { if (usb) { UsbDriver.flush(); startSet = false; drained = false; outFor = null; settle = null; afterSilence = 0 } else inner.reset() }
+    override fun flush() { if (dacAt >= 0) { dacAt = 0; due() }; if (usb) { UsbDriver.flush(); startSet = false; drained = false; outFor = null; settle = null; afterSilence = 0 } else inner.flush() }
+    override fun reset() { if (dacAt >= 0) { dacAt = 0; due() }; if (usb) { UsbDriver.flush(); startSet = false; drained = false; outFor = null; settle = null; afterSilence = 0 } else inner.reset() }
     override fun release() { if (usb) { UsbDriver.close(); usb = false }; inner.release() }
 }

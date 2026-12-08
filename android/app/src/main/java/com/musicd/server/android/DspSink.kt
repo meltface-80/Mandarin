@@ -7,6 +7,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
 import com.musicd.server.client.Dsp
+import com.musicd.server.client.OpusGain
 import com.musicd.server.client.PcmWords
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -30,6 +31,11 @@ import java.nio.ByteOrder
  * own word, so a 32-bit sample reaches the DAC as it is (float holds 24 bits)
  * and a shallower one padded with zeros; with it on, the result × 2³¹.
  *
+ * An Opus file's header gain (item 585: the server's +3 dB) comes with the format, the app's libopus not applying it:
+ * to Android's audio it is applied here in 64-bit float, where a sample over full scale is carried on; to a USB DAC
+ * it is not put on the samples, which the words would hold at full scale, but handed on with the format for the USB
+ * sink to give back by the volume (OpusGain).
+ *
  * ReplayGain (v0.6.0-RC5) is applied here too, ahead of the bands: the
  * engine's [DspEngine.gain]. The decoders run ahead of what is heard, so the
  * next track's gain is taken up when the decoders move on to it (Media3
@@ -43,6 +49,7 @@ class DspSink(private val inner: AudioSink, private val engine: DspEngine) : For
     private var channels = 0
     private var encoding = C.ENCODING_INVALID
     private var words = false       // the carrier is 32-bit words (a USB DAC), not float
+    private var header = 1.0        // an Opus header's gain, applied here on the float path (item 585)
     private var pending: ByteBuffer? = null
     private var pendingFor: ByteBuffer? = null
     private var out: ByteBuffer = ByteBuffer.allocateDirect(0)
@@ -56,7 +63,8 @@ class DspSink(private val inner: AudioSink, private val engine: DspEngine) : For
     private fun asFloat(f: Format) = f.buildUpon().setPcmEncoding(C.ENCODING_PCM_FLOAT).build()
     private fun asWords(f: Format) = f.buildUpon().setPcmEncoding(C.ENCODING_PCM_32BIT).build()
     private fun takesWords(f: Format) = (inner as? UsbAudioSink)?.takesWords(f) == true
-    private fun carrier(f: Format) = if (takesWords(f)) asWords(f) else asFloat(f)
+    // To the DAC the OpusHead goes on, for the USB sink to give its gain back; to Android's track nothing of it.
+    private fun carrier(f: Format) = if (takesWords(f)) asWords(f) else asFloat(f).buildUpon().setInitializationData(null).build()
 
     override fun supportsFormat(format: Format) = getFormatSupport(format) != AudioSink.SINK_FORMAT_UNSUPPORTED
 
@@ -71,6 +79,7 @@ class DspSink(private val inner: AudioSink, private val engine: DspEngine) : For
         rate = inputFormat.sampleRate; channels = inputFormat.channelCount; encoding = inputFormat.pcmEncoding
         engine.prepare(rate, channels)
         words = takesWords(inputFormat)
+        header = if (words) 1.0 else OpusGain.scale(OpusGain.db(inputFormat.initializationData.firstOrNull()))
         inner.configure(carrier(inputFormat), specifiedBufferSize, outputChannels)
     }
 
@@ -103,7 +112,7 @@ class DspSink(private val inner: AudioSink, private val engine: DspEngine) : For
         val big = encoding == C.ENCODING_PCM_16BIT_BIG_ENDIAN || encoding == C.ENCODING_PCM_24BIT_BIG_ENDIAN || encoding == C.ENCODING_PCM_32BIT_BIG_ENDIAN
         val src = buffer.duplicate().order(if (big) ByteOrder.BIG_ENDIAN else if (encoding == C.ENCODING_PCM_FLOAT) ByteOrder.nativeOrder() else ByteOrder.LITTLE_ENDIAN)
         val chain = engine.chain
-        val gain = engine.gain
+        val gain = engine.gain * header
         if (words && chain == null && gain == 1.0) return exact(src, samples)
         var ch = 0
         for (i in 0 until samples) {

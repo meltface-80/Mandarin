@@ -11,7 +11,8 @@ import java.security.MessageDigest
  * phone, its SHA-256, which the server compares with the file it sent. Read from the player itself: the decoder
  * Media3 chose, the format it gave out, an Opus file's header gain as the decoder was handed it, the chain's mark,
  * the volume levelling and DSP the phone applies, and where the samples went (the app's USB driver, or Android's
- * audio).
+ * audio); since item 585, where the header's gain was given back and any samples held at full scale on the way to a
+ * USB DAC.
  */
 object PhonePathReport {
     /** The chain's mark in an Opus file the server made (OpusChain.cs's Mark). */
@@ -33,6 +34,11 @@ object PhonePathReport {
         val outRate: Int,
         val outBits: Int,
         val dsp: Boolean,
+        /** Where an Opus header's gain went (item 585: OpusGain's FLOAT, DAC, SOFTWARE or NONE), and how many dB of it. */
+        val gainBy: String? = null,
+        val gainBackDb: Double? = null,
+        /** Samples held at full scale on the way to a USB DAC this track (PcmWords.clipped). */
+        val clipped: Long = 0,
     )
 
     /** The report as the server reads it (POST /api/phone/path). */
@@ -52,6 +58,9 @@ object PhonePathReport {
         .put("out_rate", h.outRate)
         .put("out_bits", h.outBits)
         .put("dsp", h.dsp)
+        .put("gain_by", h.gainBy ?: JSONObject.NULL)
+        .put("gain_back_db", h.gainBackDb ?: JSONObject.NULL)
+        .put("clipped", h.clipped)
 
     /**
      * OpusHead's output gain in dB (RFC 7845: bytes 16–17, Q7.8, little-endian, signed), from the header the decoder
