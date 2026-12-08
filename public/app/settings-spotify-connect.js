@@ -19,7 +19,7 @@
   /** What the line under the title says (SpotifyConnect.kt says it the same). @param {any} j */
   function said(j) {
     if (!j.has_key) return "Add your Soloist API key to show Mandarin in the Spotify app.";
-    if (!j.pulseaudio) return "Needs PulseAudio for Soloist's sound: update Mandarin OS (0.1.13 or later).";
+    if (!j.pulseaudio) return "Needs PulseAudio for Soloist's sound: update Mandarin OS (0.1.18 or later).";
     const t = j.track;
     if (t && (j.playback === "playing" || j.playback === "paused") && j.active)
       return (j.playback === "playing" ? "Playing " : "Paused: ") + t.title + (t.artists ? " — " + t.artists : "");

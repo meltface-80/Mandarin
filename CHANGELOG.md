@@ -3,6 +3,8 @@
 ## Unreleased
 
 - New - Spotify is back (item 586): sign in from Settings → Services → Spotify, and your saved albums join the library beside your files, Qobuz and Tidal; Spotify in the side menu to browse and search it; Spotify Connect through Soloist (your own Soloist API key), Lossless where your account has it, played into the room you choose. Each Spotify album wears Spotify's mark on its cover, as Qobuz's and Tidal's do (web and app). Mandarin OS 0.1.18 carries what Soloist needs again
+- New - Spotify tracks play one by one, as Qobuz's do (item 588): a Spotify album plays and queues in any room and on the phone, among your own files, Qobuz and Tidal, each track made for where it goes as any track is (and as Opus 256 away from home). Mandarin's own Soloist plays each track by itself as Music Assistant does: Lossless, Spotify's normalisation off (Mandarin's levelling applies), the silence before and after it left out. Spotify plays one thing at a time for an account, so a track asked for now takes over from one being made, and only the next one is made ahead. It needs Spotify Connect set up and paired once (choose Mandarin in the Spotify app); before, a Spotify album played only through Spotify Connect and couldn't be queued
+- Fixed - Spotify Connect's "Needs PulseAudio" says Mandarin OS 0.1.18 or later: 0.1.17 went without PulseAudio, with Spotify (web and app)
 
 ## v1.3.12
 

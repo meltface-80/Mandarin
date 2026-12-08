@@ -315,4 +315,35 @@ public sealed class SpotifyConnectRulesTests
         Assert.Equal("1000 1000 1000", string.Join(" ", p[0]!.AsArray().Select(x => x!.GetValue<double>())));
         Assert.Equal("0 0 1000", string.Join(" ", p[1]!.AsArray().Select(x => x!.GetValue<double>())));
     }
+
+    [Test]
+    public async Task A_track_played_by_itself_is_cut_from_the_pipe_its_silence_before_and_after_left_out()
+    {
+        // Item 588: Soloist's PulseAudio writes silence while nothing plays. Runs of [frames, 1 sound | 0 silence].
+        static object K(bool stopped, params int[][] runs) => new { runs, stopped };
+        static int[] R(int frames, int sound) => [frames, sound];
+        var cuts = new object[]
+        {
+            // Unknown length: what comes before the first sound left out, a quiet passage sent once sound comes again,
+            // the end half a second of silence after Soloist stopped, nothing after it.
+            new { seconds = 0, chunks = new[] { K(false, R(30000, 0)), K(false, R(100, 0), R(1000, 1), R(200, 0)), K(false, R(300, 0), R(500, 1)),
+                K(true, R(1000, 1), R(10000, 0)), K(true, R(20000, 0)), K(false, R(100, 1)) } },
+            // A second long: over once it has played and half a second of silence has come, Soloist still there.
+            new { seconds = 1, chunks = new[] { K(false, R(44100, 1)), K(false, R(22050, 0)) } },
+            // Its length and ten seconds more, whatever comes.
+            new { seconds = 1, chunks = new[] { K(false, R(485099, 1)), K(false, R(1, 1)) } },
+            // Soloist gone before playing anything: over three seconds on, nothing sent.
+            new { seconds = 0, chunks = new[] { K(true, R(132300, 0)) } },
+            // A quiet passage before its length has played is the track's own.
+            new { seconds = 10, chunks = new[] { K(false, R(44100, 1), R(30000, 0)), K(false, R(100, 1)) } },
+        };
+        var got = (await Ask(new { cuts }))["cuts"]!.AsArray();
+        static string Sent(JsonNode? c) => string.Join(" | ", c!["sent"]!.AsArray().Select(k => string.Join(",", k!.AsArray().Select(r => $"{(int)r![0]!}{((int)r[1]! == 1 ? "s" : "z")}"))));
+        Assert.Equal(" | 1000s | 500z,500s | 1000s |  | ", Sent(got[0]));
+        Assert.Equal((4, true), ((int)got[0]!["ended"]!, (bool)got[0]!["started"]!));
+        Assert.Equal(("44100s | ", 1), (Sent(got[1]), (int)got[1]!["ended"]!));
+        Assert.Equal(("485099s | 1s", 1), (Sent(got[2]), (int)got[2]!["ended"]!));
+        Assert.Equal(("", 0, false), (Sent(got[3]), (int)got[3]!["ended"]!, (bool)got[3]!["started"]!));
+        Assert.Equal(("44100s | 30000z,100s", -1), (Sent(got[4]), (int)got[4]!["ended"]!));
+    }
 }
