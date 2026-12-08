@@ -6,6 +6,9 @@
 // the app's own USB driver, at what rate and depth). The server finds the file it sent for that track (the library's
 // own, or one it made: the download cache's Opus and FLAC, the transcode folder's), by its length and its SHA-256, and
 // keeps the answer for the signal path (PhonePath.cs). Nothing the phone says is taken as checked unless the bytes are.
+// Since item 585 the app's libopus doesn't apply an Opus file's header gain: the phone says where it gave it back (in
+// float, or by a USB DAC's volume, its own or the software one, or nowhere: fixed volume) and how many dB of it, and
+// the samples held at full scale on the way to a USB DAC this track.
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text.Json.Nodes;
@@ -14,7 +17,8 @@ namespace Mandarin.Server.Playback;
 
 /* One phone's report for one track, with the server's check of it: [Sent] the file of the server's whose bytes it is, null where none is. */
 internal sealed record PhoneReport(long TrackId, string Form, long Bytes, string? Sha256, string? Decoder, string? Pcm, double Rate, int Channels,
-    double? HeaderGainDb, string? Made, double GainDb, string? Out, double OutRate, double OutBits, bool Dsp, string? Sent, double? SentGainDb, bool SentMarked);
+    double? HeaderGainDb, string? Made, double GainDb, string? Out, double OutRate, double OutBits, bool Dsp, string? Sent, double? SentGainDb, bool SentMarked,
+    string? GainBy = null, double? GainBackDb = null, long Clipped = 0);
 
 internal static class PhoneHeard
 {
@@ -48,7 +52,9 @@ internal static class PhoneHeard
         }
         ByPhone[uid] = new PhoneReport(id, form, bytes, sha, Text(body["decoder"]), Text(body["pcm"]), Num(body["rate"]) ?? 0, (int)(Num(body["channels"]) ?? 0),
             Num(body["header_gain_db"]), Text(body["made"]), Num(body["gain_db"]) ?? 0, Text(body["out"]) is "usb" ? "usb" : "android",
-            Num(body["out_rate"]) ?? 0, Num(body["out_bits"]) ?? 0, body["dsp"] is JsonValue dv && dv.TryGetValue<bool>(out var dsp) && dsp, sent, sentGain, marked);
+            Num(body["out_rate"]) ?? 0, Num(body["out_bits"]) ?? 0, body["dsp"] is JsonValue dv && dv.TryGetValue<bool>(out var dsp) && dsp, sent, sentGain, marked,
+            Text(body["gain_by"]) is "float" or "dac" or "software" or "none" ? Text(body["gain_by"]) : null, Num(body["gain_back_db"]),
+            (long)Math.Max(0, Num(body["clipped"]) ?? 0));
         return true;
     }
 

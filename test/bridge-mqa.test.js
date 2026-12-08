@@ -42,7 +42,10 @@ test("the Android Bridge plays a track its request says is untouched with no sof
   assert.match(transport, /Item\(c\.uri, title, artist, album, c\.untouched, art\)/, "kept when retitled");
   assert.match(transport, /stopped = true; current = null; next = null\n\s+UsbDriver\.untouched = false/, "forgotten when stopped");
   assert.match(driver, /UsbGain\.software\(o\.info\.volumeControl, o\.dsd, fixed\(\), muted, level\(\), untouched\)/, "the driver's gain asks it");
-  assert.match(sink, /val gain = UsbDriver\.softwareGain\(\)\.toDouble\(\)/, "and the sink applies that gain, 1 leaving the samples as they are");
+  assert.match(sink, /val slider = UsbDriver\.softwareGain\(\)\.toDouble\(\)/, "and the sink applies that gain, 1 leaving the samples as they are");
+  // An Opus header's gain (item 585) goes on only by a software volume, which an untouched track never has.
+  assert.match(sink, /val gain = if \(owed != 0\.0 && UsbDriver\.softwareVolume\) OpusGain\.software\(slider, owed\) else slider/);
+  assert.match(driver, /val softwareVolume: Boolean get\(\) = current\?\.let \{ !it\.info\.volumeControl && !it\.dsd && !fixed\(\) && !untouched \} == true/, "never for an untouched track");
 });
 
 test("the Linux Bridge never scales: the engine at a gain of 1, the samples untouched", () => {

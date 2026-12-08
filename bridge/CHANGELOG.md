@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.3.26
+
+- Changed - The USB driver Mandarin Bridge for Android shares with Mandarin's app counts the samples it holds at full scale (a gain up past it), and gives an Opus file's header gain back by the DAC's volume rather than on the samples (Mandarin's item 585)
+- Improved - Mandarin Bridge is 0.3.26
+
 ## v0.3.25
 
 - New - Mandarin Bridge for Android plays to a receiver or TV on its HDMI port (an Android TV box, a player with HDMI): chosen under Play to on its Settings, listed by the name Android gives it, with the channels it plays. 5.1 and 7.1 albums go to it as they are, every channel kept; Channels says what a soundbar or receiver behind a stereo TV plays. Now Playing says the channels ("5.1 · 24-bit / 96 kHz"), and the app is on an Android TV box's home screen
