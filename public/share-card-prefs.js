@@ -1,8 +1,8 @@
 // @ts-check
 /*
  * share-card-prefs.js — Settings → Setup → UI Settings → Genres on the share card (bug list item 566, as Mallard's
- * Appearance switch, its items 199 and 212): the server's switch (/api/settings/share-card { genres }, off until switched
- * on; ShareCardSettings.cs), which the Android app's UI Settings reads and writes too, so both draw the same card. The
+ * Appearance switch, its items 199 and 212): the server's switch (/api/settings/share-card { genres }, on until switched
+ * off since item 584; ShareCardSettings.cs), which the Android app's UI Settings reads and writes too, so both draw the same card. The
  * card reads it from its own answer, /api/album/extras's card.genres (app/share-card.js cardFields), so nothing here
  * touches the card.
  */
@@ -17,7 +17,7 @@
   async function read() {
     try {
       const r = await fetch("/api/settings/share-card", { cache: "no-store" });
-      if (r.ok) /** @type {HTMLInputElement} */ (toggle).checked = (await r.json()).genres === true;
+      if (r.ok) /** @type {HTMLInputElement} */ (toggle).checked = (await r.json()).genres !== false;
     } catch (e) { /* unreachable (offline): the switch as it was */ }
   }
 

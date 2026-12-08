@@ -164,7 +164,7 @@ object Downloads {
     const val EMPTY = "Nothing here yet. On an album’s page, choose ⋯ → Download to this phone."
     const val QUALITY_INFO = "Original is the files as they are (formats a phone can’t play become lossless FLAC). Opus 256 is about a quarter of the size of a CD-quality FLAC, less against hi-res. You can choose each time."
     const val PLACE_INFO = "Phone storage and the SD card here are the app’s own: no permission needed, but uninstalling the app deletes what’s there (updates don’t). A folder of your own outlives the app: a fresh install pointed at the same folder finds the albums again."
-    const val AWAY_INFO = "Albums not on the phone, over mobile data or other Wi-Fi. Opus 256 is made by the server as it plays, about a quarter of the data of a CD-quality FLAC; Original sends the files as they are."
+    const val AWAY_INFO = "Albums not on the phone, over mobile data or other Wi-Fi. Opus 256 is made by the server from the file at its own quality (in 64-bit float, 3 dB of headroom, 48 kHz, the 3 dB given back in its header) and kept for next time, about a quarter of the data of a CD-quality FLAC; Original sends the files as they are."
     const val AUTO_INFO = "Kept on the phone by themselves, in the quality above, and removed again when they drop off the list. Albums you download yourself are never removed."
     fun cacheInfo(mobile: Int) = "Playing on this phone: the next tracks in the queue are kept on the phone ahead of time, so they play without the network — through a dead spot, or on mobile data without using any. On mobile data $mobile tracks is about ${Math.round(mobile * 9.0)} MB as Opus 256. Tracks stay until the space is needed, so one played again is already here."
 }

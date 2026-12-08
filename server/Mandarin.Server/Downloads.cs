@@ -3,9 +3,10 @@
 //
 // Two qualities: "original", the file as it is when Android plays it (else
 // FLAC at its own rate, up to 24 bits; DSD at 88.2 kHz), and "opus", Opus 256
-// at 48 kHz, resampled by SoX at 33-bit precision in 64-bit float and fed to
-// the encoder as float. Each is made once with ffmpeg and kept in
-// <data>/download-cache, two at a time, the cache under TRANSCODE_CACHE_GB.
+// at 48 kHz by the owner's chain (item 579, OpusChain.cs): 64-bit float, −3 dB,
+// soxr to 48 kHz, 32-bit float to libopus, +3 dB in the file's header. Each is
+// made once with ffmpeg and kept in <data>/download-cache, two at a time, the
+// cache under TRANSCODE_CACHE_GB.
 //
 //   GET /api/download/t<id>?quality=   one track, made if need be (Range supported)
 //   GET /stream/t<id>.<ext>?q=opus      away from home: the track as Opus, the
@@ -23,8 +24,10 @@ namespace Mandarin.Server;
 
 internal static partial class Downloads
 {
-    private const int OpusKbps = 256;
+    private const int OpusKbps = OpusChain.Kbps;
     private static string dir = "";
+    /* Where its files are kept (the phone's report is checked against them: Playback/PhoneHeard.cs). */
+    internal static string Dir => dir;
     private static long maxBytes;
     private static readonly ConcurrentDictionary<string, Task> Jobs = new();
     // Two at a time for the phone to keep, and two for the Opus made ahead of a
@@ -93,20 +96,13 @@ internal static partial class Downloads
     private static string KeyFor(Track t, Plan p)
     {
         var bits = Math.Min(24, t.Bits != 0 ? t.Bits : 24);
-        return $"{t.Id}-{t.Mtime}-{(p.Convert == "opus" ? "opus" + OpusKbps + "f" : "flac" + bits)}";
+        // "h3": made with the headroom and the header's gain (item 579), so every Opus from before is made again.
+        return $"{t.Id}-{t.Mtime}-{(p.Convert == "opus" ? "opus" + OpusKbps + "h3" : "flac" + bits)}";
     }
 
     private static List<string> Args(Track t, Plan p, string dest)
     {
-        if (p.Convert == "opus")
-        {
-            var resampler = Transcoder.Soxr ? "resampler=soxr:precision=33:" : "";
-            return ["-hide_banner", "-nostdin", "-loglevel", "error", "-y", "-i", t.Path,
-                "-map", "0:a:0", "-vn",
-                "-af", $"aresample={resampler}internal_sample_fmt=dblp:osr=48000",
-                "-ar", "48000", "-ac", "2", "-sample_fmt", "flt", "-map_metadata", "0",
-                "-c:a", "libopus", "-b:a", OpusKbps + "k", "-vbr", "on", "-f", "ogg", dest];
-        }
+        if (p.Convert == "opus") return OpusChain.Args(t.Path, t.Channels, Transcoder.Soxr, dest);
         // Lossless: the same rate (DSD comes down to 88.2 kHz), up to 24 bits.
         var dsd = DsdCodec().IsMatch(t.Codec) || DsdExt().IsMatch(t.Path);
         var rate = dsd ? 88200 : (t.Rate != 0 ? t.Rate : 44100);
@@ -156,7 +152,10 @@ internal static partial class Downloads
             var err = await proc.StandardError.ReadToEndAsync();
             await proc.WaitForExitAsync();
             Cpu.Forget(proc);
-            if (proc.ExitCode == 0 && System.IO.File.Exists(part)) System.IO.File.Move(part, dest, overwrite: true);
+            // The Opus's +3 dB written into its header before it is anyone's (item 579).
+            var raised = proc.ExitCode != 0 || p.Convert != "opus" || !System.IO.File.Exists(part) || OpusChain.Raise(part);
+            if (!raised) err = "the Opus header's gain couldn't be written";
+            if (proc.ExitCode == 0 && raised && System.IO.File.Exists(part)) System.IO.File.Move(part, dest, overwrite: true);
             else
             {
                 try { System.IO.File.Delete(part); } catch (IOException) { /* never made */ }

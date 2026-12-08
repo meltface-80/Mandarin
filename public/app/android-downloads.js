@@ -183,7 +183,7 @@
 
       ("awayQuality" in s ?
         '<div class="settings-block"><div class="settings-subhead" data-parity="settings-downloads.subhead">Playing away from home</div>' +
-          row("Stream as" + settingsInfo("Albums not on the phone, over mobile data or other Wi-Fi. Opus 256 is made by the server as it plays, about a quarter of the data of a CD-quality FLAC; Original sends the files as they are.", "settings-downloads.info"),
+          row("Stream as" + settingsInfo("Albums not on the phone, over mobile data or other Wi-Fi. Opus 256 is made by the server from the file at its own quality (in 64-bit float, 3 dB of headroom, 48 kHz, the 3 dB given back in its header) and kept for next time, about a quarter of the data of a CD-quality FLAC; Original sends the files as they are.", "settings-downloads.info"),
             select("awayQuality", [["opus", "Opus 256 kbps"], ["original", "Original"]], s.awayQuality, "Stream as")) +
           '<div class="settings-note" data-parity="settings-downloads.note">At home it’s always the original.</div>' +
         "</div>" +

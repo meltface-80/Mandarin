@@ -1,5 +1,5 @@
 // ShareCardSettings.cs — the share card's genres (bug list item 566, as Mallard's items 199 and 212): Settings → Setup →
-// UI Settings → Genres on the share card, off until switched on, kept here so both apps draw the same card and a backup
+// UI Settings → Genres on the share card, on until switched off (item 584; off at first before), kept here so both apps draw the same card and a backup
 // carries it (Backup.SettingsKeys):
 //   GET  /api/settings/share-card            { genres }
 //   POST /api/settings/share-card { genres }  { ok, genres }; anything but true or false: 400
@@ -13,11 +13,11 @@ internal static partial class Library
     /// <summary>The setting that puts the album's genres on the share card.</summary>
     public const string ShareCardGenresKey = "shareCardGenres";
 
-    /// <summary>Whether the share card carries the album's genres: only once switched on.</summary>
+    /// <summary>Whether the share card carries the album's genres: unless switched off (item 584).</summary>
     private static bool ShareCardGenresOn()
     {
         using var c = Db.Open();
-        return Setting(c, ShareCardGenresKey, false) is JsonValue v && v.TryGetValue<bool>(out var on) && on;
+        return Setting(c, ShareCardGenresKey, true) is JsonValue v && v.TryGetValue<bool>(out var on) && on;
     }
 
     private static Task<bool> ShareCardSettings(HttpContext ctx, Snapshot s, LibState st) =>

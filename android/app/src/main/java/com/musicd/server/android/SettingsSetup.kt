@@ -165,11 +165,11 @@ private fun UiPane(client: () -> ServerClient?, onBack: () -> Unit, info: (Strin
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var prefs by remember { mutableStateOf(pagePrefs(context)) }
-    // The share card's genres (item 566): the server's switch, off until switched on, as last seen, then the server's (item 198).
+    // The share card's genres (item 566): the server's switch, on until switched off (item 584), as last seen, then the server's (item 198).
     val kept = remember { keptSetting("share-card") }
-    var genres by remember { mutableStateOf(kept?.optBoolean("genres") ?: false) }
+    var genres by remember { mutableStateOf(kept?.optBoolean("genres", true) ?: true) }
     var known by remember { mutableStateOf(kept != null) }
-    LaunchedEffect(Unit) { readSetting(client, "share-card")?.let { genres = it.optBoolean("genres"); known = true } }
+    LaunchedEffect(Unit) { readSetting(client, "share-card")?.let { genres = it.optBoolean("genres", true); known = true } }
     SettingsFrame {
         SettingsHead(Modifier.parity("settings-ui.back", Contract.label("settings-ui.back")).clip(CircleShape).clickable(onClick = onBack), R.drawable.np_back,
             "UI Settings", Modifier.parity("settings-ui.heading"))

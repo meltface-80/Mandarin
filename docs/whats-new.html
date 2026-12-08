@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title data-i18n="whats-new.doc-title">What's new in v1.3.11 · Mandarin</title>
-<meta name="description" content="Mandarin v1.3.11, since v1.3.10: Bookmarks, Qobuz and Tidal sections on Home, the queue going with the phone, the Shelf as a list on a phone, genres on the album page and the share card, and Offline mode by itself.">
+<title data-i18n="whats-new.doc-title">What's new in v1.3.12 · Mandarin</title>
+<meta name="description" content="Mandarin v1.3.12, since v1.3.11: Opus away from home made as Mallard makes it, Qobuz and Tidal too, Lossless to the phone as it is, the phone's signal path checked byte for byte, no clipping on a USB DAC, and genres on the share card from the start.">
 <link rel="icon" href="mandarin-icon.png">
 <link rel="stylesheet" href="site.css">
 </head>
@@ -31,8 +31,28 @@
 </header>
 
 <main class="wrap page">
-  <h1 data-i18n="whats-new.h1">What's new in v1.3.11</h1>
-  <p class="lead" data-i18n="whats-new.lead">Mandarin v1.3.11, since v1.3.10, with Mandarin OS 0.1.17 and Mandarin Bridge v0.3.25.
+  <h1 data-i18n="whats-new.h1">What's new in v1.3.12</h1>
+  <p class="lead" data-i18n="whats-new.lead">Mandarin v1.3.12, since v1.3.11, with Mandarin OS 0.1.17 and Mandarin Bridge v0.3.26. Opus away from home made as Mallard makes it, Qobuz and Tidal too; Lossless to the phone as it is; the phone's signal path, checked byte for byte; no clipping on a USB DAC; genres on the share card from the start.</p>
+<div class="newlist info-cards">
+    <div class="info-card"><h3 data-i18n="whats-new.v1-3-12.h31">Opus away from home, as Mallard makes it</h3><p data-i18n="whats-new.v1-3-12.p1">Away, the phone gets Opus 256 made from the file at its own quality: in 64-bit float, 3 dB of headroom so the peaks between samples stay whole, resampled to 48 kHz by soxr at its very high quality, encoded from 32-bit float, and the 3 dB written back into its header. A Qobuz or Tidal track comes the same way, made once and kept, instead of hi-res FLAC over your data.</p></div>
+    <div class="info-card"><h3 data-i18n="whats-new.v1-3-12.h32">Lossless as it is</h3><p data-i18n="whats-new.v1-3-12.p2"><b>Original</b> to the phone is the file as it is, at home and away, up to 24-bit/192 kHz. Before, anything above 24-bit/48 kHz was converted first.</p></div>
+    <div class="info-card"><h3 data-i18n="whats-new.v1-3-12.h33">The phone's signal path</h3><p data-i18n="whats-new.v1-3-12.p3">On <b>This phone</b>, tap the lines under the album on <b>Now playing</b> for every step, from the source to the phone's USB DAC or Android's audio. The phone says what it received and the server checks it: the ✓ shows only where the phone holds the very bytes the server sent.</p></div>
+    <div class="info-card"><h3 data-i18n="whats-new.v1-3-12.h34">No clipping on a USB DAC</h3><p data-i18n="whats-new.v1-3-12.p4">To a USB DAC on the phone, Opus's +3 dB is given back by the DAC's volume rather than on the samples, so no peak is pushed past full scale; with fixed volume the track plays 3 dB quieter, for the amplifier to make up. Any sample clipped on the way, by ReplayGain or the DSP, is counted and shown in the signal path.</p></div>
+  </div>
+
+  <ul class="plain">
+    <li data-i18n="whats-new.v1-3-12.li1"><b>Changed:</b> the share card carries the album's genres from the start; switch them off in <b>Settings → Setup → UI Settings</b>.</li>
+    <li data-i18n="whats-new.v1-3-12.li2"><b>Fixed:</b> a long main genre after the album's length is shown in full rather than cut short.</li>
+    <li data-i18n="whats-new.v1-3-12.li3"><b>Fixed:</b> the app's <b>Settings → Setup → Downloads</b> says how Opus 256 is made.</li>
+  </ul>
+
+  <div class="note" style="margin-top:22px" data-i18n="whats-new.v1-3-3.note1"><b>Updating:</b> the server from <b>Settings → Updates</b>, the Android app
+     beside it, each Mandarin Bridge from its own row. Mandarin OS updates itself from its system page; 0.1.3 and earlier
+     reinstall 0.1.17 once (<a href="mandarin-os.html#updating">how</a>). Every change is listed in the
+     <a href="https://github.com/meltface-80/Mandarin/blob/main/CHANGELOG.md">changelog</a>.</div>
+
+  <h2 data-i18n="whats-new.before-v1-3-11.title">Before: v1.3.11</h2>
+  <p data-i18n="whats-new.before-v1-3-11.p1">Mandarin v1.3.11, since v1.3.10, with Mandarin OS 0.1.17 and Mandarin Bridge v0.3.25.
      Bookmarks; Qobuz and Tidal sections on Home; the queue goes with the phone; the Shelf as a list on a phone; genres on
      the album page and the share card; Offline mode by itself.</p>
 <div class="newlist info-cards">
@@ -51,10 +71,6 @@
     <li data-i18n="whats-new.v1-3-11.li4"><b>Fixed:</b> music added while the library was being read no longer has it read once more afterwards for nothing.</li>
   </ul>
 
-  <div class="note" style="margin-top:22px" data-i18n="whats-new.v1-3-3.note1"><b>Updating:</b> the server from <b>Settings → Updates</b>, the Android app
-     beside it, each Mandarin Bridge from its own row. Mandarin OS updates itself from its system page; 0.1.3 and earlier
-     reinstall 0.1.17 once (<a href="mandarin-os.html#updating">how</a>). Every change is listed in the
-     <a href="https://github.com/meltface-80/Mandarin/blob/main/CHANGELOG.md">changelog</a>.</div>
 
   <h2 data-i18n="whats-new.before-v1-3-10.title">Before: v1.3.10</h2>
   <p data-i18n="whats-new.before-v1-3-10.p1">Mandarin v1.3.10, since v1.3.9, with Mandarin OS 0.1.17 and Mandarin Bridge v0.3.25.

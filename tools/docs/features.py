@@ -15,10 +15,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
-# (id, emoji, title, new in v1.3.11, what it is, how to set it up and use it)
+# (id, emoji, title, new in v1.3.12, what it is, how to set it up and use it)
 FEATURES = [
     # ---- Home and finding music
-    ("home", "🏠", "Home", True,
+    ("home", "🏠", "Home", False,
      "Rows of albums under a greeting: Not played in 6 months, Listen later, Favourites, Recently played, "
      "Smart Picks, Random albums, Library, Browse by genre, Bookmarks, and Qobuz or Tidal sections.",
      "Open **☰ → Home**. Tap a row's title for all of it. To reorder rows or hide one, open "
@@ -58,12 +58,12 @@ FEATURES = [
      "has *Added in the last* and *Listening* (never played, not in 6 or 12 months). "
      "**☰ → Random albums** opens a shuffled wall, the same albums as Home's Random albums row: new only when you "
      "tap its **Refresh**, after 24 hours, or every ten minutes while Android Auto is in use."),
-    ("bookmarks", "🔖", "Bookmarks", True,
+    ("bookmarks", "🔖", "Bookmarks", False,
      "A Library view, its Focus and Sort, saved under a name and opened again in one tap, on every device.",
      "In the Library, set **Focus** and **Sort**, then tap **Bookmarks** beside them and **Bookmark this view**, "
      "and name it. Open one from the same button, **☰ → Bookmarks** or Home's **Bookmarks** row; rename or "
      "delete it on the Bookmarks screen. Up to 50, kept on the server and in backups."),
-    ("shelf", "🗄️", "Shelf", True,
+    ("shelf", "🗄️", "Shelf", False,
      "A record shop's shelf: your albums' spines in a 3D row, narrowed by genre, artist, year, "
      "type, format or favourites, put in order, or spun to land anywhere.",
      "Its switch is **Settings → Setup → Shelf** (off on a new install); off, it is off entirely and not "
@@ -86,7 +86,7 @@ FEATURES = [
      "and type. Signed in "
      "to Qobuz or Tidal (Settings → Services), the service's artists and albums follow the library's, "
      "from the Library wall's filter too; tap a cover for the album's page, an artist for their page."),
-    ("album", "💿", "Album pages", True,
+    ("album", "💿", "Album pages", False,
      "Tracks and year, write-ups from Wikipedia and Qobuz, Pitchfork's score, and every version of the album "
      "(a remaster, a copy on Qobuz or Tidal) as one album.",
      "Tap any album. Its title and artists are centred; the row under them is the heart, **Play Now**, **Queue** "
@@ -141,11 +141,11 @@ FEATURES = [
      "tracks they are on, from the files' tags and MusicBrainz.",
      "Nothing to set up: the server looks albums up in the background, a second at a time. Eight show "
      "at first; **More** for the rest. Tap a name for their artist page."),
-    ("genres", "🎸", "Genres on pages", True,
+    ("genres", "🎸", "Genres on pages", False,
      "An album's genres as chips under its cover, its main genre after its length; an artist's, the most "
      "used across their albums. A tap opens that genre's albums.",
-     "Nothing to set up: they come from your files' genre tags, in English everywhere. The share card can "
-     "show them too (**Settings → Setup → UI Settings → Genres on the share card**). A genre written two ways (*Indie Rock*, "
+     "Nothing to set up: they come from your files' genre tags, in English everywhere. The share card shows "
+     "them too, unless switched off (**Settings → Setup → UI Settings → Genres on the share card**). A genre written two ways (*Indie Rock*, "
      "*indie rock*) is one, spelled as most of your albums spell it; a Qobuz album's French genre "
      "(*Électronique*) shows in English (*Electronic*). Your files are not changed."),
     ("edit", "✏️", "Edit album", False,
@@ -223,12 +223,12 @@ FEATURES = [
      "**Settings → Audio Devices → Waveform**. On a large screen, Now playing can shrink to a card "
      "you drag around. On the Queue tab, hold a track to select it and more; **⋯** plays the selection "
      "now or next, or removes it; **Clear all** empties the queue."),
-    ("move", "↪️", "Move to another device", True,
+    ("move", "↪️", "Move to another device", False,
      "Pick another room, renderer or phone while music plays and it moves there: the queue goes "
      "with it, from the same track and second.",
      "Tap the speaker button (on the bar or Now playing) and choose the device to move to. At the picker's "
      "top, **All zones**' Pause, Mute and Unmute; under the rooms, **Group zones** and **Device power**."),
-    ("transfer", "🔁", "The queue goes with the phone", True,
+    ("transfer", "🔁", "The queue goes with the phone", False,
      "Leaving home, the Android app takes the queue of the zone that played last; home again, it hands its "
      "queue to your Default Home Zone, waiting for Play.",
      "**Settings → Audio Devices**, under the devices: **Transfer Queue (last playing zone)** takes it as you "
@@ -343,7 +343,7 @@ FEATURES = [
      "The album as a picture: its cover, title and artist, its review and whose words they are, "
      "Pitchfork's score, its genres if you like, and the duck in its corner.",
      "Tap the share button on an album's page or Now playing. **Settings → Setup → UI Settings → Genres on the "
-     "share card** (off at first) adds up to four of the album's genres under the artist; a Qobuz or Tidal "
+     "share card** (on at first) adds up to four of the album's genres under the artist; a Qobuz or Tidal "
      "album has the service's mark at the top right, and Pitchfork's score at the top left. In the Android "
      "app, **Copy image** puts the card on the clipboard, to paste into a forum or a message, and "
      "**Download** saves it to Pictures/Mandarin; in a browser, **Share…** or **Download**."),
@@ -361,15 +361,16 @@ FEATURES = [
      "finds the server on your Wi-Fi. In **Android Auto**, Random albums, Smart Picks and Downloaded albums are "
      "there as soon as the car connects, at home or away: the phone keeps the last of each and reads them again "
      "every ten minutes."),
-    ("phone", "🎧", "This phone", False,
+    ("phone", "🎧", "This phone", True,
      "The phone is a player of its own: speaker, headphones or Bluetooth, with queue, history and "
      "radio. At home, your other devices can play to it while the app runs.",
      "In the Android app, pick **This phone** with the speaker button."),
-    ("usbdac", "🔌", "USB DAC on the phone", False,
+    ("usbdac", "🔌", "USB DAC on the phone", True,
      "The app's own USB Audio driver plays to a DAC on the phone's port at the file's rate and depth, "
      "without Android's mixer; DSD natively or as DoP.",
      "Plug the DAC in. It shows on **This phone**'s page in **Settings → Audio Devices**; switch on "
-     "**USB direct** there. Pull it out while playing and the phone pauses, as when headphones come out."),
+     "**USB direct** there. Pull it out while playing and the phone pauses, as when headphones come out. "
+     "Opus's +3 dB is given back by the DAC's volume, not on the samples, so no peak is clipped."),
     ("bridge", "🌉", "Mandarin Bridge", False,
      "A USB DAC on an Android device, a Linux computer or a Raspberry Pi, or a receiver or TV on HDMI, as a "
      "room, with Now Playing on the TV.",
@@ -391,14 +392,15 @@ FEATURES = [
      "upsampling** (Auto), Gapless. All made as each track plays; an Output the server can't make in time, or "
      "the device can't play, is put back to the last that played well, and the device's page says so. "
      "Qobuz tracks are made as your own files are. Details under [Upsampling and output](#upsampling-and-output)."),
-    ("signalpath", "🛤️", "Signal path", False,
+    ("signalpath", "🛤️", "Signal path", True,
      "Under the album on Now playing, one short line of what goes out (Gaussian steep ×16 · 7th-order · "
      "DSD256). A tap shows each step to the DAC.",
      "Play to a room and look under the album on **Now playing**; tap it for every step: Source (a Qobuz or "
      "Tidal track as the service sent it), Converted where the samples are brought to what the player takes, Bit depth "
      "conversion, Volume levelling where it is on, Headroom, Output with how fast it is made (*Keeping up at "
      "4.2× real time*), and the device's own word; the line turns red where samples were clipped. The ✓ shows only "
-     "when the device itself says the samples reach the DAC untouched. Details under "
+     "when the device itself says the samples reach the DAC untouched. On **This phone** the path goes on to the "
+     "phone, and the ✓ shows only where the phone holds the very bytes the server sent. Details under "
      "[Signal path](#signal-path)."),
     ("sqtool", "📊", "SQ-tool", False,
      "Proves a zone's DAC gets exactly what is in the file, sample by sample, and compares two songs: the same "
@@ -417,14 +419,14 @@ FEATURES = [
      "and on artists' pages, played like the library. The server never sees it.",
      "In the app, **Settings → Music Folders → On this phone** and choose the folder. Selected with "
      "other albums and played on **This phone**, they go into the one queue."),
-    ("offline", "✈️", "Offline mode", True,
+    ("offline", "✈️", "Offline mode", False,
      "One switch: only the music on the phone shows, and the server isn't used. With no connection "
      "the app does the same by itself, and reconnects when it can.",
      "In the Android app, **☰ → Offline mode**. Three minutes after the server was lost, with the app on "
      "screen, it switches Offline mode on by itself. While offline, a small *Offline* pill sits at the top of "
      "the screen: tap it to see why (Offline mode, or the server can't be reached); Qobuz, Tidal, Pitchfork, "
      "History, Rescan library and Export library in the side menu say *Offline* for a moment."),
-    ("away", "🌍", "Away from home", False,
+    ("away", "🌍", "Away from home", True,
      "On mobile data the app reaches the server through its own Tailscale, by itself, with no ports opened. "
      "Away, only the phone plays: Opus 256 or original files.",
      "**Settings → Setup → Away from home** on the server: **Sign in to Tailscale**. Then in the app, the "
@@ -469,7 +471,7 @@ FEATURES = [
      "computer's are kept, and the next scan finds the albums' files here (the same files: the same size, "
      "date and name), with their edits, favourites and plays. The copies of the database kept before a "
      "restore or a switch of builds are listed with the backups and restored the same way."),
-    ("qobuz", "🎼", "Qobuz", False,
+    ("qobuz", "🎼", "Qobuz", True,
      "Sign in with your Qobuz subscription: your favourites and purchases become albums here, and "
      "the Qobuz browser plays anything in the catalogue, streamed through the server.",
      "**Settings → Services → Qobuz**: sign in. Then **☰ → Qobuz** to search and play; **+** on a cover "
@@ -477,7 +479,7 @@ FEATURES = [
      "the **+** before **Play Now** on its page, or **⋯ → Add to Qobuz favourites**; once added, the heart takes the +'s place. A Qobuz track is upsampled, or made DSD, as your own files are, "
      "by each device's **Sound** settings. A hi-res track goes at hi-res to a player that takes it as it is; any "
      "other (a Sonos room, a 16/44.1 DAC) gets Qobuz's CD stream untouched. Details under [Qobuz](#qobuz)."),
-    ("tidal", "🎵", "Tidal", False,
+    ("tidal", "🎵", "Tidal", True,
      "Sign in on tidal.com: your favourite albums become albums here, and the Tidal browser plays anything "
      "in the catalogue, in hi-res up to 24/192, streamed through the server.",
      "**Settings → Services → Tidal → Sign in on tidal.com**: sign in on Tidal's page, then copy the address of "

@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.3.12
+
+Opus away from home made as Mallard makes it, Qobuz and Tidal too; Lossless to the phone as it is; the phone's signal path, checked byte for byte; no clipping on a USB DAC; genres on the share card from the start.
+
+- Changed - Opus away from home is made as Mallard makes it: the file in 64-bit float, 3 dB of headroom, 48 kHz by soxr at its very high quality, Opus 256 from 32-bit float, and +3 dB written into its header. Every Opus made before is made again the first time it is asked for
+- Changed - A Qobuz or Tidal track away from home comes as Opus 256 by the same chain, made once and kept, where before it came as the service's hi-res FLAC over the phone's data
+- Changed - Lossless to the phone is the file as it is, at home and away, up to 24-bit/192 kHz, where before anything above 24/48 was converted first
+- New - The phone's signal path: on This phone, tap the lines under Now playing for every step, from the source to the app's USB driver or Android's audio. The phone says what it received and the server checks it: the ✓ only where the phone holds the very bytes sent (web and app)
+- Fixed - Opus away to a USB DAC on the phone no longer clips: the header's +3 dB is given back by the DAC's volume, not on the samples (with fixed volume it plays 3 dB quieter); samples held at full scale on the way are counted and shown in the signal path
+- Changed - The share card carries the album's genres from the start; switch them off in Settings → Setup → UI Settings (web and app)
+- Fixed - A long main genre after the album's length ("Alt. & Indie") is shown in full (web and app)
+- Fixed - The app's Settings → Setup → Downloads says how Opus 256 is made
+
 ## v1.3.11
 
 Bookmarks; Qobuz and Tidal sections on Home; the queue goes with the phone; the Shelf as a list on a phone; genres on the album page and the share card; Offline mode by itself.

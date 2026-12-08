@@ -121,7 +121,7 @@ test("the phone is a zone", { skip, timeout: 60000 }, async (t) => {
       assert.ok(load, JSON.stringify(got));
       assert.equal(load.items.length, 3);
       assert.equal(load.items[0].title, "Song 1");
-      assert.match(load.items[0].url, /\/stream\/t\d+\.flac\?s=/);
+      assert.match(load.items[0].url, /\/stream\/t\d+\.orig\.flac\?s=/, "a CD FLAC as it is (item 581)");
       assert.match(load.items[0].art_url, /\/api\/image\/.*s=/);
       seq = got.seq;
       // The phone can fetch it (signed, and with its token anyway).
@@ -418,35 +418,37 @@ test("the phone is a zone", { skip, timeout: 60000 }, async (t) => {
       assert.equal(h.resume.index, 2);
     });
     await t.test("a USB DAC's ceiling (Stage 9.3): the queue is planned for it, and planned back without it", async () => {
-      // Hi-res to a phone goes as 24/48 FLAC (the Sonos rule) until the app
-      // says what its DAC takes; then the file as it is, and the app is
-      // handed the same queue again at the same place.
+      // Hi-res to a phone goes as it is (item 581, the owner's "when lossless,
+      // send as it is"; before, 24/48 FLAC by the Sonos rule), within what
+      // Android takes; the app saying what its DAC takes (here 48 kHz at most)
+      // plans the queue for it, and the app is handed the same queue again at
+      // the same place. A DAC that takes the file as it is changes nothing.
       const hi = albums.find(a => a.title === "Hi Res");
       await phone("POST", "/api/play", { offset: hi.offset, zone_or_output_id: zoneId, kind: "play_now" });
       let got = await phone("GET", `/api/phone/commands?after=${seq}`);
       let load = got.commands.find(c => c.op === "load");
-      assert.match(load.items[0].url, /\/stream\/t\d+\.flac\?/, "24/48 by the Sonos rule: " + load.items[0].url);
+      assert.match(load.items[0].url, /\/stream\/t\d+\.orig\.flac\?/, "the 96 kHz file as it is, no DAC: " + load.items[0].url);
       seq = got.seq;
       await phone("POST", "/api/phone/state", { index: 0, position: 3, duration: 60, state: "playing", volume: 40 });
       await phone("POST", "/api/phone/state", { index: 0, position: 4, duration: 60, state: "playing", volume: 40,
-        usb_caps: { rates: [44100, 48000, 88200, 96000], bits: [16, 24], dsd: [64] } });
+        usb_caps: { rates: [44100, 48000], bits: [16, 24], dsd: [64] } });
       got = await phone("GET", `/api/phone/commands?after=${seq}`);
       load = got.commands.find(c => c.op === "load");
       assert.ok(load, JSON.stringify(got));
-      assert.match(load.items[0].url, /\.orig\.flac\?/, "the 96 kHz file as it is");
+      assert.match(load.items[0].url, /\.48000-24\.flac\?/, "the 96 kHz file at the DAC's 48 kHz: " + load.items[0].url);
       assert.equal(load.index, 0);
       assert.ok(load.seconds >= 4, "from where it was");
       assert.equal(load.play, true);
       seq = got.seq;
-      // The same report again: nothing new. The DAC gone: back to the Sonos rule.
+      // The same report again: nothing new. The DAC gone: the phone's own player, the file as it is still.
       await phone("POST", "/api/phone/state", { index: 0, position: 5, duration: 60, state: "playing", volume: 40,
-        usb_caps: { rates: [44100, 48000, 88200, 96000], bits: [16, 24], dsd: [64] } });
+        usb_caps: { rates: [44100, 48000], bits: [16, 24], dsd: [64] } });
       assert.equal((await phone("GET", `/api/phone/commands?after=${seq}`)).commands.filter(c => c.op === "load").length, 0);
       await phone("POST", "/api/phone/state", { index: 0, position: 6, duration: 60, state: "paused", volume: 40, usb_caps: null });
       got = await phone("GET", `/api/phone/commands?after=${seq}`);
       load = got.commands.find(c => c.op === "load");
       assert.ok(load);
-      assert.match(load.items[0].url, /\/stream\/t\d+\.flac\?/);
+      assert.match(load.items[0].url, /\/stream\/t\d+\.orig\.flac\?/);
       assert.equal(load.play, false);
       seq = got.seq;
     });
