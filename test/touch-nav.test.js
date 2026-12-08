@@ -61,7 +61,7 @@ const DRIVER = `(async () => {
   const buttons = () => [...nav.querySelectorAll(".tnav-btn")].filter(shown);
   out.order = buttons().map(b => b.textContent.trim());
   out.homeMenu = !!$("home-menu");
-  // Shelf switched on (Settings → Setup → Shelf): it joins the row, before Search, the five evenly across; then off again.
+  // Shelf switched on (Settings → Wall Display → Shelf): it joins the row, before Search, the five evenly across; then off again.
   const shelfSwitch = $("shelf-toggle");
   shelfSwitch.checked = true; shelfSwitch.dispatchEvent(new Event("change"));
   await until(() => shown($("tnav-shelf")), "the row's Shelf");

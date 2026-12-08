@@ -67,14 +67,14 @@ import org.json.JSONObject
 
 /*
  * Setup's small pages of Settings natively (the group T of old/plan-android-native.md, T2; bug list item 78),
- * as the page's (docs/specs/screens.json, settings-picks, -ui, -display and -shelf; style.css .settings-row,
+ * as the page's (docs/specs/screens.json, settings-picks, -ui, and -display; style.css .settings-row,
  * .switch, .settings-select, .settings-range): each row a setting's name with its ⓘ and its switch, list or button; a
  * list opens as the WebView's did, the phone's own list of choices. What the server keeps is saved there at once; what
  * the page keeps on this device (UI Settings) is handed to it and kept by the app too.
  */
 
-/** One of Setup's pages the app draws here ([pane], the page's name for it). */
-internal val SETUP_PANES = setOf("smartpicks", "ui", "display", "shelfset", "away", "homescreen")
+/** One of the pages the app draws here, once Setup's ([pane], the page's name for it). */
+internal val SETUP_PANES = setOf("smartpicks", "ui", "display", "away", "homescreen")
 
 @Composable
 internal fun SettingsSetupPane(pane: String, client: () -> ServerClient?, onBack: () -> Unit) {
@@ -88,10 +88,9 @@ internal fun SettingsSetupPane(pane: String, client: () -> ServerClient?, onBack
             "ui" -> UiPane(client, onBack, showInfo)
             "display" -> DisplayPane(client, onBack, showInfo)
             "away" -> AwayPane(client, onBack, showInfo)
-            "homescreen" -> HomeScreenPane(client, onBack)
-            else -> ShelfPane(client, onBack, showInfo)
+            else -> HomeScreenPane(client, onBack)
         }
-        info?.let { InfoTip(it, Modifier.parity("settings-picks.info settings-ui.info settings-display.info settings-shelf.info settings-away.info")) }
+        info?.let { InfoTip(it, Modifier.parity("settings-picks.info settings-ui.info settings-display.info settings-away.info")) }
     }
 }
 
@@ -230,29 +229,25 @@ private fun DisplayPane(client: () -> ServerClient?, onBack: () -> Unit, info: (
                     detectHorizontalDragGestures(onDragEnd = { save() }) { change, _ -> at(change.position.x) }
                 })
             }
+            ShelfRow(client, info)
         }
     }
 }
 
+/** Shelf on or off (item 598: under the wall display's, on its page): saved at once, the side menu's Shelf with it. */
 @Composable
-private fun ShelfPane(client: () -> ServerClient?, onBack: () -> Unit, info: (String) -> Unit) {
+private fun ShelfRow(client: () -> ServerClient?, info: (String) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val kept = remember { keptSetting("shelf") }   // as last seen, then the server's (item 198)
     var on by remember { mutableStateOf(kept?.optBoolean("enabled") ?: false) }
     var known by remember { mutableStateOf(kept != null) }
     LaunchedEffect(Unit) { readSetting(client, "shelf")?.let { on = it.optBoolean("enabled"); known = true } }
-    SettingsFrame {
-        SettingsHead(Modifier.parity("settings-shelf.back", Contract.label("settings-shelf.back")).clip(CircleShape).clickable(onClick = onBack), R.drawable.np_back,
-            "Shelf", Modifier.parity("settings-shelf.heading"))
-        Block {
-            SetupRow("Shelf", Modifier.parity("settings-shelf.name"), Modifier.parity("settings-shelf.info", Contract.label("settings-shelf.info", 0, "Shelf")).clickable { info(SHELF_INFO) }) {
-                Toggle(on, Modifier.parity("settings-shelf.enabled", Contract.label("settings-shelf.enabled")).clickable {
-                    val was = on; on = !on
-                    saveSetting(scope, context, client, "shelf", JSONObject().put("enabled", on), null, undo = { on = was }, failed = "Couldn't change Shelf: ") { j -> on = j.optBoolean("enabled", on); NavShelf.on.value = on }
-                }, known)
-            }
-        }
+    SetupRow("Shelf", Modifier.parity("settings-display.name"), Modifier.parity("settings-display.info", Contract.label("settings-display.info", 0, "Shelf")).clickable { info(SHELF_INFO) }) {
+        Toggle(on, Modifier.parity("settings-display.shelf", Contract.label("settings-display.shelf")).clickable {
+            val was = on; on = !on
+            saveSetting(scope, context, client, "shelf", JSONObject().put("enabled", on), null, undo = { on = was }, failed = "Couldn't change Shelf: ") { j -> on = j.optBoolean("enabled", on); NavShelf.on.value = on }
+        }, known)
     }
 }
 

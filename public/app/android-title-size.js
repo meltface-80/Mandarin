@@ -5,7 +5,7 @@
 /* ------------------------------------------------------------------ */
 (function androidSettingsTitleSize() {
   if (!/MusicDAndroid/.test(navigator.userAgent)) return;
-  // The main list and Setup's: each sized by its own longest title.
+  // Each list sized by its own longest title (one since item 598).
   const navs = [...document.querySelectorAll("#settings-overlay .settings-nav")];
   if (!navs.length || typeof ResizeObserver !== "function") return;
   const MAX = 20, MIN = 13, PROBE = 20;
@@ -24,7 +24,7 @@
     }
     const fs = scale === Infinity ? 16 : Math.max(MIN, Math.min(MAX, Math.floor(PROBE * scale * 10) / 10));
     nav.style.setProperty("--settings-nav-fs", fs + "px");
-    // Setup's buttons take the main list's height.
+    // The main list's button height, for the rows sized to match.
     if (nav === navs[0] && items[0].offsetHeight) {
       document.getElementById("settings-overlay").style.setProperty("--settings-row-h", items[0].offsetHeight + "px");
     }

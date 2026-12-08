@@ -7,7 +7,7 @@
  *   - Home, and each row's wall from its title;
  *   - each item of the side menu (Shelf, Rescan and Offline aside: they leave
  *     the page or change the library);
- *   - every Settings page and every page of Setup, from their lists;
+ *   - every Settings page, from its list (Setup's on it since item 598);
  *   - an album, played to a room, Now playing over it, the room picker;
  *   - search, and an artist's albums.
  * At a desktop with a mouse and at a phone held upright (the touch layout).
@@ -32,12 +32,12 @@ const KIT = `
   const $ = (s) => document.querySelector(s);
   const homeInTime = await until(() => document.querySelector("#home-random .album, #home-today .album, #home-library .album"), 20000);`;
 
-/* Every page of Settings and of Setup: opened from its list, and open. */
+/* Every page of Settings: opened from its list, and open. */
 const SETTINGS = `(async () => { ${KIT}
   const opened = [], missed = [];
   const view = (name) => document.querySelector('.settings-view[data-pane="' + name + '"]');
   $("#settings-toggle").click(); await sleep(400);
-  const lists = [["home", '.settings-view[data-view="home"] > .settings-nav'], ["setup", '.settings-view[data-pane="setup"] .settings-nav']];
+  const lists = [["home", '.settings-view[data-view="home"] > .settings-nav']];
   for (const [parent, sel] of lists) {
     window.__settingsShowView(parent); await sleep(200);
     const names = [...document.querySelectorAll(sel + " > .settings-nav-item[data-pane]")].filter(shown).map(b => b.dataset.pane);
@@ -149,9 +149,9 @@ for (const [layout, opts] of [["a desktop", { width: 1440, height: 900, mouse: t
     };
 
     const s = await step("settings", SETTINGS);
-    assert.deepEqual(s.missed, [], "every Settings and Setup page opens");
+    assert.deepEqual(s.missed, [], "every Settings page opens");
     assert.deepEqual(s.asked, ["/sq-tool/"], "Settings → SQ-tool opens SQ-tool beside the page");
-    for (const name of ["account", "folders", "playback", "setup", "backup", "system", "smartpicks", "display", "shelfset", "away"]) {
+    for (const name of ["account", "folders", "playback", "backup", "system", "smartpicks", "homescreen", "ui", "display", "away"]) {
       assert.ok(s.opened.includes(name), name + " opened: " + s.opened.join(", "));
     }
 

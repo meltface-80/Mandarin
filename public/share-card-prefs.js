@@ -1,6 +1,6 @@
 // @ts-check
 /*
- * share-card-prefs.js — Settings → Setup → UI Settings → Genres on the share card (bug list item 566, as Mallard's
+ * share-card-prefs.js — Settings → UI Settings → Genres on the share card (bug list item 566, as Mallard's
  * Appearance switch, its items 199 and 212): the server's switch (/api/settings/share-card { genres }, on until switched
  * off since item 584; ShareCardSettings.cs), which the Android app's UI Settings reads and writes too, so both draw the same card. The
  * card reads it from its own answer, /api/album/extras's card.genres (app/share-card.js cardFields), so nothing here

@@ -1,7 +1,7 @@
 namespace Mandarin.Tests;
 
 /// <summary>
-/// Settings → Setup → Home Screen: the greeting and Random Album, each on or off on this device
+/// Settings → Home Screen: the greeting and Random Album, each on or off on this device
 /// (v1.0.7). Off, it's gone from Home and what was under it moves up into the room (the strip under the
 /// greeting too, when nothing is left in it); the choice is kept, and on again puts it back.
 /// </summary>
@@ -20,13 +20,11 @@ public sealed class HomeTopSwitchesTests
           await until(() => document.querySelector("#home-unheard-tile") && firstRow());
           await sleep(300);
           const out = { before: look() };
-          // Settings → Setup → Home Screen, as a person goes.
+          // Settings → Home Screen, as a person goes (item 598).
           const pane = p => document.querySelector('.settings-view[data-pane="' + p + '"]');
           const open = p => !!pane(p) && !pane(p).classList.contains("hidden");
           document.getElementById("settings-toggle").click(); await sleep(300);
-          document.querySelector('.settings-view[data-view="home"] .settings-nav-item[data-pane="setup"]').click();
-          await until(() => open("setup"));
-          document.querySelector('.settings-view[data-pane="setup"] .settings-nav-item[data-pane="homescreen"]').click();
+          document.querySelector('.settings-view[data-view="home"] .settings-nav-item[data-pane="homescreen"]').click();
           await until(() => open("homescreen"));
           const sw = id => document.getElementById(id);
           out.switches = [sw("home-greeting-on").checked, sw("home-random-on").checked];
@@ -35,9 +33,7 @@ public sealed class HomeTopSwitchesTests
           close(); await sleep(400);
           out.noGreeting = look();
           document.getElementById("settings-toggle").click(); await sleep(300);
-          document.querySelector('.settings-view[data-view="home"] .settings-nav-item[data-pane="setup"]').click();
-          await until(() => open("setup"));
-          document.querySelector('.settings-view[data-pane="setup"] .settings-nav-item[data-pane="homescreen"]').click();
+          document.querySelector('.settings-view[data-view="home"] .settings-nav-item[data-pane="homescreen"]').click();
           await until(() => open("homescreen"));
           sw("home-random-on").click(); await sleep(100);
           close(); await sleep(400);
@@ -113,9 +109,7 @@ public sealed class HomeTopSwitchesTests
           const pane = p => document.querySelector('.settings-view[data-pane="' + p + '"]');
           const open = p => !!pane(p) && !pane(p).classList.contains("hidden");
           document.getElementById("settings-toggle").click(); await sleep(300);
-          document.querySelector('.settings-view[data-view="home"] .settings-nav-item[data-pane="setup"]').click();
-          await until(() => open("setup"));
-          document.querySelector('.settings-view[data-pane="setup"] .settings-nav-item[data-pane="homescreen"]').click();
+          document.querySelector('.settings-view[data-view="home"] .settings-nav-item[data-pane="homescreen"]').click();
           await until(() => open("homescreen"));
           const sw = document.getElementById("home-aotd-on");
           out.on = sw.checked;

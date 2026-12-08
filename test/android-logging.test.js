@@ -49,8 +49,8 @@ test("each line through LogSend, sent to the server for the one log within secon
 test("the contract has no Logs page and no Logging items", () => {
   const screens = JSON.parse(fs.readFileSync(path.join(ROOT, "docs/specs/screens.json"), "utf8")).screens || JSON.parse(fs.readFileSync(path.join(ROOT, "docs/specs/screens.json"), "utf8"));
   assert.ok(!("settings-logs" in screens), "no Settings → Logs");
-  const setup = screens["settings-setup"].items;
-  for (const k of ["logs", "logging", "logging-note", "log-about", "log-save", "log-clear"]) assert.ok(!(k in setup), k);
+  const list = screens["settings"].items;
+  for (const k of ["logs", "logging", "logging-note", "log-about", "log-save", "log-clear"]) assert.ok(!(k in list), k);
   const labels = fs.readFileSync(path.join(ROOT, "android/core/src/main/kotlin/com/musicd/server/client/ContractLabels1.kt"), "utf8");
   assert.doesNotMatch(labels, /settings-logs\.|settings-setup\.log-/);
 });
