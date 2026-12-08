@@ -5,7 +5,8 @@ namespace Mandarin.StandIns;
 /// (module-native-protocol-unix socket=…), and Spotify's sound written into the pipe sink's pipe (module-pipe-sink
 /// file=…) as the real one writes what Soloist plays: S32 LE stereo at 44.1 kHz, here a 440 Hz tone of 24-bit
 /// samples (the lowest byte zero), as Spotify's lossless 24-bit is carried; silence while a file "quiet" is beside the
-/// socket (Soloist's stand-in playing one track by itself, item 588). Until it is killed.
+/// socket (Soloist's stand-in playing one track by itself, item 588); nothing at all while a file "dry" is (item 593: a
+/// sound server that writes nothing once nothing plays). Until it is killed.
 /// </summary>
 public static class PulseAudio
 {
@@ -21,11 +22,13 @@ public static class PulseAudio
         const int Rate = 44100, Frames = 4410;
         var buf = new byte[Frames * 8];
         var quiet = Path.Combine(Path.GetDirectoryName(socket)!, "quiet");
+        var dry = Path.Combine(Path.GetDirectoryName(socket)!, "dry");
         long n = 0;
         try
         {
             for (; ; )
             {
+                if (File.Exists(dry)) { await Task.Delay(100); continue; }
                 // Nothing playing (Soloist's stand-in says so by the file "quiet" beside the socket): silence, as the real one writes.
                 if (File.Exists(quiet))
                 {
