@@ -180,8 +180,9 @@ internal static class Items
         // (246): only where this play replaces its queue, and never what another room plays or has queued (item 337: a
         // queued album stopped the one playing, its stream cut mid-track).
         var start = (int)Math.Max(0, startAt);
-        // A Spotify track to play now: Spotify plays one thing at a time, so what it was making for another queue gives way (item 588).
-        if (how == "play_now" && start < tracks.Count && Connect.SpotifyTracks.IsSpotify(tracks[start])) Connect.SpotifyTracks.GiveWay();
+        // A Spotify track to play now: Spotify plays one thing at a time, so what it was making for another queue gives way
+        // (item 588), the track itself kept, made once for every ask (item 591).
+        if (how == "play_now" && start < tracks.Count && Connect.SpotifyTracks.IsSpotify(tracks[start])) Connect.SpotifyTracks.GiveWay(tracks[start]);
         if (how == "play_now")
             Upsample.MadeAsPlayed.Only(items.Where(it => it.Track != null && it.Plan != null && Jv.T(it.Plan["transcode"]))
                 .Select(it => Transcoder.KeyFor(new ConvTrack(it.Track!.Id, it.Track.Path, Hub.TierOrMtime(it.Track)), ConvPlan.Of(it.Plan!)))
