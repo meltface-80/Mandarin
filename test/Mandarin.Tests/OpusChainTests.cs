@@ -110,7 +110,11 @@ public sealed class OpusChainTests
             var (_, srcRms) = Measure(Decoded(mono), 24000);
             var left = Enumerable.Range(0, m.Length / 2).Select(i => m[2 * i]).ToArray();
             var right = Enumerable.Range(0, m.Length / 2).Select(i => m[2 * i + 1]).ToArray();
-            Assert.True(left.SequenceEqual(right), "a mono file doubled: left and right the same");
+            // The same to within half a 24-bit step (2^-24, −144 dB), not bit for bit (item 590): libopus 1.6 codes each
+            // side's band energies by itself, so on some processors a doubled mono comes back with its sides apart by the
+            // float's rounding, −150 dB at most; a side that isn't the other (another level, a sample out) is far over it.
+            var apart = Enumerable.Range(0, left.Length).Max(i => Math.Abs((double)left[i] - right[i]));
+            Assert.True(left.Length > 0 && apart <= 1.0 / (1 << 24), $"a mono file doubled: left and right the same (apart by {apart:G3})");
             Assert.True(Math.Abs(Measure(left, 24000).RmsDb - srcRms) < 0.05, $"at its own level: {Measure(left, 24000).RmsDb:F3} against {srcRms:F3} dB");
         }
         finally { Directory.Delete(dir, true); }
