@@ -17,6 +17,17 @@
   const post = (/** @type {string} */ sub, /** @type {object} */ body) =>
     fetch("/api/settings/spotify" + sub, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
 
+  /**
+   * What is said while the import runs, how far it is where the server says (item 594): the list read, then the albums brought in.
+   * @param {any} p the status's progress: { phase, done, of }
+   */
+  function importing(p) {
+    const n = (/** @type {number} */ x) => x.toLocaleString("en");
+    if (p && p.phase === "reading") return p.of > 0 ? "Reading your saved albums on Spotify: " + n(p.done) + " of " + n(p.of) + "…" : "Reading your saved albums on Spotify…";
+    if (p && p.phase === "bringing" && p.of > 0) return "Bringing your Spotify albums into the library: " + n(p.done) + " of " + n(p.of) + "…";
+    return "Bringing your Spotify albums into the library…";
+  }
+
   /** @param {any} j */
   function paint(j) {
     const on = !!(j && j.connected);
@@ -31,7 +42,7 @@
       const li = j.last_import;
       if (importNow) importNow.classList.toggle("hidden", j.import !== true);
       importSt.textContent = j.import !== true ? "Off: your Spotify albums are not in the library. Switch on to show them."
-        : j.importing ? "Bringing your Spotify albums into the library…"
+        : j.importing ? importing(j.progress)
         : li ? (li.albums + " Spotify album" + (li.albums === 1 ? "" : "s") + " in the library · updated " + new Date(li.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }))
         : "The library is brought up to date shortly.";
     }
