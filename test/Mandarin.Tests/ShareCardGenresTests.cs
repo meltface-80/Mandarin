@@ -6,20 +6,27 @@ namespace Mandarin.Tests;
 
 /// <summary>
 /// The album's genres on the share card (bug list item 566, as Mallard's items 199 and 212): a switch the server keeps,
-/// off until switched on (GET and POST /api/settings/share-card { genres }), carried by a backup; and the card's answer,
+/// on until switched off (item 584; before it, off until switched on) (GET and POST /api/settings/share-card { genres }), carried by a
+/// backup; and the card's answer,
 /// /api/album/extras, saying the album's genres and whether the card carries them, so both apps draw the same card.
 /// </summary>
 public sealed class ShareCardGenresTests
 {
     [Test]
-    public async Task The_switch_is_off_until_switched_on_the_card_s_answer_says_it_with_the_album_s_genres_and_a_backup_carries_it()
+    public async Task The_switch_is_on_until_switched_off_the_card_s_answer_says_it_with_the_album_s_genres_and_a_backup_carries_it()
     {
         await using var s = await Session.Started();
         async Task<JsonNode> Extras() => (await s.Api("album/extras?fast=1&title=" + Uri.EscapeDataString("Album One") + "&artist=" + Uri.EscapeDataString("Artist A"))).Json!;
 
-        var off = await s.Api("settings/share-card");
-        Assert.Equal(200, off.Status);
-        Assert.Equal(false, off.Json.Bool("genres"));
+        // On until switched off (item 584): a server that was never asked carries them.
+        var fresh = await s.Api("settings/share-card");
+        Assert.Equal(200, fresh.Status);
+        Assert.Equal(true, fresh.Json.Bool("genres"));
+        Assert.Equal(true, (await Extras())["card"].Bool("genres"));
+
+        var off = await s.Api("settings/share-card", new { genres = false });
+        Assert.Equal((200, false), (off.Status, off.Json.Bool("genres") ?? true));
+        Assert.Equal(false, (await s.Api("settings/share-card")).Json.Bool("genres"));
         var before = await Extras();
         Assert.Equal(["Rock"], before["genres"].Items().Select(g => (string?)g ?? "").ToArray());
         Assert.Equal(false, before["card"].Bool("genres"));
