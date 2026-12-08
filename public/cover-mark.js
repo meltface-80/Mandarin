@@ -18,8 +18,8 @@
 (() => {
   "use strict";
   /** @type {any} */ const w = window;
-  const SOURCES = ["qobuz", "tidal"];
-  const NAMES = { qobuz: "Qobuz", tidal: "Tidal" };
+  const SOURCES = ["qobuz", "tidal", "spotify"];
+  const NAMES = { qobuz: "Qobuz", tidal: "Tidal", spotify: "Spotify" };
   /** The four fractions of the cover's side: the chip, its inset from the corner, the glyph, its corners. */
   const TILE = { chip: 22 / 120, inset: 6 / 120, glyph: 13 / 120, round: 6 / 120 };
   const PAGE = { chip: 28 / 275, inset: 8 / 275, glyph: 16 / 275, round: 8 / 275 };
@@ -28,7 +28,7 @@
   /** [source] if it is a service that wears a mark, else "". @param {any} source @returns {string} */
   const known = (source) => SOURCES.includes(String(source || "")) ? String(source) : "";
 
-  /** The mark for [source] ("qobuz", "tidal"), a page's when [page]; null for anything else. @param {any} source @param {boolean} [page] @returns {HTMLElement|null} */
+  /** The mark for [source] ("qobuz", "tidal", "spotify"), a page's when [page]; null for anything else. @param {any} source @param {boolean} [page] @returns {HTMLElement|null} */
   function mark(source, page) {
     const s = known(source);
     if (!s) return null;
@@ -120,6 +120,7 @@
    * diamonds (even-odd, the overlap left open); Qobuz's ring and its tail.
    */
   const TIDAL = "M7.6 5.4 L12 9.8 L7.6 14.2 L3.2 9.8 Z M16.4 5.4 L20.8 9.8 L16.4 14.2 L12 9.8 Z M12 10.6 L16.4 15 L12 19.4 L7.6 15 Z";
+  /** @type {[string, number][]} */ const SPOTIFY = [["M4.5 8.6Q12 5.6 19.5 9.6", 2.6], ["M5.6 12.8Q12 10.4 18 13.6", 2.2], ["M6.8 16.8Q12 15 16.6 17.4", 1.8]];
   const QOBUZ_RING = "M12 2.6 a9.4 9.4 0 1 0 0 18.8 a9.4 9.4 0 1 0 0 -18.8 Z M12 6.6 a5.4 5.4 0 1 1 0 10.8 a5.4 5.4 0 1 1 0 -10.8 Z";
 
   /** A rounded rectangle's path on [ctx]. @param {CanvasRenderingContext2D} ctx @param {number} x @param {number} y @param {number} wd @param {number} ht @param {number} r */
@@ -146,7 +147,10 @@
     ctx.scale(g / 24, g / 24);
     ctx.fillStyle = "rgba(255, 255, 255, .92)";
     if (s === "tidal") ctx.fill(new Path2D(TIDAL), "evenodd");
-    else {
+    else if (s === "spotify") {   // three curved lines, stroked (res/drawable/src_spotify.xml)
+      ctx.strokeStyle = ctx.fillStyle; ctx.lineCap = "round";
+      for (const [d, lw] of SPOTIFY) { ctx.lineWidth = lw; ctx.stroke(new Path2D(d)); }
+    } else {
       ctx.fill(new Path2D(QOBUZ_RING), "evenodd");
       ctx.translate(14.4, 17.9); ctx.rotate(-42 * Math.PI / 180);   // the tail: a 3.6 by 9 bar, turned about its middle
       rounded(ctx, -1.8, -4.5, 3.6, 9, 1.4);

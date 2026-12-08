@@ -26,10 +26,11 @@ class CoverMarkTest {
         assertTrue("smaller than a tile's in proportion", p.chip / 275 < CoverMark.CHIP)
     }
 
-    @Test fun `only a Qobuz or Tidal album wears one`() {
+    @Test fun `only a Qobuz, Tidal or Spotify album wears one`() {
         assertEquals("qobuz", CoverMark.of("qobuz"))
         assertEquals("tidal", CoverMark.of("tidal"))
-        assertNull(CoverMark.of(null)); assertNull(CoverMark.of("")); assertNull(CoverMark.of("local")); assertNull(CoverMark.of("spotify"))
+        assertEquals("spotify", CoverMark.of("spotify"))   // back with item 586
+        assertNull(CoverMark.of(null)); assertNull(CoverMark.of("")); assertNull(CoverMark.of("local")); assertNull(CoverMark.of("apple"))
     }
 
     @Test fun `Now playing says the service a track streams from, and none for a file of the library`() {

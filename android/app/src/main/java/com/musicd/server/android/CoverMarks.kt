@@ -28,7 +28,7 @@ private val CHIP = Color(0x9E0A0E14)
 private val GLYPH = Color.White.copy(alpha = 0.92f)
 
 /** [source]'s glyph: Qobuz's or TIDAL's drawing; null for anything else. */
-internal fun serviceGlyph(source: String?): Int? = when (CoverMark.of(source)) { "qobuz" -> R.drawable.src_qobuz; "tidal" -> R.drawable.src_tidal; else -> null }
+internal fun serviceGlyph(source: String?): Int? = when (CoverMark.of(source)) { "qobuz" -> R.drawable.src_qobuz; "tidal" -> R.drawable.src_tidal; "spotify" -> R.drawable.src_spotify; else -> null }
 
 /**
  * The mark at the top right of the cover this box is, IN PROPORTION to its side (core [CoverMark]): a tile's (the mini

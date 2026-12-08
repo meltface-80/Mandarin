@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- New - Spotify is back (item 586): sign in from Settings → Services → Spotify, and your saved albums join the library beside your files, Qobuz and Tidal; Spotify in the side menu to browse and search it; Spotify Connect through Soloist (your own Soloist API key), Lossless where your account has it, played into the room you choose. Each Spotify album wears Spotify's mark on its cover, as Qobuz's and Tidal's do (web and app). Mandarin OS 0.1.18 carries what Soloist needs again
+
 ## v1.3.12
 
 Opus away from home made as Mallard makes it, Qobuz and Tidal too; Lossless to the phone as it is; the phone's signal path, checked byte for byte; no clipping on a USB DAC; genres on the share card from the start.
