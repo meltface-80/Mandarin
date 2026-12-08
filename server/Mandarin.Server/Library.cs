@@ -318,7 +318,7 @@ internal static partial class Library
         }
 
         // One spelling per genre, as most of the library writes it.
-        var spellings = new Dictionary<string, List<(string G, int N)>>();
+        Mandarin.Server.Services.SpotifyGenres.Fill(c, all); var spellings = new Dictionary<string, List<(string G, int N)>>();   // Spotify's albums their artists' (item 597)
         foreach (var al in all)
             foreach (var g in al.Genres)
             {

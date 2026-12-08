@@ -172,6 +172,8 @@ internal static partial class Jobs
         Services.Prune.Start();
         // Their import and the favourites' watch (v0.8.45): on the Node server's timers.
         Services.Import.Start(cfg);
+        // Spotify's albums' genres from MusicBrainz, an artist at a time (item 597).
+        Services.SpotifyGenres.Start(cfg);
         Server.Log("[jobs] made here: " + string.Join(", ", Names));
         // A library scan that ended before the work was set up: what follows it, made now.
         _ = Task.Run(async () =>
@@ -219,6 +221,7 @@ internal static partial class Jobs
         Scans.Stop();
         Services.Prune.Stop();
         Services.Import.Stop();
+        Services.SpotifyGenres.Stop();
         // What was playing from Qobuz reported over (v0.8.47), as the Node server's stop did: a few seconds at most.
         try { Qobuz?.Stop().Wait(TimeSpan.FromSeconds(5)); } catch (AggregateException) { /* reported or not, stopping */ }
         Tailscale?.Stop();
