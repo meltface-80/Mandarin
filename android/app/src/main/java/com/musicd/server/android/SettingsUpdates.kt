@@ -33,6 +33,7 @@ import com.musicd.server.client.Palette
 import com.musicd.server.client.ServerClient
 import com.musicd.server.client.BridgeRow
 import com.musicd.server.client.BridgeUpdates
+import com.musicd.server.client.OsUpdates
 import com.musicd.server.client.UpdateCheck
 import com.musicd.server.client.UpdateFound
 import kotlinx.coroutines.Dispatchers
@@ -54,6 +55,8 @@ import kotlin.coroutines.resume
  * download, the unpacking and the restart: Settings closes onto Home, where the banner is drawn. This app's is handed to
  * Android's installer from here. Under them, each Mandarin Bridge Mandarin knows (item 291, core's BridgeUpdates): its
  * name and version, and Update available where a newer build is published for it, a tap asking it to update itself.
+ * On a Mandarin OS box, Mandarin OS's own row above them (item 589, core's OsUpdates), at home or away: Check for update
+ * asks Mandarin OS to look, Update available asks it to update itself and start again.
  */
 
 /** Settings' Updates ([client]: the server's, [onBack]: one step back). */
@@ -90,6 +93,52 @@ internal fun SettingsUpdates(client: () -> ServerClient?, onBack: () -> Unit) {
             withContext(Dispatchers.IO) { runCatching { c.post("/api/update/bridges/apply", JSONObject().put("id", id)) } }
             delay(1_500)
             lookBridges()
+        }
+    }
+    // Mandarin OS's row (item 589): as it stands, asked again every few seconds while it updates. While the box starts
+    // again nothing answers: the row stays as it was until Mandarin is back.
+    var os by remember { mutableStateOf<BridgeRow?>(null) }
+    var osHeld by remember { mutableStateOf(false) }   // a check's answer on its button
+    suspend fun lookOs() {
+        val c = client() ?: return
+        val j = withContext(Dispatchers.IO) { runCatching { c.getJson("/api/update/os") }.getOrNull() } ?: return
+        if (!osHeld) os = OsUpdates.row(j)
+    }
+    LaunchedEffect(Unit) {
+        while (true) {
+            lookOs()
+            delay(if (os?.busy == true) 3_000 else 30_000)
+        }
+    }
+    fun updateOs() {
+        val c = client() ?: return
+        os = os?.copy(words = OsUpdates.UPDATING, canUpdate = false, busy = true, why = null)
+        scope.launch {
+            val failed = withContext(Dispatchers.IO) { runCatching { c.post("/api/update/os/apply", JSONObject(), 30_000) }.exceptionOrNull() }
+            if (failed != null) {
+                osHeld = true
+                os = os?.copy(words = UpdateCheck.FAILED, why = failed.message)
+                delay(UpdateCheck.HOLD_MS)
+                osHeld = false
+            } else delay(1_500)
+            lookOs()
+        }
+    }
+    // Check for update on Mandarin OS's row: Mandarin OS looks (a minute or two at most), then its update, or what it found for a few seconds.
+    fun checkOs() {
+        val c = client() ?: return
+        osHeld = true
+        os = os?.copy(words = UpdateCheck.CHECKING, busy = true, checked = null, why = null)
+        scope.launch {
+            val asked = withContext(Dispatchers.IO) { runCatching { c.post("/api/update/os/check", JSONObject(), 160_000) } }
+            val answer = asked.getOrNull()
+            val fresh = OsUpdates.row(answer?.optJSONObject("os"))
+            if (fresh?.canUpdate == true) { os = fresh; osHeld = false; return@launch }
+            os = (fresh ?: os)?.copy(words = OsUpdates.answer(answer), busy = true, checked = null,
+                why = asked.exceptionOrNull()?.message ?: fresh?.why)
+            delay(UpdateCheck.HOLD_MS)
+            osHeld = false
+            lookOs()
         }
     }
     // Check for update on a Bridge's row (item 293): GitHub asked again, then its update, or what it found for a few seconds.
@@ -158,6 +207,13 @@ internal fun SettingsUpdates(client: () -> ServerClient?, onBack: () -> Unit) {
                     .parity("settings-system.app-check", Contract.label("settings-system.app-check", 1, appWords))
                     .clickable(enabled = !appBusy) { if (appWords == UpdateCheck.AVAILABLE && app != null) installApp() else checkApp() })
             }
+            os?.let { o ->
+                UpdateRow(o.name, Modifier.padding(top = 12.dp), o.why, os = true) {
+                    UpdateButton(o.words, o.busy, Modifier.padding(start = 16.dp)
+                        .parity("settings-system.os-update", Contract.label("settings-system.os-update", 1, o.words))
+                        .clickable(enabled = !o.busy && (o.canUpdate || o.checked != null)) { if (o.canUpdate) updateOs() else checkOs() })
+                }
+            }
             for (b in bridges) {
                 UpdateRow(b.name, Modifier.padding(top = 12.dp), b.why) {
                     UpdateButton(b.words, b.busy, Modifier.padding(start = 16.dp)
@@ -183,13 +239,13 @@ private suspend fun appStatus(force: Boolean): JSONObject? {
 /**
  * A row: its [name] (the server's, this app's or a Bridge's, with its version) and its [button]; under them, a Bridge's
  * [why] where its update failed or waits on the device (item 327: there is no hovering over a button here to read it), or
- * the [server]'s why its check failed (item 437).
+ * the [server]'s why its check failed (item 437); [os]: Mandarin OS's row, what it said of its update (item 589).
  * Not a Row: there, what is measured first takes what it wants, and a long answer left the name a letter wide (item 178),
  * a long name the button (item 327). As UpdateCheck.rowWidths: the button its words on one line up to half the row, the
  * name the rest, each wrapping inside its own width, never under its longest word.
  */
 @Composable
-private fun UpdateRow(name: String, modifier: Modifier = Modifier, why: String? = null, server: Boolean = false,
+private fun UpdateRow(name: String, modifier: Modifier = Modifier, why: String? = null, server: Boolean = false, os: Boolean = false,
     button: @Composable () -> Unit) {
     Column(modifier.fillMaxWidth()) {
         Layout({
@@ -208,6 +264,7 @@ private fun UpdateRow(name: String, modifier: Modifier = Modifier, why: String? 
             }
         }
         if (why != null && server) Text(why, Modifier.parity("settings-system.check-why").padding(top = 4.dp), color = paletteColor(Palette.TEXT_DIM), fontSize = 12.sp, lineHeight = 17.sp)
+        else if (why != null && os) Text(why, Modifier.parity("settings-system.os-why").padding(top = 4.dp), color = paletteColor(Palette.TEXT_DIM), fontSize = 12.sp, lineHeight = 17.sp)
         else if (why != null) Text(why, Modifier.parity("settings-system.bridge-why").padding(top = 4.dp), color = paletteColor(Palette.TEXT_DIM), fontSize = 12.sp, lineHeight = 17.sp)
     }
 }

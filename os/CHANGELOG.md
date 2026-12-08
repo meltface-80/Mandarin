@@ -1,5 +1,9 @@
 # Mandarin OS changelog
 
+## v0.1.19
+
+- New - Mandarin OS updated from Mandarin, at home or away (item 589): Mandarin's Settings → Updates (web and app) asks the box to check for a newer Mandarin OS, and to update to it and start again, as the system page does. Mandarin (as its own user) writes "check" or "apply" in /run/mandarin-os/update-request/request (a folder only Mandarin's group can write), and mandarin-os-update-request.path acts on it as root: the check waited for, the update started only where a newer version was found and none is under way; anything else is not acted on, the request removed either way, and what came of it written beside it for Mandarin. This version is taken once from the system page; from then on Mandarin can update the box
+
 ## v0.1.18
 
 - New - Spotify is back in Mandarin (item 586): the box carries PulseAudio and libatomic again for Spotify's Soloist, and the firewall lets the Spotify app find Mandarin as a Spotify Connect speaker on the home network

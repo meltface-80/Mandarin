@@ -1,0 +1,35 @@
+#!/bin/bash
+# /usr/lib/mandarin-os/update-request — Mandarin OS updated from Mandarin's Settings → Updates (item 589), in the app or
+# on the page, at home or away: as the system page's Check for update and Update and restart, without its password,
+# for whoever is signed in to Mandarin. Mandarin (as its own user) writes "check" or "apply" in the request file;
+# mandarin-os-update-request.path runs this as root. The file is read once and removed, and nothing but those two is
+# acted on: check waits for os-update's check; apply starts the update (never while one is under way, nor where no
+# newer version was found). What came of it is written beside it (answered) for Mandarin to read: the word, or
+# "refused: " and why.
+set -uo pipefail
+. "$(dirname "$0")/log.sh"
+dir="${MANDARIN_OS_UPDATE_REQUEST:-/run/mandarin-os/update-request}"
+now="${MANDARIN_OS_UPDATE_NOW:-/run/mandarin-os/os-update.json}"
+request="$dir/request"
+[ -f "$request" ] || exit 0
+what="$(head -c 32 "$request" | tr -d '[:space:]')"
+rm -f "$request"
+answer() { printf '%s\n' "$1" > "$dir/answered.new" && chmod 0644 "$dir/answered.new" && mv -f "$dir/answered.new" "$dir/answered"; }
+state="$(jq -r '.state // "idle"' "$now" 2>/dev/null || echo idle)"
+available="$(jq -r '.available // empty' "$now" 2>/dev/null)"
+case "$state" in preparing|downloading|checking|writing|installing|restarting) busy=1 ;; *) busy= ;; esac
+case "$what" in
+  check)
+    if [ -n "$busy" ]; then answer "refused: Mandarin OS is being updated already"; exit 0; fi
+    oslog INFO "[update] Mandarin asked for a check for a newer Mandarin OS"
+    systemctl start mandarin-os-update@check.service
+    answer check ;;
+  apply)
+    if [ -n "$busy" ]; then answer "refused: Mandarin OS is being updated already"; exit 0; fi
+    if [ -z "$available" ]; then answer "refused: There's no newer Mandarin OS to update to: check for updates first"; exit 0; fi
+    if ! systemctl start --no-block mandarin-os-update@apply.service; then answer "refused: The update couldn't be started"; exit 0; fi
+    oslog INFO "[update] Mandarin OS $available asked for from Mandarin (Update and restart)"
+    answer apply ;;
+  *)
+    oslog WARN "[update] a request from Mandarin not acted on: ${what:0:32}" ;;
+esac

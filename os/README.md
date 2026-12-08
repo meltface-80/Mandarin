@@ -108,6 +108,12 @@ computer again rather than wait (`mkosi.conf`). The system page's Settings tab a
 the computer again while apt or dpkg is at work (unattended-upgrade, not unattended-upgrades' own shutdown service), and
 the upkeep leaves Debian's updates for the next week while an update asked for on the system page is under way.
 
+From 0.1.19 Mandarin asks it too (item 589): Mandarin's Settings → Updates, in the app or on the page, at home or
+away, writes `check` or `apply` in `/run/mandarin-os/update-request/request` (a folder only Mandarin's group can write),
+and `mandarin-os-update-request.path` runs `update-request` as root, which asks `os-update` as the system page does (never
+while an update is under way, nor where no newer version was found) and writes what came of it beside it
+(`server/Mandarin.Server/Admin/OsUpdates.cs`).
+
 The boot test proves it end to end (`os/test/os-update-vm.sh`): a 9.9.9 and a broken 9.9.10 made from the image under
 test and signed with a key of its own, from a stand-in GitHub (`os/test/fake-os-release.js`), the installed disk told of
 them by a drop-in in the test's own copy of it.
