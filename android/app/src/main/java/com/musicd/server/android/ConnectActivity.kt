@@ -1,154 +1,38 @@
 package com.musicd.server.android
 
-import android.app.Activity
 import android.content.Intent
-import android.graphics.Typeface
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.text.InputType
-import android.view.Gravity
-import android.view.View
-import android.view.inputmethod.EditorInfo
-import android.widget.Button
-import android.widget.EditText
-import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.TextView
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
 import com.musicd.server.client.Finder
 import com.musicd.server.client.ServerAddress
 import com.musicd.server.client.ServerClient
 import java.util.concurrent.Executors
 
 /**
- * Which MusicD Server to use.
+ * Which MusicD Server to use, or none (Use offline, item 606).
  *
  * The port is the one thing a person reliably knows — it is in the address
  * they open Mandarin at — so that is the first box, filled in with the default. The address
  * is optional: leave it empty and the app looks for a server on that port
- * across this phone's network, and connects if it finds exactly one.
+ * across this phone's network, and connects if it finds exactly one. Drawn in
+ * Mandarin's own look (ConnectScreen.kt).
  */
-class ConnectActivity : Activity() {
+class ConnectActivity : ComponentActivity() {
 
     private val main = Handler(Looper.getMainLooper())
     private val work = Executors.newSingleThreadExecutor()
-
-    private lateinit var portBox: EditText
-    private lateinit var hostBox: EditText
-    private lateinit var awayBox: EditText
-    private lateinit var status: TextView
-    private lateinit var found: LinearLayout
-    private lateinit var connect: Button
+    private val s = ConnectState()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         holdUprightOnPhones()
-        val dp = resources.displayMetrics.density
-        fun px(v: Int) = (v * dp).toInt()
-
-        val col = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(px(24), px(40), px(24), px(24))
-        }
-        fun label(text: String) = TextView(this).apply {
-            this.text = text
-            setTextColor(0xFFBFC7CE.toInt())
-            textSize = 13f
-            setPadding(0, px(18), 0, px(6))
-        }
-
-        col.addView(TextView(this).apply {
-            text = "Mandarin"
-            setTextColor(0xFFFFFFFF.toInt())
-            textSize = 26f
-            typeface = Typeface.DEFAULT_BOLD
-        })
-        col.addView(TextView(this).apply {
-            text = "Enter the port your server runs on. Leave the address empty and this phone " +
-                "will look for it on your Wi-Fi."
-            setTextColor(0xFFBFC7CE.toInt())
-            textSize = 15f
-            setPadding(0, px(8), 0, 0)
-        })
-
-        col.addView(label("Port"))
-        portBox = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER
-            setText(Store.lastPort(this@ConnectActivity).toString())
-            setTextColor(0xFFFFFFFF.toInt())
-            textSize = 20f
-            imeOptions = EditorInfo.IME_ACTION_NEXT
-        }
-        col.addView(portBox)
-
-        col.addView(label("Address (optional)"))
-        hostBox = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-            hint = "e.g. 192.168.1.10"
-            setHintTextColor(0xFF6B737A.toInt())
-            setTextColor(0xFFFFFFFF.toInt())
-            textSize = 18f
-            imeOptions = EditorInfo.IME_ACTION_GO
-            Store.server(this@ConnectActivity)?.let { setText(it.host) }
-            setOnEditorActionListener { _, id, _ ->
-                if (id == EditorInfo.IME_ACTION_GO) { go(); true } else false
-            }
-        }
-        col.addView(hostBox)
-
-        col.addView(label("Away from home (optional)"))
-        awayBox = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-            hint = "found by itself when the server has Tailscale"
-            setHintTextColor(0xFF6B737A.toInt())
-            setTextColor(0xFFFFFFFF.toInt())
-            textSize = 16f
-            Store.awayTyped(this@ConnectActivity)?.let { setText(it) }
-        }
-        col.addView(awayBox)
-        col.addView(TextView(this).apply {
-            text = "The server's Tailscale address, e.g. 100.101.102.103 or musicd.tail1234.ts.net. " +
-                "Off your Wi-Fi the app uses it, and only this phone plays."
-            setTextColor(0xFF6B737A.toInt())
-            textSize = 12f
-        })
-
-        connect = Button(this).apply {
-            text = "Connect"
-            setOnClickListener { go() }
-        }
-        col.addView(connect, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { topMargin = px(24) })
-
-        // No server yet, or not now (item 606): the music on this phone needs none.
-        col.addView(Button(this).apply {
-            text = "Use offline"
-            setOnClickListener { useOffline() }
-        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = px(8) })
-        col.addView(TextView(this).apply {
-            text = "Play the music on this phone now. To connect to your server later, switch Offline mode off in the menu."
-            setTextColor(0xFF6B737A.toInt())
-            textSize = 12f
-        })
-
-        status = TextView(this).apply {
-            setTextColor(0xFFBFC7CE.toInt())
-            textSize = 14f
-            setPadding(0, px(16), 0, px(8))
-        }
-        col.addView(status)
-
-        found = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        col.addView(found)
-
-        val scroll = ScrollView(this).apply {
-            setBackgroundColor(0xFF0E1012.toInt())
-            isFillViewport = true
-            addView(col)
-        }
-        Insets.pad(scroll)
-        setContentView(scroll)
+        s.port = Store.lastPort(this).toString()
+        s.host = Store.server(this)?.host.orEmpty()
+        s.away = Store.awayTyped(this).orEmpty()
+        setContent { MandarinTheme { ConnectScreen(s, onConnect = ::go, onFound = ::tryConnect, onOffline = ::useOffline) } }
     }
 
     override fun onDestroy() {
@@ -157,35 +41,35 @@ class ConnectActivity : Activity() {
     }
 
     private fun setBusy(busy: Boolean, message: String) {
-        connect.isEnabled = !busy
-        status.text = message
+        s.busy = busy
+        s.status = message
     }
 
     private fun go() {
         val port = try {
-            ServerAddress.portOf(portBox.text.toString().ifBlank { ServerAddress.DEFAULT_PORT.toString() })
+            ServerAddress.portOf(s.port.ifBlank { ServerAddress.DEFAULT_PORT.toString() })
         } catch (e: IllegalArgumentException) {
-            status.text = e.message
+            s.status = e.message.orEmpty()
             return
         }
-        val awayText = awayBox.text.toString().trim()
+        val awayText = s.away.trim()
         val awayUrl = if (awayText.isEmpty()) null else {
             val u = if (awayText.contains("://")) awayText else {
-                val a = try { ServerAddress.parse(awayText, "") } catch (e: IllegalArgumentException) { status.text = e.message; return }
+                val a = try { ServerAddress.parse(awayText, "") } catch (e: IllegalArgumentException) { s.status = e.message.orEmpty(); return }
                 val typedPort = awayText.substringBefore('/').let { if (it.startsWith("[")) it.substringAfter(']').startsWith(":") else it.count { c -> c == ':' } == 1 }
                 ServerAddress(a.host, if (typedPort) a.port else port).baseUrl
             }
-            if (ServerAddress.fromUrl(u) == null) { status.text = "That away address doesn't look right"; return }
+            if (ServerAddress.fromUrl(u) == null) { s.status = "That away address doesn't look right"; return }
             u
         }
         Store.setAwayTyped(this, awayUrl)
-        found.removeAllViews()
-        val hostText = hostBox.text.toString().trim()
+        s.found.clear()
+        val hostText = s.host.trim()
         if (hostText.isNotEmpty()) {
             val address = try {
                 ServerAddress.parse(hostText, port.toString())
             } catch (e: IllegalArgumentException) {
-                status.text = e.message
+                s.status = e.message.orEmpty()
                 return
             }
             tryConnect(address)
@@ -226,7 +110,7 @@ class ConnectActivity : Activity() {
     private fun search(port: Int) {
         val mine = Net.localIpv4()
         if (mine.isEmpty()) {
-            status.text = "This phone isn't on a local network. Join your Wi-Fi, or type the server's address."
+            s.status = "This phone isn't on a local network. Join your Wi-Fi, or type the server's address."
             return
         }
         setBusy(true, "Looking for Mandarin on port $port…")
@@ -247,14 +131,7 @@ class ConnectActivity : Activity() {
     }
 
     private fun addFound(address: ServerAddress) {
-        if (isFinishing) return
-        for (i in 0 until found.childCount) if ((found.getChildAt(i).tag as? String) == address.toString()) return
-        found.addView(Button(this).apply {
-            tag = address.toString()
-            text = address.toString()
-            gravity = Gravity.CENTER
-            setOnClickListener { tryConnect(address) }
-        })
-        found.visibility = View.VISIBLE
+        if (isFinishing || address in s.found) return
+        s.found.add(address)
     }
 }
