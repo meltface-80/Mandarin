@@ -30,12 +30,12 @@ internal static class SoloistExact
         path.StartsWith("spotify://track/", StringComparison.Ordinal) && Proofs.TryGetValue(path["spotify://track/".Length..], out var p) ? p.Says() : "";
 
     /*
-     * Whether a stream given as PCM ([flac] false: Spotify's samples in a WAV) at [rate]/[bits] is made by [p] into FLAC
+     * Whether a stream given as a WAV ([mime] audio/wav: Spotify's samples) at [rate]/[bits] is made by [p] into FLAC
      * at its own rate and its depth or deeper with nothing else done: exact, and so not dithered, as a file only repacked
      * isn't (ffmpeg's dither moved Spotify's samples a step at random, as it does those it brings down to fewer bits).
      */
-    public static bool Unchanged(bool flac, double rate, double bits, ConvPlan p) =>
-        !flac && rate == p.Rate && p.Bits >= bits && p.Dsp == null && p.Gain == 0 && p.DsdUp == 0 && p.Lowpass == 0 && !Upsample.MadeAsPlayed.Takes(p);
+    public static bool Unchanged(string mime, double rate, double bits, ConvPlan p) =>
+        mime == "audio/wav" && rate == p.Rate && p.Bits >= bits && p.Dsp == null && p.Gain == 0 && p.DsdUp == 0 && p.Lowpass == 0 && !Upsample.MadeAsPlayed.Takes(p);
 
     /*
      * Each S32 LE sample of [chunk] that is a 24-bit one scaled from a float written as the shift has it (k << 8), so a
