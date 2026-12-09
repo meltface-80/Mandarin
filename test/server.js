@@ -143,7 +143,7 @@ const CONFIG = {
   // Spotify's gaps (item 499): an artist a second while new from those followed is gathered; a 429 without a wait said.
   spotifyPaceMs: "spotify_pace_ms", spotifyBusyWaitMs: "spotify_busy_wait_ms",
   // The least gap between two requests to Spotify (item 518): none in a test unless it asks for one (createServer below).
-  spotifyIntervalMs: "spotify_interval_ms",
+  spotifyIntervalMs: "spotify_interval_ms", spotifyGenresMs: "spotify_genres_ms",
   // Loudness measured with the Album Scanner on (Jobs.cs, item 411): only where a test asks for it.
   loudness: "loudness",
   // Each track looked at for MQA (Mqa/MqaPass.cs, item 418): likewise only where a test asks, and how often it looks.
