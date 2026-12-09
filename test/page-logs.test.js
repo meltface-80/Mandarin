@@ -5,7 +5,7 @@
  *     log, <data>/Logs/Mandarin_log.txt, as "[web <the browser's name>]" (app/page-errors.js); the same error over and
  *     over is kept once; an error whose stack doesn't say what it was (Safari's: only where, item 538) is kept with its
  *     name and message before the stack;
- *   - no Logs in Settings → Setup: the log is read where it is kept (on Mandarin OS, the shared folder's Logs).
+ *   - no Logs in Settings: the log is read where it is kept (on Mandarin OS, the shared folder's Logs).
  */
 const ports = require("./ports");
 const test = require("node:test");
@@ -41,10 +41,7 @@ const SETUP = `(async () => {
   const until = async (f, ms = 20000) => { const t0 = Date.now(); for (;;) { const v = f(); if (v) return v; if (Date.now() - t0 > ms) return null; await sleep(30); } };
   const shown = e => !!e && e.getClientRects().length > 0;
   document.getElementById("settings-toggle").click();
-  const row = await until(() => [...document.querySelectorAll('#settings-overlay .settings-nav-item[data-pane="setup"]')].find(shown));
-  if (!row) return { why: "no setup" };
-  row.click();
-  // Setup's last row (Away from home since item 494's API Keys went): the list drawn.
+  // The list's Away from home (Setup's last row once; on the list since item 598): the list drawn.
   if (!await until(() => [...document.querySelectorAll('#settings-overlay .settings-nav-item[data-pane="away"]')].find(shown))) return { why: "no Away from home" };
   return { logs: document.querySelectorAll('[data-pane="logs"], #logs-lines, #logs-download').length };
 })()`;

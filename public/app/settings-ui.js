@@ -24,7 +24,7 @@
   if (navItem) navItem.addEventListener("click", paint);
   paint();
 })();
-// Settings → Setup → Home Screen (v1.0.7): the greeting, Random Album and Album of the Day (item 236), each on or off, on this device.
+// Settings → Home Screen (v1.0.7): the greeting, Random Album and Album of the Day (item 236), each on or off, on this device.
 (function initHomeTopSwitches() {
   if (!window.__uiPrefs) return;
   const sws = { greeting: "home-greeting-on", random: "home-random-on", aotd: "home-aotd-on" };

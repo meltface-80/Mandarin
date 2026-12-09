@@ -156,7 +156,7 @@
         "home": { "kind": "action", "label": "Home" },
         "library": { "kind": "action", "label": "Library" },
         "artists": { "kind": "action", "label": "Artists" },
-        "shelf": { "kind": "action", "label": "Shelf", "when": "Shelf is switched on (Settings → Setup → Shelf), and not offline" },
+        "shelf": { "kind": "action", "label": "Shelf", "when": "Shelf is switched on (Settings → Wall Display), and not offline" },
         "search": { "kind": "action", "label": "Search" }
       }
     },
@@ -693,7 +693,7 @@
       }
     },
     "settings": {
-      "page": "Settings (the side menu's Settings): over the whole screen, ✕ and Settings at the head, a row a section (its icon and name: Account, Music Folders, Services, Audio Devices, Library Scanner, Setup, Backup & restore, SQ-tool (its own page, opened beside Mandarin: item 288), Updates), the server's version and View on GitHub at the foot",
+      "page": "Settings (the side menu's Settings): over the whole screen, ✕ and Settings at the head, a row a section (its icon and name: Account, Music Folders, Services, Audio Devices, Library Scanner, Smart Picks, Home Screen, UI Settings, Wall Display, the app's Downloads, Away from home, Backup & restore, SQ-tool (its own page, opened beside Mandarin: item 288), Updates), the server's version and View on GitHub at the foot",
       "native": ["android/app/src/main/java/com/musicd/server/android/SettingsScreen.kt"],
       "preview": false,
       "items": {
@@ -702,16 +702,6 @@
         "item": { "kind": "action", "label": "{section}", "each": true },
         "version": { "kind": "shows" },
         "repo": { "kind": "action", "label": "View on GitHub" }
-      }
-    },
-    "settings-setup": {
-      "page": "Settings' Setup: Back, Setup, a row a page (Smart Picks, Home Screen, UI Settings, Wall Display, Shelf, the app's Downloads, Away from home)",
-      "native": ["android/app/src/main/java/com/musicd/server/android/SettingsScreen.kt"],
-      "preview": false,
-      "items": {
-        "back": { "kind": "action", "label": "Back to settings" },
-        "heading": { "kind": "shows" },
-        "item": { "kind": "action", "label": "{page}", "each": true }
       }
     },
     "settings-account": {
@@ -737,7 +727,7 @@
       }
     },
     "settings-picks": {
-      "page": "Settings' Smart Picks (in Setup): Back, its title; Smart Picks on or off, the hour the day's picks are built, where the picks go (Ask, Library or Listen later), Tune, Rebuild today's picks now; their notes",
+      "page": "Settings' Smart Picks: Back, its title; Smart Picks on or off, the hour the day's picks are built, where the picks go (Ask, Library or Listen later), Tune, Rebuild today's picks now; their notes",
       "native": ["android/app/src/main/java/com/musicd/server/android/SettingsSetup.kt"],
       "preview": false,
       "items": {
@@ -754,7 +744,7 @@
       }
     },
     "settings-ui": {
-      "page": "Settings' UI Settings (in Setup): Back, its title; the album and artist text, the grid screen title, the menu and Home text, the grid's layout and the tile size, each chosen from a list; the note that they are this device's; Genres on the share card, on or off (the server's switch, off until switched on: item 566), and its note",
+      "page": "Settings' UI Settings : Back, its title; the album and artist text, the grid screen title, the menu and Home text, the grid's layout and the tile size, each chosen from a list; the note that they are this device's; Genres on the share card, on or off (the server's switch, off until switched on: item 566), and its note",
       "native": ["android/app/src/main/java/com/musicd/server/android/SettingsSetup.kt"],
       "preview": false,
       "items": {
@@ -774,7 +764,7 @@
       }
     },
     "settings-display": {
-      "page": "Settings' Wall Display (in Setup): Back, its title; the wall display on or off, and how often it turns over, with the seconds beside it",
+      "page": "Settings' Wall Display: Back, its title; the wall display on or off, and how often it turns over, with the seconds beside it; under them, Shelf on or off (item 598)",
       "native": ["android/app/src/main/java/com/musicd/server/android/SettingsSetup.kt"],
       "preview": false,
       "items": {
@@ -783,23 +773,12 @@
         "name": { "kind": "shows", "each": true },
         "info": { "kind": "action", "label": "About {setting}", "each": true },
         "enabled": { "kind": "action", "label": "Wall display" },
-        "seconds": { "kind": "action", "label": "Display rotation interval in seconds" }
-      }
-    },
-    "settings-shelf": {
-      "page": "Settings' Shelf (in Setup): Back, its title; Shelf on or off",
-      "native": ["android/app/src/main/java/com/musicd/server/android/SettingsSetup.kt"],
-      "preview": false,
-      "items": {
-        "back": { "kind": "action", "label": "Back to settings" },
-        "heading": { "kind": "shows" },
-        "name": { "kind": "shows", "each": true },
-        "info": { "kind": "action", "label": "About {setting}", "each": true },
-        "enabled": { "kind": "action", "label": "Shelf" }
+        "seconds": { "kind": "action", "label": "Display rotation interval in seconds" },
+        "shelf": { "kind": "action", "label": "Shelf" }
       }
     },
     "settings-away": {
-      "page": "Settings' Away from home (in Setup): Back, its title; the server's built-in Tailscale on or off, its status, name and address, Sign in or Sign out, and what the server says of it (or that it can't be built in here); in the app, This phone and its own Tailscale",
+      "page": "Settings' Away from home : Back, its title; the server's built-in Tailscale on or off, its status, name and address, Sign in or Sign out, and what the server says of it (or that it can't be built in here); in the app, This phone and its own Tailscale",
       "native": ["android/app/src/main/java/com/musicd/server/android/SettingsAway.kt", "android/app/src/main/java/com/musicd/server/android/SettingsSetup.kt"],
       "preview": false,
       "items": {
@@ -818,7 +797,7 @@
       }
     },
     "settings-homescreen": {
-      "page": "Settings' Home Screen (in Setup): Back, its title; the greeting, Random Album and Album of the Day, each on or off; Home's rows in their order, each with the handle that drags it to a new place, its name (and why it can't be switched, where it can't) and its switch; their notes",
+      "page": "Settings' Home Screen : Back, its title; the greeting, Random Album and Album of the Day, each on or off; Home's rows in their order, each with the handle that drags it to a new place, its name (and why it can't be switched, where it can't) and its switch; their notes",
       "native": ["android/app/src/main/java/com/musicd/server/android/SettingsHome.kt"],
       "preview": false,
       "items": {
@@ -929,7 +908,7 @@
       }
     },
     "settings-downloads": {
-      "page": "Settings' Downloads (in Setup; the Android app's alone, its page drawn only where the app is): Back, its title and how much is on the phone; the Downloads row (how many albums, the space they take, how many are on the way) opening the albums; Offline mode on or off and what that means; Downloading (the quality and where to save, each with its ⓘ, the download folder chosen, changed or forgotten, the all-files access it needs and the albums saved elsewhere, the size limit, Wi-Fi only); Playing away from home (what to stream as, with its ⓘ); Cached ahead (with its ⓘ: on Wi-Fi, on mobile data, the cache's size, how much is ahead and Clear cache); Automatic downloads (with its ⓘ: Today's Smart Picks, Album of the day, Recently added); their notes",
+      "page": "Settings' Downloads (the Android app's alone, its page drawn only where the app is): Back, its title and how much is on the phone; the Downloads row (how many albums, the space they take, how many are on the way) opening the albums; Offline mode on or off and what that means; Downloading (the quality and where to save, each with its ⓘ, the download folder chosen, changed or forgotten, the all-files access it needs and the albums saved elsewhere, the size limit, Wi-Fi only); Playing away from home (what to stream as, with its ⓘ); Cached ahead (with its ⓘ: on Wi-Fi, on mobile data, the cache's size, how much is ahead and Clear cache); Automatic downloads (with its ⓘ: Today's Smart Picks, Album of the day, Recently added); their notes",
       "native": ["android/app/src/main/java/com/musicd/server/android/SettingsDownloads.kt"],
       "preview": false,
       "items": {

@@ -45,31 +45,25 @@ const DRIVER = `(async () => {
   out.back_disc = disc(document.querySelector('#settings-overlay .settings-pane:not(.hidden) .settings-back'));
   document.querySelector('#settings-overlay .settings-pane:not(.hidden) [data-settings-back]').click(); await step(200);
   out.panes = {};
-  // The list's order (v0.6.21), and Setup's.
+  // The list's order (v0.6.21; Setup's pages on it since item 598).
   const titles = sel => [...document.querySelectorAll(sel + ' .settings-nav-item:not(.hidden) .settings-nav-title')].map(t => t.textContent);
   out.order = titles('#settings-overlay .settings-view[data-view="home"]');
-  out.setup_order = titles('#settings-overlay .settings-pane[data-pane="setup"]');
-  const SETUP = ["ui", "homescreen", "display", "shelfset"];
-  for (const p of ["ui", "identify", "homescreen", "system", "display", "shelfset"]) {
-    if (SETUP.includes(p)) { document.querySelector('#settings-overlay .settings-nav-item[data-pane="setup"]').click(); await step(300); }
+  out.setup = !!document.querySelector('#settings-overlay [data-pane="setup"], #settings-overlay [data-pane="shelfset"]');
+  out.shelf_on_display = !!document.querySelector('#settings-overlay .settings-pane[data-pane="display"] #shelf-toggle');
+  for (const p of ["ui", "identify", "homescreen", "system", "display"]) {
     document.querySelector('#settings-overlay .settings-nav-item[data-pane="' + p + '"]').click(); await step(500);
     out.panes[p] = { w: width(), overflow: sheet().scrollWidth > sheet().clientWidth + 1 };
     document.querySelector('#settings-overlay .settings-pane:not(.hidden) [data-settings-back]').click(); await step(200);
-    if (SETUP.includes(p)) {
-      // Back from one of Setup's pages is Setup, then the list.
-      out["back_from_" + p] = !document.querySelector('#settings-overlay .settings-pane[data-pane="setup"]').classList.contains("hidden");
-      document.querySelector('#settings-overlay .settings-pane:not(.hidden) [data-settings-back]').click(); await step(200);
-    }
+    // Back from any of its pages is the list.
+    out["back_from_" + p] = !document.querySelector('#settings-overlay .settings-view[data-view="home"]').classList.contains("hidden");
   }
   out.back_to_list = width();
   // +75% and +100% text: offered on a desktop only, and +50% anywhere else.
-  document.querySelector('#settings-overlay .settings-nav-item[data-pane="setup"]').click(); await step(200);
   document.querySelector('#settings-overlay .settings-nav-item[data-pane="ui"]').click(); await step(300);
   out.text_options = [...document.querySelectorAll("#ui-text-select option")].filter(o => !o.hidden).map(o => o.textContent);
   window.__uiPrefs.set("text", "2");
   out.text_2 = window.__uiPrefs.get("text");
   window.__uiPrefs.set("text", "1");
-  document.querySelector('#settings-overlay .settings-pane:not(.hidden) [data-settings-back]').click(); await step(200);
   document.querySelector('#settings-overlay .settings-pane:not(.hidden) [data-settings-back]').click(); await step(200);
   document.querySelector("#settings-overlay .settings-backdrop").click(); await step(300);
   out.closed = document.getElementById("settings-overlay").classList.contains("hidden");
@@ -102,13 +96,14 @@ test("Settings on a tablet or desktop: the list at the side menu's width, each p
     for (const size of [{ width: 1440, height: 900, mouse: true }, { width: 1180, height: 820 }, { width: 820, height: 1180 }]) {
     const desk = await run(size);
     assert.equal(desk.list.w, desk.menu, size.width + "px: the list is the side menu's width");
-    // Wall Display one of Setup's pages, with Shelf beside it (v1.0.2).
-    assert.deepEqual(desk.order, ["Account", "Music Folders", "Services", "Audio Devices", "Library Scanner", "Setup", "Backup & restore", "SQ-tool", "Updates"]);
-    assert.deepEqual(desk.setup_order, ["Smart Picks", "Home Screen", "UI Settings", "Wall Display", "Shelf", "Away from home"]);   // no Logs: the one log is read on the shared folder (item 425)
-    assert.equal(desk.back_from_ui, true, "Back from UI Settings is Setup");
+    // One list (item 598): Setup's pages after Library Scanner, in Setup's order; Shelf's switch on Wall Display's page.
+    assert.deepEqual(desk.order, ["Account", "Music Folders", "Services", "Audio Devices", "Library Scanner", "Smart Picks", "Home Screen", "UI Settings",
+      "Wall Display", "Away from home", "Backup & restore", "SQ-tool", "Updates"]);   // no Logs: the one log is read on the shared folder (item 425)
+    assert.equal(desk.setup, false, "no Setup page and no Shelf page");
+    assert.equal(desk.shelf_on_display, true, "Shelf's switch on Wall Display's page");
+    assert.equal(desk.back_from_ui, true, "Back from UI Settings is the list");
     assert.equal(desk.back_from_homescreen, true);
-    assert.equal(desk.back_from_display, true, "Back from Wall Display is Setup");
-    assert.equal(desk.back_from_shelfset, true, "Back from Shelf is Setup");
+    assert.equal(desk.back_from_display, true, "Back from Wall Display is the list");
     assert.equal(desk.list.left, 0, "from the left, as the menu");
     for (const [p, v] of Object.entries(desk.panes)) {
       assert.ok(v.w >= 360 && v.w <= 680, p + " is " + v.w + "px");

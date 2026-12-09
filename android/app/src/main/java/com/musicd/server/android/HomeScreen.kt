@@ -59,7 +59,7 @@ private val ROW_GAP = 20.dp
 
 /**
  * Home, natively (stage N5 of old/plan-android-native.md, bug list
- * item 57; a preview: Settings → Setup → UI Settings), drawn as the page's
+ * item 57; a preview: Settings → UI Settings), drawn as the page's
  * (docs/specs/screens.json, home; style.css in the hifi palette): the
  * greeting with the date over it, the strip under it (Random Album with its
  * turning disc, today's album with ★ Today), then the rows in the owner's

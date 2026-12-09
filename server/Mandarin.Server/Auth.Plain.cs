@@ -28,6 +28,6 @@ internal static partial class Auth
         if (saidPlain.TryGetValue(ip, out var at) && now - at < 24 * 3600 * 1000L) return;
         saidPlain[ip] = now;
         if (saidPlain.Count > 1000) saidPlain.Clear();
-        Server.Log($"[auth] {ip} asked over plain http from outside your home network: what it sends, its sign-in included, crosses the internet unencrypted. Reach Mandarin away from home through Tailscale (Settings → Setup → Away from home), not a port forward");
+        Server.Log($"[auth] {ip} asked over plain http from outside your home network: what it sends, its sign-in included, crosses the internet unencrypted. Reach Mandarin away from home through Tailscale (Settings → Away from home), not a port forward");
     }
 }

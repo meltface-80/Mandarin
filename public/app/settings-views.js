@@ -28,7 +28,7 @@ const atHome = () => {
   return !home || !home.classList.contains("hidden");
 };
 // One level up: a pane that names its parent (data-parent) goes there —
-// Setup's pages back to Setup (v0.6.21) — anything else to the Settings list.
+// (none since item 598 put Setup's pages on the Settings list) — anything else to the Settings list.
 // The page the Android app's own Settings asked for (item 76): its Back closes Settings, back to the app's list.
 let settingsAppPane = null;
 const stepBack = () => {
