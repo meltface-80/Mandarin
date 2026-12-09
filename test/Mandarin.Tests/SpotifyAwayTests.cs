@@ -8,8 +8,12 @@ namespace Mandarin.Tests;
 /// header; and kept once made whole, so the phone's report finds the file it was sent. Soloist and PulseAudio are the
 /// stand-ins (test/StandIns), the track twenty seconds of tone, played in real time.
 /// </summary>
-public sealed class SpotifyAwayTests
+public sealed partial class SpotifyAwayTests
 {
+    // The making whole, as the server says it: its length, made from the track's start and not cut short.
+    [System.Text.RegularExpressions.GeneratedRegex(@"spotify:track:trk1: ([0-9]+\.[0-9]) s of 20 s made$")]
+    private static partial System.Text.RegularExpressions.Regex MadeLine();
+
     [Test]
     public async Task A_Spotify_track_away_comes_as_Opus_as_it_is_made_not_once_it_is_whole()
     {
@@ -58,11 +62,17 @@ public sealed class SpotifyAwayTests
         await File.WriteAllBytesAsync(opus, rest.ToArray());
         try
         {
-            var (code, _, err) = FfmpegOut.Run(["-hide_banner", "-loglevel", "error", "-i", opus, "-f", "null", "-"]);
-            Assert.True(code == 0, err);
-            var (_, _, probe) = FfmpegOut.Run(["-hide_banner", "-i", opus, "-f", "null", "-"]);
-            Assert.Contains("Audio: opus", probe);
-            Assert.Matches(@"time=00:00:(19|2[0-2])\.", probe);   // the twenty seconds, whole
+            // All that was made, decoded and counted (48 kHz stereo, 16-bit), not read from ffmpeg's progress line, which
+            // builds print differently. Measured against the making's own length, as the server logs it: the stand-in's
+            // tone is timed by the clock while its pipe is read with a lead, so twenty seconds of it come out longer.
+            var (decoded, pcm, derr) = FfmpegOut.Run(["-hide_banner", "-loglevel", "error", "-i", opus, "-f", "s16le", "-ac", "2", "-ar", "48000", "-"]);
+            Assert.True(decoded == 0, derr);
+            var seconds = pcm.Length / 4 / 48000.0;
+            var made = 0.0;
+            await Session.Until(() => Task.FromResult(s.Server.Logs.Select(l => MadeLine().Match(l)).FirstOrDefault(m => m.Success) is { } m
+                && double.TryParse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture, out made)), 10000, "the making's length logged");
+            Assert.True(made >= 19.5, $"{made:0.0} s made of 20");
+            Assert.True(Math.Abs(seconds - made) < 0.2, $"{seconds:0.00} s of Opus, {made:0.0} s made");
             Assert.Equal(3.0, OpusHeaderGainDb(rest.ToArray()));
         }
         finally { File.Delete(opus); }
