@@ -271,8 +271,6 @@ internal object ContractLabels1 {
         "settings.close" to listOf("Close settings"),
         "settings.item" to listOf("{section}"),
         "settings.repo" to listOf("View on GitHub"),
-        "settings-setup.back" to listOf("Back to settings"),
-        "settings-setup.item" to listOf("{page}"),
         "settings-account.back" to listOf("Back to settings"),
         "settings-account.ask" to listOf("Ask for a sign-in"),
         "settings-account.revoke" to listOf("Sign out"),
@@ -300,8 +298,6 @@ internal object ContractLabels1 {
         "settings-display.info" to listOf("About {setting}"),
         "settings-display.enabled" to listOf("Wall display"),
         "settings-display.seconds" to listOf("Display rotation interval in seconds"),
-        "settings-shelf.back" to listOf("Back to settings"),
-        "settings-shelf.info" to listOf("About {setting}"),
-        "settings-shelf.enabled" to listOf("Shelf"),
+        "settings-display.shelf" to listOf("Shelf"),
     )
 }

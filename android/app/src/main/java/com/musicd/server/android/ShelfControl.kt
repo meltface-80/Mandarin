@@ -100,7 +100,7 @@ internal class ShelfControl(private val context: Context, private val client: ()
             if (j == null) {
                 val e = got?.exceptionOrNull() as? ServerClient.ServerException
                 // Switched off in Settings: the shelf says so, as the page's /shelf does.
-                if (e?.status == 403) { waiting = "Shelf is switched off in Settings → Setup → Shelf."; note = Triple("Shelf is off", waiting, false); return@launch }
+                if (e?.status == 403) { waiting = "Shelf is switched off in Settings → Wall Display → Shelf."; note = Triple("Shelf is off", waiting, false); return@launch }
                 if (lib != null) return@launch   // a true library, only older: the next look asks again
                 val building = e?.status == 503
                 waiting = if (building) "Reading your library…" else "Mandarin didn’t answer. Trying again…"

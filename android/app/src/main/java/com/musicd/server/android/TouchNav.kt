@@ -62,7 +62,7 @@ private fun NavButton(icon: Int, text: String, lit: Boolean, modifier: Modifier)
 }
 
 /**
- * Whether the row offers Shelf (item 210): Settings → Setup → Shelf as the server last said it (kept on the phone, so
+ * Whether the row offers Shelf (item 210): Settings → Wall Display → Shelf as the server last said it (kept on the phone, so
  * the row is drawn right from the start), then as Home, the side menu and that switch hear it.
  */
 internal object NavShelf {

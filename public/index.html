@@ -1272,12 +1272,44 @@
               <span class="settings-nav-title">Library Scanner</span>
             </span>
           </button>
-          <button data-parity="settings.item" class="settings-nav-item" type="button" data-pane="setup">
+          <button data-parity="settings.item" class="settings-nav-item" type="button" data-pane="smartpicks">
             <span class="settings-nav-ico" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.5-4.5"/><path d="M11 8v6"/><path d="M8 11h6"/></svg>
             </span>
             <span class="settings-nav-txt">
-              <span class="settings-nav-title">Setup</span>
+              <span class="settings-nav-title">Smart Picks</span>
+            </span>
+          </button>
+          <button data-parity="settings.item" class="settings-nav-item" type="button" data-pane="homescreen">
+            <span class="settings-nav-ico" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1"/><rect x="3" y="12" width="18" height="5" rx="1"/><path d="M3 20h11"/></svg>
+            </span>
+            <span class="settings-nav-txt">
+              <span class="settings-nav-title">Home Screen</span>
+            </span>
+          </button>
+          <button data-parity="settings.item" class="settings-nav-item" type="button" data-pane="ui">
+            <span class="settings-nav-ico" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 15h7M14 19h5"/></svg>
+            </span>
+            <span class="settings-nav-txt">
+              <span class="settings-nav-title">UI Settings</span>
+            </span>
+          </button>
+          <button data-parity="settings.item" class="settings-nav-item" type="button" data-pane="display">
+            <span class="settings-nav-ico" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            </span>
+            <span class="settings-nav-txt">
+              <span class="settings-nav-title">Wall Display</span>
+            </span>
+          </button>
+          <button data-parity="settings.item" class="settings-nav-item" type="button" data-pane="away">
+            <span class="settings-nav-ico" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"/></svg>
+            </span>
+            <span class="settings-nav-txt">
+              <span class="settings-nav-title">Away from home</span>
             </span>
           </button>
           <button data-parity="settings.item" class="settings-nav-item" type="button" data-pane="backup">
@@ -1321,66 +1353,6 @@
       </div>
 
       <!-- Playback -->
-      <!-- Setup (v0.6.21): the pages that set Mandarin up, on a list of their own. -->
-      <div class="settings-view settings-pane hidden" data-view="pane" data-pane="setup">
-        <div class="settings-pane-head">
-          <button class="settings-back" type="button" data-settings-back aria-label="Back to settings" data-parity="settings-setup.back">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
-          </button>
-          <h2 data-parity="settings-setup.heading">Setup</h2>
-        </div>
-        <nav class="settings-nav settings-nav-list" aria-label="Setup pages">
-          <button data-parity="settings-setup.item" class="settings-nav-item" type="button" data-pane="smartpicks">
-            <span class="settings-nav-ico" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.5-4.5"/><path d="M11 8v6"/><path d="M8 11h6"/></svg>
-            </span>
-            <span class="settings-nav-txt">
-              <span class="settings-nav-title">Smart Picks</span>
-            </span>
-          </button>
-          <button data-parity="settings-setup.item" class="settings-nav-item" type="button" data-pane="homescreen">
-            <span class="settings-nav-ico" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1"/><rect x="3" y="12" width="18" height="5" rx="1"/><path d="M3 20h11"/></svg>
-            </span>
-            <span class="settings-nav-txt">
-              <span class="settings-nav-title">Home Screen</span>
-            </span>
-          </button>
-          <button data-parity="settings-setup.item" class="settings-nav-item" type="button" data-pane="ui">
-            <span class="settings-nav-ico" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 15h7M14 19h5"/></svg>
-            </span>
-            <span class="settings-nav-txt">
-              <span class="settings-nav-title">UI Settings</span>
-            </span>
-          </button>
-          <button data-parity="settings-setup.item" class="settings-nav-item" type="button" data-pane="display">
-            <span class="settings-nav-ico" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-            </span>
-            <span class="settings-nav-txt">
-              <span class="settings-nav-title">Wall Display</span>
-            </span>
-          </button>
-          <button data-parity="settings-setup.item" class="settings-nav-item" type="button" data-pane="shelfset">
-            <span class="settings-nav-ico" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5v13M7.5 5v13M15 5v13M18.5 5v13"/><rect x="9.5" y="4" width="4" height="15" rx=".8"/><path d="M2 21h20"/></svg>
-            </span>
-            <span class="settings-nav-txt">
-              <span class="settings-nav-title">Shelf</span>
-            </span>
-          </button>
-          <button data-parity="settings-setup.item" class="settings-nav-item" type="button" data-pane="away">
-            <span class="settings-nav-ico" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"/></svg>
-            </span>
-            <span class="settings-nav-txt">
-              <span class="settings-nav-title">Away from home</span>
-            </span>
-          </button>
-        </nav>
-      </div>
-
       <div class="settings-view settings-pane hidden" data-view="pane" data-pane="playback">
         <div class="settings-pane-head">
           <button class="settings-back" type="button" data-settings-back aria-label="Back to settings" data-parity="settings-audio.back">
@@ -1662,8 +1634,8 @@
           <div id="spotify-connect-build" data-parity="settings-service.connect-build" class="settings-token-status"></div>
         </div>
       </div>
-      <!-- Wall display: one of Setup's pages (v1.0.2). -->
-      <div class="settings-view settings-pane hidden" data-view="pane" data-pane="display" data-parent="setup">
+      <!-- Wall display, and Shelf's switch under it (item 598). -->
+      <div class="settings-view settings-pane hidden" data-view="pane" data-pane="display">
         <div class="settings-pane-head">
           <button class="settings-back" type="button" data-settings-back aria-label="Back to settings" data-parity="settings-display.back">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
@@ -1684,22 +1656,9 @@
             <input type="range" id="display-seconds" data-parity="settings-display.seconds" class="settings-range" min="5" max="60" step="1" value="10"
                    aria-label="Display rotation interval in seconds">
           </div>
-        </div>
-      </div>
-
-      <!-- Shelf: one of Setup's pages (v1.0.2, features.js). -->
-      <div class="settings-view settings-pane hidden" data-view="pane" data-pane="shelfset" data-parent="setup">
-        <div class="settings-pane-head">
-          <button class="settings-back" type="button" data-settings-back aria-label="Back to settings" data-parity="settings-shelf.back">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
-          </button>
-          <h2 data-parity="settings-shelf.heading">Shelf</h2>
-        </div>
-
-        <div class="settings-block">
           <div class="settings-row">
-            <span class="settings-label" data-parity="settings-shelf.name">Shelf <button data-parity="settings-shelf.info" class="settings-info-btn" data-info="Your collection as a record shop's shelf, at this server's address followed by /shelf, and in the side menu. Off on a new install; an install from before v1.0.2 keeps it on. When off it is off entirely: the side menu and the wall display don't offer it, /shelf says only that it is turned off, and the server makes nothing for it." aria-label="Info">ⓘ</button></span>
-            <label class="switch" data-parity="settings-shelf.enabled">
+            <span class="settings-label" data-parity="settings-display.name">Shelf <button data-parity="settings-display.info" class="settings-info-btn" data-info="Your collection as a record shop's shelf, at this server's address followed by /shelf, and in the side menu. Off on a new install; an install from before v1.0.2 keeps it on. When off it is off entirely: the side menu and the wall display don't offer it, /shelf says only that it is turned off, and the server makes nothing for it." aria-label="Info">ⓘ</button></span>
+            <label class="switch" data-parity="settings-display.shelf">
               <input type="checkbox" id="shelf-toggle" aria-label="Shelf">
               <span class="switch-track"><span class="switch-thumb"></span></span>
             </label>
@@ -1710,7 +1669,7 @@
       <!-- UI Settings (v0.6.5): text sizes, how the album walls are laid out
            and how big the tiles are. Kept on each device (a phone and a big
            screen want different things); app.js builds the rows from UI_PREFS. -->
-      <div class="settings-view settings-pane hidden" data-view="pane" data-pane="ui" data-parent="setup">
+      <div class="settings-view settings-pane hidden" data-view="pane" data-pane="ui">
         <div class="settings-pane-head">
           <button class="settings-back" type="button" data-settings-back aria-label="Back to settings" data-parity="settings-ui.back">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
@@ -1829,7 +1788,7 @@
       <!-- Home Screen: which carousels appear, and in what order. The list is
            built by app.js from its HOME_ROWS table, so the rows you can
            reorder here and the rows that actually render cannot drift apart. -->
-      <div class="settings-view settings-pane hidden" data-view="pane" data-pane="homescreen" data-parent="setup">
+      <div class="settings-view settings-pane hidden" data-view="pane" data-pane="homescreen">
         <div class="settings-pane-head">
           <button class="settings-back" type="button" data-settings-back aria-label="Back to settings" data-parity="settings-homescreen.back">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
@@ -1870,7 +1829,7 @@
       </div>
 
       <!-- Smart Picks -->
-      <div class="settings-view settings-pane hidden" data-view="pane" data-pane="smartpicks" data-parent="setup">
+      <div class="settings-view settings-pane hidden" data-view="pane" data-pane="smartpicks">
         <div class="settings-pane-head">
           <button class="settings-back" type="button" data-settings-back aria-label="Back to settings" data-parity="settings-picks.back">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
@@ -1925,8 +1884,6 @@
       </div>
 
       <!-- System -->
-      <!-- Setup: the settings set once and seldom touched again. Its buttons
-           open their panes as the main list's do; Back from one comes here. -->
       <div class="settings-view settings-pane hidden" data-view="pane" data-pane="folders">
         <div class="settings-pane-head">
           <button class="settings-back" type="button" data-settings-back aria-label="Back to settings" data-parity="settings-folders.back">
@@ -1950,7 +1907,7 @@
         <div id="device-pane-body"></div>
       </div>
 
-      <div class="settings-view settings-pane hidden" data-view="pane" data-pane="away" data-parent="setup">
+      <div class="settings-view settings-pane hidden" data-view="pane" data-pane="away">
         <div class="settings-pane-head">
           <button class="settings-back" type="button" data-settings-back aria-label="Back to settings" data-parity="settings-away.back">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>

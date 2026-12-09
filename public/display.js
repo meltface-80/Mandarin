@@ -93,7 +93,7 @@
     }
     // Switched off: the page that says so, which asks for nothing (v1.0.2).
     if (!enabled) { location.replace("/display" + location.search); return; }
-    // Shelf offered while it is on (its switch, Settings → Setup → Shelf).
+    // Shelf offered while it is on (its switch, Settings → Wall Display).
     try { const sh = await jget("/api/settings/shelf"); if (toShelf) toShelf.classList.toggle("hidden", !sh.enabled); }
     catch (e) { /* unreachable: the button as it is */ }
   }

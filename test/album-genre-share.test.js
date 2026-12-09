@@ -3,7 +3,7 @@
  * album-genre-share.test.js — an album's genres as Mallard shows them (item 566), on the page, in a browser:
  *   - the album page's facts line ends with its main genre, after a dot (the rate and the length before it), on a
  *     desktop and on a phone;
- *   - Settings → Setup → UI Settings → Genres on the share card (share-card-prefs.js, the server's switch; on until
+ *   - Settings → UI Settings → Genres on the share card (share-card-prefs.js, the server's switch; on until
  *     switched off since item 584): off, the share card is drawn with no genres; switched on there, with the album's.
  * The card's drawing is held by sharecard.test.js; here what the page hands it (ShareCard.render's data) is read.
  * Skipped where no Chromium or Chrome is found.

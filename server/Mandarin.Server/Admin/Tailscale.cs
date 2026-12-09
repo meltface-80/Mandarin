@@ -305,7 +305,7 @@ internal sealed partial class Tailscale(string imageBin, string dir, int port, s
                 log($"[tailscale] on your tailnet: {Address() ?? "(no address yet)"}{(Js.Truthy(now["dns_name"]) ? " — " + TrailingDot().Replace(Js.Str(now["dns_name"]), "", 1) : "")}");
             }
             else if (!Js.StrictEq(st["state"], was) && Js.StrictEq(st["state"], "NeedsLogin"))
-                log("[tailscale] waiting to be signed in: Settings → Setup → Away from home");
+                log("[tailscale] waiting to be signed in: Settings → Away from home");
             if (await Watch(st)) return;
         }
         catch (Exception) { /* asked again shortly */ }
