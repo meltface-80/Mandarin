@@ -50,7 +50,7 @@ test("the app's Downloads page is in the Settings list, before Away from home; B
   const r = await app.eval(LOOK);
   const at = r.list.indexOf("Downloads");
   assert.ok(at >= 0, "in the Settings list: " + r.list.join(", "));
-  assert.equal(r.list[at - 1], "Wall Display", "just after Wall Display: " + r.list.join(", "));
+  assert.equal(r.list[at - 1], "Wall Display & Shelf", "just after Wall Display & Shelf: " + r.list.join(", "));
   assert.equal(r.list[at + 1], "Away from home", "just before Away from home: " + r.list.join(", "));
   assert.equal(r.opened, true, "it opens its page");
   assert.equal(r.back, "Settings", "Back goes to the Settings list");

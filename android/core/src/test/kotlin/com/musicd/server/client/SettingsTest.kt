@@ -42,7 +42,7 @@ class SettingsTest {
         // One list (item 598): Setup's pages after Library Scanner, the app's Downloads before Away from home; no Setup, no Shelf page.
         assertEquals(listOf("account", "folders", "streaming", "playback", "identify", "smartpicks", "homescreen", "ui", "display", "downloads", "away",
             "backup", "sqtool", "system"), SettingsLists.HOME.map { it.pane })
-        assertEquals("Wall Display", SettingsLists.HOME[8].title)
+        assertEquals("Wall Display & Shelf", SettingsLists.HOME[8].title)   // item 602: Shelf's switch is on its page
         assertEquals("no Share Card page (item 336)", false, SettingsLists.HOME.any { it.pane == "sharecard" })
         assertEquals("settings/home", ShellRoute.settings())
         assertEquals("settings/metadata", ShellRoute.settings("metadata"))

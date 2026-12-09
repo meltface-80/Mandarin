@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -213,11 +214,12 @@ private fun DisplayPane(client: () -> ServerClient?, onBack: () -> Unit, info: (
     }
     SettingsFrame {
         SettingsHead(Modifier.parity("settings-display.back", Contract.label("settings-display.back")).clip(CircleShape).clickable(onClick = onBack), R.drawable.np_back,
-            "Wall Display", Modifier.parity("settings-display.heading"))
+            "Wall Display & Shelf", Modifier.parity("settings-display.heading"))
         Block {
             SetupRow("Wall display", Modifier.parity("settings-display.name"), Modifier.parity("settings-display.info", Contract.label("settings-display.info", 0, "Wall display")).clickable { info(DISPLAY_INFO) }) {
                 Toggle(on, Modifier.parity("settings-display.enabled", Contract.label("settings-display.enabled")).clickable { on = !on; save() }, known)
             }
+            RowGap()
             SetupRow("Rotate every ${seconds}s", Modifier.parity("settings-display.name"), null) {
                 // The page's range (.settings-range): 5 to 60 seconds, 180 at most; the value beside it as it moves, saved once let go.
                 val frac = (seconds - 5) / 55f
@@ -229,6 +231,7 @@ private fun DisplayPane(client: () -> ServerClient?, onBack: () -> Unit, info: (
                     detectHorizontalDragGestures(onDragEnd = { save() }) { change, _ -> at(change.position.x) }
                 })
             }
+            RowGap()
             ShelfRow(client, info)
         }
     }
@@ -250,6 +253,10 @@ private fun ShelfRow(client: () -> ServerClient?, info: (String) -> Unit) {
         }, known)
     }
 }
+
+/** The room between switches one under another (item 602: .settings-row + .settings-row on Wall Display & Shelf and Home Screen): 14. */
+@Composable
+internal fun RowGap() = Spacer(Modifier.height(14.dp))
 
 /** A block of rows (.settings-block): 4 over and under. */
 @Composable

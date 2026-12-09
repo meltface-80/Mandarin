@@ -121,11 +121,13 @@ internal fun HomeScreenPane(client: () -> ServerClient?, onBack: () -> Unit) {
                     prefs = setPagePref(context, "greeting", if (prefs.greeting) "off" else "on")
                 })
             }
+            RowGap()
             SetupRow("Random Album", Modifier.parity("settings-homescreen.name"), null) {
                 Toggle(prefs.random, Modifier.parity("settings-homescreen.random", Contract.label("settings-homescreen.random")).clickable {
                     prefs = setPagePref(context, "random", if (prefs.random) "off" else "on")
                 })
             }
+            RowGap()
             SetupRow("Album of the Day", Modifier.parity("settings-homescreen.name"), null) {
                 Toggle(prefs.aotd, Modifier.parity("settings-homescreen.aotd", Contract.label("settings-homescreen.aotd")).clickable {
                     prefs = setPagePref(context, "aotd", if (prefs.aotd) "off" else "on")
