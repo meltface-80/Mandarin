@@ -63,8 +63,8 @@ internal static class SpotifyMakes
     private static readonly List<SpotifyMake> made = [];
     private static SpotifyMake? running;
 
-    /// <summary>Whether a device is reading Spotify track [id] as it is made (the transcoder's followers).</summary>
-    internal static Func<string, bool> Followed = id => Transcoder.Followed("spotify://track/" + id);
+    /// <summary>Whether a device is reading Spotify track [id] as it is made (the transcoder's followers, or the phone's Opus away, item 605).</summary>
+    internal static Func<string, bool> Followed = id => Transcoder.Followed("spotify://track/" + id) || SpotifyOpus.Reading(id);
     /// <summary>The making itself: [m]'s samples written to its file until its end or [stop] (SpotifyTracks.Make).</summary>
     internal static Func<SpotifyMake, CancellationToken, Task> Maker = SpotifyTracks.Make;
 

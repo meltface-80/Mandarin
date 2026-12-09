@@ -7,7 +7,9 @@
 // first page, OpusHead, given its +3 dB as it passes. No length and no ranges, as Spotify Connect's stream away. What
 // was sent is kept once whole (in the phone's download cache, named for the track): played again, it is that file,
 // and the phone's report of what it heard finds what it was sent (Playback/PhoneHeard.cs). Short of the track (Soloist
-// stopped, or it gave way): cut, never ended as if whole, and not kept.
+// stopped, or it gave way): cut, never ended as if whole, and not kept. While it is read, the phone is reading the
+// making (item 605): the next track, fetched ahead into the phone's cache, waits for it, never stops it.
+using System.Collections.Concurrent;
 using System.Diagnostics;
 
 namespace Mandarin.Server.Connect;
@@ -16,6 +18,10 @@ namespace Mandarin.Server.Connect;
 internal static class SpotifyOpus
 {
     private const string Scheme = "spotify://track/";
+    private static readonly ConcurrentDictionary<string, int> reading = new();
+
+    /// <summary>Whether the phone is reading Spotify track [spotifyId] as Opus as it is made (SpotifyMakes' followers).</summary>
+    public static bool Reading(string spotifyId) => reading.TryGetValue(spotifyId, out var n) && n > 0;
 
     /// <summary>Whether [path] is a Spotify track of the library's.</summary>
     public static bool Is(string path) => path.StartsWith(Scheme, StringComparison.Ordinal);
@@ -47,7 +53,8 @@ internal static class SpotifyOpus
         ctx.Response.Headers.AcceptRanges = "none";
         if (HttpMethods.IsHead(ctx.Request.Method)) return true;
 
-        var src = SpotifyTracks.Address(path[Scheme.Length..], duration, ahead: false);
+        var spotifyId = path[Scheme.Length..];
+        var src = SpotifyTracks.Address(spotifyId, duration, ahead: false);
         var args = OpusChain.Args(src, channels, Transcoder.Soxr, "pipe:1");
         // Each page out as it is made, not held for ffmpeg's buffer to fill.
         args.InsertRange(args.Count - 1, ["-flush_packets", "1"]);
@@ -63,6 +70,7 @@ internal static class SpotifyOpus
         var part = Downloads.Dir.Length > 0 ? kept + "." + Guid.NewGuid().ToString("N") + ".part" : null;
         var whole = false;
         long granule = 0;
+        reading.AddOrUpdate(spotifyId, 1, (_, n) => n + 1);
         try
         {
             await using var copy = part != null ? new FileStream(part, FileMode.Create, FileAccess.Write) : null;
@@ -89,6 +97,7 @@ internal static class SpotifyOpus
         catch (Exception e) when (e is IOException or OperationCanceledException) { /* the phone let go */ }
         finally
         {
+            reading.AddOrUpdate(spotifyId, 0, (_, n) => n - 1);
             try { if (!ff.HasExited) ff.Kill(); } catch (InvalidOperationException) { /* gone */ }
             Cpu.Forget(ff);
             if (part != null)
