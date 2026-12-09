@@ -143,7 +143,7 @@ class PhonePlayerService : MediaLibraryService() {
             private set
 
         fun start(context: Context) {
-            if (Store.token(context) == null) return
+            if (Store.token(context) == null && !Store.phoneOnly(context)) return
             runCatching { context.startService(Intent(context, PhonePlayerService::class.java)) }
                 .onFailure { Log.w(TAG, "could not start the phone player", it) }
         }
