@@ -1,21 +1,12 @@
 package com.musicd.server.android
 
-import android.app.Activity
 import android.content.Intent
-import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.text.InputType
-import android.view.Gravity
-import android.view.View
-import android.widget.Button
-import android.widget.EditText
-import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.TextView
-import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -28,71 +19,26 @@ import java.util.concurrent.Executors
  * seen as away, a track's first half-megabyte — with timings, each step a
  * line of Mandarin's one log too (item 425). A passing test keeps the address it used.
  *
- * Reached from Settings → System → Tailscale (app only).
+ * Reached from Settings → System → Tailscale (app only), and from the setup
+ * screen's Sign in to Tailscale away from home (item 607). Drawn in Mandarin's
+ * own look (TailscaleScreen.kt).
  */
-class TailscaleTestActivity : Activity() {
+class TailscaleTestActivity : ComponentActivity() {
 
     private val main = Handler(Looper.getMainLooper())
     private val work = Executors.newSingleThreadExecutor()
-    private lateinit var state: TextView
-    private lateinit var target: EditText
-    private lateinit var signIn: Button
-    private lateinit var log: TextView
+    private val s = TailscaleState()
     private var authUrl: String? = null
     /** The engine's state at the last look, to see it become "Running". */
     private var lastState: String? = null
     private val lines = StringBuilder()
 
-    private val dp get() = resources.displayMetrics.density
-    private fun px(v: Int) = (v * dp).toInt()
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val col = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(px(20), px(20), px(20), px(24))
-        }
-        val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        head.addView(TextView(this).apply {
-            text = "‹"; setTextColor(DIM); textSize = 34f
-            setPadding(0, 0, px(14), px(4)); contentDescription = "Back"
-            setOnClickListener { finish() }
-        })
-        head.addView(TextView(this).apply {
-            text = "Tailscale"; setTextColor(WHITE); textSize = 24f; typeface = Typeface.DEFAULT_BOLD
-        })
-        col.addView(head)
-        col.addView(note("Mandarin's own Tailscale connection — no Tailscale app, no VPN. Sign in below with the " +
-            "same account as your server, once. Away from home (mobile data, other Wi-Fi) the app then reaches " +
-            "your whole library through it, streamed as Opus 256 by the server."))
-
-        state = TextView(this).apply { setTextColor(WHITE); textSize = 15f; setPadding(0, px(16), 0, px(8)) }
-        col.addView(state)
-
-        signIn = button("Sign in to Tailscale") { signIn() }
-        col.addView(signIn)
-
-        col.addView(label("Server's Tailscale address"))
-        target = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-            hint = "e.g. 100.101.102.103:3500"
-            setHintTextColor(FAINT); setTextColor(WHITE); textSize = 16f
-            Store.awayAddress(this@TailscaleTestActivity)?.let { setText("${it.host}:${it.port}") }
-        }
-        col.addView(target)
-
-        col.addView(button("Test connection") { test() })
-        col.addView(button("Sign this phone out of Tailscale") { run("Sign out") { Store.setEngineJoined(this@TailscaleTestActivity, false); TailscaleEngine.json("POST", "/logout") } })
-
-        log = TextView(this).apply {
-            setTextColor(DIM); textSize = 12f; typeface = Typeface.MONOSPACE
-            setPadding(0, px(16), 0, 0); setTextIsSelectable(true)
-        }
-        col.addView(log)
-
-        val scroll = ScrollView(this).apply { setBackgroundColor(BG); isFillViewport = true; addView(col) }
-        Insets.pad(scroll)
-        setContentView(scroll)
+        holdUprightOnPhones()
+        Store.awayAddress(this)?.let { s.target = "${it.host}:${it.port}" }
+        setContent { MandarinTheme { TailscaleScreen(s, onBack = ::finish, onSignIn = ::signIn, onTest = ::test,
+            onSignOut = { run("Sign out") { Store.setEngineJoined(this, false); TailscaleEngine.json("POST", "/logout") } }) } }
 
         work.execute {
             step("Start engine") {
@@ -123,33 +69,33 @@ class TailscaleTestActivity : Activity() {
 
     private fun show(st: JSONObject?) {
         if (isFinishing) return
-        if (st == null) { state.text = "Engine: not running"; return }
-        val s = st.optString("state", "?")
+        if (st == null) { s.state = "Engine: not running"; return }
+        val now = st.optString("state", "?")
         // Just signed in (or approved): the app looks again for its way to the
         // server now, rather than at the next change of network (v0.8.11) —
         // before, it could be connected here and still offline everywhere else.
-        if (s == "Running" && lastState != null && lastState != "Running") Away.recheck(this, soon = true)
-        lastState = s
+        if (now == "Running" && lastState != null && lastState != "Running") Away.recheck(this, soon = true)
+        lastState = now
         authUrl = st.optString("auth_url").takeIf { it.isNotEmpty() }
         val ips = st.optJSONArray("ips")?.let { a -> (0 until a.length()).joinToString(", ") { a.getString(it) } } ?: ""
-        state.text = buildString {
-            append("Tailscale: ").append(when (s) {
+        s.state = buildString {
+            append("Tailscale: ").append(when (now) {
                 "Running" -> "connected"
                 "NeedsLogin" -> "needs you to sign in"
                 "NeedsMachineAuth" -> "waiting for approval in the Tailscale admin console"
                 "Starting" -> "starting…"
                 "Stopped" -> "stopped"
-                else -> s
+                else -> now
             })
             if (ips.isNotEmpty()) append("\nThis phone: ").append(ips)
             st.optString("dns_name").takeIf { it.isNotEmpty() }?.let { append("\nName: ").append(it.trimEnd('.')) }
             st.optString("forward").takeIf { it.isNotEmpty() }?.let { append("\nForwarding ").append(it).append(" → ").append(st.optString("target")) }
-            if (s == "Running" && st.has("online") && !st.optBoolean("online", true)) append("\nNot online on the tailnet (the tunnel may be stale — Test connection rebinds it)")
+            if (now == "Running" && st.has("online") && !st.optBoolean("online", true)) append("\nNot online on the tailnet (the tunnel may be stale — Test connection rebinds it)")
             st.optJSONArray("health")?.let { a -> if (a.length() > 0) append("\nTailscale warns: ").append((0 until a.length()).joinToString("; ") { a.getString(it) }) }
             st.optString("error").takeIf { it.isNotEmpty() }?.let { append("\nError: ").append(it) }
             append("\nEngine ").append(st.optString("version"))
         }
-        signIn.visibility = if (s == "Running") View.GONE else View.VISIBLE
+        s.running = now == "Running"
     }
 
     private fun signIn() {
@@ -158,20 +104,21 @@ class TailscaleTestActivity : Activity() {
         work.execute {
             val st = step("Ask for a sign-in link") { TailscaleEngine.json("POST", "/login", timeoutMs = 20_000) }
             val url = st?.optString("auth_url")?.takeIf { it.isNotEmpty() }
-            main.post { if (url != null) open(url) else toast("No sign-in link yet — try again in a moment") }
+            main.post { if (url != null) open(url) else { s.note = "No sign-in link yet — try again in a moment." } }
         }
     }
 
     private fun open(url: String) {
         runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-            .onFailure { toast("Couldn't open the sign-in page") }
+            .onFailure { s.note = "Couldn't open the sign-in page." }
     }
 
     // ------------------------------------------------------------ the test
 
     private fun test() {
-        val t = target.text.toString().trim().removePrefix("http://").removePrefix("https://").trimEnd('/')
-        if (!t.contains(':')) { toast("Give the address with its port, e.g. 100.101.102.103:3500"); return }
+        val t = s.target.trim().removePrefix("http://").removePrefix("https://").trimEnd('/')
+        if (!t.contains(':')) { s.note = "Give the address with its port, e.g. 100.101.102.103:3500."; return }
+        s.note = ""
         val token = Store.token(this)
         work.execute {
             say("—— Test connection to $t ——")
@@ -244,24 +191,6 @@ class TailscaleTestActivity : Activity() {
     private fun say(s: String) {
         AppLog.line("TAILSCALE", s)   // each step in Mandarin's one log too (item 425)
         synchronized(lines) { lines.append(s).append('\n') }
-        main.post { log.text = synchronized(lines) { lines.toString() } }
-    }
-
-
-    // ------------------------------------------------------------ bits
-
-    private fun button(t: String, onClick: () -> Unit) = Button(this).apply {
-        text = t; isAllCaps = false
-        setOnClickListener { onClick() }
-    }
-    private fun label(t: String) = TextView(this).apply { text = t; setTextColor(DIM); textSize = 13f; setPadding(0, px(14), 0, px(4)) }
-    private fun note(t: String) = TextView(this).apply { text = t; setTextColor(FAINT); textSize = 13f; setPadding(0, px(8), 0, 0) }
-    private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
-
-    private companion object {
-        const val BG = 0xFF0E1012.toInt()
-        const val WHITE = 0xFFFFFFFF.toInt()
-        const val DIM = 0xFFBFC7CE.toInt()
-        const val FAINT = 0xFF6B737A.toInt()
+        main.post { s.log = synchronized(lines) { lines.toString() } }
     }
 }

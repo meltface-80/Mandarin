@@ -3,6 +3,7 @@
   "shell": {
     "android/app/src/main/java/com/musicd/server/android/NativeShell.kt": "the native screens' frame: their navigation; it draws nothing of its own (the page's screens are the WebView's)",
     "android/app/src/main/java/com/musicd/server/android/ConnectScreen.kt": "the app's setup screen, before any server (item 606): which server, or Use offline; the page is the server's own, opened at its address, so it has no such screen to be kept the same as",
+    "android/app/src/main/java/com/musicd/server/android/TailscaleScreen.kt": "the phone's own Tailscale (item 607): signed in to the tailnet and the way to the server tested; the page is the server's own, reached over the tailnet already, so it has no such screen to be kept the same as",
     "android/app/src/main/java/com/musicd/server/android/Theme.kt": "Mandarin's colours and type for the native screens, as Material's theme; it draws nothing of its own",
     "android/app/src/main/java/com/musicd/server/android/RoomFollow.kt": "a room followed, and a cover fetched, for the screens that show them; it draws nothing of its own",
     "android/app/src/main/java/com/musicd/server/android/Covers.kt": "the covers a wall's tiles show, kept once fetched; it draws nothing of its own",

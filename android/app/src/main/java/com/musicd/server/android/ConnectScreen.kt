@@ -38,7 +38,8 @@ import com.musicd.server.client.ServerAddress
  * and Settings' own fields and buttons (FieldBox, PrimaryButton, SetupButton), not Android's plain widgets. The app's
  * alone, so the shell's (docs/specs/screens.json), not a screen of the contract: the page has no such screen. The port,
  * the address (left empty, the server is looked for on the Wi-Fi), the away address; Connect; the servers found, a
- * button each; and, under a rule, Use offline: the music on this phone with no server.
+ * button each; Sign in to Tailscale, away with the phone's own not signed in (item 607); and, under a rule, Use
+ * offline: the music on this phone with no server.
  */
 
 /** What the setup screen shows and has typed into it (ConnectActivity's, which acts on it). */
@@ -48,12 +49,17 @@ internal class ConnectState {
     var away by mutableStateOf("")
     var status by mutableStateOf("")
     var busy by mutableStateOf(false)
+    /** Away, and the phone not signed in to its own Tailscale (item 607): Sign in to Tailscale is offered. */
+    var tailscale by mutableStateOf(false)
     val found = mutableStateListOf<ServerAddress>()
 }
 
-/** The setup screen: [onConnect] to the server typed or looked for, [onFound] one of those found, [onOffline] the phone's music. */
+/**
+ * The setup screen: [onConnect] to the server typed or looked for, [onFound] one of those found, [onTailscale] the
+ * phone's own Tailscale to sign in to (away, item 607), [onOffline] the phone's music.
+ */
 @Composable
-internal fun ConnectScreen(s: ConnectState, onConnect: () -> Unit, onFound: (ServerAddress) -> Unit, onOffline: () -> Unit) {
+internal fun ConnectScreen(s: ConnectState, onConnect: () -> Unit, onFound: (ServerAddress) -> Unit, onTailscale: () -> Unit, onOffline: () -> Unit) {
     val dim = paletteColor(Palette.TEXT_DIM)
     val name = TextStyle(color = dim, fontSize = 12.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.W600)
     val faint = TextStyle(color = paletteColor(Palette.TEXT_FAINT), fontSize = 12.sp, lineHeight = 16.sp)
@@ -77,13 +83,15 @@ internal fun ConnectScreen(s: ConnectState, onConnect: () -> Unit, onFound: (Ser
             BasicTextField(s.away, { s.away = it }, Modifier.fillMaxWidth(), singleLine = true, textStyle = typed,
                 cursorBrush = SolidColor(paletteColor(Palette.ACCENT)), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go), keyboardActions = KeyboardActions(onGo = { onConnect() }),
                 decorationBox = { inner -> FieldBox(s.away.isEmpty(), "Found by itself when the server has Tailscale", inner) })
-            Text("The server's Tailscale address, e.g. 100.101.102.103 or musicd.tail1234.ts.net. Off your Wi-Fi the app uses it, and only this phone plays.",
+            Text("The server's Tailscale address, e.g. 100.101.102.103 or musicd.tail1234.ts.net. Off your Wi-Fi, Connect reaches it over this phone's own Tailscale.",
                 hinted, style = faint)
 
             PrimaryButton(if (s.busy) "Connecting…" else "Connect", !s.busy,
                 Modifier.padding(top = 20.dp).fillMaxWidth()
                     .clip(RoundedCornerShape(999.dp)).clickable(enabled = !s.busy, onClick = onConnect))
             if (s.status.isNotEmpty()) Text(s.status, Modifier.padding(top = 14.dp), color = dim, fontSize = 13.sp, lineHeight = 18.sp)
+            if (s.tailscale) SetupButton("Sign in to Tailscale", false, Modifier.padding(top = 12.dp).fillMaxWidth()
+                .clip(RoundedCornerShape(8.dp)).clickable(onClick = onTailscale))
             for (a in s.found)
                 SetupButton(a.toString(), s.busy, Modifier.padding(top = 8.dp).fillMaxWidth()
                     .clip(RoundedCornerShape(8.dp)).clickable(enabled = !s.busy) { onFound(a) })
