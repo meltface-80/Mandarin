@@ -4,7 +4,8 @@
 //
 //   { ok, version, albums, rooms, ffmpeg, soxr,
 //     transcode_cache: { files, bytes, running, queued }, audio_engine,
-//     busy: { any, playing, playing_in, scanning, making } — asked from this machine alone (item 389: Mandarin OS's upkeep) }
+//     busy: { any, playing, playing_in, scanning, making } — asked from this machine alone (item 389: Mandarin OS's upkeep),
+//     home — where this server is at home, said on the home network and the tailnet alone (item 607) }
 //
 // The rooms are the hub's (Playback/Hub.cs); the rest: the library's count,
 // ffmpeg, the conversions (made here since v0.8.40), and the audio engine,
@@ -34,6 +35,12 @@ internal static partial class Library
             ["transcode_cache"] = new JsonObject { ["files"] = files, ["bytes"] = bytes, ["running"] = running, ["queued"] = queued },
             ["audio_engine"] = AudioEngine.Version()
         };
+        // Where this server is at home (item 607): the app connecting from away, over the phone's own Tailscale, learns it
+        // here, so once home it goes over the Wi-Fi again. Said to a caller on the home network or the tailnet, never to
+        // one from the wider internet.
+        if (System.Net.IPAddress.TryParse(Caller.ClientIp(ctx), out var from) && Playback.Hub.Current is { } home
+            && (Addresses.Private(from) || Playback.Topology.IsCgnat(from.MapToIPv4().ToString())))
+            o["home"] = home.BaseUrl;
         // Asked from this machine alone (Mandarin OS's weekly upkeep, its system page): whether anything is under way, so
         // an update or a restart waits for nothing to be playing, scanned or made. Never said to another machine.
         // Playing (item 421): the rooms and phones playing Mandarin's own music, in use, as the Album Scanner counts them
