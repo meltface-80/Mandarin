@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed - The Opus test could fail on some build machines (item 590): libopus 1.6, which Mandarin OS's ffmpeg is built against, codes each side of a mono file doubled to stereo on its own, so on some processors the two sides come back apart by the float's rounding (−150 dB at most, below 24-bit's smallest step and inaudible). The test now holds them the same to within half a 24-bit step rather than bit for bit; the Opus made is as before
+
 ## v1.3.12
 
 Opus away from home made as Mallard makes it, Qobuz and Tidal too; Lossless to the phone as it is; the phone's signal path, checked byte for byte; no clipping on a USB DAC; genres on the share card from the start.
