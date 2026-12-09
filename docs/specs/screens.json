@@ -156,7 +156,7 @@
         "home": { "kind": "action", "label": "Home" },
         "library": { "kind": "action", "label": "Library" },
         "artists": { "kind": "action", "label": "Artists" },
-        "shelf": { "kind": "action", "label": "Shelf", "when": "Shelf is switched on (Settings → Wall Display), and not offline" },
+        "shelf": { "kind": "action", "label": "Shelf", "when": "Shelf is switched on (Settings → Wall Display & Shelf), and not offline" },
         "search": { "kind": "action", "label": "Search" }
       }
     },
@@ -693,7 +693,7 @@
       }
     },
     "settings": {
-      "page": "Settings (the side menu's Settings): over the whole screen, ✕ and Settings at the head, a row a section (its icon and name: Account, Music Folders, Services, Audio Devices, Library Scanner, Smart Picks, Home Screen, UI Settings, Wall Display, the app's Downloads, Away from home, Backup & restore, SQ-tool (its own page, opened beside Mandarin: item 288), Updates), the server's version and View on GitHub at the foot",
+      "page": "Settings (the side menu's Settings): over the whole screen, ✕ and Settings at the head, a row a section (its icon and name: Account, Music Folders, Services, Audio Devices, Library Scanner, Smart Picks, Home Screen, UI Settings, Wall Display & Shelf, the app's Downloads, Away from home, Backup & restore, SQ-tool (its own page, opened beside Mandarin: item 288), Updates), the server's version and View on GitHub at the foot",
       "native": ["android/app/src/main/java/com/musicd/server/android/SettingsScreen.kt"],
       "preview": false,
       "items": {
@@ -764,7 +764,7 @@
       }
     },
     "settings-display": {
-      "page": "Settings' Wall Display: Back, its title; the wall display on or off, and how often it turns over, with the seconds beside it; under them, Shelf on or off (item 598)",
+      "page": "Settings' Wall Display & Shelf: Back, its title; the wall display on or off, and how often it turns over, with the seconds beside it; under them, Shelf on or off (item 598), the switches spaced out (item 602)",
       "native": ["android/app/src/main/java/com/musicd/server/android/SettingsSetup.kt"],
       "preview": false,
       "items": {
