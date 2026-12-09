@@ -123,10 +123,10 @@ class ConnectActivity : ComponentActivity() {
      * saved as the server, [awayUrl] as the way away, and the phone is away over its own connection: then the sign-in.
      */
     private fun connectAway(awayUrl: String) {
-        val typed = ServerAddress.fromUrl(awayUrl) ?: return
+        val typed = ServerAddress.fromUrl(awayUrl) ?: return setBusy(false, "That away address doesn't look right")
         if (!TailscaleEngine.signedIn(this)) {
             s.tailscale = true
-            s.status = "Away from home, Mandarin reaches your server over this phone's own Tailscale. Sign in to Tailscale, then Connect."
+            setBusy(false, "Away from home, Mandarin reaches your server over this phone's own Tailscale. Sign in to Tailscale, then Connect.")
             return
         }
         s.tailscale = false
