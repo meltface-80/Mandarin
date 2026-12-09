@@ -17,7 +17,7 @@ object SettingsLists {
     val HOME = listOf(SettingsRow("account", "Account"), SettingsRow("folders", "Music Folders"), SettingsRow("streaming", "Services"),
         SettingsRow("playback", "Audio Devices"), SettingsRow("identify", "Library Scanner"),
         SettingsRow("smartpicks", "Smart Picks"), SettingsRow("homescreen", "Home Screen"), SettingsRow("ui", "UI Settings"),
-        SettingsRow("display", "Wall Display"), SettingsRow("downloads", "Downloads"), SettingsRow("away", "Away from home"),
+        SettingsRow("display", "Wall Display & Shelf"), SettingsRow("downloads", "Downloads"), SettingsRow("away", "Away from home"),
         SettingsRow("backup", "Backup & restore"), SettingsRow("sqtool", "SQ-tool"), SettingsRow("system", "Updates"))
 
     /** SQ-tool's address on the server (item 288): its own page, opened in the browser as it opens standalone. */
