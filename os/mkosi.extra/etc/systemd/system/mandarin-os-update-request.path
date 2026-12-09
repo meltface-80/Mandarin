@@ -1,0 +1,9 @@
+[Unit]
+Description=Mandarin OS: its update, as Mandarin asks for it
+ConditionPathIsMountPoint=/data
+
+[Path]
+PathExists=/run/mandarin-os/update-request/request
+
+[Install]
+WantedBy=multi-user.target

@@ -81,8 +81,9 @@ newest.
 
 ## Updates in place
 
-`os-update check|apply|auto` (item 401): the newest `mandarin-os-v*` release (a test image: the `test-os`
-pre-release), when newer than `/usr/lib/mandarin-os/VERSION`. Its system partition (`.root.raw.xz`) and kernel image
+`os-update check|apply|auto` (item 401): the newest `mandarin-os-v*` release, or the `test-os` pre-release on a box
+put on development builds (Reinstall Mandarin's channel, `MachineSettings/mandarin-channel.env`, item 600; a box never
+given one follows its image: a test image `test-os`), when newer than `/usr/lib/mandarin-os/VERSION`. Its system partition (`.root.raw.xz`) and kernel image
 (`.efi`), downloaded into `/data/MandarinOS/update`, each checked against its `.sha256` and its `.sig` (Mandarin's
 release key); written into the system partition not running (never the one running, never anything else), read back,
 grown, labelled `mandarin-os_<version>`; the box's own carried into it (`/etc/fstab`, `/etc/machine-id`, Samba's
@@ -107,6 +108,12 @@ computer again rather than wait (`mkosi.conf`). The system page's Settings tab a
 **Update and restart**, **Check for updates**; a daily timer checks, and the weekly upkeep runs `auto`. It never starts
 the computer again while apt or dpkg is at work (unattended-upgrade, not unattended-upgrades' own shutdown service), and
 the upkeep leaves Debian's updates for the next week while an update asked for on the system page is under way.
+
+From 0.1.19 Mandarin asks it too (item 589): Mandarin's Settings → Updates, in the app or on the page, at home or
+away, writes `check` or `apply` in `/run/mandarin-os/update-request/request` (a folder only Mandarin's group can write),
+and `mandarin-os-update-request.path` runs `update-request` as root, which asks `os-update` as the system page does (never
+while an update is under way, nor where no newer version was found) and writes what came of it beside it
+(`server/Mandarin.Server/Admin/OsUpdates.cs`).
 
 The boot test proves it end to end (`os/test/os-update-vm.sh`): a 9.9.9 and a broken 9.9.10 made from the image under
 test and signed with a key of its own, from a stand-in GitHub (`os/test/fake-os-release.js`), the installed disk told of

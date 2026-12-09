@@ -1,5 +1,21 @@
 # Mandarin OS changelog
 
+## v0.1.21
+
+- Changed - Mandarin OS's own updates follow the box's channel (item 600): a box put on development builds (Reinstall Mandarin's dev) is offered the test-os pre-release's Mandarin OS, whatever image it was installed from; one on the latest release, Mandarin OS's releases. A box never given a channel follows its image, as before. Each check says in the log which it looked at
+
+## v0.1.20
+
+- Changed - The system page's Away from home row says where it now is in Mandarin: Settings → Away from home (item 598, Settings on one page)
+
+## v0.1.19
+
+- New - Mandarin OS updated from Mandarin, at home or away (item 589): Mandarin's Settings → Updates (web and app) asks the box to check for a newer Mandarin OS, and to update to it and start again, as the system page does. Mandarin (as its own user) writes "check" or "apply" in /run/mandarin-os/update-request/request (a folder only Mandarin's group can write), and mandarin-os-update-request.path acts on it as root: the check waited for, the update started only where a newer version was found and none is under way; anything else is not acted on, the request removed either way, and what came of it written beside it for Mandarin. This version is taken once from the system page; from then on Mandarin can update the box
+
+## v0.1.18
+
+- New - Spotify is back in Mandarin (item 586): the box carries PulseAudio and libatomic again for Spotify's Soloist, and the firewall lets the Spotify app find Mandarin as a Spotify Connect speaker on the home network
+
 ## v0.1.17
 
 - New - Now Playing on the box's own screen (item 547): where Mandarin Bridge is installed beside Mandarin and a TV or receiver is on the box's HDMI port, the Bridge draws its Now Playing full screen on it (the cover, the track, how it goes out, where in it; Bridge 0.3.24, no browser on the box). The box's own screen (where to find Mandarin, networkreset, passwordreset) is Ctrl+Alt+F1, Now Playing Ctrl+Alt+F7
