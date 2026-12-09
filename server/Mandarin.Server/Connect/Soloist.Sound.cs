@@ -72,6 +72,7 @@ internal sealed partial class Soloist
                 Array.Copy(buf, usable, buf, 0, have - usable);
                 have -= usable;
                 Proof.See(chunk);
+                SoloistExact.Snap(chunk);   // Spotify's own values, as a 24-bit FLAC keeps them (item 596)
                 if (!saidOff && Proof.FirstOff is { } off)
                 {
                     saidOff = true;
