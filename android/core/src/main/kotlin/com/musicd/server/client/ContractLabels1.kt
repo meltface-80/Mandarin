@@ -1,7 +1,7 @@
 // Written by tools/quality/parity.js from docs/specs/screens.json (npm run parity -- write); never by hand.
 package com.musicd.server.client
 
-/** The screens contract's labels, part 1 of 3 (Contract.kt joins them). */
+/** The screens contract's labels, part 1 of 2 (Contract.kt joins them). */
 internal object ContractLabels1 {
     val labels: Map<String, List<String>> = mapOf(
         "now-playing.back" to listOf("Back"),
@@ -190,7 +190,6 @@ internal object ContractLabels1 {
         "menu.pitchfork" to listOf("Pitchfork"),
         "menu.qobuz" to listOf("Qobuz"),
         "menu.tidal" to listOf("Tidal"),
-        "menu.spotify" to listOf("Spotify"),
         "menu.shelf" to listOf("Shelf"),
         "menu.later" to listOf("Listen later"),
         "menu.history" to listOf("History"),
@@ -271,6 +270,8 @@ internal object ContractLabels1 {
         "settings.close" to listOf("Close settings"),
         "settings.item" to listOf("{section}"),
         "settings.repo" to listOf("View on GitHub"),
+        "settings-setup.back" to listOf("Back to settings"),
+        "settings-setup.item" to listOf("{page}"),
         "settings-account.back" to listOf("Back to settings"),
         "settings-account.ask" to listOf("Ask for a sign-in"),
         "settings-account.revoke" to listOf("Sign out"),
@@ -298,6 +299,8 @@ internal object ContractLabels1 {
         "settings-display.info" to listOf("About {setting}"),
         "settings-display.enabled" to listOf("Wall display"),
         "settings-display.seconds" to listOf("Display rotation interval in seconds"),
-        "settings-display.shelf" to listOf("Shelf"),
+        "settings-shelf.back" to listOf("Back to settings"),
+        "settings-shelf.info" to listOf("About {setting}"),
+        "settings-shelf.enabled" to listOf("Shelf"),
     )
 }

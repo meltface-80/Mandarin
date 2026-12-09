@@ -9,7 +9,6 @@
 //   POST /api/update/check    GitHub asked now, then the same
 //   POST /api/update/apply    the update made: { ok, status }, or 409 { error, status }
 //   GET  /api/update/bridges, POST /api/update/bridges/apply: the Mandarin Bridges' (Admin/BridgeUpdates.cs, item 291)
-//   GET  /api/update/os, POST /api/update/os/check|apply: Mandarin OS's own (Admin/OsUpdates.cs, item 589)
 //
 // The job "update" (Jobs.cs).
 using Mandarin.Server.Tags;
@@ -30,15 +29,6 @@ internal static partial class Library
         {
             var body = await System.Text.Json.Nodes.JsonNode.ParseAsync(ctx.Request.Body) as System.Text.Json.Nodes.JsonObject;
             var (status, said) = await Admin.BridgeUpdates.Apply((string?)body?["id"] ?? "");
-            await Http.Json(ctx, said, status);
-            return true;
-        }
-        // Mandarin OS's own update, from here at home or away (item 589, Admin/OsUpdates.cs).
-        if (HttpMethods.IsGet(m) && p == "/api/update/os") { await Http.Json(ctx, Admin.OsUpdates.State()); return true; }
-        if (HttpMethods.IsPost(m) && p is "/api/update/os/check" or "/api/update/os/apply")
-        {
-            var check = p.EndsWith("/check", StringComparison.Ordinal);
-            var (status, said) = await Admin.OsUpdates.Ask(check ? "check" : "apply", TimeSpan.FromSeconds(check ? 150 : 20));
             await Http.Json(ctx, said, status);
             return true;
         }

@@ -35,7 +35,6 @@ internal static partial class Transcoder
         if (HttpMethods.IsHead(ctx.Request.Method)) return;
         // This reader's number: the newest moves a making begun again (item 272).
         var ticket = Interlocked.Increment(ref job.Readers);
-        Interlocked.Increment(ref job.Following);
         var buf = new byte[256 * 1024];
         var aborted = ctx.RequestAborted;
         FileStream? fs = null;
@@ -104,11 +103,7 @@ internal static partial class Transcoder
             }
         }
         catch (OperationCanceledException) { /* the device went away */ }
-        finally
-        {
-            fs?.Dispose();
-            Interlocked.Decrement(ref job.Following);
-        }
+        finally { fs?.Dispose(); }
     }
 
     // A Range header's first range over [length] bytes: its first and last byte (the whole file where none is asked).

@@ -59,7 +59,7 @@ import android.widget.Toast
 
 /**
  * Now playing, native (stage N2 of old/plan-android-native.md, a
- * preview: Settings → UI Settings, on this phone), drawn as the
+ * preview: Settings → Setup → UI Settings, on this phone), drawn as the
  * page's (style.css, `.np-screen` and the hifi palette): the brass corner
  * discs and the tabs, the cover whole in the room the controls leave, the
  * track, its artists and album, the format badge, the level meter, the

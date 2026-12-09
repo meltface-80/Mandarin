@@ -2,11 +2,8 @@ package com.musicd.server.client
 
 import org.json.JSONObject
 
-/**
- * What /api/health says about a server — enough to know it is the right one. [home]: where it is at home (its base
- * URL), said on the home network and the tailnet alone (item 607); null where it isn't said.
- */
-data class Health(val version: String, val albums: Int, val rooms: Int, val ffmpeg: Boolean, val home: String? = null) {
+/** What /api/health says about a server — enough to know it is the right one. */
+data class Health(val version: String, val albums: Int, val rooms: Int, val ffmpeg: Boolean) {
     companion object {
         fun parse(j: JSONObject): Health {
             require(j.optBoolean("ok", false)) { "That isn't a MusicD Server" }
@@ -14,8 +11,7 @@ data class Health(val version: String, val albums: Int, val rooms: Int, val ffmp
                 version = j.optString("version", "?"),
                 albums = j.optInt("albums", 0),
                 rooms = j.optInt("rooms", 0),
-                ffmpeg = j.optBoolean("ffmpeg", false),
-                home = j.optString("home").takeIf { it.isNotBlank() }
+                ffmpeg = j.optBoolean("ffmpeg", false)
             )
         }
     }

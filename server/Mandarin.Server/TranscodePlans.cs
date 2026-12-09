@@ -65,9 +65,6 @@ internal sealed record ConvPlan(long Rate, int Bits, bool Hq, bool Exact, string
 internal sealed class ConvJob
 {
     public required string Key, Part, Final;
-    // The track it is made from (its path), and the devices reading it as it is made now (item 591: SpotifyMakes.cs).
-    public string Track = "";
-    public int Following;
     public volatile bool Done, Failed;
     public readonly TaskCompletionSource Finished = new(TaskCreationOptions.RunContinuationsAsynchronously);
     // Woken whenever ffmpeg writes (a reader waits on it rather than polling fast).

@@ -1,5 +1,5 @@
 // Features.cs — the parts of Mandarin that switch off whole (v1.0.2): the wall
-// display and Shelf, each with its switch on Settings → Wall Display (displayEnabled
+// display and Shelf, each with its switch in Settings → Setup (displayEnabled
 // and shelfEnabled). The wall display is on unless set off. Shelf is off on a
 // new install (NewInstall, written when the database is first made) and on
 // for one from before v1.0.2, which has no setting. Off, a part is off entirely:

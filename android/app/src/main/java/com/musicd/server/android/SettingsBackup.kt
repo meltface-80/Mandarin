@@ -275,3 +275,14 @@ private fun BackupTitle(text: String, info: Modifier) {
         Box(info.size(32.dp).padding(start = 4.dp), contentAlignment = Alignment.Center) { Text("ⓘ", color = paletteColor(Palette.TEXT_FAINT), fontSize = 13.sp, lineHeight = 13.sp) }
     }
 }
+
+/** A field's look (.settings-token-input): 34 tall, 8 round on the raised ground, 10 in, its [hint] faint while [empty]. */
+@Composable
+private fun FieldBox(empty: Boolean, hint: String, inner: @Composable () -> Unit) {
+    val shape = RoundedCornerShape(8.dp)
+    Box(Modifier.fillMaxWidth().height(34.dp).clip(shape).background(paletteColor(Palette.BG_ELEV_2)).border(1.dp, paletteColor(Palette.BORDER), shape).padding(horizontal = 10.dp),
+        contentAlignment = Alignment.CenterStart) {
+        if (empty) Text(hint, color = paletteColor(Palette.TEXT_FAINT), fontSize = 13.sp, lineHeight = 18.sp, maxLines = 1)
+        inner()
+    }
+}

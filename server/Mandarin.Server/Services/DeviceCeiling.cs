@@ -17,12 +17,11 @@ internal static class DeviceCeiling
         return p.Rate >= (trackRate > 0 ? trackRate : 44100) && p.Bits >= (trackBits > 0 ? trackBits : 16);
     }
 
-    /* The plan as the service is told it ([p].ToJs()), with whether the track goes as it is (as_is) for its ask, and whether it is made ahead of play (item 588). */
-    public static JsObj For(StreamTrack t, ConvPlan p, bool ahead = false)
+    /* The plan as the service is told it ([p].ToJs()), with whether the track goes as it is (as_is) for its ask. */
+    public static JsObj For(StreamTrack t, ConvPlan p)
     {
         var o = p.ToJs();
         o["as_is"] = TakesAsIs(t.SampleRate, t.Bits, p);
-        if (ahead) o["ahead"] = true;
         return o;
     }
 

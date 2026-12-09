@@ -63,7 +63,7 @@ internal static class RulesCommand
     private static List<object?> Each(object? list, Func<object?, object?> f) => L(list).Select(f).ToList();
     private static JsObj O(object? v) => v as JsObj ?? new JsObj();
 
-    public static readonly string[] Fns = ["mounts", "versions", "soapcall", "phoneplays", "uris", "cpu", "auth", "register", "ssdp", "engine", "local", "scorecall", "itunes", "shelf", "mbpack", "addresses", "librarycopy", "watchmisses", "logscrub", "daypick", "upsample", "dsdmod", "dither", "joins", "mqa", "toldasmade", "spotifyexact"];
+    public static readonly string[] Fns = ["mounts", "versions", "soapcall", "phoneplays", "uris", "cpu", "auth", "register", "ssdp", "engine", "local", "scorecall", "itunes", "shelf", "mbpack", "addresses", "librarycopy", "watchmisses", "logscrub", "daypick", "upsample", "dsdmod", "dither", "joins", "mqa"];
 
     public static JsObj Run(string fn, JsObj job) => fn switch
     {
@@ -83,9 +83,6 @@ internal static class RulesCommand
         "dsdmod" => Upsample.DsdRules.Run(job),
         "dither" => Upsample.DitherRules.Run(job),
         "joins" => Upsample.JoinRules.Run(job),
-        // A track told ahead while it is made (item 595, Renderers/Players.AsMade.cs): [readsAsMade, path] each.
-        "toldasmade" => new JsObj { ["told"] = Each(job["asks"], x => Renderers.Players.ToldAsMade(TJs.Truthy(At(x, 0)), TJs.IsNullish(At(x, 1)) ? null : S(At(x, 1)))) },
-        "spotifyexact" => Playback.SpotifyExactRules.Run(job),   // a Spotify track kept and proved bit for bit (item 596)
         "register" => RegisterFns(job),
         "local" => LocalFns(job),
         "addresses" => AddressFns(job).GetAwaiter().GetResult(),

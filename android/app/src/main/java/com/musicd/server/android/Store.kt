@@ -89,8 +89,6 @@ object Store {
      */
     fun offlineMode(context: Context): Boolean = prefs(context).getBoolean("offline_mode", false)
     fun setOfflineMode(context: Context, on: Boolean) { prefs(context).edit().putBoolean("offline_mode", on).apply() }
-    /** The phone's music only (Use offline, item 606): no server saved, Offline mode on; no sign-in needed. */
-    fun phoneOnly(context: Context): Boolean = server(context) == null && offlineMode(context)
 
     /** The side menu as last seen (core Menu.keep, item 122), for it to open the same. */
     fun menuKept(context: Context): String? = prefs(context).getString("menu_kept", null)

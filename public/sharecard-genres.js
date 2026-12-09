@@ -1,7 +1,7 @@
 // @ts-check
 /*
  * sharecard-genres.js — the album's genres on the share card (bug list item 566, as Mallard's items 199 and 212: "add
- * genres like Mallard"), drawn by sharecard.js while Settings → UI Settings → Genres on the share card is on
+ * genres like Mallard"), drawn by sharecard.js while Settings → Setup → UI Settings → Genres on the share card is on
  * (share-card-prefs.js; the server's switch, which /api/album/extras says as card.genres). The main genre first and up
  * to three more, each on a translucent chip, UNDER THE ARTIST in the words' block beside the cover, from the words'
  * left edge; a chip that doesn't fit its row starts the next, two rows at most, and none reaches into the duck tile's

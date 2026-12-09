@@ -4,8 +4,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /*
- * Settings, typed (the group T of old/plan-android-native.md, T1; bug list item 76): the list as the page has it
- * (Setup's pages on it since item 598), the server's version at the list's foot (settings.js's loadVersion), the devices signed in to the
+ * Settings, typed (the group T of old/plan-android-native.md, T1; bug list item 76): the list and Setup's list
+ * as the page has them, the server's version at the list's foot (settings.js's loadVersion), the devices signed in to the
  * account (settings-account.js). The API keys' page went in item 494: Mandarin carries its own, and Last.fm's went.
  */
 
@@ -13,16 +13,20 @@ import org.json.JSONObject
 data class SettingsRow(val pane: String, val title: String)
 
 object SettingsLists {
-    /** The Settings list, in the page's order: what was Setup's after Library Scanner (item 598), the app's Downloads before Away from home. */
+    /** The Settings list, in the page's order. */
     val HOME = listOf(SettingsRow("account", "Account"), SettingsRow("folders", "Music Folders"), SettingsRow("streaming", "Services"),
-        SettingsRow("playback", "Audio Devices"), SettingsRow("identify", "Library Scanner"),
-        SettingsRow("smartpicks", "Smart Picks"), SettingsRow("homescreen", "Home Screen"), SettingsRow("ui", "UI Settings"),
-        SettingsRow("display", "Wall Display & Shelf"), SettingsRow("downloads", "Downloads"), SettingsRow("away", "Away from home"),
+        SettingsRow("playback", "Audio Devices"), SettingsRow("identify", "Library Scanner"), SettingsRow("setup", "Setup"),
         SettingsRow("backup", "Backup & restore"), SettingsRow("sqtool", "SQ-tool"), SettingsRow("system", "Updates"))
 
     /** SQ-tool's address on the server (item 288): its own page, opened in the browser as it opens standalone. */
     const val SQ_TOOL = "/sq-tool/"
 
+    /** Setup's list, the app's Downloads before Away from home, as the page puts it in the app. */
+    val SETUP = listOf(SettingsRow("smartpicks", "Smart Picks"), SettingsRow("homescreen", "Home Screen"),
+        SettingsRow("ui", "UI Settings"), SettingsRow("display", "Wall Display"), SettingsRow("shelfset", "Shelf"),
+        SettingsRow("downloads", "Downloads"), SettingsRow("away", "Away from home"))
+
+    const val SETUP_DESC = "Smart Picks, the Home screen, the look, the wall display and Shelf, away from home"
     const val REPO = "https://github.com/meltface-80/Mandarin"
 
     /** The version at the list's foot, from /api/update/status: "Mandarin v1.0 (Build 17)"; null when there is none to say. */

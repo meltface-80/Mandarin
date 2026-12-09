@@ -2559,9 +2559,6 @@ input.vol-range {
 }
 .settings-block { padding: 4px 0; }
 .settings-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-/* Switches one under another, spaced out (item 602): Wall Display & Shelf's, and Home Screen's top three. */
-.settings-pane[data-pane="display"] .settings-block > .settings-row + .settings-row,
-.settings-pane[data-pane="homescreen"] .settings-block > .settings-row + .settings-row { margin-top: 14px; }
 .settings-label { font-size: 16px; color: var(--text); }
 /* Artist link in album modal */
 .modal-artist-link {

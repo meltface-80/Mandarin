@@ -52,13 +52,13 @@ internal abstract partial class Catalogue
     /* services.ofPath(p): the service a streamed track's path is of, once it is this server's; null for a file. */
     public static Catalogue? Of(string path)
     {
-        foreach (var s in new Catalogue?[] { Jobs.Qobuz, Jobs.Tidal, Jobs.Spotify })
+        foreach (var s in new Catalogue?[] { Jobs.Qobuz, Jobs.Tidal })
             if (s != null && path.StartsWith(s.TrackPath, StringComparison.Ordinal)) return s;
         return null;
     }
 
     /* services.isStreamed(p) */
-    public static bool IsStreamed(string path) => path.IndexOf("://track/", StringComparison.Ordinal) is var i and > 0 && path[..i] is "qobuz" or "tidal" or "spotify";
+    public static bool IsStreamed(string path) => path.StartsWith("qobuz://track/", StringComparison.Ordinal) || path.StartsWith("tidal://track/", StringComparison.Ordinal);
 
     /* The track's row, read now (a conversion handed over carries only its id). */
     public static StreamTrack? Row(long id)
@@ -81,17 +81,17 @@ internal abstract partial class Catalogue
      * never upsampled — unless a streamer was promised a rate (hq), or DSP or
      * a gain is in it. [p] is the plan the file is named by.
      */
-    public static async Task<(string Src, ConvPlan Plan, List<string>? Pieces)> Source(ConvTrack ct, ConvPlan p, bool ahead = false)
+    public static async Task<(string Src, ConvPlan Plan, List<string>? Pieces)> Source(ConvTrack ct, ConvPlan p)
     {
         var svc = Of(ct.Path) ?? throw new JsError("Cannot read properties of null (reading 'resolve')");
         var t = Row(ct.Id) ?? new StreamTrack(ct.Id, ct.Path, 0, 0, 0);
-        var r = await svc.Resolve(t with { Path = ct.Path }, DeviceCeiling.For(t, p, ahead));   // as_is: CD asked for where hi-res won't go as it is (item 561b); ahead: made before it plays (588)
+        var r = await svc.Resolve(t with { Path = ct.Path }, DeviceCeiling.For(t, p));   // as_is: CD asked for where hi-res won't go as it is (item 561b)
         var flac = (r.Mime.Length > 0 ? r.Mime : "audio/flac").Contains("flac", StringComparison.Ordinal);
         var same = r.Rate == p.Rate && r.Bits == p.Bits;
         var below = !p.Hq && r.Rate <= p.Rate && r.Bits <= p.Bits;
         var copy = p.Dsp == null && p.Gain == 0 && flac && (same || below) && !Upsample.MadeAsPlayed.Takes(p);   // made by Mandarin's own upsampler: never copied (item 440)
         StreamGiven.Record(ct.Id, p.Hq, r.Rate, r.Bits, copy);   // what came, for the signal path (item 561)
-        return (r.Src, copy ? p with { Copy = true, Rate = (long)r.Rate, Bits = (int)r.Bits } : Connect.SoloistExact.Unchanged(r.Mime, r.Rate, r.Bits, p) ? p with { Exact = true } : p, r.Pieces);   // Spotify's WAV, not dithered (item 596)
+        return (r.Src, copy ? p with { Copy = true, Rate = (long)r.Rate, Bits = (int)r.Bits } : p, r.Pieces);
     }
 
     /*

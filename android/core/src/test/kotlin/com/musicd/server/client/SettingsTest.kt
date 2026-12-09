@@ -38,12 +38,11 @@ class SettingsTest {
         assertNull(AccountDevices.passwordProblem("old", "longenough", "longenough"))
     }
 
-    @Test fun `the list in the page's order, Setup's pages on it, and Settings' address`() {
-        // One list (item 598): Setup's pages after Library Scanner, the app's Downloads before Away from home; no Setup, no Shelf page.
-        assertEquals(listOf("account", "folders", "streaming", "playback", "identify", "smartpicks", "homescreen", "ui", "display", "downloads", "away",
-            "backup", "sqtool", "system"), SettingsLists.HOME.map { it.pane })
-        assertEquals("Wall Display & Shelf", SettingsLists.HOME[8].title)   // item 602: Shelf's switch is on its page
-        assertEquals("no Share Card page (item 336)", false, SettingsLists.HOME.any { it.pane == "sharecard" })
+    @Test fun `the lists in the page's order, and Settings' address`() {
+        assertEquals(listOf("account", "folders", "streaming", "playback", "identify", "setup", "backup", "sqtool", "system"), SettingsLists.HOME.map { it.pane })
+        assertEquals("Downloads", SettingsLists.SETUP[5].title)
+        assertEquals("no Share Card page (item 336)", false, SettingsLists.SETUP.any { it.pane == "sharecard" })
+        assertEquals("no API Keys page (item 494)", "Away from home", SettingsLists.SETUP.last().title)
         assertEquals("settings/home", ShellRoute.settings())
         assertEquals("settings/metadata", ShellRoute.settings("metadata"))
     }
