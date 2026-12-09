@@ -153,7 +153,10 @@ internal static partial class SpotifyTracks
             int n;
             while ((n = await Task.Run(() => run.Read(buf, stop), CancellationToken.None)) > 0)
             {
+                var wasOff = proof.FirstOff;
                 proof.See(buf.AsSpan(0, n));
+                // Said the moment it is seen (item 601), as the signal path says the log does, not only once it is made.
+                if (wasOff is null && proof.FirstOff is { } first) Server.Log($"[spotify] {uri}: its sound isn't Spotify's bit for bit: a sample 0x{first:X8} off the 24-bit grid");
                 SoloistExact.Snap(buf.AsSpan(0, n));
                 await fs.WriteAsync(buf.AsMemory(0, n), CancellationToken.None);
                 m.Wrote(n);
@@ -172,7 +175,7 @@ internal static partial class SpotifyTracks
         var begun = m.From > 0 ? $" from {m.From.ToString("0.#", CultureInfo.InvariantCulture)} s" : "";
         Server.Log($"[spotify] {uri}: {made.ToString("0.0", CultureInfo.InvariantCulture)} s of {m.Seconds.ToString("0.#", CultureInfo.InvariantCulture)} s made{begun}{said}");
         // What its samples showed (item 596): bit for bit, or the first sample off Spotify's grid.
-        var off = proof.FirstOff is { } o ? $": a sample 0x{o:X8} off the 24-bit grid" : "";
+        var off = proof.FirstOff is { } o ? $": a sample 0x{o:X8} off the 24-bit grid" : proof.PutBack ? ", put back from PulseAudio's volume one step under 100%" : "";
         Server.Log($"[spotify] {uri}: its sound {(proof.Says() is { Length: > 0 } p ? p : "too little to prove")}{off}");
     }
 
