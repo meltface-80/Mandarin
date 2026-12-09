@@ -118,12 +118,13 @@ class MainActivity : androidx.activity.ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         holdUprightOnPhones()
-        if (intent?.action == ACTION_CHANGE_SERVER || Store.server(this) == null) {
+        val phoneOnly = Store.phoneOnly(this)   // Use offline before any server (item 606)
+        if (intent?.action == ACTION_CHANGE_SERVER || (Store.server(this) == null && !phoneOnly)) {
             openConnect()
             finish()
             return
         }
-        if (Store.token(this) == null) {
+        if (!phoneOnly && Store.token(this) == null) {
             openSignIn()
             finish()
             return

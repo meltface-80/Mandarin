@@ -121,6 +121,17 @@ class ConnectActivity : Activity() {
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = px(24) })
 
+        // No server yet, or not now (item 606): the music on this phone needs none.
+        col.addView(Button(this).apply {
+            text = "Use offline"
+            setOnClickListener { useOffline() }
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = px(8) })
+        col.addView(TextView(this).apply {
+            text = "Play the music on this phone now. To connect to your server later, switch Offline mode off in the menu."
+            setTextColor(0xFF6B737A.toInt())
+            textSize = 12f
+        })
+
         status = TextView(this).apply {
             setTextColor(0xFFBFC7CE.toInt())
             textSize = 14f
@@ -183,6 +194,13 @@ class ConnectActivity : Activity() {
         }
     }
 
+    private fun useOffline() {
+        Store.setOfflineMode(this, true)
+        startActivity(Intent(this, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK))
+        finish()
+    }
+
     private fun tryConnect(address: ServerAddress) {
         setBusy(true, "Connecting to $address…")
         work.execute {
@@ -191,6 +209,7 @@ class ConnectActivity : Activity() {
                 if (isFinishing) return@post
                 result.onSuccess { h ->
                     Store.setServer(this, address)
+                    Store.setOfflineMode(this, false)   // connected: to the server, not held offline (item 606)
                     setBusy(false, "Connected — ${h.albums} albums, ${h.rooms} Sonos rooms.")
                     startActivity(Intent(this, MainActivity::class.java)
                         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK))

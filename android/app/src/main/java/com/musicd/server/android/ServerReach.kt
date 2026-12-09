@@ -73,7 +73,7 @@ internal class ServerReach(private val a: MainActivity) {
      */
     fun go() {
         waitOver()
-        if (Store.server(a) == null) return a.openConnect()
+        if (Store.server(a) == null && !Store.offlineMode(a)) return a.openConnect()   // Use offline: the phone's music (item 606)
         if (Store.offlineMode(a) || !Away.hasNetwork(a)) { AppLog.line("REACH", if (Store.offlineMode(a)) "Offline mode on" else "no network"); return goOffline() }
         // No address to reach the server on at all (away, with no way there): offline, not a wait (v0.7.2).
         val base = Store.active(a)?.baseUrl ?: run { AppLog.line("REACH", "no address to reach the server on", anomaly = true); Away.recheck(a); goOffline(); return }
