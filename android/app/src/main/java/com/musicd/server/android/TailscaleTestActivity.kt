@@ -191,6 +191,6 @@ class TailscaleTestActivity : ComponentActivity() {
     private fun say(s: String) {
         AppLog.line("TAILSCALE", s)   // each step in Mandarin's one log too (item 425)
         synchronized(lines) { lines.append(s).append('\n') }
-        main.post { s.log = synchronized(lines) { lines.toString() } }
+        main.post { this@TailscaleTestActivity.s.log = synchronized(lines) { lines.toString() } }
     }
 }
