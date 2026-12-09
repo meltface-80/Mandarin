@@ -1,0 +1,83 @@
+namespace Mandarin.Tests;
+
+/// <summary>
+/// A Spotify track on the phone away from home (bug list item 603): asked for as Opus (?q=opus), it was made whole
+/// first, as a Qobuz track is, but Soloist makes a Spotify track only as fast as it plays, so nothing came for minutes;
+/// the phone's player gives up after 8 seconds of nothing, and started the track again, over and over, silent. Now
+/// its Opus is sent as it is made, from the first second, by the same chain (OpusChain.cs) with its +3 dB in the
+/// header; and kept once made whole, so the phone's report finds the file it was sent. Soloist and PulseAudio are the
+/// stand-ins (test/StandIns), the track twenty seconds of tone, played in real time.
+/// </summary>
+public sealed class SpotifyAwayTests
+{
+    [Test]
+    public async Task A_Spotify_track_away_comes_as_Opus_as_it_is_made_not_once_it_is_whole()
+    {
+        if (!OperatingSystem.IsLinux()) Assert.Skip("Spotify Soloist runs on Linux only");
+        Needs.Server(); Needs.Ffmpeg();
+        var bin = Directory.CreateTempSubdirectory("mandarin-spotify-bin-").FullName;
+        StandIn.Script("pulseaudio", Path.Combine(bin, "pulseaudio"));
+        var archive = SpotifyConnectTests.Archive();
+        await using var cdn = await FakeServer.Start(async ctx => { ctx.Response.ContentType = "application/gzip"; await ctx.Response.Body.WriteAsync(archive); });
+        await using var s = await Session.Started(env: new Dictionary<string, string>
+        {
+            ["PATH"] = bin + ":" + Environment.GetEnvironmentVariable("PATH"), ["SOLOIST_URL"] = cdn.Base + "/soloist_release_x86_64.tar.gz",
+            ["STANDIN_TRACK_MS"] = "20000"
+        });
+        s.Server.Exec("INSERT OR REPLACE INTO settings(key, value) VALUES('spotify', $1)", "{\"token\":\"standin\",\"user\":{\"id\":\"tester\"}}");
+        s.Server.Exec("INSERT INTO albums(key, title, artist, sort_title, sort_artist, dir, track_count, duration, max_rate, max_bits, lossless, container, compilation, added_at, updated_at) " +
+            "VALUES('spotify:alb123', 'Spotify Album', 'An Artist', 'spotify album', 'an artist', 'spotify://album/alb123', 1, 20, 44100, 24, 1, 'flac', 0, 1, 1)");
+        var album = (long)s.Server.Scalar("SELECT id FROM albums WHERE key = 'spotify:alb123'")!;
+        s.Server.Exec("INSERT INTO tracks(album_id, path, mtime, size, title, artist, album_artist, album, track_no, disc_no, duration, codec, container, sample_rate, bits, channels, lossless) " +
+            $"VALUES({album}, 'spotify://track/trk1', 0, 0, 'Song 1', 'An Artist', 'An Artist', 'Spotify Album', 1, 1, 20, 'flac', 'flac', 44100, 24, 2, 1)");
+        await s.Server.Reload();
+        var id = (long)s.Server.Scalar("SELECT id FROM tracks WHERE path = 'spotify://track/trk1'")!;
+        Assert.Equal(200, (await s.Api("settings/spotify-connect", new { api_key = SpotifyConnectTests.Key, room = "lounge-1" })).Status);
+        await Session.Until(async () => (string?)(await s.Api("settings/spotify-connect")).J["playback"] == "playing", 90000, "Soloist signed in");
+
+        // As the phone asks for it away: its first bytes, Opus, well inside the phone's 8 seconds (it used to wait the whole track).
+        using var req = new HttpRequestMessage(HttpMethod.Get, s.Base + $"/stream/t{id}.flac?q=opus");
+        req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", s.Token);
+        var asked = System.Diagnostics.Stopwatch.StartNew();
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using var r = await Http.Client.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, cts.Token);
+        Assert.Equal(200, (int)r.StatusCode);
+        Assert.Equal("audio/ogg", r.Content.Headers.ContentType?.MediaType);
+        await using var body = await r.Content.ReadAsStreamAsync(cts.Token);
+        var head = new byte[4];
+        await body.ReadExactlyAsync(head, cts.Token);
+        var first = asked.Elapsed.TotalSeconds;
+        Assert.True(first < 8, $"its first bytes after {first:0.0} s: the phone gives up at 8");
+        Assert.Equal("OggS", System.Text.Encoding.ASCII.GetString(head));
+
+        // All of it, as Soloist plays it: Opus of the twenty seconds, +3 dB in its header, as the chain makes it.
+        using var rest = new MemoryStream();
+        rest.Write(head);
+        await body.CopyToAsync(rest, cts.Token);
+        var opus = Path.Combine(Path.GetTempPath(), "mandarin-away-" + Guid.NewGuid().ToString("N") + ".opus");
+        await File.WriteAllBytesAsync(opus, rest.ToArray());
+        try
+        {
+            var (code, _, err) = FfmpegOut.Run(["-hide_banner", "-loglevel", "error", "-i", opus, "-f", "null", "-"]);
+            Assert.True(code == 0, err);
+            var (_, _, probe) = FfmpegOut.Run(["-hide_banner", "-i", opus, "-f", "null", "-"]);
+            Assert.Contains("Audio: opus", probe);
+            Assert.Matches(@"time=00:00:(19|2[0-2])\.", probe);   // the twenty seconds, whole
+            Assert.Equal(3.0, OpusHeaderGainDb(rest.ToArray()));
+        }
+        finally { File.Delete(opus); }
+
+        // Kept once whole, named for the track, so the phone's report of what it heard finds what it was sent.
+        await Session.Until(() => Task.FromResult(Directory.EnumerateFiles(Path.Combine(s.Lib.Data, "download-cache"), id + "-*.opus").Any()), 15000, "the Opus kept");
+        var kept = Directory.EnumerateFiles(Path.Combine(s.Lib.Data, "download-cache"), id + "-*.opus").Single();
+        Assert.Equal(rest.ToArray(), await File.ReadAllBytesAsync(kept));
+    }
+
+    // OpusHead's output gain (Q7.8 dB) of the first Ogg page.
+    private static double OpusHeaderGainDb(byte[] ogg)
+    {
+        var body = 27 + ogg[26];
+        Assert.Equal("OpusHead", System.Text.Encoding.ASCII.GetString(ogg, body, 8));
+        return (short)(ogg[body + 16] | (ogg[body + 17] << 8)) / 256.0;
+    }
+}

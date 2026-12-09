@@ -22,6 +22,8 @@ internal static class ServiceOpus
             ("reason", "from " + svc.Name + ", as it comes, for Opus")));
         var st = new StreamTrack(id, path, rate, bits, duration);
         if (HttpMethods.IsGet(ctx.Request.Method)) svc.Played(st, DeviceCeiling.For(st, plan));
+        // Spotify's is made only as fast as it plays: sent as it is made, never made whole first (item 603).
+        if (Connect.SpotifyOpus.Is(path)) return await Connect.SpotifyOpus.Answer(ctx, id, path, channels, duration);
         // Named by the stream quality setting where a file is named by its time, as the FLAC is.
         var tier = (long)svc.Tier();
         var job = Transcoder.Start(new ConvTrack(id, path, tier), plan);
