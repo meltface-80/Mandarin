@@ -15,7 +15,9 @@ data class SettingsRow(val pane: String, val title: String)
 object SettingsLists {
     /** The Settings list, in the page's order: what was Setup's after Library Scanner (item 598), the app's Downloads before Away from home. */
     val HOME = listOf(SettingsRow("account", "Account"), SettingsRow("folders", "Music Folders"), SettingsRow("streaming", "Services"),
-        SettingsRow("playback", "Audio Devices"), SettingsRow("identify", "Library Scanner"), SettingsRow("setup", "Setup"),
+        SettingsRow("playback", "Audio Devices"), SettingsRow("identify", "Library Scanner"),
+        SettingsRow("smartpicks", "Smart Picks"), SettingsRow("homescreen", "Home Screen"), SettingsRow("ui", "UI Settings"),
+        SettingsRow("display", "Wall Display"), SettingsRow("downloads", "Downloads"), SettingsRow("away", "Away from home"),
         SettingsRow("backup", "Backup & restore"), SettingsRow("sqtool", "SQ-tool"), SettingsRow("system", "Updates"))
 
     /** SQ-tool's address on the server (item 288): its own page, opened in the browser as it opens standalone. */
