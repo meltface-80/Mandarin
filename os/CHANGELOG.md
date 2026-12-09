@@ -1,5 +1,9 @@
 # Mandarin OS changelog
 
+## v0.1.21
+
+- Changed - Mandarin OS's own updates follow the box's channel (item 600): a box put on development builds (Reinstall Mandarin's dev) is offered the test-os pre-release's Mandarin OS, whatever image it was installed from; one on the latest release, Mandarin OS's releases. A box never given a channel follows its image, as before. Each check says in the log which it looked at
+
 ## v0.1.20
 
 - Changed - The system page's Away from home row says where it now is in Mandarin: Settings → Away from home (item 598, Settings on one page)

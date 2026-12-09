@@ -81,8 +81,9 @@ newest.
 
 ## Updates in place
 
-`os-update check|apply|auto` (item 401): the newest `mandarin-os-v*` release (a test image: the `test-os`
-pre-release), when newer than `/usr/lib/mandarin-os/VERSION`. Its system partition (`.root.raw.xz`) and kernel image
+`os-update check|apply|auto` (item 401): the newest `mandarin-os-v*` release, or the `test-os` pre-release on a box
+put on development builds (Reinstall Mandarin's channel, `MachineSettings/mandarin-channel.env`, item 600; a box never
+given one follows its image: a test image `test-os`), when newer than `/usr/lib/mandarin-os/VERSION`. Its system partition (`.root.raw.xz`) and kernel image
 (`.efi`), downloaded into `/data/MandarinOS/update`, each checked against its `.sha256` and its `.sig` (Mandarin's
 release key); written into the system partition not running (never the one running, never anything else), read back,
 grown, labelled `mandarin-os_<version>`; the box's own carried into it (`/etc/fstab`, `/etc/machine-id`, Samba's
