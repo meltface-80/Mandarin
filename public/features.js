@@ -1,9 +1,9 @@
 // @ts-check
 /*
  * features.js — the parts of Mandarin that switch off whole (v1.0.2), on the
- * page: Shelf's switch in Settings → Wall Display, under the wall display's (item 598), and the side menu's
- * Shelf and the row along the foot's (item 210), offered only while it is on. (The wall display's switch, on
- * the same page, is app.js's as before.)
+ * page: Shelf's switch in Settings → Setup → Shelf, and the side menu's
+ * Shelf and the row along the foot's (item 210), offered only while it is on. (The wall display's switch, on its own
+ * Setup page, is app.js's as before.)
  *
  * The server keeps the switch (/api/settings/shelf, on by default) and does
  * the rest: off, /shelf is a page saying so and the shelf's list is never

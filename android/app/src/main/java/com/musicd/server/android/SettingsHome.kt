@@ -54,7 +54,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /*
- * Settings → Home Screen natively (the group T of old/plan-android-native.md, T3; bug list item 81), as the
+ * Settings → Setup → Home Screen natively (the group T of old/plan-android-native.md, T3; bug list item 81), as the
  * page's (docs/specs/screens.json, settings-homescreen; settings-home.js renderHomeRowsList, style.css .home-row-item): the
  * greeting and Random Album, each on or off on this phone; then Home's rows in the owner's order, each with its handle, its
  * name (and why it can't be switched, where it can't) and its switch. Held by its handle a row follows the finger, the rows
@@ -121,13 +121,11 @@ internal fun HomeScreenPane(client: () -> ServerClient?, onBack: () -> Unit) {
                     prefs = setPagePref(context, "greeting", if (prefs.greeting) "off" else "on")
                 })
             }
-            RowGap()
             SetupRow("Random Album", Modifier.parity("settings-homescreen.name"), null) {
                 Toggle(prefs.random, Modifier.parity("settings-homescreen.random", Contract.label("settings-homescreen.random")).clickable {
                     prefs = setPagePref(context, "random", if (prefs.random) "off" else "on")
                 })
             }
-            RowGap()
             SetupRow("Album of the Day", Modifier.parity("settings-homescreen.name"), null) {
                 Toggle(prefs.aotd, Modifier.parity("settings-homescreen.aotd", Contract.label("settings-homescreen.aotd")).clickable {
                     prefs = setPagePref(context, "aotd", if (prefs.aotd) "off" else "on")

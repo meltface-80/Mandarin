@@ -4,7 +4,7 @@ import org.json.JSONObject
 
 /**
  * The album's genres on the share card (bug list item 566, as Mallard's items 199 and 212; the page's
- * sharecard-genres.js, the same numbers and rules): while Settings → UI Settings → Genres on the share card is on
+ * sharecard-genres.js, the same numbers and rules): while Settings → Setup → UI Settings → Genres on the share card is on
  * (the server's switch, which /api/album/extras says as card.genres), the main genre first and up to three more, each
  * on a translucent chip, under the artist in the words' block beside the cover, from the words' left edge; a chip that
  * doesn't fit its row starts the next, two rows at most, none reaching into the duck tile's column ([GAP_DUCK] short of

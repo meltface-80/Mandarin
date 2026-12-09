@@ -31,6 +31,6 @@ object CoverMark {
         if (page) Sizes(side * PAGE_CHIP, side * PAGE_INSET, side * PAGE_GLYPH, side * PAGE_ROUND)
         else Sizes(side * CHIP, side * INSET, side * GLYPH, side * ROUND)
 
-    /** The mark [source] wears: Qobuz's, TIDAL's or Spotify's; a file of the library (or anything else) none. */
-    fun of(source: String?): String? = source?.takeIf { it == "qobuz" || it == "tidal" || it == "spotify" }
+    /** The mark [source] wears: Qobuz's or TIDAL's; a file of the library (or anything else) none. */
+    fun of(source: String?): String? = source?.takeIf { it == "qobuz" || it == "tidal" }
 }

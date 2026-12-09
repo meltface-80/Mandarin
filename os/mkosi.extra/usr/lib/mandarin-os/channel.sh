@@ -6,8 +6,7 @@
 # (taken away, item 406), so the box stays where it was put, the upkeep's own reinstalls included. Reinstall Mandarin installs from it and keeps it in MachineSettings/mandarin-channel.env on the
 # data partition, which mandarin.service reads (mandarin.service.d/mandarin-os.conf), so Mandarin's own updates
 # (Settings → Updates) follow it too until the next Reinstall; on the data partition, Mandarin OS's own updates leave it
-# as it is. Mandarin OS's own updates follow it too (os-update, item 600): development builds take the test-os
-# pre-release's, the latest release Mandarin OS's releases. Mandarin Bridge stays on its releases.
+# as it is. Only Mandarin follows it: Mandarin OS and Mandarin Bridge stay on their releases.
 CHANNEL_DIR="${MANDARIN_OS_ROOT:-}/data/Installer"
 CHANNEL_OLD="${MANDARIN_OS_ROOT:-}/data/Storage/Installer"
 CHANNEL_SHARE="${MANDARIN_OS_ROOT:-}/data/Share/Installer"

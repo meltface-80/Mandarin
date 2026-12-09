@@ -1,7 +1,0 @@
-[Unit]
-Description=Mandarin OS: a check for its update, or the update, as Mandarin asked
-
-[Service]
-Type=oneshot
-ExecStart=/usr/lib/mandarin-os/update-request
-TimeoutStartSec=200

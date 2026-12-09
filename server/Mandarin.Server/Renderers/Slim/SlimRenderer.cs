@@ -28,8 +28,6 @@ internal sealed class SlimRenderer(string id, string name, Func<string, SlimPlay
     }
     public Task SetUri(string uri, string meta = "") { Player.SetUri(uri, meta); return Task.CompletedTask; }
     public Task SetNextUri(string uri, string meta = "") { Player.SetNextUri(uri, meta); return Task.CompletedTask; }
-    /* Whether it reads each track as a stream as it is made: connected, taking Mandarin's continuous PCM (item 595). */
-    public bool ReadsAsMade => connected(id)?.Runs != null;
 
     public Task<JsObj> GetTransportInfo() =>
         Task.FromResult(Jv.Obj(("CurrentTransportState", Player.State), ("CurrentTransportStatus", "OK"), ("CurrentSpeed", "1")));

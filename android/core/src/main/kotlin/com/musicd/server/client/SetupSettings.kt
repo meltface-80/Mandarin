@@ -72,7 +72,7 @@ data class AwayState(val available: Boolean, val enabled: Boolean, val state: St
 
     /** The help behind the note once connected: how the app, and anything else, reaches it. */
     fun connectedInfo(inApp: Boolean): String = "The Mandarin app on your Android phone uses it by itself away from home (after being home once, to learn the address); sign the phone in to Tailscale " +
-        (if (inApp) "under This phone below" else "in the app, under Settings → Away from home") + ". Anything else with Tailscale — an iPhone, a laptop — opens " + address.ifEmpty { "the address above" } + "."
+        (if (inApp) "under This phone below" else "in the app, under Settings → Setup → Away from home") + ". Anything else with Tailscale — an iPhone, a laptop — opens " + address.ifEmpty { "the address above" } + "."
     val signInInfo: String get() = "Opens Tailscale’s sign-in page. The server then joins your tailnet as “$hostname” — nothing else to install. Free for personal use."
 
     companion object {

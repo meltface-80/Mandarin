@@ -51,9 +51,9 @@ import kotlinx.coroutines.withContext
 
 /**
  * Settings, natively (the group T of old/plan-android-native.md, T1; bug list item 76), as the page draws it
- * over the whole screen (docs/specs/screens.json, settings; style.css #settings-overlay): ✕ and
- * Settings at the head, a row a section (its brass icon, its name; Setup's pages among them since item 598), the
- * server's version and View on GitHub at the foot. [pane]: "home", or a page the app draws ("account", in
+ * over the whole screen (docs/specs/screens.json, settings and settings-setup; style.css #settings-overlay): ✕ and
+ * Settings at the head, a row a section (its brass icon, its name), the server's version and View on GitHub at the
+ * foot; Setup's list under its Back. [pane]: "home", "setup", or a page the app draws ("account", in
  * SettingsPanes.kt); every page of it the app's own.
  */
 @Composable
@@ -67,17 +67,23 @@ internal fun SettingsScreen(pane: String, client: () -> ServerClient?, onBack: (
         "system" -> SettingsUpdates(client, onBack)
         "streaming" -> SettingsServices(client, onBack, open)
         "qobuz", "tidal" -> SettingsService(pane, client, onBack)
-        "spotify" -> SettingsSpotify(client, onBack)
         "downloads" -> SettingsDownloads(client, onBack)
         "downloads-albums" -> SettingsDownloads(client, onBack, albums = true)   // its albums at once (item 110)
         "folders" -> SettingsFolders(client, onBack)
         "identify" -> SettingsScanner(client, onBack)
         in SETUP_PANES -> SettingsSetupPane(pane, client, onBack)
+        "setup" -> SettingsFrame {
+            SettingsHead(Modifier.parity("settings-setup.back", Contract.label("settings-setup.back")).clip(CircleShape).clickable(onClick = onBack), R.drawable.np_back,
+                "Setup", Modifier.parity("settings-setup.heading"))
+            Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                for (row in SettingsLists.SETUP) SettingsNavRow(row, Modifier.parity("settings-setup.item", Contract.label("settings-setup.item", 0, row.title)).clip(RoundedCornerShape(10.dp)).clickable { open(row.pane) })
+            }
+        }
         else -> SettingsHome(client, onBack, open)
     }
 }
 
-/** The pages the app draws itself (what were Setup's small ones in SettingsSetup.kt, item 78; Services, item 87). */
+/** The pages the app draws itself (Setup's small ones in SettingsSetup.kt, item 78; Services, item 87); Setup is its list. */
 
 /** Settings' foot as last read (item 122). */
 private var lastVersion = com.musicd.server.client.SettingsKept.last("/api/update/status") { SettingsLists.version(it) } ?: "Mandarin"
@@ -127,10 +133,10 @@ internal fun SettingsNavRow(row: SettingsRow, modifier: Modifier) {
 }
 
 private val ICONS = mapOf("account" to R.drawable.st_account, "folders" to R.drawable.st_folders, "streaming" to R.drawable.st_services, "playback" to R.drawable.st_audio,
-    "identify" to R.drawable.st_scanner, "backup" to R.drawable.st_backup, "sqtool" to R.drawable.st_audio, "system" to R.drawable.st_updates,
+    "identify" to R.drawable.st_scanner, "setup" to R.drawable.st_setup, "backup" to R.drawable.st_backup, "sqtool" to R.drawable.st_audio, "system" to R.drawable.st_updates,
     "smartpicks" to R.drawable.st_smartpicks, "homescreen" to R.drawable.st_homescreen, "ui" to R.drawable.st_ui,
-    "display" to R.drawable.st_display, "downloads" to R.drawable.st_downloads,
-    "away" to R.drawable.st_away, "qobuz" to R.drawable.st_services, "tidal" to R.drawable.st_services, "spotify" to R.drawable.st_services)
+    "display" to R.drawable.st_display, "shelfset" to R.drawable.st_shelf, "downloads" to R.drawable.st_downloads,
+    "away" to R.drawable.st_away, "qobuz" to R.drawable.st_services, "tidal" to R.drawable.st_services)
 
 /**
  * A Settings screen's ground (#settings-overlay > .settings-sheet): the raised colour over the whole screen, 20 in at

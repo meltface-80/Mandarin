@@ -116,7 +116,7 @@ internal abstract partial class Catalogue
         o["available"] = true;
         o["quality"] = s.Quality;
         o["import"] = s.Import;
-        lock (importGate) { o["importing"] = importing != null; if (importing != null) ProgressInto(o); }
+        lock (importGate) o["importing"] = importing != null;
         var last = Extras.SavedSettings.Setting(Id + "LastImport");
         o["last_import"] = last is Undef ? null : last;
         o["kept"] = (double)KeptSet().Count;
@@ -156,7 +156,7 @@ internal abstract partial class Catalogue
         {
             if (importing != null) return importing;
             var run = Task.Run(RunImport);
-            var done = run.ContinueWith(t => { lock (importGate) { importing = null; ProgressReset(); } return t; }, TaskScheduler.Default).Unwrap();
+            var done = run.ContinueWith(t => { lock (importGate) importing = null; return t; }, TaskScheduler.Default).Unwrap();
             importing = done;
             return done;
         }
@@ -165,13 +165,13 @@ internal abstract partial class Catalogue
     private async Task<JsObj> RunImport()
     {
         var gen = generation;
-        var t0 = NowMs(); Reading(0, 0);   // said as it goes (item 594, ImportProgress.cs)
+        var t0 = NowMs();
         var want = await Wanted();
         var before = KeptSet();
-        double added = 0, failed = 0, fetched = 0, done = 0;
+        double added = 0, failed = 0, fetched = 0;
         foreach (var (id, hint) in want)
         {
-            Going(gen); await Brought(done++, want.Count);
+            Going(gen);
             try
             {
                 // Only what is new, or a week old (v0.7.10): an album here and read this week is kept as it is.
@@ -429,7 +429,7 @@ internal static class Import
     private static Timer? first, every, watch;
     private const long SixHours = 6 * 3600 * 1000;
 
-    internal static IEnumerable<Catalogue> Services() => new Catalogue?[] { Jobs.Qobuz, Jobs.Tidal, Jobs.Spotify }.OfType<Catalogue>();
+    internal static IEnumerable<Catalogue> Services() => new Catalogue?[] { Jobs.Qobuz, Jobs.Tidal }.OfType<Catalogue>();
     /* Signed in, with the import on. */
     internal static bool Wants(Catalogue s) => s.Connected() && s.Settings().Import;
 
@@ -470,7 +470,7 @@ internal static class Import
         try
         {
             if (!Jobs.Holds("import")) return;
-            var todo = Services().Where(s => Wants(s) && !(s is SpotifyCatalogue sp && sp.ImportedWithin(3600e3))).ToList();   // Spotify's allowance (item 500)
+            var todo = Services().Where(Wants).ToList();
             if (todo.Count == 0) return;
             _ = Task.Run(async () =>
             {
@@ -497,7 +497,7 @@ internal static class Import
         try
         {
             if (!Jobs.Holds("import")) return;
-            foreach (var s in Services().Where(s => s is not SpotifyCatalogue))   // Spotify's allowance: no watch (item 500)
+            foreach (var s in Services())
                 if (Wants(s)) _ = s.Watch().ContinueWith(t => { if (t.Exception?.InnerException is { } e) Server.Log($"[{s.Id}] watch: {Catalogue.Said(e)}"); }, TaskScheduler.Default);
         }
         catch (Exception e) { Server.Log($"[watch] {e.GetType().Name}: {e.Message}"); }
@@ -508,7 +508,7 @@ internal static class Import
     {
         if (!Jobs.Holds("import")) return null;
         var o = new JsObj();
-        foreach (var s in Services().Where(s => Wants(s) && s is not SpotifyCatalogue).ToList())
+        foreach (var s in Services().Where(Wants).ToList())
         {
             try { o[s.Id] = await s.Watch(); }
             catch (Exception e) { var err = new JsObj(); err["error"] = Catalogue.Said(e); o[s.Id] = err; }
@@ -527,7 +527,7 @@ internal static class Import
         if (!Jobs.Holds("import")) return false;
         if (afterRescan)
         {
-            var todo = Services().Where(s => Wants(s) && !(s is SpotifyCatalogue sp && sp.ImportedWithin(3600e3))).ToList();   // Spotify's allowance (item 500)
+            var todo = Services().Where(Wants).ToList();
             _ = Task.Run(async () =>
             {
                 foreach (var s in todo)

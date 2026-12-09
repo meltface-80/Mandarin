@@ -1,4 +1,4 @@
-// ShareCardSettings.cs — the share card's genres (bug list item 566, as Mallard's items 199 and 212): Settings →
+// ShareCardSettings.cs — the share card's genres (bug list item 566, as Mallard's items 199 and 212): Settings → Setup →
 // UI Settings → Genres on the share card, on until switched off (item 584; off at first before), kept here so both apps draw the same card and a backup
 // carries it (Backup.SettingsKeys):
 //   GET  /api/settings/share-card            { genres }

@@ -141,7 +141,7 @@ const DRIVER = `(async () => {
   // Settings → Home Screen: both listed at the top, then the Qobuz one switched off.
   $("#settings-toggle").click();
   await until(() => shown($('#settings-overlay .settings-view[data-view="home"]')));
-  for (const pane of ["homescreen"]) {
+  for (const pane of ["setup", "homescreen"]) {
     const row = [...document.querySelectorAll('#settings-overlay .settings-nav-item[data-pane="' + pane + '"]')].find(shown);
     if (!row) return Object.assign(out, { failed: "no " + pane });
     row.click();

@@ -42,8 +42,6 @@ internal static partial class Jobs
     // Qobuz's and Tidal's catalogue (v0.8.39, ServiceRoutes.cs): where each is asked.
     public static Services.QobuzCatalogue? Qobuz { get; private set; }
     public static Services.TidalCatalogue? Tidal { get; private set; }
-    // Spotify (items 497, 586): its account and saved albums, as Tidal's; where it is asked as set up (the tests' fakes).
-    public static Services.SpotifyCatalogue? Spotify { get; private set; }
 
     private static volatile bool started;
 
@@ -115,14 +113,7 @@ internal static partial class Jobs
         // Their albums' rows (v0.8.44): the covers kept in the data folder, beside the database. Tidal's sign-in (v0.8.47): where it is asked.
         Qobuz = new Services.QobuzCatalogue(Text(cfg["qobuz_url"])) { DataDir = dataDir };
         Tidal = new Services.TidalCatalogue(Text(cfg["tidal_url"]), Text(cfg["tidal_images_url"]), Text(cfg["tidal_auth_url"])) { DataDir = dataDir };
-        Spotify = new Services.SpotifyCatalogue(Text(cfg["spotify_url"]), Text(cfg["spotify_auth_url"]),
-            cfg["spotify_busy_wait_ms"] is JsonValue bw && bw.TryGetValue<double>(out var bwv) && bwv > 0 ? (int)bwv : 5000,
-            // One request to Spotify every two seconds at most (item 518); the tests' own gap.
-            cfg["spotify_interval_ms"] is JsonValue si && si.TryGetValue<double>(out var siv) && siv >= 0 ? (int)siv : 2000)
-        { DataDir = dataDir, PaceMs = cfg["spotify_pace_ms"] is JsonValue sp && sp.TryGetValue<double>(out var spv) && spv >= 0 ? (int)spv : 1000 };
-        // How often an import under way tells the library of its albums (item 594): every two minutes; the tests' own.
-        Services.Catalogue.ToldEveryMs = cfg["service_told_ms"] is JsonValue st && st.TryGetValue<double>(out var stv) && stv >= 0 ? stv : 120_000;
-        // What a service no longer here left behind (items 152, 531: iBroadcast's), and gone albums and tracks (item 179): gone before the library is read.
+        // What a service no longer here left behind (items 152, 525, 531: Spotify's and iBroadcast's), and gone albums and tracks (item 179): gone before the library is read.
         Orphans.Sweep(Log);
         if (Services.Leftovers.Remove(dataDir, Log)) _ = Library.Tell(new JsonObject { ["services"] = "changed" });
         // The playlists' settings and the albums they held, gone with the playlists.
@@ -168,14 +159,10 @@ internal static partial class Jobs
         Scans.Start(cfg, dataDir);
         // Playback whole (v0.8.49, stage 6): the hub.
         await Playback.Hub.Start(Playback.HubConfig.Of(cfg, dataDir, frontPort), Log);
-        // Spotify Connect through Soloist (item 501): with the hub, which plays it into a room.
-        Connect.SpotifyLive.Start(dataDir);
         // The month's prune of the services' albums only ever played from the browser (v0.8.44): daily.
         Services.Prune.Start();
         // Their import and the favourites' watch (v0.8.45): on the Node server's timers.
         Services.Import.Start(cfg);
-        // Spotify's albums' genres from MusicBrainz, an artist at a time (item 597).
-        Services.SpotifyGenres.Start(cfg);
         Server.Log("[jobs] made here: " + string.Join(", ", Names));
         // A library scan that ended before the work was set up: what follows it, made now.
         _ = Task.Run(async () =>
@@ -217,13 +204,11 @@ internal static partial class Jobs
 
     public static void Stop()
     {
-        Connect.SpotifyLive.Stop();
         Playback.Hub.Stop();
         Updater?.Stop();
         Scans.Stop();
         Services.Prune.Stop();
         Services.Import.Stop();
-        Services.SpotifyGenres.Stop();
         // What was playing from Qobuz reported over (v0.8.47), as the Node server's stop did: a few seconds at most.
         try { Qobuz?.Stop().Wait(TimeSpan.FromSeconds(5)); } catch (AggregateException) { /* reported or not, stopping */ }
         Tailscale?.Stop();

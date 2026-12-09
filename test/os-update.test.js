@@ -112,39 +112,6 @@ test("os-update check: a released Mandarin OS follows the newest release with a 
   } finally { box.cleanup(); gh.close(); }
 });
 
-test("os-update check: the box's channel chooses (item 600): development builds follow test-os, the latest release follows releases, whatever image it came from", { skip, timeout: 120000 }, async () => {
-  const key = testKey(), files = v => releaseFiles(v, key.privateKey, { system: Buffer.from("x") }).files;
-  const gh = await serveReleases({ "mandarin-os-v0.1.10": files("0.1.10"), "test-os": files("0.1.11") });
-  const released = makeBox({ from: "release" }), tested = makeBox({ from: "test-os" });
-  try {
-    const check = async (box, channel) => {
-      if (channel) box.put("data/MachineSettings/mandarin-channel.env", `MANDARIN_CHANNEL=${channel}\n`);
-      const r = await box.run("check", { MANDARIN_OS_UPDATE_API: gh.api });
-      assert.equal(r.status, 0, r.stderr);
-      return box.json("run/mandarin-os/os-update.json").available;
-    };
-    // The owner's box: installed from a released image, Mandarin put back from development builds.
-    assert.equal(await check(released, "dev"), "0.1.11", "a released image on development builds: test-os's");
-    assert.match(released.oslog(), /\[update\] looking for a newer Mandarin OS among development builds \(test-os\)/);
-    assert.equal(await check(released, "latest"), "0.1.10", "back on the latest release: releases'");
-    assert.equal(await check(tested, "latest"), "0.1.10", "a test image on the latest release: releases'");
-    assert.equal(await check(tested, "dev"), "0.1.11");
-  } finally { released.cleanup(); tested.cleanup(); gh.close(); }
-});
-
-test("os-update check: a box never given a channel follows its image, as before (item 600)", { skip, timeout: 120000 }, async () => {
-  const key = testKey(), files = v => releaseFiles(v, key.privateKey, { system: Buffer.from("x") }).files;
-  const gh = await serveReleases({ "mandarin-os-v0.1.10": files("0.1.10"), "test-os": files("0.1.11") });
-  const released = makeBox({ from: "release" }), tested = makeBox({ from: "test-os" });
-  try {
-    for (const [box, want] of [[released, "0.1.10"], [tested, "0.1.11"]]) {
-      const r = await box.run("check", { MANDARIN_OS_UPDATE_API: gh.api });
-      assert.equal(r.status, 0, r.stderr);
-      assert.equal(box.json("run/mandarin-os/os-update.json").available, want);
-    }
-  } finally { released.cleanup(); tested.cleanup(); gh.close(); }
-});
-
 test("os-update auto (the weekly upkeep): never a version that didn't start before; the computer started again once nothing plays", { skip, timeout: 180000 }, async () => {
   const key = testKey(), rel = releaseFiles("0.1.5", key.privateKey);
   const gh = await serveReleases({ "test-os": rel.files });
