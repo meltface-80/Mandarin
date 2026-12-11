@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed - A browser test of the page's errors in the log failed now and then (item 620): it read the log as soon as the refused promise was in it, before the last of the page's three errors, written a moment later, had arrived. It waits for all three now; what it checks is the same.
+
 ## v1.3.14
 
 The page laid out as the Android app's: a computer's browser shows the Wall Display alone; a tablet and a phone have the app's screens, the mini player docked and Shelf as the app draws it. With it, Audio Time Machine presets, its genres as tick boxes, and an exact release day for every album.
