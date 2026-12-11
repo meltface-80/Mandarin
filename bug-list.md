@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 618 | The page on a phone as the app's phone screens: the mini player docked as the app's, not a pill | `618-phone-as-app` | In progress |
 | 617 | The page on a tablet as the app's tablet screens: Home, genres, the album (three columns sideways), Now playing, Settings, the Focus sheet and the docked mini player | `617-tablet-as-app` | In progress |
 | 616 | No desktop layouts: a computer's browser shows the Wall Display alone (or the page saying to turn it on); the page on phones and tablets as the Android app's. First part: the desktop sent to the Wall Display, its own features gone | `616-web-matches-app` | In progress |
 | 614 | Audio Time Machine presets: six boxes across the top of its Settings page in Home's tiles' style, 1 to 6 or named; a tap loads one, a long press (or a tap on an empty one) saves the page's settings in it under a name; the one in use lit; every setting but where Time Drift has got to; on the page and in the Android app | `614-time-machine-presets` | In progress |
