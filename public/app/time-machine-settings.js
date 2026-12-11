@@ -1,8 +1,9 @@
 /* ------------------------------------------------------------------ */
 /*  Settings → Audio Time Machine (bug list item 611): Home's tiles    */
 /*  in their order, each on or off; the years and genres every tile    */
-/*  keeps to; each tile's own choices; how many albums know their      */
-/*  release day. Kept on the server for every device and in backups    */
+/*  keeps to (the genres ticked in a dropdown, item 612); each tile's  */
+/*  own choices; how many albums know their release day. Kept on the   */
+/*  server for every device and in backups                             */
 /*  (/api/settings/time-machine, TimeMachineRoutes.cs); each change is */
 /*  sent as it is made, and Home's tiles drawn again with it.          */
 /* ------------------------------------------------------------------ */
@@ -10,6 +11,8 @@
 const TM_MARKS = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 75];
 // The page's state as the server last answered ({ settings, genres, days, drift }).
 let tmSettings = null;
+// The genres left out as ticked so far while the dropdown is open, sent only on Save (item 612); null while it is shut.
+let tmGenresOut = null;
 
 /** The pane's state from the server, drawn. */
 async function loadTmSettings() {
@@ -79,21 +82,7 @@ function paintTmSettings() {
     const d = tmSettings.days;
     days.textContent = Number(d.known).toLocaleString() + " of " + Number(d.total).toLocaleString() + " albums know their release day";
   }
-  // The genres, the library's most first, each crossed out where it is left out; the ones left out the library hasn't, too.
-  const genres = document.getElementById("tm-genres");
-  if (genres) {
-    const out = (st.leaveOut || []).map(g => String(g).toLowerCase());
-    const names = (tmSettings.genres || []).map(g => g.name);
-    for (const g of st.leaveOut || []) if (!names.some(n => n.toLowerCase() === g.toLowerCase())) names.push(g);
-    genres.textContent = "";
-    for (const g of names) {
-      const left = out.includes(g.toLowerCase());
-      genres.appendChild(tmChip(g, left ? "is-not" : "", "settings-timemachine.genre", (left ? "Let in " : "Leave out ") + g, () => {
-        const next = left ? st.leaveOut.filter(x => x.toLowerCase() !== g.toLowerCase()) : (st.leaveOut || []).concat([g]);
-        saveTmSettings({ leaveOut: next });
-      }));
-    }
-  }
+  paintTmGenres(st);
   const marks = document.getElementById("tm-marks");
   if (marks) {
     marks.textContent = "";
@@ -106,6 +95,69 @@ function paintTmSettings() {
       }));
     }
   }
+}
+
+/** The genres' list: the library's, most albums first, then those left out the library hasn't. */
+function tmGenreNames(st) {
+  const names = (tmSettings.genres || []).map(g => g.name);
+  for (const g of st.leaveOut || []) if (!names.some(n => n.toLowerCase() === String(g).toLowerCase())) names.push(g);
+  return names;
+}
+
+/** Whether [g] is ticked, so let in, where [out] are the genres left out. */
+const tmTicked = (out, g) => !out.some(x => String(x).toLowerCase() === g.toLowerCase());
+
+/** The dropdown's words for [out] of the genres [names]: All genres, All but 4, or None. */
+function tmGenresWords(names, out) {
+  const left = names.filter(g => !tmTicked(out, g)).length;
+  return left === 0 ? "All genres" : left >= names.length ? "None" : "All but " + left;
+}
+
+/** The genres' dropdown: its words from what is saved; open, a tick box a genre, as ticked so far. */
+function paintTmGenres(st) {
+  const names = tmGenreNames(st);
+  const words = document.getElementById("tm-genres-words"), btn = document.getElementById("tm-genres-btn");
+  const drop = document.getElementById("tm-genres-drop"), list = document.getElementById("tm-genres");
+  if (words) words.textContent = tmGenresWords(names, st.leaveOut || []);
+  const open = tmGenresOut !== null;
+  if (btn) btn.setAttribute("aria-expanded", String(open));
+  if (drop) drop.classList.toggle("hidden", !open);
+  if (!list) return;
+  const top = list.scrollTop;
+  list.textContent = "";
+  for (const g of names) {
+    const row = document.createElement("label");
+    row.className = "tm-genre";
+    row.dataset.parity = "settings-timemachine.genre";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = tmTicked(tmGenresOut || st.leaveOut || [], g);
+    const said = () => cb.setAttribute("aria-label", (cb.checked ? "Leave out " : "Let in ") + g);
+    said();
+    cb.addEventListener("change", () => {
+      const out = (tmGenresOut || []).filter(x => String(x).toLowerCase() !== g.toLowerCase());
+      tmGenresOut = cb.checked ? out : out.concat([g]);
+      said();
+    });
+    const tick = document.createElement("span");
+    tick.className = "tm-tick";
+    tick.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>';
+    const name = document.createElement("span");
+    name.className = "tm-genre-name";
+    name.textContent = g;
+    row.append(cb, tick, name);
+    list.appendChild(row);
+  }
+  list.scrollTop = top;
+}
+
+/** The genres' dropdown opened with what is saved, or shut with what was ticked thrown away; [out] sent when saved. */
+function setTmGenres(open, out) {
+  const st = tmSettings && tmSettings.settings;
+  if (!st) return;
+  tmGenresOut = open ? (st.leaveOut || []).slice() : null;
+  paintTmGenres(st);
+  if (out) saveTmSettings({ leaveOut: out });
 }
 
 /** The tiles, a row each: the handle that drags it, its name, its switch (Home Screen's rows' look, settings-home.js). */
@@ -179,7 +231,7 @@ function dragTmTile(list, li, grip, tiles) {
 
 (function initTmSettings() {
   const nav = document.querySelector('.settings-nav-item[data-pane="timemachine"]');
-  if (nav) nav.addEventListener("click", loadTmSettings);
+  if (nav) nav.addEventListener("click", () => { tmGenresOut = null; loadTmSettings(); });
   const on = (id, ev, fn) => { const el = document.getElementById(id); if (el) el.addEventListener(ev, () => fn(el)); };
   const year = v => (v === "" ? null : Number(v));
   on("tm-from", "change", el => saveTmSettings({ from: year(el.value) }));
@@ -188,6 +240,9 @@ function dragTmTile(list, li, grip, tiles) {
   on("tm-widen", "change", el => saveTmSettings({ widen: el.checked }));
   on("tm-drift-from", "change", el => saveTmSettings({ driftFrom: Number(el.value) }));
   on("tm-drift-step", "change", el => saveTmSettings({ driftStep: el.value }));
+  on("tm-genres-btn", "click", () => setTmGenres(tmGenresOut === null));
+  on("tm-genres-cancel", "click", () => setTmGenres(false));
+  on("tm-genres-save", "click", () => setTmGenres(false, tmGenresOut || []));
   on("tm-drift-restart", "click", () => saveTmSettings({ restart: true }));
   on("tm-look-up", "click", async (el) => {
     el.disabled = true;

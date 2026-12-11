@@ -8,6 +8,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -31,20 +39,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.musicd.server.client.Contract
 import com.musicd.server.client.Palette
 import com.musicd.server.client.TimeMachineTiles
+import com.musicd.server.client.TmSettings
 
 /*
  * Settings → Audio Time Machine's own pieces (bug list item 611; SettingsTimeMachine.kt draws the page): the tiles' list,
- * as Home Screen's rows are (.home-row-item), and a chip of the genres or the birthdays (.lib-chip).
+ * as Home Screen's rows are (.home-row-item), the genres' dropdown of tick boxes (item 612), and a chip of the birthdays
+ * (.lib-chip).
  */
 
 /**
@@ -114,30 +122,80 @@ private fun TmTileRow(name: String, on: Boolean, last: Boolean, held: Boolean, d
     }
 }
 
-/** A genre's chip: crossed out where it is left out; a tap leaves it out, or lets it back in. */
+/**
+ * The genres' dropdown (.tm-genres-btn, item 612): how many are left out ([words]) and its caret, turned up and in the
+ * accent's edge while [open]; [onTap] opens or shuts it.
+ */
 @Composable
-internal fun GenreChip(genre: String, out: Boolean, onTap: () -> Unit) {
-    Box(Modifier.parity("settings-timemachine.genre", Contract.label("settings-timemachine.genre", if (out) 1 else 0, genre)).chip(false, out).clickable(onClick = onTap)
-        .padding(horizontal = 12.dp, vertical = 7.dp)) { ChipText(genre, false, out) }
+internal fun GenresBox(words: String, open: Boolean, onTap: () -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    Row(Modifier.parity("settings-timemachine.genres", Contract.label("settings-timemachine.genres")).clickable(onClick = onTap).widthIn(min = 150.dp).height(37.dp).clip(shape).background(paletteColor(Palette.BG_ELEV_2))
+        .border(1.dp, paletteColor(if (open) Palette.ACCENT else Palette.BORDER), shape).padding(start = 16.dp, end = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(words, Modifier.weight(1f, fill = false), color = paletteColor(Palette.TEXT), fontSize = 15.sp, lineHeight = 19.sp, maxLines = 1, softWrap = false)
+        Spacer(Modifier.weight(1f))
+        Icon(painterResource(R.drawable.st_caret), contentDescription = null, tint = paletteColor(Palette.TEXT_DIM), modifier = Modifier.size(16.dp).rotate(if (open) 180f else 0f))
+    }
+}
+
+/**
+ * The dropdown opened (.tm-genres-drop): a tick box for each of [names], ticked where let in by [out] (those left out so
+ * far), [onTick] turning one; Cancel and Save at its foot, either shutting it, Save sending what is ticked.
+ */
+@Composable
+internal fun GenresDrop(names: List<String>, out: List<String>, onTick: (String) -> Unit, onCancel: () -> Unit, onSave: () -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    Column(Modifier.padding(top = 8.dp).fillMaxWidth().clip(shape).background(paletteColor(Palette.BG_ELEV_2)).border(1.dp, paletteColor(Palette.BORDER), shape)) {
+        Column(Modifier.heightIn(max = 340.dp).verticalScroll(rememberScrollState())) {
+            for ((i, g) in names.withIndex()) {
+                val on = TmSettings.ticked(out, g)
+                Row(Modifier.parity("settings-timemachine.genre", Contract.label("settings-timemachine.genre", if (on) 0 else 1, g)).clickable { onTick(g) }
+                    .fillMaxWidth().heightIn(min = 44.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    TickBox(on)
+                    Text(g, color = paletteColor(if (on) Palette.TEXT else Palette.TEXT_DIM), fontSize = 15.sp, lineHeight = 19.sp)
+                }
+                if (i < names.lastIndex) Box(Modifier.fillMaxWidth().height(1.dp).background(paletteColor(Palette.BORDER)))
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(paletteColor(Palette.BORDER)))
+        Row(Modifier.fillMaxWidth().background(paletteColor(Palette.BG_ELEV)).padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
+            SetupButton("Cancel", false, Modifier.parity("settings-timemachine.genres-close", Contract.label("settings-timemachine.genres-close")).clickable(onClick = onCancel))
+            val pill = RoundedCornerShape(8.dp)
+            Box(Modifier.parity("settings-timemachine.genres-save", Contract.label("settings-timemachine.genres-save")).clickable(onClick = onSave)
+                .heightIn(min = 36.dp).clip(pill).background(paletteColor(Palette.ACCENT)).padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+                Text("Save", color = paletteColor(Palette.ON_ACCENT), fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.W600)
+            }
+        }
+    }
+}
+
+/** A tick box (.tm-tick): 22, 6 round; ticked, filled in the accent with its tick, else an edge in the faint. */
+@Composable
+private fun TickBox(on: Boolean) {
+    val shape = RoundedCornerShape(6.dp)
+    Box(Modifier.size(22.dp).clip(shape).let { if (on) it.background(paletteColor(Palette.ACCENT)) else it.border(2.dp, paletteColor(Palette.TEXT_FAINT), shape) },
+        contentAlignment = Alignment.Center) {
+        if (on) Icon(painterResource(R.drawable.dv_tick), contentDescription = null, tint = paletteColor(Palette.ON_ACCENT), modifier = Modifier.size(14.dp))
+    }
 }
 
 /** A birthday's chip: in brass where Turning marks it. */
 @Composable
 internal fun MarkChip(age: Int, on: Boolean, onTap: () -> Unit) {
-    Box(Modifier.parity("settings-timemachine.mark", Contract.label("settings-timemachine.mark", if (on) 1 else 0, age.toString())).chip(on, false).clickable(onClick = onTap)
-        .padding(horizontal = 12.dp, vertical = 7.dp)) { ChipText(age.toString(), on, false) }
+    Box(Modifier.parity("settings-timemachine.mark", Contract.label("settings-timemachine.mark", if (on) 1 else 0, age.toString())).chip(on).clickable(onClick = onTap)
+        .padding(horizontal = 12.dp, vertical = 7.dp)) { ChipText(age.toString(), on) }
 }
 
-/** A chip's ground (.lib-chip): plain, [on] (in brass), or [not] (in red: a genre left out); a pill with its edge. */
-private fun Modifier.chip(on: Boolean, not: Boolean): Modifier {
+/** A chip's ground (.lib-chip): plain, or [on] in brass; a pill with its edge. */
+private fun Modifier.chip(on: Boolean): Modifier {
     val pill = RoundedCornerShape(999.dp)
-    return clip(pill).background(if (on) paletteColor(Palette.ACCENT_SOFT) else if (not) Color(0x29E8836B) else paletteColor(Palette.BG_ELEV_2))
-        .border(1.dp, paletteColor(if (on) Palette.ACCENT else if (not) Palette.DANGER else Palette.BORDER), pill)
+    return clip(pill).background(paletteColor(if (on) Palette.ACCENT_SOFT else Palette.BG_ELEV_2)).border(1.dp, paletteColor(if (on) Palette.ACCENT else Palette.BORDER), pill)
 }
 
-/** A chip's words: 12.5 at 600, dim unless [on] or [not], struck through where [not]. */
+/** A chip's words: 12.5 at 600, dim unless [on]. */
 @Composable
-private fun ChipText(text: String, on: Boolean, not: Boolean) {
-    Text(text, color = paletteColor(if (on || not) Palette.TEXT else Palette.TEXT_DIM), fontSize = 12.5.sp, lineHeight = 17.sp, fontWeight = FontWeight.W600,
-        textDecoration = if (not) TextDecoration.LineThrough else null)
+private fun ChipText(text: String, on: Boolean) {
+    Text(text, color = paletteColor(if (on) Palette.TEXT else Palette.TEXT_DIM), fontSize = 12.5.sp, lineHeight = 17.sp, fontWeight = FontWeight.W600)
 }

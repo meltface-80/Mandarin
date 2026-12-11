@@ -64,16 +64,21 @@ class TimeMachineTest {
         assertEquals(listOf(10, 25, 40, 50), s.marks)
         assertEquals("Now at January 1965", s.driftNow)
         assertEquals("0 of 3 albums know their release day", s.daysText)
-        // The library's genres first, then those left out it hasn't, each crossed out.
-        val chips = s.genreChips()
-        assertTrue(chips.first { it.first == "Rock" }.let { !it.second })
-        assertEquals(listOf("Christmas", "Holiday", "Spoken Word", "Comedy"), chips.filter { it.second }.map { it.first })
+        // The library's genres first, then those left out it hasn't, those unticked (item 612).
+        val names = s.genreNames
+        assertTrue(TmSettings.ticked(s.leaveOut, "Rock"))
+        assertEquals(listOf("Christmas", "Holiday", "Spoken Word", "Comedy"), names.filterNot { TmSettings.ticked(s.leaveOut, it) })
+        assertEquals(names.size, names.distinctBy { it.lowercase() }.size)
+        assertEquals("All but 4", TmSettings.genresWords(names, s.leaveOut))
+        assertEquals("All genres", TmSettings.genresWords(names, emptyList()))
+        assertEquals("None", TmSettings.genresWords(names, names))
     }
 
     @Test fun `what a change sends`() {
         val s = TmSettings.parse(answer("time_machine_settings"))
-        assertEquals(listOf("Holiday", "Spoken Word", "Comedy"), s.leaveOutWith("christmas"))
-        assertEquals(listOf("Christmas", "Holiday", "Spoken Word", "Comedy", "Jazz"), s.leaveOutWith("Jazz"))
+        // A genre ticked is let in, unticked left out; the dropdown's Save sends what is left out.
+        assertEquals(listOf("Holiday", "Spoken Word", "Comedy"), TmSettings.tickedWith(s.leaveOut, "christmas"))
+        assertEquals(listOf("Christmas", "Holiday", "Spoken Word", "Comedy", "Jazz"), TmSettings.tickedWith(s.leaveOut, "Jazz"))
         assertEquals(listOf(10, 25, 50), s.marksWith(40))
         assertEquals(listOf(10, 25, 40, 50, 60), s.marksWith(60))
         assertNull("Turning keeps one birthday", s.copy(marks = listOf(40)).marksWith(40))
