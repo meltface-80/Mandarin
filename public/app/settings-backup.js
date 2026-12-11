@@ -22,7 +22,7 @@
   const toast = (m, kind) => { if (window.__showToast) window.__showToast(m, kind); };
   // This device's screen settings: what a person sets, never caches.
   const PAGE_KEYS = ["rra-ui-text", "rra-ui-title", "rra-ui-menu", "rra-ui-cols", "rra-ui-tile", "rra-ui-greeting", "rra-ui-random", "rra-zone", "rra-library-view",
-    "rra-album-view", "rra-filter", "rra-np-reduced"];
+    "rra-album-view", "rra-filter"];
   let info = null;
   const SEALED = "Its passphrase (it was sealed with one)";
   const fmtBytes = n => n >= 1e9 ? (n / 1e9).toFixed(1) + " GB" : n >= 1e6 ? Math.round(n / 1e6) + " MB" : Math.max(1, Math.round(n / 1e3)) + " KB";

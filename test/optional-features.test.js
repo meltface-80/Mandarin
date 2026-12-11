@@ -86,7 +86,7 @@ test("off is off: the pages say so with no script, and what only they ask for is
 test("the page: Shelf's switch in Setup, the side menu's Shelf, and a Shelf or wall display left open when switched off", { skip: noBrowser, timeout: 180000 }, async (t) => {
   const { base, token, api } = await started(t);
   await api("settings/shelf", { enabled: true });   // a new install: off until switched on
-  const b = await Browser.launch({ width: 1440, height: 900, mouse: true });
+  const b = await Browser.launch({ width: 1180, height: 820 });   // a tablet: a desktop sees the wall display alone (item 616)
   t.after(() => b.close());
   const open = (p) => b.page(base + p, { cookies: [{ name: "musicd_session", value: token, url: base }] });
   const SETUP = `

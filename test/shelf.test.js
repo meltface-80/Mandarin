@@ -137,7 +137,7 @@ test("Shelf in a browser", { skip: (!haveFfmpeg() && "ffmpeg is not installed") 
   const { createServer } = require("./server");
   const srv = createServer({ port: PORT, musicDir: lib.music, dataDir: lib.data, serverIp: "127.0.0.1", sonosHosts: [ports.host(0)], upnpMulticast: false, identify: false });
   await srv.start();
-  const b = await Browser.launch({ width: 1440, height: 900, mouse: true });
+  const b = await Browser.launch({ width: 1440, height: 900 });
   try {
     const token = await signIn(B);
     const H = { Authorization: "Bearer " + token };

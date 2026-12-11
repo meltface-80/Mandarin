@@ -72,7 +72,7 @@ test("Random Album: chosen, then offered", { skip: (!haveFfmpeg() && "ffmpeg is 
     };
 
     await t.test("nothing plays until a choice; Queue sends the album, says so and closes", async () => {
-      const r = await run({ width: 1440, height: 900, mouse: true }, `
+      const r = await run({ width: 1440, height: 900 }, `
         const out = {};
         out.opened = await choose();
         out.playedBefore = plays().length;
@@ -112,7 +112,7 @@ test("Random Album: chosen, then offered", { skip: (!haveFfmpeg() && "ffmpeg is 
     });
 
     await t.test("one Escape closes the popup and nothing under it", async () => {
-      const r = await run({ width: 1440, height: 900, mouse: true }, `
+      const r = await run({ width: 1440, height: 900 }, `
         const albums = (await (await fetch("/api/library/albums?count=5")).json()).albums;
         window.__openAlbum(albums[0], {});
         await until(() => !$("#album-modal").classList.contains("hidden"));
@@ -127,7 +127,7 @@ test("Random Album: chosen, then offered", { skip: (!haveFfmpeg() && "ffmpeg is 
     });
 
     await t.test("Play now plays it in the zone", async () => {
-      const r = await run({ width: 1440, height: 900, mouse: true }, `
+      const r = await run({ width: 1440, height: 900 }, `
         await choose();
         ov().querySelector('[data-kind="play_now"]').click();
         await until(() => !open());

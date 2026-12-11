@@ -7,12 +7,9 @@
   if (!pane || !window.__uiPrefs) return;
   const sels = { text: "ui-text-select", title: "ui-title-select", menu: "ui-menu-select", layout: "ui-layout-select", tile: "ui-tile-select" };
   function paint() {
-    const desk = window.__uiPrefs.isDesktop();
     for (const [k, id] of Object.entries(sels)) {
       const el = document.getElementById(id);
       if (!el) continue;
-      // +75% and +100% are offered on a desktop only.
-      el.querySelectorAll("option[data-desktop]").forEach(o => { o.hidden = !desk; o.disabled = !desk; });
       el.value = window.__uiPrefs.get(k);
     }
   }

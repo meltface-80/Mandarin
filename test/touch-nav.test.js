@@ -2,7 +2,7 @@
 /*
  * touch-nav.test.js — the touch layout (v0.9.6; public/touchnav.js, the
  * "touch layout" section of style.css), in a browser at a phone's and a
- * tablet's sizes, both ways round, and a desktop's:
+ * tablet's sizes, both ways round (a desktop sees the wall display alone, item 616):
  *   - along the foot: Menu, Home, Library, Artists, Shelf while it is switched on, and Search, in
  *     that order, the mini player above them; on Home no top bar, the greeting at the top
  *     (item 296: the menu the row's first again, on every screen; Home's top left from item 210);
@@ -23,7 +23,6 @@
  *   - while a field has the keyboard, in the Android app (android.css) the
  *     row and the mini player give way; a browser's keyboard goes over them;
  *     Now playing keeps the row (item 296), its screen ending above it;
- *   - a desktop (a mouse) keeps its top bar and never shows the row.
  */
 const ports = require("./ports");
 const test = require("node:test");
@@ -188,7 +187,7 @@ const DRIVER = `(async () => {
   return out;
 })()`;
 
-test("the touch layout: Menu, Home, Library, Artists, Shelf when on and Search along the foot, on every screen and Now playing too, on a phone and a tablet; a desktop as it was", { skip, timeout: 240000 }, async () => {
+test("the touch layout: Menu, Home, Library, Artists, Shelf when on and Search along the foot, on every screen and Now playing too, on a phone and a tablet", { skip, timeout: 240000 }, async () => {
   const lib = makeLibrary();
   const { createServer } = require("./server");
   const srv = createServer({ port: PORT, musicDir: lib.music, dataDir: lib.data, serverIp: "127.0.0.1", sonosHosts: [], upnpMulticast: false, identify: false });
@@ -196,7 +195,7 @@ test("the touch layout: Menu, Home, Library, Artists, Shelf when on and Search a
   try {
     const token = await signIn(B);
     await scanned(B, { Authorization: "Bearer " + token }, st => st.index_count === 3, "3 albums in");
-    for (const [w, h, touch] of [[390, 844, true], [844, 390, true], [820, 1180, true], [1180, 820, true], [1440, 900, false]]) {
+    for (const [w, h, touch] of [[390, 844, true], [844, 390, true], [820, 1180, true], [1180, 820, true]]) {
       const size = `${w}x${h}${touch ? "" : " (a mouse)"}`;
       const b = await Browser.launch({ width: w, height: h, mouse: !touch });
       let r;
@@ -205,11 +204,6 @@ test("the touch layout: Menu, Home, Library, Artists, Shelf when on and Search a
         r = await page.eval(DRIVER);
         assert.deepEqual(page.errors, [], size);
       } finally { await b.close(); }
-      if (!touch) {
-        assert.equal(r.nav, false, size + ": a desktop has no row");
-        assert.equal(r.menuInBar, true, size + ": its menu is in the top bar, as before");
-        continue;
-      }
       assert.equal(r.nav, true, size + ": the row is shown");
       assert.equal(r.menuInBar, false, size + ": the menu is the row's, not the top bar's");
       assert.deepEqual(r.order, ["Menu", "Home", "Library", "Artists", "Search"], size + ": Shelf off, five, Menu first");

@@ -71,8 +71,8 @@ test("the Library wall: only the rows near the view are tiles, and the wall work
     if (Date.now() - t0 > 60000) throw new Error("the library wasn't indexed");
     await new Promise(r => setTimeout(r, 200));
   }
-  // Without a mouse (a touch screen: `content-visibility` on a wall's tiles, style.css), then with one (a desktop).
-  for (const mouse of [false, true]) {
+  // A touch screen (`content-visibility` on a wall's tiles, style.css); a desktop sees the wall display alone (item 616).
+  for (const mouse of [false]) {
     await t.test(mouse ? "with a mouse" : "without a mouse", async (t) => {
       const b = await Browser.launch({ width: 1280, height: 800, mouse });
       t.after(() => b.close());
@@ -97,7 +97,7 @@ async function wall(t, page) {
       return { tiles: tiles().length, last: !!tileOf(${N - 1}), cols: cols() };
     })()`);
     assert.equal(r.last, true, "the last album is drawn");
-    assert.equal(r.cols, 9, "a desktop's nine columns");
+    assert.equal(r.cols, 9, "nine columns at 1280 wide");
     assert.ok(r.tiles <= 400, "tiles in the page at the end of 3,000 albums: " + r.tiles);
   });
 

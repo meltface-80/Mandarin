@@ -81,7 +81,7 @@ test("the album view's sections under the review", { skip: rules || (!haveFfmpeg
     deezerBaseUrl: base, mbBaseUrl: dead, wikipediaBaseUrl: dead, fanartBaseUrl: dead, itunesBaseUrl: dead });
   await srv.start();
   const token = await signIn(B);
-  const b = await Browser.launch({ width: 1440, height: 900, mouse: true });
+  const b = await Browser.launch({ width: 1440, height: 900 });
   try {
     const H = { Authorization: "Bearer " + token };
     await scanned(B, H, st => st.index_count >= 7, "7 albums in");
