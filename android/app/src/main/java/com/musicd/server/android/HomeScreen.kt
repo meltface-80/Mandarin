@@ -167,7 +167,7 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
             if (prefs.random || tmTiles.isNotEmpty() || aotd != null) item("today") {
                 Column {
                     TimeMachineStrip(prefs, spin, prefs.random, tmTiles, tmBusy, ::randomAlbum, ::timeMachine,
-                        aotd?.let { a -> { AlbumTile(a, prefs, coverPx, client, badge = "★ Today", fourLines = true) { open(listOf(a), 0) } } })
+                        aotd?.let { a -> @Composable { AlbumTile(a, prefs, coverPx, client, badge = "★ Today", fourLines = true) { open(listOf(a), 0) } } })
                     Spacer(Modifier.height(ROW_GAP))
                 }
             }
