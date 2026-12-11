@@ -8,7 +8,7 @@ namespace Mandarin.Tests;
 /// The play history read from an index (Schema.Indexes.cs): every query the server makes of its plays, as written in
 /// its code and planned by SQLite on the database the server makes, reads by an album, by a time, or from an index
 /// alone; never every play's row, as it did through plays(album_id) for "album_id IS NOT NULL" (46–105 ms on 40,000
-/// plays). Home's history by time (plays_ts); Not played, Most played and the radio from plays_album_ts. And what
+/// plays). Home's history by time (plays_ts), and A Year Ago's days between two times; Not played, Most played and the radio from plays_album_ts. And what
 /// they answer, the same as before.
 /// </summary>
 public sealed partial class PlayHistoryIndexTests
@@ -40,7 +40,8 @@ public sealed partial class PlayHistoryIndexTests
         c.Open();
         var plans = queries.ToDictionary(q => q, q => Plan(c, q));
         static bool Bounded(string line) => !line.Contains("plays", StringComparison.Ordinal) || line.Contains("COVERING INDEX", StringComparison.Ordinal)
-            || line.Contains("(album_id=?", StringComparison.Ordinal) || line.Contains("(ts>?)", StringComparison.Ordinal);
+            || line.Contains("(album_id=?", StringComparison.Ordinal) || line.Contains("(ts>?)", StringComparison.Ordinal)
+            || line.Contains("(ts>? AND ts<?)", StringComparison.Ordinal);   // a time between two: fewer rows than from one on
         var unbounded = plans.Where(p => !p.Value.All(Bounded)).Select(p => p.Key + " → " + string.Join("; ", p.Value)).ToList();
         Assert.True(unbounded.Count == 0, "reads every play's row:\n" + string.Join("\n", unbounded));
         // The ones Home, the album wall's Most played and the radio wait on, by name.
@@ -48,6 +49,8 @@ public sealed partial class PlayHistoryIndexTests
         Assert.StartsWith("SEARCH plays USING INDEX plays_ts (ts>?)", PlanOf("SELECT album_id, MAX(ts) AS ts FROM plays WHERE ts >= $1"));
         Assert.Equal("SEARCH plays USING COVERING INDEX plays_album_ts (album_id>?)", PlanOf("SELECT DISTINCT album_id FROM plays WHERE ts >= $1"));
         Assert.Equal("SEARCH plays USING COVERING INDEX plays_album_ts (album_id>?)", PlanOf("SELECT album_id, COUNT(*) AS n, MAX(ts) AS t FROM plays"));
+        // Audio Time Machine's A Year Ago (item 610): the plays of a few days a year back, between two times.
+        Assert.StartsWith("SEARCH plays USING INDEX plays_ts (ts>? AND ts<?)", PlanOf("SELECT album_id, MAX(ts) FROM plays WHERE ts >= $1 AND ts < $2"));
     }
 
     [Test]

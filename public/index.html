@@ -273,12 +273,13 @@
       </div>
       <div id="home-sections">
         <!-- Random Album and Album of the day, under the greeting with no heading
-             (v0.6.1). Not a Home row: always there, and not in the reorderable
+             (v0.6.1); since item 611 two rows of three small tiles (Random Album and
+             the Audio Time Machine's, time-machine.js), the day's album at the right. Not a Home row: always there, and not in the reorderable
              list — the "Not played" row they used to lead now holds only
              unplayed albums. Inside #home-sections so search hides it with the
              rows and it takes the rows' gutter; applyHomeLayout APPENDS the
              rows, so this stays first. -->
-        <div id="home-today" class="home-carousel home-carousel-1row home-today" aria-label="Random album and album of the day"></div>
+        <div id="home-today" class="home-today" aria-label="Random Album, the Audio Time Machine and the album of the day"></div>
         <!-- data-row is the row's identity. The Home Screen settings page and
              the loader both read it from the HOME_ROWS table in app.js, so the
              list you reorder and the rows that render cannot drift apart.
@@ -1241,6 +1242,14 @@
               <span class="settings-nav-title">Setup</span>
             </span>
           </button>
+          <button data-parity="settings.item" class="settings-nav-item" type="button" data-pane="timemachine">
+            <span class="settings-nav-ico" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/><path d="M12 8v4.2l2.8 1.8"/></svg>
+            </span>
+            <span class="settings-nav-txt">
+              <span class="settings-nav-title">Audio Time Machine</span>
+            </span>
+          </button>
           <button data-parity="settings.item" class="settings-nav-item" type="button" data-pane="backup">
             <span class="settings-nav-ico" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -1278,6 +1287,90 @@
             </svg>
             <span>View on GitHub</span>
           </a>
+        </div>
+      </div>
+
+      <!-- Audio Time Machine (item 611): Home's tiles beside Random Album and what they choose (time-machine-settings.js;
+           the rules are the server's, TimeMachine.cs). -->
+      <div class="settings-view settings-pane hidden" data-view="pane" data-pane="timemachine">
+        <div class="settings-pane-head">
+          <button class="settings-back" type="button" data-settings-back aria-label="Back to settings" data-parity="settings-timemachine.back">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <h2 data-parity="settings-timemachine.heading">Audio Time Machine</h2>
+        </div>
+
+        <div class="settings-block">
+          <div class="settings-note" data-parity="settings-timemachine.note">The tiles beside Random Album under Home's greeting, each choosing an album with one tap. Hold the handle to drag a tile to a new place.</div>
+          <ul class="home-rows-list" id="tm-tiles-list"></ul>
+        </div>
+
+        <div class="settings-block">
+          <div class="settings-row">
+            <span class="settings-label" data-parity="settings-timemachine.name">From the year</span>
+            <select id="tm-from" class="settings-select" data-parity="settings-timemachine.from" aria-label="From the year"></select>
+          </div>
+          <div class="settings-row">
+            <span class="settings-label" data-parity="settings-timemachine.name">To the year</span>
+            <select id="tm-to" class="settings-select" data-parity="settings-timemachine.to" aria-label="To the year"></select>
+          </div>
+          <div class="settings-row">
+            <span class="settings-label" data-parity="settings-timemachine.name">Qobuz and Tidal albums</span>
+            <label class="switch" data-parity="settings-timemachine.services">
+              <input type="checkbox" id="tm-services" aria-label="Qobuz and Tidal albums">
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+          <div class="settings-note" data-parity="settings-timemachine.note">Every tile keeps to these years, and to the library's own albums unless Qobuz's and Tidal's are let in.</div>
+        </div>
+
+        <div class="settings-block">
+          <div class="settings-row"><span class="settings-label" data-parity="settings-timemachine.name">Leave out</span></div>
+          <div class="lib-chips tm-chips" id="tm-genres"></div>
+          <div class="settings-note" data-parity="settings-timemachine.note">No tile chooses an album of a genre crossed out. Tap a genre to leave it out, and again to let it back in.</div>
+        </div>
+
+        <div class="settings-block">
+          <div class="settings-row">
+            <span class="settings-label" data-parity="settings-timemachine.name">No album that day? Widen to the days either side</span>
+            <label class="switch" data-parity="settings-timemachine.widen">
+              <input type="checkbox" id="tm-widen" aria-label="Widen to the days either side">
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+          <div class="settings-note" data-parity="settings-timemachine.note">On This Day and A Year Ago look three days either side of today when today has nothing.</div>
+        </div>
+
+        <div class="settings-block">
+          <div class="settings-row">
+            <span class="settings-label" data-parity="settings-timemachine.name">Time Drift starts in</span>
+            <select id="tm-drift-from" class="settings-select" data-parity="settings-timemachine.drift-from" aria-label="Time Drift starts in"></select>
+          </div>
+          <div class="settings-row">
+            <span class="settings-label" data-parity="settings-timemachine.name">Each album moves the clock on</span>
+            <select id="tm-drift-step" class="settings-select" data-parity="settings-timemachine.drift-step" aria-label="Each album moves the clock on">
+              <option value="1m">1 month</option><option value="3m">3 months</option><option value="1y">1 year</option>
+            </select>
+          </div>
+          <div class="settings-row">
+            <span class="settings-label" id="tm-drift-now" data-parity="settings-timemachine.drift-now"></span>
+            <button id="tm-drift-restart" class="settings-update-btn" type="button" data-parity="settings-timemachine.drift-restart">Start again</button>
+          </div>
+          <div class="settings-note" data-parity="settings-timemachine.note">Time Drift plays the albums in the order they came out, each one moving its clock on.</div>
+        </div>
+
+        <div class="settings-block">
+          <div class="settings-row"><span class="settings-label" data-parity="settings-timemachine.name">Birthdays Turning marks</span></div>
+          <div class="lib-chips tm-chips" id="tm-marks"></div>
+          <div class="settings-note" data-parity="settings-timemachine.note">Turning chooses albums reaching one of these ages in the coming week, or the month when the week has none.</div>
+        </div>
+
+        <div class="settings-block">
+          <div class="settings-row">
+            <span class="settings-label" id="tm-days" data-parity="settings-timemachine.days"></span>
+            <button id="tm-look-up" class="settings-update-btn" type="button" data-parity="settings-timemachine.look-up">Look up</button>
+          </div>
+          <div class="settings-note" data-parity="settings-timemachine.note">On This Day and Turning go by an album's release day. Where its tags give only the year, Mandarin asks MusicBrainz after each scan; Look up asks now.</div>
         </div>
       </div>
 
@@ -2022,6 +2115,8 @@
       <div class="random-pick-art" id="random-pick-art" data-parity="random-pick.art"></div>
       <p class="random-pick-title" id="random-pick-title" data-parity="random-pick.title"></p>
       <p class="random-pick-artist" id="random-pick-artist" data-parity="random-pick.artist"></p>
+      <!-- Why an Audio Time Machine tile chose it (item 611): "Released 11 December 1973". -->
+      <p class="random-pick-line hidden" id="random-pick-line" data-parity="random-pick.line"></p>
       <div class="random-pick-actions">
         <button class="confirm-btn confirm-primary" type="button" data-kind="play_now" data-parity="random-pick.play-now">Play now</button>
         <button class="confirm-btn" type="button" data-kind="play_next" data-parity="random-pick.play-next">Play next</button>

@@ -2,8 +2,10 @@
 # /usr/lib/mandarin-os/os-update check|apply|auto — Mandarin OS updated in place (item 401, 0.1.4): the newest version
 # written beside the one running, into the system disk's other system partition, and started; the one running left as
 # it is to go back to (boot.sh says how the computer starts).
-#   check  whether a newer Mandarin OS is out: the newest mandarin-os-v* release; a test image's (update-from, written by
-#          os/build.sh) the test-os pre-release's. In /run/mandarin-os/os-update.json for the system page.
+#   check  whether a newer Mandarin OS is out: as the box's channel says (channel.sh, item 600), development builds the
+#          test-os pre-release's, the latest release the newest mandarin-os-v* release; a box never given one as its
+#          image was built (update-from, os/build.sh: a test image test-os). In /run/mandarin-os/os-update.json for the
+#          system page.
 #   apply  the system page's Update and restart: its system partition and kernel image downloaded into
 #          /data/MandarinOS/update, each one's checksum and signature (Mandarin's release key) checked; the partition
 #          not running written, read back, grown and labelled mandarin-os_<version>; this box's own settings carried into
@@ -23,6 +25,12 @@ API="${MANDARIN_OS_UPDATE_API:-https://api.github.com/repos/meltface-80/Mandarin
 # Mandarin's release key, its public half (server/Mandarin.Server/Admin/ReleaseKey.cs, linux-install.sh).
 KEY="${MANDARIN_OS_UPDATE_KEY:-MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEWPo7em6WGTi2IICIB2POcOia7Hc/jFNK6MPlL1MQn4huS0EYMTfqkpxyaqL8hXOk297sBISqi0j463Tr+NZFXQ==}"
 FROM="$(cat "$LIB/update-from" 2>/dev/null || echo release)"
+# The box's channel, as Reinstall Mandarin last kept it (channel.sh), chooses where Mandarin OS comes from too (item
+# 600): a box put on development builds takes test-os's, whatever image it was installed from.
+case "$(sed -n 's/^MANDARIN_CHANNEL=//p' "$R/data/MachineSettings/mandarin-channel.env" 2>/dev/null | tail -n 1)" in
+  dev) FROM=test-os ;;
+  latest) FROM=release ;;
+esac
 RUN="$R/run/mandarin-os"
 NOW="$RUN/os-update.json"
 WORK="$R/data/MandarinOS/update"
@@ -64,6 +72,7 @@ newest() {
 
 check() {
   local n v
+  oslog INFO "[update] looking for a newer Mandarin OS among $([ "$FROM" = test-os ] && echo "development builds (test-os)" || echo "its releases")"
   put --arg c "$(date -u '+%Y-%m-%d %H:%M UTC')" '.checked = $c | .error = "" | .state = "idle" | .progress = null | .said = ""'
   if ! n="$(newest)"; then
     put '.error = "GitHub couldn'"'"'t be reached to look for a newer Mandarin OS"'

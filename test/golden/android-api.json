@@ -456,5 +456,108 @@
         "year": 1997
       }
     }
+  },
+  "time_machine": {
+    "path": "/api/time-machine",
+    "answer": {
+      "day": "\u003Cday\u003E",
+      "tiles": [
+        {
+          "id": "otd",
+          "on": true,
+          "count": 0,
+          "line": "\u003Cday and month\u003E",
+          "widened": true
+        },
+        {
+          "id": "turning",
+          "on": true,
+          "count": 0,
+          "mark": null,
+          "label": "Turning"
+        },
+        {
+          "id": "drift",
+          "on": true,
+          "line": "Jan 1965",
+          "at": "1965-01-01"
+        },
+        {
+          "id": "ago",
+          "on": true,
+          "count": 0
+        },
+        {
+          "id": "spin",
+          "on": true,
+          "count": 2
+        }
+      ]
+    }
+  },
+  "time_machine_settings": {
+    "path": "/api/settings/time-machine",
+    "answer": {
+      "settings": {
+        "tiles": [
+          {
+            "id": "otd",
+            "on": true
+          },
+          {
+            "id": "turning",
+            "on": true
+          },
+          {
+            "id": "drift",
+            "on": true
+          },
+          {
+            "id": "ago",
+            "on": true
+          },
+          {
+            "id": "spin",
+            "on": true
+          }
+        ],
+        "from": null,
+        "to": null,
+        "leaveOut": [
+          "Christmas",
+          "Holiday",
+          "Spoken Word",
+          "Comedy"
+        ],
+        "services": false,
+        "widen": true,
+        "driftFrom": 1965,
+        "driftStep": "3m",
+        "marks": [
+          10,
+          25,
+          40,
+          50
+        ]
+      },
+      "genres": [
+        {
+          "name": "Jazz",
+          "albums": 1
+        },
+        {
+          "name": "Rock",
+          "albums": 1
+        }
+      ],
+      "days": {
+        "known": 0,
+        "total": 3
+      },
+      "drift": {
+        "at": "1965-01-01",
+        "line": "January 1965"
+      }
+    }
   }
 }

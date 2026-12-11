@@ -8,6 +8,15 @@
 set -uo pipefail
 if command -v pdftoppm >/dev/null; then pdftoppm -v; exit 0; fi
 opts=(-q -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 -o Acquire::Retries=1)
+# The runner's sources beside Ubuntu's own, which poppler doesn't come from, set aside while it is installed and put back
+# after: on 9 Dec 2026 packages.microsoft.com answered every runner 403 ("no longer signed"), apt-get update failed on it
+# whichever Ubuntu mirror was asked, and CI failed here before a test ran.
+aside=$(mktemp -d)
+for f in /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
+  [ -f "$f" ] && grep -q "packages\.microsoft\.com" "$f" && sudo mv "$f" "$aside/" && echo "set aside for poppler: $f"
+done
+back() { for f in "$aside"/*; do [ -f "$f" ] && sudo mv "$f" /etc/apt/sources.list.d/; done; rmdir "$aside" 2>/dev/null; }
+trap back EXIT
 try() { timeout 150 sudo apt-get update "${opts[@]}" && timeout 150 sudo apt-get install -y --no-install-recommends "${opts[@]}" poppler-utils; }
 try && { pdftoppm -v; exit 0; }
 prev=""

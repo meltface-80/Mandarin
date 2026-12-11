@@ -55,15 +55,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * The album Random Album chose, offered (docs/specs/screens.json, random-pick;
+ * The album Random Album or an Audio Time Machine tile chose, offered (docs/specs/screens.json, random-pick;
  * the page's play-unheard.js and style.css .random-pick-box): the yes-or-no
- * sheet's box with the cover large, the title and the artist under it, and
+ * sheet's box with the cover large, the title and the artist under it, why a tile chose it ([line], item 611), and
  * Play now, Play next or Queue stacked, ✕ in the corner; the screen behind
  * under a veil. One send per choice: the buttons go dim while it is on its
  * way, and the box closes once the room has it.
  */
 @Composable
-internal fun RandomPickDialog(album: AlbumSummary, zoneId: String, client: () -> ServerClient?, onClose: () -> Unit) {
+internal fun RandomPickDialog(album: AlbumSummary, zoneId: String, client: () -> ServerClient?, line: String = "", onClose: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var sending by remember { mutableStateOf(false) }
@@ -94,7 +94,9 @@ internal fun RandomPickDialog(album: AlbumSummary, zoneId: String, client: () ->
                     else Text("♪", Modifier.align(Alignment.Center), color = paletteColor(Palette.TEXT_FAINT), fontSize = 48.sp, lineHeight = 48.sp)
                 }
                 Text(album.title.ifEmpty { "Untitled" }, Modifier.parity("random-pick.title").fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface, fontSize = 17.sp, lineHeight = 23.sp, fontWeight = FontWeight.W600, textAlign = TextAlign.Center)
-                Text(album.subtitle, Modifier.parity("random-pick.artist").fillMaxWidth().padding(top = 4.dp, bottom = 16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 19.sp, textAlign = TextAlign.Center)
+                Text(album.subtitle, Modifier.parity("random-pick.artist").fillMaxWidth().padding(top = 4.dp, bottom = if (line.isEmpty()) 16.dp else 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 19.sp, textAlign = TextAlign.Center)
+                // Why the tile chose it (.random-pick-line): 13 in brass, 16 over the buttons.
+                if (line.isNotEmpty()) Text(line, Modifier.parity("random-pick.line").fillMaxWidth().padding(bottom = 16.dp), color = MaterialTheme.colorScheme.secondary, fontSize = 13.sp, lineHeight = 18.sp, textAlign = TextAlign.Center)
                 val shape = RoundedCornerShape(12.dp)
                 val dim = Modifier.alpha(if (sending) 0.6f else 1f)
                 Box(Modifier.parity("random-pick.play-now", Contract.label("random-pick.play-now")).then(dim).fillMaxWidth().height(44.dp).clip(shape).background(MaterialTheme.colorScheme.primary)

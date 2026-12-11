@@ -5,7 +5,7 @@ Written by `node tools/api-map.js write` from the C# sources (`server/Mandarin.S
 where the code decides it away from the address (the handler says). "…" ends an address the route takes
 the rest of; a pattern is as the code writes it. What each answers is said beside its handler.
 
-221 routes.
+226 routes.
 
 | Method | Address | Who may ask | Answered in |
 |---|---|---|---|
@@ -179,6 +179,8 @@ the rest of; a pattern is as the code writes it. What each answers is said besid
 | POST | `/api/settings/shelf` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/settings/smart-picks` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/settings/smart-picks` | signed in | `LibraryRoutes.cs` |
+| GET | `/api/settings/time-machine` | signed in | `LibraryRoutes.cs` |
+| POST | `/api/settings/time-machine` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/settings/transfer` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/settings/transfer` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/settings/waveform` | signed in | `LibraryRoutes.cs` |
@@ -205,6 +207,9 @@ the rest of; a pattern is as the code writes it. What each answers is said besid
 | POST | `/api/tailscale/enable` | signed in | `AdminRoutes.cs` |
 | POST | `/api/tailscale/login` | signed in | `AdminRoutes.cs` |
 | POST | `/api/tailscale/logout` | signed in | `AdminRoutes.cs` |
+| GET | `/api/time-machine` | signed in | `LibraryRoutes.cs` |
+| POST | `/api/time-machine/look-up` | signed in | `LibraryRoutes.cs` |
+| GET | `/api/time-machine/pick` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/transfer-zone` | signed in | `PlaybackRoutes.cs` |
 | POST | `/api/ungroup-outputs` | signed in | `PlaybackRoutes.cs` |
 |  | `/api/update/…` | signed in | `UpdateRoutes.cs` |

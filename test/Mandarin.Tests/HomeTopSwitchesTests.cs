@@ -3,7 +3,8 @@ namespace Mandarin.Tests;
 /// <summary>
 /// Settings → Setup → Home Screen: the greeting and Random Album, each on or off on this device
 /// (v1.0.7). Off, it's gone from Home and what was under it moves up into the room (the strip under the
-/// greeting too, when nothing is left in it); the choice is kept, and on again puts it back.
+/// greeting too, when nothing is left in it; Album of the day keeps to its right edge, item 611); the choice is kept,
+/// and on again puts it back.
 /// </summary>
 public sealed class HomeTopSwitchesTests
 {
@@ -16,7 +17,8 @@ public sealed class HomeTopSwitchesTests
           const look = () => ({ greeting: shown(document.getElementById("home-greeting")), random: shown(document.getElementById("home-unheard-tile")),
             strip: shown(document.getElementById("home-today")), sections: Math.round(document.getElementById("home-sections").getBoundingClientRect().top),
             row: Math.round(firstRow().getBoundingClientRect().top),
-            aotd: (t => t ? Math.round(t.getBoundingClientRect().left) : null)([...document.querySelectorAll("#home-today .album")].find(t => t.id !== "home-unheard-tile" && shown(t))) });
+            aotd: (t => t ? Math.round(t.getBoundingClientRect().left) : null)([...document.querySelectorAll("#home-today .album")].find(t => t.id !== "home-unheard-tile" && shown(t))),
+            tile: (t => t ? Math.round(t.getBoundingClientRect().left) : null)([...document.querySelectorAll("#tm-tiles .tm-tile:not(#home-unheard-tile)")].find(shown)) });
           await until(() => document.querySelector("#home-unheard-tile") && firstRow());
           await sleep(300);
           const out = { before: look() };
@@ -42,8 +44,9 @@ public sealed class HomeTopSwitchesTests
           sw("home-random-on").click(); await sleep(100);
           close(); await sleep(400);
           out.neither = look();
-          // Nothing left in the strip (no Album of the day): it goes too.
-          for (const t of [...document.querySelectorAll("#home-today .album")]) if (t.id !== "home-unheard-tile") t.remove();
+          // Nothing left in the strip (no Album of the day, no Audio Time Machine tile switched on, item 611): it goes too.
+          for (const t of [...document.querySelectorAll("#home-today .album, #tm-tiles .tm-tile")]) if (t.id !== "home-unheard-tile") t.remove();
+          document.getElementById("tm-tiles").classList.add("tm-none");
           await sleep(50);
           out.emptyStrip = shown(document.getElementById("home-today"));
           return out;
@@ -80,9 +83,13 @@ public sealed class HomeTopSwitchesTests
         Assert.True(noGreeting["random"]!.GetValue<bool>(), "Random Album still there");
         Assert.True(noGreeting["sections"]!.GetValue<int>() < before["sections"]!.GetValue<int>(), "what was under the greeting moved up");
         Assert.False(neither["random"]!.GetValue<bool>(), "Random Album gone");
-        // The Album of the day, where there is one, moves into its place; with none, the strip goes and the rows move up.
-        if (noGreeting["aotd"] is { } aotd)
-            Assert.True(neither["aotd"]!.GetValue<int>() < aotd.GetValue<int>(), "the Album of the day moved into its place");
+        // The Audio Time Machine's first tile moves into its place (item 611), the Album of the day staying at the right
+        // edge; with neither, the strip goes and the rows move up.
+        if (noGreeting["tile"] is { } tile)
+        {
+            Assert.True(neither["tile"]!.GetValue<int>() < tile.GetValue<int>(), "the next tile moved into its place");
+            if (noGreeting["aotd"] is { } aotd) Assert.Equal(aotd.GetValue<int>(), neither["aotd"]!.GetValue<int>());
+        }
         else
         {
             Assert.False(neither["strip"]!.GetValue<bool>(), "nothing left in the strip: it goes");

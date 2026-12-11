@@ -65,8 +65,9 @@ function refreshHomeRows() {
   }
   if (window.__homeServiceRows) window.__homeServiceRows.refresh();   // the Qobuz and Tidal sections (item 568)
   // The strip under the greeting, on every visit: Random Album at once,
-  // Album of the day asked for (v0.6.1).
+  // Album of the day asked for (v0.6.1), and the Time Machine's tiles (item 611).
   refreshAotd();
+  loadTimeMachine();
 }
 // Back to the app or the tab after a while (overnight, say): Home on screen
 // catches up where it stands, without jumping to the top.
@@ -192,46 +193,6 @@ function homeTile(a, extraClass) {
   return tile;
 }
 
-// The action that used to live in the side menu, as the first tile of the
-// "Not played" row. It reuses .album so the grid/carousel sizing, the hover
-// state and the art aspect ratio all come for free — only the inside of the
-// art square differs.
-function buildUnheardTile() {
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.className = "album home-unheard-tile";
-  btn.id = "home-unheard-tile";
-  btn.setAttribute("aria-label", "Random Album");
-  btn.dataset.parity = "home.random-album";   // the screens contract's (docs/specs/screens.json)
-
-  const art = document.createElement("div");
-  art.className = "album-art-wrap unheard-art";
-  const glyph = document.createElement("span");
-  // A disc turning on its own centre, the middle of the tile (v0.6.0).
-  glyph.className = "unheard-glyph unheard-disc";
-  glyph.setAttribute("aria-hidden", "true");
-  glyph.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">' +
-    '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="0.9" fill="currentColor" stroke="none"/>' +
-    '<path d="M6.6 8.4A6.6 6.6 0 0 1 9.4 5.9"/><path d="M17.4 15.6A6.6 6.6 0 0 1 14.6 18.1"/></svg>';
-  art.appendChild(glyph);
-  btn.appendChild(art);
-
-  const meta = document.createElement("div");
-  meta.className = "album-meta";
-  const t = document.createElement("div");
-  t.className = "album-title";
-  t.textContent = "Random Album";
-  meta.appendChild(t);
-  btn.appendChild(meta);
-
-  // One implementation, two triggers: the request, the zone check and the
-  // spin all live in playUnheard, which spins whichever control was pressed.
-  btn.addEventListener("click", () => {
-    if (window.__playUnheard) window.__playUnheard(btn);
-  });
-  return btn;
-}
-
 // Album of the day's tile, with its ★ Today badge.
 function buildAotdTile(aotd) {
   const tile = homeTile(aotd, "home-aotd");
@@ -266,12 +227,15 @@ function renderHomeUnplayed(albums) {
 // Album is kept, not rebuilt, so a disc that is spinning
 // carries on spinning when Album of the day changes beside it.
 let shownAotd = null;
+// The strip (item 611, time-machine.js): two rows of three small tiles, Random Album the first, then Album of the day
+// at its right edge. The tiles' box is kept, so Random Album's disc keeps its turn as the day's album changes.
 function renderHomeToday(aotd) {
   if (!homeToday) return;
   shownAotd = aotd || null;
-  const unheard = homeToday.querySelector("#home-unheard-tile") || buildUnheardTile();
-  for (const el of [...homeToday.children]) if (el !== unheard) el.remove();
-  if (unheard.parentElement !== homeToday) homeToday.appendChild(unheard);
+  let tiles = homeToday.querySelector("#tm-tiles");
+  if (!tiles) { tiles = document.createElement("div"); tiles.id = "tm-tiles"; tiles.className = "tm-tiles"; renderTmTiles(tiles); }
+  for (const el of [...homeToday.children]) if (el !== tiles) el.remove();
+  if (tiles.parentElement !== homeToday) homeToday.appendChild(tiles);
   if (aotd) homeToday.appendChild(buildAotdTile(aotd));
 }
 
