@@ -15,8 +15,8 @@
  *     up in ‹'s line on the right, its glass gone, and Search opens its
  *     filter with the strip back under the field; the Artists wall the
  *     same (Sort alone on the right, Search finds an artist), Artists lit;
- *   - on a tablet either way round the mini player docked on the row, edge to
- *     edge, as the Android app's (item 215); on a phone the pill over it;
+ *   - the mini player docked on the row, edge to edge, as the Android app's, on
+ *     a tablet either way round (item 215) and on a phone (item 618);
  *   - the four buttons evenly across, or five with Shelf; Offline is a pill at the top of the
  *     screen, in the middle, over everything, for as long as it lasts (bug
  *     list item 134), and the row doesn't move when it comes;
@@ -211,12 +211,10 @@ test("the touch layout: Menu, Home, Library, Artists, Shelf when on and Search a
       assert.equal(r.homeMenu, false, size + ": Home has no menu button of its own");
       assert.ok(r.navBox.b === h && r.navBox.l === 0 && r.navBox.r === w, `${size}: along the foot, edge to edge (${JSON.stringify(r.navBox)})`);
       assert.ok(r.mini.b <= r.navBox.t, `${size}: the mini player above the row (${r.mini.b} over ${r.navBox.t})`);
-      // A tablet, either way round (item 215, as the Android app has it): the mini player docked on the row, edge to
-      // edge, square; a phone keeps the floating pill.
-      const tablet = Math.min(w, h) >= 600;
-      if (tablet) assert.ok(r.mini.b === r.navBox.t && r.mini.l === 0 && r.mini.r === w && r.miniRadius === "0px",
-        `${size}: a tablet's mini player docked on the row, edge to edge (${JSON.stringify(r.mini)}, ${r.miniRadius})`);
-      else assert.ok(r.mini.b < r.navBox.t && r.mini.l > 0 && r.miniRadius !== "0px", `${size}: a phone's mini player a pill over the row (${JSON.stringify(r.mini)})`);
+      // A phone and a tablet either way round (items 215, 618, as the Android app has it): the mini player docked on
+      // the row, edge to edge, square.
+      assert.ok(r.mini.b === r.navBox.t && r.mini.l === 0 && r.mini.r === w && r.miniRadius === "0px",
+        `${size}: the mini player docked on the row, edge to edge (${JSON.stringify(r.mini)}, ${r.miniRadius})`);
       assert.equal(r.topbarRow, false, size + ": on Home, no top bar");
       assert.ok(r.greeting.t < 40, `${size}: the greeting at the top (${r.greeting.t})`);
       assert.ok(r.homeOn && r.homeOn !== r.libraryColour, size + ": Home lit on Home");

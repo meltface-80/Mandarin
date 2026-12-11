@@ -5617,21 +5617,22 @@ html .topbar .icon-btn.wall-sort-btn { width: auto; min-width: 44px; padding: 0 
 
 }
 
-/* A tablet, either way round (item 215, the owner's): the mini player as the Android app has it, docked on the row along
-   the foot, edge to edge and square, on the ground the row is on, with the row's line along its top; not the pill a
-   phone's floats over it (html.tablet: the screen's short side 600 at least, desktop.js, as the app's test). Every
-   palette's pill. */
+/* The mini player as the Android app has it on a phone and a tablet alike (MiniPlayer.kt; items 102, 215, 617, 618):
+   docked on the row along the foot, edge to edge and square, on the ground the row is on, with the row's line along
+   its top; not a pill floating over it. Every palette's. */
 @media (hover: none), (pointer: coarse) {
-  html.tablet .mini-transport, html.tablet[data-palette] .mini-transport {
-    left: 0; right: 0;
+  .mini-transport, [data-palette] .mini-transport {
+    left: 0; right: 0; width: auto; max-width: none; margin: 0; transform: none;
     bottom: calc(var(--tnav-h) + env(safe-area-inset-bottom));
     border: 0; border-top: 1px solid var(--border); border-radius: 0;
-    box-shadow: none; background: var(--bg);
+    box-shadow: none; background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none;
     padding: 20px max(14px, env(safe-area-inset-right)) 12px max(14px, env(safe-area-inset-left));
   }
-  /* The meter along its top, 9 down and 14 in, over the cover and the words (MiniPlayer.kt; item 617). */
-  html.tablet[data-palette="hifi"] .mt-progress { inset: 9px 14px auto 14px; }
-  html.tablet .mt-progress-fill { border-top-left-radius: 0; }
+  /* The meter along its top, 9 down and 14 in, over the cover and the words. */
+  [data-palette="hifi"] .mt-progress { inset: 9px 14px auto 14px; }
+  .mt-progress-fill { border-top-left-radius: 0; }
+  /* Its row 10 apart, and the cover 10 from the words, at every width. */
+  .mt-info, .mt-controls { gap: 10px; }
 }
 
 /* ------------------------------------------------------------------ */
