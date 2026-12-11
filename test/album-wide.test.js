@@ -101,7 +101,7 @@ test("the album view in three columns on a tablet held sideways; one column on a
   try {
     const token = await signIn(B);
     await scanned(B, { Authorization: "Bearer " + token }, st => st.index_count === 3, "3 albums in");
-    for (const [w, h, touch, wide] of [[1180, 820, true, true], [1024, 768, true, true], [820, 1180, true, false], [844, 390, true, false], [390, 844, true, false]]) {
+    for (const [w, h, touch, wide] of [[1180, 820, true, true], [1024, 768, true, true], [960, 600, true, true], [820, 1180, true, false], [844, 390, true, false], [390, 844, true, false]]) {
       const size = `${w}x${h}${touch ? "" : " (a mouse)"}`;
       const b = await Browser.launch({ width: w, height: h, mouse: !touch });
       let r;
@@ -117,7 +117,10 @@ test("the album view in three columns on a tablet held sideways; one column on a
       assert.ok(r.mid, size + ": About this album and about the artist in the middle");
       assert.ok(r.right, size + ": the tracks on the right");
       const [L, M, R] = r.boxes;
-      assert.ok(L.r <= M.l + 1 && M.r <= R.l + 1 && L.l === 0 && R.r === w, `${size}: side by side across the screen (${JSON.stringify(r.boxes)})`);
+      // The app's (AlbumScreen.kt, item 617): 24 in from each side, 28 between, the room shared 0.3, 0.33 and 0.37.
+      const room = w - 48 - 56, near = (x, y) => Math.abs(x - y) <= 2;
+      assert.ok(near(L.l, 24) && near(R.r, w - 24) && near(M.l - L.r, 28) && near(R.l - M.r, 28), `${size}: side by side across the screen, 24 in and 28 apart (${JSON.stringify(r.boxes)})`);
+      assert.ok(near(L.w, room * .3) && near(M.w, room * .33) && near(R.w, room * .37), `${size}: the app's 0.3, 0.33 and 0.37 (${JSON.stringify(r.boxes)})`);
       assert.ok(L.t === M.t && M.t === R.t && L.b === M.b && M.b === R.b, `${size}: the same height (${JSON.stringify(r.boxes)})`);
       assert.ok(M.b <= r.miniTop, `${size}: above the mini player (${M.b} over ${r.miniTop})`);
       assert.deepEqual(r.scroll, ["auto", "auto"], size + ": the left and the right scroll on their own");

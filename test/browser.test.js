@@ -5,7 +5,7 @@
  * real server and the test library:
  *   - Home: Random Album and Album of the day under the greeting; "Not
  *     played in 6 months" hidden while it has nothing (v0.6.1);
- *   - the album view: × from 720px up, ‹ below, the cover below the corner
+ *   - the album view: ‹ at every size (item 617), the cover below the corner
  *     button; no Share, previous or next of its own (item 373: Share card is
  *     in its ⋯);
  *   - Now playing over an album: its corner button ‹ and Escape return to
@@ -133,9 +133,8 @@ test("the page in a browser: Home, the album view and Now playing on a phone and
       }
     });
 
-    await t.test("the album view closes with × as a card, ‹ full screen on a phone", () => {
-      assert.equal(tablet.close_label, "Close"); assert.equal(tablet.x, true);
-      assert.equal(phone.close_label, "Back"); assert.equal(phone.x, false); assert.equal(phone.chevron, true);
+    await t.test("the album view goes back with ‹ on a phone and a tablet, as the app's (item 617)", () => {
+      for (const r of [phone, tablet]) { assert.equal(r.close_label, "Back"); assert.equal(r.x, false); assert.equal(r.chevron, true); }
     });
 
     await t.test("the sleeve starts below the corner button; no Share, previous or next on an album's page (item 373)", () => {
