@@ -96,8 +96,8 @@ internal static class PhonePath
         }
         else
         {
+            // Android's audio, the path's last step, is no line of Now playing's (item 615): its second line is only what changes the sound.
             steps.Add(SignalPath.Step("output-device", "Android’s audio", $"{Pcm(h.Pcm)}{(h.OutRate > 0 ? $" at {Khz(h.OutRate)} kHz" : "")} to Android’s mixer, which may resample it or mix other sounds in: what it does isn’t reported", "pending"));
-            how.Add("Android’s audio");
         }
         var first = output + (verified ? " ✓" : "");
         return SignalPath.Path([first, string.Join(" · ", how)], steps, h.Sha256 != null && h.Sent == null ? first : null);

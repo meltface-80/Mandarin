@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -55,6 +56,7 @@ import com.musicd.server.client.ServerClient
 import kotlinx.coroutines.launch
 import com.musicd.server.client.NowAlbum
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import android.widget.Toast
 
 /**
@@ -137,6 +139,11 @@ internal fun NowPlayingScreen(zoneId: String, client: () -> ServerClient?, onBac
                     }
                 }
                 Column(Modifier.fillMaxWidth().widthIn(max = 460.dp).padding(horizontal = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    // The words under the cover kept to one height (item 615), whatever they say: room for the title's two lines, the
+                    // artists' and the album's one each, and two of the signal's, each held to its lines with "…". The cover, sized
+                    // to what is left, is then the same on every track.
+                    val words = with(LocalDensity.current) { (2 * 31.05f + 24f + 19f + SIGNAL_LINE_SP + SIGNAL_LINE2_SP).sp.toDp() } + 31.dp
+                    Column(Modifier.fillMaxWidth().heightIn(min = words), horizontalAlignment = Alignment.CenterHorizontally) {
                     // The page's lines: the track at 27px in 1.15, its artists at 18 and the album at 14 in their own, the badge's 12 in 1.2 (Type.kt).
                     Text(v.title, Modifier.parity("now-playing.track").padding(top = 6.dp).lineBox(27.sp, 31.05.sp), fontSize = 27.sp, fontWeight = FontWeight.Bold, lineHeight = 31.05.sp, letterSpacing = (-0.01).em,
                         color = white, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
@@ -165,6 +172,7 @@ internal fun NowPlayingScreen(zoneId: String, client: () -> ServerClient?, onBac
                         Text(m.label, Modifier.parity("now-playing.mqa").padding(top = 8.dp).border(1.dp, if (m.studio) c else paletteColor(Palette.BORDER), RoundedCornerShape(5.dp))
                             .padding(horizontal = 7.dp, vertical = 1.dp), color = c, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.W600)
                         if (m.untouched) Text(Mqa.UNTOUCHED, Modifier.parity("now-playing.mqa-untouched").padding(top = 4.dp), color = dim, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.W500)
+                    }
                     }
                     RoomSeekBar(room, v, client) { to -> act { it.seek(zoneId, to) } }
                     // The transport: shuffle and repeat smaller and dimmer until on, previous and next in brass, play/pause a brass disc.
