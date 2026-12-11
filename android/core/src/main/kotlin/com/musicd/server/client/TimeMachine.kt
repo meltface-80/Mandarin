@@ -49,6 +49,9 @@ object TimeMachineTiles {
     fun pickPath(id: String): String = "/api/time-machine/pick?tile=" + id
 }
 
+/** A preset box of Settings → Audio Time Machine's (item 614): its name, none when it shows its number. */
+data class TmPreset(val name: String?)
+
 /** Settings → Audio Time Machine as the server keeps it, with what the page says beside it. */
 data class TmSettings(
     val tiles: List<Pair<String, Boolean>>, val from: Int?, val to: Int?, val leaveOut: List<String>, val services: Boolean, val widen: Boolean,
@@ -58,6 +61,10 @@ data class TmSettings(
     val daysKnown: Int, val daysTotal: Int,
     /** Where Time Drift's clock is: "March 1968". */
     val driftLine: String,
+    /** The six presets (item 614), null where one holds nothing. */
+    val presets: List<TmPreset?> = List(PRESETS) { null },
+    /** The preset in use, 1–6: the one whose settings are these; none when they are no preset's. */
+    val preset: Int? = null,
 ) {
     /** "3,412 of 3,980 albums know their release day". */
     val daysText: String get() = String.format(java.util.Locale.UK, "%,d of %,d albums know their release day", daysKnown, daysTotal)
@@ -94,11 +101,28 @@ data class TmSettings(
             val tiles = s.optJSONArray("tiles").objects().filter { it.optString("id") in TimeMachineTiles.NAMES }.map { it.optString("id") to it.optBoolean("on", true) }
             fun year(k: String): Int? = if (s.isNull(k) || !s.has(k)) null else s.optInt(k).takeIf { it > 0 }
             val days = j.optJSONObject("days")
+            val boxes = j.optJSONArray("presets")
+            val presets = (0 until PRESETS).map { i -> boxes?.optJSONObject(i)?.let { o -> TmPreset(if (o.isNull("name")) null else o.optString("name").ifEmpty { null }) } }
             return TmSettings(tiles, year("from"), year("to"), s.optJSONArray("leaveOut").texts(), s.optBoolean("services"), s.optBoolean("widen", true),
                 s.optInt("driftFrom", 1965), s.optString("driftStep", "3m"), s.optJSONArray("marks").ints(),
                 j.optJSONArray("genres").objects().map { it.optString("name") to it.optInt("albums") },
-                days?.optInt("known") ?: 0, days?.optInt("total") ?: 0, j.optJSONObject("drift")?.optString("line").orEmpty())
+                days?.optInt("known") ?: 0, days?.optInt("total") ?: 0, j.optJSONObject("drift")?.optString("line").orEmpty(),
+                presets, if (j.isNull("preset")) null else j.optInt("preset").takeIf { it in 1..PRESETS })
         }
+
+        const val PRESETS = 6
+
+        /** The setting a preset is saved and loaded by (POST /api/settings/time-machine/preset). */
+        const val PRESET = "$NAME/preset"
+
+        /** A preset box's words: its name, or its number ([i] from 0). */
+        fun presetName(p: TmPreset?, i: Int): String = p?.name ?: (i + 1).toString()
+
+        /** What is sent to load preset [slot] (1–6). */
+        fun presetLoad(slot: Int): JSONObject = JSONObject().put("slot", slot)
+
+        /** What is sent to keep the settings now in preset [slot] under [name] (blank: none, the box shows its number). */
+        fun presetSave(slot: Int, name: String): JSONObject = JSONObject().put("slot", slot).put("save", true).put("name", name.trim())
 
         /** Whether [genre] is ticked, so let in, where [out] are the genres left out. */
         fun ticked(out: List<String>, genre: String): Boolean = out.none { it.equals(genre, true) }

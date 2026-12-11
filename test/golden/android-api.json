@@ -557,7 +557,16 @@
       "drift": {
         "at": "1965-01-01",
         "line": "January 1965"
-      }
+      },
+      "presets": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "preset": null
     }
   }
 }

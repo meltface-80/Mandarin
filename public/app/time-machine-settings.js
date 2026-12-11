@@ -67,6 +67,7 @@ function tmChip(text, cls, key, label, onTap) {
 function paintTmSettings() {
   const st = tmSettings && tmSettings.settings;
   if (!st) return;
+  paintTmPresets(tmSettings);   // the six presets (item 614, time-machine-presets.js)
   paintTmTileList(st.tiles || []);
   const from = document.getElementById("tm-from"), to = document.getElementById("tm-to"), driftFrom = document.getElementById("tm-drift-from");
   if (from) fillTmYears(from, st.from, "Any");

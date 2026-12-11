@@ -84,6 +84,7 @@ app/settings-default-service.js
 app/settings-views.js
 app/settings-home.js
 app/time-machine-settings.js
+app/time-machine-presets.js
 app/service-browser.js
 app/service-browser-rows.js
 app/service-browser-views.js

@@ -840,12 +840,17 @@
       }
     },
     "settings-timemachine": {
-      "page": "Settings' Audio Time Machine (item 611): Back, its title; Home's five tiles in their order, each with the handle that drags it to a new place, its name and its switch; the years every tile keeps to, from and to; Qobuz's and Tidal's albums in or out; the genres, a dropdown saying how many are left out (item 612) that opens a tick box for each, ticked let in and unticked left out, with Save and Cancel at its foot, either closing it; On This Day and A Year Ago widened to the days either side; Time Drift's first year, how far each album moves it on, where it is now and Start again; the birthdays Turning marks, a chip each; how many albums know their release day, and Look up; their notes",
-      "native": ["android/app/src/main/java/com/musicd/server/android/SettingsTimeMachine.kt", "android/app/src/main/java/com/musicd/server/android/SettingsTimeMachineParts.kt"],
+      "page": "Settings' Audio Time Machine (item 611): Back, its title; six presets across the top (item 614), Home's tiles' sleeves numbered 1 to 6 or named, the one in use lit, a tap loading one and a long press (or a tap on an empty one) asking its name to save the page's settings in it, Cancel and Save; Home's five tiles in their order, each with the handle that drags it to a new place, its name and its switch; the years every tile keeps to, from and to; Qobuz's and Tidal's albums in or out; the genres, a dropdown saying how many are left out (item 612) that opens a tick box for each, ticked let in and unticked left out, with Save and Cancel at its foot, either closing it; On This Day and A Year Ago widened to the days either side; Time Drift's first year, how far each album moves it on, where it is now and Start again; the birthdays Turning marks, a chip each; how many albums know their release day, and Look up; their notes",
+      "native": ["android/app/src/main/java/com/musicd/server/android/SettingsTimeMachine.kt", "android/app/src/main/java/com/musicd/server/android/SettingsTimeMachineParts.kt", "android/app/src/main/java/com/musicd/server/android/SettingsTimeMachinePresets.kt"],
       "preview": false,
       "items": {
         "back": { "kind": "action", "label": "Back to settings" },
         "heading": { "kind": "shows" },
+        "preset": { "kind": "action", "label": ["Save to preset {preset}", "Load preset {preset}"], "each": true },
+        "preset-title": { "kind": "shows", "in": "preset" },
+        "preset-name": { "kind": "action", "label": "Name", "in": "preset" },
+        "preset-save": { "kind": "action", "label": "Save", "in": "preset" },
+        "preset-close": { "kind": "action", "label": "Cancel", "in": "preset" },
         "name": { "kind": "shows", "each": true },
         "note": { "kind": "shows", "each": true },
         "tile-grip": { "kind": "action", "label": "Move {tile}", "each": true },

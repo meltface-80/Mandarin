@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 614 | Audio Time Machine presets: six boxes across the top of its Settings page in Home's tiles' style, 1 to 6 or named; a tap loads one, a long press (or a tap on an empty one) saves the page's settings in it under a name; the one in use lit; every setting but where Time Drift has got to; on the page and in the Android app | `614-time-machine-presets` | In progress |
 | 615 | Now Playing in the Android app: the cover one size whatever the track, room always kept for a two-line title (longer ends in "…") and two format lines; "Android’s audio" off the format line, still the signal path's last step | `615-now-playing-fixed` | In progress |
 | 613 | Every album's exact release day in the database for the Audio Time Machine: from the tags (TDAT, RELEASEDATE, short dates), Identify's match, the same album on Qobuz or Tidal, MusicBrainz by the release group's id and by a title search without the edition; Look up retries the missed at once; the count takes in Qobuz and Tidal | `613-release-days-exact` | In progress |
 | 612 | Audio Time Machine's genres in Settings: a dropdown of tick boxes, unticked left out, with Save and Cancel at its foot, either closing it; on the page and in the Android app | `612-time-machine-genres-ticked` | In progress |

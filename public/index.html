@@ -1300,6 +1300,26 @@
           <h2 data-parity="settings-timemachine.heading">Audio Time Machine</h2>
         </div>
 
+        <!-- Presets (item 614, time-machine-presets.js): six boxes in Home's tiles' sleeves; a tap loads one, a long press saves into it. -->
+        <div class="settings-block">
+          <div class="tm-presets" id="tm-presets" role="group" aria-label="Presets"></div>
+          <div class="settings-note" data-parity="settings-timemachine.note">Tap a preset to load its settings. Hold one to keep this page's settings in it, under a name if you like. Where Time Drift has got to stays as it is.</div>
+        </div>
+
+        <!-- A Time Machine preset's name (item 614, time-machine-presets.js), in the confirm dialog's box,
+             inside the pane so the contract's check finds it. -->
+        <div id="tm-preset-overlay" class="confirm-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tm-preset-title">
+          <div class="confirm-backdrop"></div>
+          <div class="confirm-box">
+            <p class="confirm-msg" id="tm-preset-title" data-parity="settings-timemachine.preset-title"></p>
+            <input class="tm-preset-name" id="tm-preset-name" type="text" maxlength="24" autocomplete="off" aria-label="Name" data-parity="settings-timemachine.preset-name">
+            <div class="confirm-actions">
+              <button class="confirm-btn" id="tm-preset-cancel" type="button" data-parity="settings-timemachine.preset-close">Cancel</button>
+              <button class="confirm-btn confirm-primary" id="tm-preset-save" type="button" data-parity="settings-timemachine.preset-save">Save</button>
+            </div>
+          </div>
+        </div>
+
         <div class="settings-block">
           <div class="settings-note" data-parity="settings-timemachine.note">The tiles beside Random Album under Home's greeting, each choosing an album with one tap. Hold the handle to drag a tile to a new place.</div>
           <ul class="home-rows-list" id="tm-tiles-list"></ul>
