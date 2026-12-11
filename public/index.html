@@ -1325,9 +1325,18 @@
         </div>
 
         <div class="settings-block">
-          <div class="settings-row"><span class="settings-label" data-parity="settings-timemachine.name">Leave out</span></div>
-          <div class="lib-chips tm-chips" id="tm-genres"></div>
-          <div class="settings-note" data-parity="settings-timemachine.note">No tile chooses an album of a genre crossed out. Tap a genre to leave it out, and again to let it back in.</div>
+          <div class="settings-row">
+            <span class="settings-label" data-parity="settings-timemachine.name">Genres</span>
+            <button type="button" id="tm-genres-btn" class="settings-select tm-genres-btn" data-parity="settings-timemachine.genres" aria-label="Genres" aria-expanded="false" aria-controls="tm-genres-drop"><span id="tm-genres-words">All genres</span><svg class="tm-genres-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+          </div>
+          <div class="tm-genres-drop hidden" id="tm-genres-drop">
+            <div class="tm-genres-list" id="tm-genres" role="group" aria-label="Genres"></div>
+            <div class="tm-genres-foot">
+              <button type="button" id="tm-genres-cancel" class="settings-update-btn" data-parity="settings-timemachine.genres-close">Cancel</button>
+              <button type="button" id="tm-genres-save" class="settings-update-btn tm-genres-save" data-parity="settings-timemachine.genres-save">Save</button>
+            </div>
+          </div>
+          <div class="settings-note" data-parity="settings-timemachine.note">No tile chooses an album of a genre left unticked. Untick a genre to leave it out, tick it to let it back in, then Save.</div>
         </div>
 
         <div class="settings-block">

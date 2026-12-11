@@ -840,7 +840,7 @@
       }
     },
     "settings-timemachine": {
-      "page": "Settings' Audio Time Machine (item 611): Back, its title; Home's five tiles in their order, each with the handle that drags it to a new place, its name and its switch; the years every tile keeps to, from and to; Qobuz's and Tidal's albums in or out; the genres left out, a chip each; On This Day and A Year Ago widened to the days either side; Time Drift's first year, how far each album moves it on, where it is now and Start again; the birthdays Turning marks, a chip each; how many albums know their release day, and Look up; their notes",
+      "page": "Settings' Audio Time Machine (item 611): Back, its title; Home's five tiles in their order, each with the handle that drags it to a new place, its name and its switch; the years every tile keeps to, from and to; Qobuz's and Tidal's albums in or out; the genres, a dropdown saying how many are left out (item 612) that opens a tick box for each, ticked let in and unticked left out, with Save and Cancel at its foot, either closing it; On This Day and A Year Ago widened to the days either side; Time Drift's first year, how far each album moves it on, where it is now and Start again; the birthdays Turning marks, a chip each; how many albums know their release day, and Look up; their notes",
       "native": ["android/app/src/main/java/com/musicd/server/android/SettingsTimeMachine.kt", "android/app/src/main/java/com/musicd/server/android/SettingsTimeMachineParts.kt"],
       "preview": false,
       "items": {
@@ -854,7 +854,10 @@
         "from": { "kind": "action", "label": "From the year" },
         "to": { "kind": "action", "label": "To the year" },
         "services": { "kind": "action", "label": "Qobuz and Tidal albums" },
-        "genre": { "kind": "action", "label": ["Leave out {genre}", "Let in {genre}"], "each": true, "when": "the library's genres are read" },
+        "genres": { "kind": "action", "label": "Genres" },
+        "genre": { "kind": "action", "label": ["Leave out {genre}", "Let in {genre}"], "each": true, "in": "genres" },
+        "genres-save": { "kind": "action", "label": "Save", "in": "genres" },
+        "genres-close": { "kind": "action", "label": "Cancel", "in": "genres" },
         "widen": { "kind": "action", "label": "Widen to the days either side" },
         "drift-from": { "kind": "action", "label": "Time Drift starts in" },
         "drift-step": { "kind": "action", "label": "Each album moves the clock on" },

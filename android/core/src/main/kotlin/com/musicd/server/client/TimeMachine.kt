@@ -63,17 +63,8 @@ data class TmSettings(
     val daysText: String get() = String.format(java.util.Locale.UK, "%,d of %,d albums know their release day", daysKnown, daysTotal)
     val driftNow: String get() = "Now at $driftLine"
 
-    /** The genres' chips: the library's, then those left out the library hasn't; each with whether it is left out. */
-    fun genreChips(): List<Pair<String, Boolean>> {
-        val out = leaveOut.map { it.lowercase() }
-        val names = genres.map { it.first }.toMutableList()
-        for (g in leaveOut) if (names.none { it.equals(g, true) }) names.add(g)
-        return names.map { it to (it.lowercase() in out) }
-    }
-
-    /** The genres left out with [genre] let in, or left out. */
-    fun leaveOutWith(genre: String): List<String> =
-        if (leaveOut.any { it.equals(genre, true) }) leaveOut.filterNot { it.equals(genre, true) } else leaveOut + genre
+    /** The genres' list (item 612): the library's, most albums first, then those left out the library hasn't. */
+    val genreNames: List<String> get() = genres.map { it.first }.let { names -> names + leaveOut.filter { g -> names.none { it.equals(g, true) } } }
 
     /** The birthdays marked with [age] marked or not; none when it was the last (Turning needs one). */
     fun marksWith(age: Int): List<Int>? = if (age in marks) (marks - age).ifEmpty { null } else marks + age
@@ -107,6 +98,19 @@ data class TmSettings(
                 s.optInt("driftFrom", 1965), s.optString("driftStep", "3m"), s.optJSONArray("marks").ints(),
                 j.optJSONArray("genres").objects().map { it.optString("name") to it.optInt("albums") },
                 days?.optInt("known") ?: 0, days?.optInt("total") ?: 0, j.optJSONObject("drift")?.optString("line").orEmpty())
+        }
+
+        /** Whether [genre] is ticked, so let in, where [out] are the genres left out. */
+        fun ticked(out: List<String>, genre: String): Boolean = out.none { it.equals(genre, true) }
+
+        /** [out] with [genre] unticked (left out) or ticked again (let in). */
+        fun tickedWith(out: List<String>, genre: String): List<String> =
+            if (ticked(out, genre)) out + genre else out.filterNot { it.equals(genre, true) }
+
+        /** The genres' dropdown's words for [out] of the genres [names]: All genres, All but 4, or None. */
+        fun genresWords(names: List<String>, out: List<String>): String {
+            val left = names.count { !ticked(out, it) }
+            return if (left == 0) "All genres" else if (left >= names.size) "None" else "All but $left"
         }
 
         /** What is sent to change the tiles. */
