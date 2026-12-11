@@ -168,7 +168,7 @@ internal static partial class Library
     private static JsonObject TimeMachineState(SqliteConnection c, Snapshot s)
     {
         var cfg = TimeMachineSettingsOf(c);
-        var own = s.Shown.Where(a => a.Service == null).ToList();
+        var own = s.Shown.Where(a => a.Service == null || cfg.Services).ToList();   // Qobuz's and Tidal's too where let in (item 613)
         var at = DriftAt(c, cfg);
         var (presets, inUse) = PresetsJson(c, cfg);
         return new JsonObject
@@ -207,7 +207,7 @@ internal static partial class Library
     private static Task<bool> TimeMachineLookUp(HttpContext ctx, Snapshot s, LibState st)
     {
         var days = Jobs.Days;
-        if (days != null) _ = days.Run();
+        if (days != null) _ = days.Run(force: true);   // the misses asked about again at once (item 613)
         return Send(ctx, new JsonObject { ["started"] = days != null });
     }
 }
