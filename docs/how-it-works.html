@@ -141,8 +141,8 @@ npm run gates       # the quality gates (docs/quality-plan.md)</pre>
     <li data-i18n="how-it-works.development.li1">The end-to-end test starts two fake Sonos rooms on 127.0.0.11/12:1400, plays a CD-quality album and a 24/96
         album through the real server, and checks what the "speaker" fetched: bit-perfect FLAC for the first, FLAC 24/48
         for the second. It needs ffmpeg on the PATH (or <code>FFMPEG_PATH</code>).</li>
-    <li data-i18n="how-it-works.development.li2">The browser tests open the page itself in headless Chromium or Chrome — at a desktop with a mouse, a phone and a
-        tablet — and check Home, the album view and Now playing. They use the browser already installed (or
+    <li data-i18n="how-it-works.development.li2">The browser tests open the page itself in headless Chromium or Chrome — at a phone, a tablet, and a
+        computer with a mouse (which shows the Wall Display) — and check Home, the album view and Now playing. They use the browser already installed (or
         <code>CHROME_PATH</code>), with no extra packages, and are skipped where there is none.</li>
     <li data-i18n="how-it-works.development.li3">Every route the server answers is listed in <code>docs/specs/api.md</code>: its method, its address, who may ask
         and the file and line that answers it. <code>node tools/api-map.js write</code> writes it from the sources, and
