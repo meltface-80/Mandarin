@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New - Audio Time Machine on the server (item 610): what Home's new tiles play. On This Day (albums out on today's day and month in any year), Turning (albums reaching 10, 25, 40 or 50 this week), Time Drift (the albums in the order they came out, from a year you set), A Year Ago (what you played on this day before) and Spin a Year, each keeping to the years and genres set for it (Christmas, Spoken Word and Comedy left out at first). The tiles and their settings come to Home and Settings next (item 611)
 - Fixed - The Opus test could fail on some build machines (item 590): libopus 1.6, which Mandarin OS's ffmpeg is built against, codes each side of a mono file doubled to stereo on its own, so on some processors the two sides come back apart by the float's rounding (−150 dB at most, below 24-bit's smallest step and inaudible). The test now holds them the same to within half a 24-bit step rather than bit for bit; the Opus made is as before
 
 ## v1.3.12
