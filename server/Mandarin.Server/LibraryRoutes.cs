@@ -44,6 +44,9 @@ internal static partial class Library
         ["/api/home/album-of-the-day"] = AlbumOfTheDay,
         ["/api/home/history"] = History,
         ["/api/home/unplayed"] = Unplayed,
+        ["/api/time-machine"] = TimeMachineTiles,   // Audio Time Machine's tiles (item 610, TimeMachineRoutes.cs)
+        ["/api/time-machine/pick"] = TimeMachinePick,
+        ["/api/settings/time-machine"] = TimeMachineSettingsRoute,
         ["/api/settings/display"] = DisplaySettings,
         ["/api/settings/shelf"] = ShelfSettings,
         ["/api/settings/smart-picks"] = SmartPicksSettings,
@@ -118,6 +121,8 @@ internal static partial class Library
         ["/api/album-scanner"] = SaveAlbumScanner,
         ["/api/settings/waveform"] = SaveWaveformSettings,
         ["/api/settings/share-card"] = SaveShareCardSettings,
+        ["/api/settings/time-machine"] = SaveTimeMachineSettings,   // item 610, TimeMachineRoutes.cs
+        ["/api/time-machine/look-up"] = TimeMachineLookUp,
         ["/api/settings/acoustid-key"] = SaveAcoustIdKey,
         ["/api/smart-picks/rebuild"] = RebuildSmartPicks,
         ["/api/smart-picks/block"] = BlockSmartPicksArtist,
