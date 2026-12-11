@@ -1,10 +1,10 @@
 "use strict";
 /*
- * Toasts on a big screen (bug list item 162): on a 65" TV the toast's 14px
- * couldn't be read from the sofa. It follows the page's text size now (UI
- * Settings, --ui-menu), and on a screen 1600px wide or more it grows with
- * the width: twice its size at 1920px. A laptop's stays as it was. Skipped
- * where no Chromium or Chrome is found (test/browser-harness.js).
+ * Toasts (bug list item 162): they follow the page's text size (UI Settings,
+ * --ui-menu). On a screen 1600px wide or more they grew with the width, for
+ * a 65" TV's browser; a big screen shows the Wall Display now (item 616) and
+ * the page is the app's (item 617), whose toast is one size: 14 at any width.
+ * Skipped where no Chromium or Chrome is found (test/browser-harness.js).
  */
 const ports = require("./ports");
 const test = require("node:test");
@@ -32,7 +32,7 @@ const MEASURE = `(async () => {
   return out;
 })()`;
 
-test("toasts grow on a big screen and follow the page's text size", { skip, timeout: 120000 }, async () => {
+test("toasts follow the page's text size, one size at any width (items 162, 617)", { skip, timeout: 120000 }, async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "musicd-toast-"));
   fs.mkdirSync(path.join(tmp, "music"));
   const { createServer } = require("./server");
@@ -47,13 +47,13 @@ test("toasts grow on a big screen and follow the page's text size", { skip, time
         return await page.eval(MEASURE);
       } finally { await b.close(); }
     };
-    const laptop = await at(1280, 800);
-    assert.equal(laptop.toast, 14, "a laptop's toast as it was");
-    assert.equal(laptop.larger, 21, "the page's text size +50%");
-    const tv = await at(1920, 1080);
-    assert.ok(Math.abs(tv.toast - 28) < 0.5, `twice the size at 1920px: ${tv.toast}`);
-    assert.ok(Math.abs(tv.larger - 42) < 0.75, `and the text size on top: ${tv.larger}`);
-    if (tv.info != null) assert.ok(Math.abs(tv.info - 28) < 0.5, `the settings' info toast too: ${tv.info}`);
+    const tablet = await at(1180, 820);
+    assert.equal(tablet.toast, 14, "a tablet's toast 14");
+    assert.equal(tablet.larger, 21, "the page's text size +50%");
+    const big = await at(1920, 1080);
+    assert.equal(big.toast, 14, "14 at 1920px too, as the app's");
+    assert.equal(big.larger, 21, "and the text size on top");
+    if (big.info != null) assert.equal(big.info, 14, "the settings' info toast too");
   } finally {
     await srv.stop();
   }
