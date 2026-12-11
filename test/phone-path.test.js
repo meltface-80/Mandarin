@@ -63,6 +63,7 @@ test("item 582: the phone says what it received; the server ticks it only for th
     assert.equal(step(s, "received").quality, "lossless");
     assert.match(step(s, "decode").detail, /^By c2\.android\.flac\.decoder: 16-bit at 44\.1 kHz, 2ch — as the phone reports it$/);
     assert.equal(step(s, "output-device").title, "Android’s audio");
+    assert.deepEqual(s.lines, ["FLAC 16/44.1 · as it is ✓"], "Android's audio, the path's last step, is no line of Now playing's (item 615)");
     assert.equal(step(s, "output-device").quality, "pending", "Android's mixer: never called lossless");
     assert.ok(!s.steps.some(x => x.kind === "output-device" && x.quality === "lossless"));
 
@@ -101,7 +102,7 @@ test("item 582: the phone says what it received; the server ticks it only for th
     assert.equal(step(s, "encode").quality, "lossy");
     assert.match(step(s, "received").detail, /header’s \+3 dB applied by the phone’s decoder, and the chain’s mark in what it holds/);
     assert.equal(step(s, "gain").detail, "−6.5 dB · ReplayGain, on the phone");
-    assert.equal(s.lines[1], "ReplayGain −6.5 dB · Android’s audio");
+    assert.equal(s.lines[1], "ReplayGain −6.5 dB");
 
     // The decoder applies another gain than the header's: the bytes are the server's, but it isn't what was made. No tick.
     await call("POST", "/api/phone/path", Object.assign({}, opusReport, { header_gain_db: 0 }));

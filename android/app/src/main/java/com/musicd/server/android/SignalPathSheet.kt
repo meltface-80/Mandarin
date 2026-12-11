@@ -50,15 +50,19 @@ internal fun SignalLines(lines: List<String>, onOpen: (() -> Unit)?, alert: Int?
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) { Lines(lines, alert) }
 }
 
-// The lines themselves, the first, what goes out, the brighter.
+// The lines' heights, the first's and the rest's: Now playing keeps room for two (item 615).
+internal const val SIGNAL_LINE_SP = 17f
+internal const val SIGNAL_LINE2_SP = 16f
+
+// The lines themselves, the first, what goes out, the brighter; each one line, the rest of a long one "…" (item 615).
 @Composable
 private fun Lines(lines: List<String>, alert: Int? = null) {
     val dim = MaterialTheme.colorScheme.onSurfaceVariant
     val text = MaterialTheme.colorScheme.onSurface
     lines.forEachIndexed { i, line ->
         // [alert]: its upsampling clipped (item 348), in red.
-        Text(line, fontSize = if (i == 0) 13.sp else 12.sp, fontWeight = if (i == 0) FontWeight.W600 else FontWeight.W500, color = if (i == alert) paletteColor(Palette.DANGER) else if (i == 0) text else dim,
-            textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(line, fontSize = if (i == 0) 13.sp else 12.sp, lineHeight = (if (i == 0) SIGNAL_LINE_SP else SIGNAL_LINE2_SP).sp, fontWeight = if (i == 0) FontWeight.W600 else FontWeight.W500,
+            color = if (i == alert) paletteColor(Palette.DANGER) else if (i == 0) text else dim, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
