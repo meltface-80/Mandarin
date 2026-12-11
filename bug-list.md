@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 619 | Shelf on a tablet as the app's, a phone's: the choices full screen and away at the start, the queue a drawer, the bar a hand's sizes, the tiles a phone's size | `619-shelf-as-app` | In progress |
 | 618 | The page on a phone as the app's phone screens: the mini player docked as the app's, not a pill | `618-phone-as-app` | In progress |
 | 617 | The page on a tablet as the app's tablet screens: Home, genres, the album (three columns sideways), Now playing, Settings, the Focus sheet and the docked mini player | `617-tablet-as-app` | In progress |
 | 616 | No desktop layouts: a computer's browser shows the Wall Display alone (or the page saying to turn it on); the page on phones and tablets as the Android app's. First part: the desktop sent to the Wall Display, its own features gone | `616-web-matches-app` | In progress |

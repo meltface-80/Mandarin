@@ -38,7 +38,7 @@ test("Shelf's album view in a browser", { skip: (!haveFfmpeg() && "ffmpeg is not
     const open = (url = "/shelf") => b.page(B + url, { cookies: [{ name: "musicd_session", value: token, url: B }], init: INIT });
     const ready = `await until(() => window.__shelfState && window.__shelfState().N === 10 && document.getElementById("mt-zone").textContent === "Kitchen", 15000);`;
 
-    await t.test("the bar, slimmer (item 206, Rouen v1.9.68): one row, the count, the order and Spin in it; no album buttons in it", async () => {
+    await t.test("the bar, slimmer (item 206, Rouen v1.9.68), as the app's on every screen (item 619): the count, the order and Spin on a slim row above the rest; no album buttons in it", async () => {
       const page = await open();
       const r = await page.eval(`(async () => { ${HELPERS} ${ready}
         const box = (s) => $(s).getBoundingClientRect();
@@ -47,16 +47,20 @@ test("Shelf's album view in a browser", { skip: (!haveFfmpeg() && "ffmpeg is not
         return {
           height: box("#mt").height / rem,
           inBar: ["#shelf-pos", "#shelf-order", "#spin-btn"].map(s => $("#mt").contains($(s))),
-          oneRow: ["#mt-prev", "#mt-pp", "#mt-info", "#spin-btn", "#mt-zone-btn", "#mt-vol-btn"].every(s => Math.abs(mid(s) - mid("#mt-pp")) < box("#mt-pp").height / 2),
-          order: box("#mt-info").right <= box("#spin-btn").left + 1 && box("#spin-btn").right <= box("#mt-zone-btn").left + 1,
+          oneRow: ["#mt-prev", "#mt-pp", "#mt-info", "#mt-zone-btn", "#mt-vol-btn"].every(s => Math.abs(mid(s) - mid("#mt-pp")) < box("#mt-pp").height / 2),
+          shelfAbove: box("#spin-btn").bottom <= box("#mt-pp").top + 1 && box("#shelf-pos").bottom <= box("#mt-pp").top + 1,
+          spinWord: !!$("#spin-btn .spin-word") && getComputedStyle($("#spin-btn .spin-word")).display !== "none",
+          order: box("#mt-info").right <= box("#mt-zone-btn").left + 1,
           pos: $("#shelf-pos").textContent, orderName: $("#shelf-order").textContent,
           albumActs: $("#mt").contains($("#actions")), head: !!document.querySelector(".shelf-head, #looks"),
           look: window.__shelfState().look, spines: $("#stage").classList.contains("look-spines")
         }; })()`);
-      assert.ok(r.height < 5, "under 5rem tall: " + r.height);
+      assert.ok(r.height < 6.5, "under 6.5rem tall: " + r.height);
       assert.deepEqual(r.inBar, [true, true, true], "the count, the order and Spin are the bar's");
-      assert.equal(r.oneRow, true, "one row on a wide screen");
-      assert.equal(r.order, true, "what's playing, then the shelf's own, then the zone and volume");
+      assert.equal(r.oneRow, true, "the transport, what's playing, the zone and the volume on one row");
+      assert.equal(r.shelfAbove, true, "the count and Spin on a slim row above it, as the app's ShelfBar");
+      assert.equal(r.spinWord, true, "Spin with its word, as the app's");
+      assert.equal(r.order, true, "what's playing, then the zone and volume");
       assert.match(r.pos, /^\d+ of 10$/);
       assert.equal(r.orderName, "A → Z by artist");
       assert.equal(r.albumActs, false, "the album's Play now and Queue are under its cover, in the album view");

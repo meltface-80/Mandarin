@@ -21,11 +21,6 @@ html.shelf-rows .rows {
 }
 /* The column keeps only the corner pills' room: the rows start 8px under the Remote pill. */
 html.shelf-rows .screen .shelf { padding-top: calc(max(16px, env(safe-area-inset-top)) + 2.6rem + 8px); }
-/* An upright tablet: the choices sit above the rows and the pills above them, so only the lane's tab hanging into the
-   top of the column is cleared (shelf.css's own 1.7rem); folded away, the pills' room as on a phone. */
-@media (min-width: 561px) and (min-height: 521px) {
-  html.shelf-rows .screen:not(.pick-off) .shelf { padding-top: 1.7rem; }
-}
 .rows-spacer { width: 1px; }
 .rows .row {
   position: absolute; top: 0; left: 12px; right: 12px; height: 60px; box-sizing: border-box;

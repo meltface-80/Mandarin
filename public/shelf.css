@@ -329,49 +329,43 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent
 .q-row.armed { background: var(--bg-elev); }
 .q-row.armed .q-go { display: inline-flex; }
 
-/* Portrait, and anything narrow: the selection centre above the shelf, with
-   both pills on its first row. It folds UP (v1.9.5), and the queue is a
-   drawer over the shelf from the right — there is no width to give it a
-   column of its own. A phone on its side too (v1.9.69-t1), however wide:
-   its choices open full screen (shelf-pick.css), never as a column. */
-@media (max-width: 900px), (max-aspect-ratio: 1/1), (max-height: 520px) {
-  /* 46: the lane's share of the height, here and in its own height below */
-  .screen { container-type: size; --pick-h: 46%; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, var(--pick-h)) minmax(0, 1fr); }
-  .screen.sliding { transition: grid-template-rows var(--pane-t); }
-  .screen.pick-off { --pick-h: 0px; }
-  /* 46vh first for a browser without container units (iOS 15 and older):
-     without a height the lane grows to all its tiles and nothing scrolls */
-  .pick { width: auto; justify-self: stretch; height: 46vh; height: 46cqh; align-self: end; border-right: 0; border-bottom: 1px solid var(--border); }
-  .pick-head { padding-right: 10.5rem; }
-  /* clear of the lane's tab, which hangs into the top of the shelf; folded away, clear of the two pills */
-  .shelf { padding-top: 1.7rem; }
-  .screen.pick-off .shelf { padding-top: calc(max(16px, env(safe-area-inset-top)) + 3rem); }
-  .edge-tab-l { left: 50%; top: var(--pick-h); width: 4.4rem; height: 1.55rem; transform: translateX(-50%); border: 1px solid var(--border); border-top: 0; border-radius: 0 0 .8rem .8rem; }
-  .screen.sliding .edge-tab-l { transition: top var(--pane-t); }
-  .edge-tab-l svg { transform: rotate(90deg); }
-  .screen.pick-off .edge-tab-l svg { transform: rotate(-90deg); }
-  .screen.pick-off .edge-tab-l { left: 50%; top: calc(var(--pick-h) + env(safe-area-inset-top, 0px)); }
-  /* the shelf's head is at the top now: the toast goes below it, not over
-     the two pills */
-  .screen.pick-off .toast { top: calc(max(16px, env(safe-area-inset-top)) + 6.4rem); }
-  /* under the corner pills (z-index 20), as the column is: the Wall Display
-     pill keeps its place over the queue's head */
-  /* down to the player, not over it: its zone button is where the queue's
-     zone is chosen (layout() measures the bar into --foot-h) */
-  /* the queue's tab over the shelf's stage, not its head row (Spin) or the
-     choices above it */
-  .edge-tab-r { top: 72%; }
-  .screen.pick-off .edge-tab-r { top: 50%; }
-  .screen .queue { position: absolute; top: 0; right: 0; bottom: var(--foot-h, 0px); z-index: 15; width: min(var(--queue-full), 86vw); transform: translateX(100%); background: var(--bg-elev); }
-  .screen.sliding .queue { transition: transform var(--pane-t), visibility 0s linear 0s; }
-  .screen.sliding:not(.queue-on) .queue { transition: transform var(--pane-t), visibility 0s linear var(--pane-d); }
-  .screen.queue-on .queue { transform: none; box-shadow: -1.2rem 0 3rem var(--shadow); }
-}
-@media (max-width: 560px) {
-  .pick-head { padding-left: 0; padding-top: 3.2rem; padding-right: 0; }
-  .pick-title { font-size: 1.6rem; }
-  .act { padding: 0 1rem; }
-}
+/* Every screen, a phone's and a tablet's alike, as the app has it (item 619; ShelfScreen.kt): the choices folded away
+   UP and opening over the whole screen (shelf-pick.css), the queue a drawer over the shelf from the right, at most
+   270 across. (A computer had them as columns beside the shelf; a computer shows the Wall Display now, item 616.) */
+/* 46: the lane's share of the height, here and in its own height below */
+.screen { container-type: size; --pick-h: 46%; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, var(--pick-h)) minmax(0, 1fr); }
+.screen.sliding { transition: grid-template-rows var(--pane-t); }
+.screen.pick-off { --pick-h: 0px; }
+/* 46vh first for a browser without container units (iOS 15 and older):
+   without a height the lane grows to all its tiles and nothing scrolls */
+.pick { width: auto; justify-self: stretch; height: 46vh; height: 46cqh; align-self: end; border-right: 0; border-bottom: 1px solid var(--border); }
+.pick-head { padding-right: 10.5rem; }
+/* clear of the lane's tab, which hangs into the top of the shelf; folded away, clear of the two pills */
+.shelf { padding-top: 1.7rem; }
+.screen.pick-off .shelf { padding-top: calc(max(16px, env(safe-area-inset-top)) + 3rem); }
+.edge-tab-l { left: 50%; top: var(--pick-h); width: 4.4rem; height: 1.55rem; transform: translateX(-50%); border: 1px solid var(--border); border-top: 0; border-radius: 0 0 .8rem .8rem; }
+.screen.sliding .edge-tab-l { transition: top var(--pane-t); }
+.edge-tab-l svg { transform: rotate(90deg); }
+.screen.pick-off .edge-tab-l svg { transform: rotate(-90deg); }
+.screen.pick-off .edge-tab-l { left: 50%; top: calc(var(--pick-h) + env(safe-area-inset-top, 0px)); }
+/* the shelf's head is at the top now: the toast goes below it, not over
+   the two pills */
+.screen.pick-off .toast { top: calc(max(16px, env(safe-area-inset-top)) + 6.4rem); }
+/* under the corner pills (z-index 20), as the column is: the Wall Display
+   pill keeps its place over the queue's head */
+/* down to the player, not over it: its zone button is where the queue's
+   zone is chosen (layout() measures the bar into --foot-h) */
+/* the queue's tab over the shelf's stage, not its head row (Spin) or the
+   choices above it */
+.edge-tab-r { top: 72%; }
+.screen.pick-off .edge-tab-r { top: 50%; }
+.screen .queue { position: absolute; top: 0; right: 0; bottom: var(--foot-h, 0px); z-index: 15; width: min(270px, 86vw); transform: translateX(100%); background: var(--bg-elev); }
+.screen.sliding .queue { transition: transform var(--pane-t), visibility 0s linear 0s; }
+.screen.sliding:not(.queue-on) .queue { transition: transform var(--pane-t), visibility 0s linear var(--pane-d); }
+.screen.queue-on .queue { transform: none; box-shadow: -1.2rem 0 3rem var(--shadow); }
+.pick-head { padding-left: 0; padding-top: 3.2rem; padding-right: 0; }
+.pick-title { font-size: 1.6rem; }
+.act { padding: 0 1rem; }
 
 @media (prefers-reduced-motion: reduce) {
   .shuttle svg, .front.landed, .screen.spinning .spin-btn .disc-rot, .screen.spinning .spin-big .disc-rot { animation: none !important; }

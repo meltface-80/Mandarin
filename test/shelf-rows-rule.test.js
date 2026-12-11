@@ -59,6 +59,5 @@ test("the page: the rows beside the stage, their stylesheet, the script made by 
   const css = read("shelf-rows.css");
   assert.match(css, /^\.rows\s*\{\s*display:\s*none/m, "the rows hidden but upright");
   assert.match(css, /html\.shelf-rows #stage > :not\(\.note\)\s*\{\s*display:\s*none/, "the stage's cases step aside, its note kept");
-  assert.match(css, /@media \(min-width: 561px\) and \(min-height: 521px\)\s*\{\s*html\.shelf-rows \.screen:not\(\.pick-off\) \.shelf\s*\{\s*padding-top:\s*1\.7rem/,
-    "an upright tablet's rows clear only the lane's tab while the choices are open");
+  assert.doesNotMatch(css, /@media/, "the rows the same on a phone and an upright tablet (item 619): the choices come over them");
 });
