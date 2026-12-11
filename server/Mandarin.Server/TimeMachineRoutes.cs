@@ -5,6 +5,7 @@
 //   GET  /api/time-machine/pick?tile=otd|turning|drift|ago|spin
 //                                                 { tile, album, line } — album null with `said` (why) when there is none
 //   GET  /api/settings/time-machine               { settings, genres: [{ name, albums }], days: { known, total }, drift: { at, line } }
+//   GET  …also presets: [6 × null or { name }], preset: the one in use, 1–6 or null (TimeMachinePresets.cs, item 614)
 //   POST /api/settings/time-machine { …, restart? }   the fields sent changed (each checked: 400 with why), restart
 //                                                 putting Time Drift back to its first year; answered as the GET
 //   POST /api/time-machine/look-up                { started }: the albums without their day looked up on MusicBrainz now
@@ -169,12 +170,15 @@ internal static partial class Library
         var cfg = TimeMachineSettingsOf(c);
         var own = s.Shown.Where(a => a.Service == null).ToList();
         var at = DriftAt(c, cfg);
+        var (presets, inUse) = PresetsJson(c, cfg);
         return new JsonObject
         {
             ["settings"] = TimeMachine.Json(cfg),
             ["genres"] = new JsonArray(GenreCounts(s).Select(g => (JsonNode)new JsonObject { ["name"] = g.Title, ["albums"] = g.Count }).ToArray()),
             ["days"] = new JsonObject { ["known"] = own.Count(a => TimeMachine.DayOf(a) != null), ["total"] = own.Count },
             ["drift"] = new JsonObject { ["at"] = at.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), ["line"] = TimeMachine.Month(at) },
+            ["presets"] = presets,   // the six boxes (item 614), null where empty
+            ["preset"] = inUse,
         };
     }
 

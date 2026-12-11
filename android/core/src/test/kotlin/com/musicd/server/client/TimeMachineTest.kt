@@ -1,5 +1,6 @@
 package com.musicd.server.client
 
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -72,6 +73,22 @@ class TimeMachineTest {
         assertEquals("All but 4", TmSettings.genresWords(names, s.leaveOut))
         assertEquals("All genres", TmSettings.genresWords(names, emptyList()))
         assertEquals("None", TmSettings.genresWords(names, names))
+    }
+
+    @Test fun `the six presets, their words, and what loading and saving one sends`() {
+        val s = TmSettings.parse(answer("time_machine_settings"))
+        assertEquals(List(6) { null }, s.presets)
+        assertNull(s.preset)
+        val j = answer("time_machine_settings").put("presets", JSONArray("""[null, {"name": "Nineties"}, null, null, {"name": null}, null]""")).put("preset", 2)
+        val p = TmSettings.parse(j)
+        assertEquals(listOf("1", "Nineties", "3", "4", "5", "6"), p.presets.mapIndexed { i, b -> TmSettings.presetName(b, i) })
+        assertEquals(listOf(false, true, false, false, true, false), p.presets.map { it != null })
+        assertEquals(2, p.preset)
+        assertNull(TmSettings.parse(j.put("preset", 9)).preset)
+        assertEquals("/api/settings/time-machine/preset", "/api/settings/" + TmSettings.PRESET)
+        assertEquals("""{"slot":3}""", TmSettings.presetLoad(3).toString())
+        val save = TmSettings.presetSave(5, " Eighties ")
+        assertEquals(listOf(5, true, "Eighties"), listOf(save.getInt("slot"), save.getBoolean("save"), save.getString("name")))
     }
 
     @Test fun `what a change sends`() {

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New - Presets for the Audio Time Machine (item 614), on the page and in the Android app: six boxes across the top of Settings → Audio Time Machine, in Home's tiles' brass sleeves. Hold one (or tap an empty one) to keep the page's settings in it, under a name if you like (Eighties Rock); tap it to load them again. The one in use is lit. A preset holds every setting on the page but where Time Drift has got to, which keeps going whichever is loaded. Kept on the server for every device, and in backups
 - Changed - Settings → Audio Time Machine's genres are a dropdown of tick boxes (item 612), on the page and in the Android app: it says how many genres are left out (All genres, All but 4) and opens a tick box for each, ticked let in and unticked left out, with Cancel and Save at its foot. What is ticked is sent only on Save; Cancel throws it away; either shuts the list. The crossed-out chips are gone
 - Fixed - In the Android app, a setting's list too narrow for its words showed only the first (Each album moves the clock on read "3" for "3 months")
 
