@@ -162,28 +162,40 @@ test("the day lookup asks about albums in batches, keeps what it finds, and does
   assert.equal((await newest()).title, "Album 24");
 });
 
-test("a day from ID3v2.3's TDAT, from RELEASEDATE, and from dates written 2024-3-1 (item 613)", { skip: noBin }, () => {
-  assert.equal(dateOf("2024-3-1"), "2024-03-01");
-  assert.equal(dateOf("2024/3/15"), "2024-03-15");
-  assert.equal(dateOf("2024-3"), "2024-03");
-  assert.equal(dateOf("2024-3-32"), "2024-03");      // no such day
-  assert.deepEqual(releaseDateOf({ year: "1973", tdat: "0103" }), { year: 1973, date: "1973-03-01" });
-  assert.deepEqual(releaseDateOf({ date: "1973", tdat: "0103" }), { year: 1973, date: "1973-03-01" });
-  assert.deepEqual(releaseDateOf({ year: "1973", tdat: "3102" }), { year: 1973, date: "1973-02" });   // no 31 February
-  assert.deepEqual(releaseDateOf({ date: "1973", releasedate: "1973-03-01" }), { year: 1973, date: "1973-03-01" });
-  // A 2011 remaster's day, however it is written, never lands on the 1977 original.
-  assert.deepEqual(releaseDateOf({ originalyear: 1977, year: "2011", tdat: "2609" }), { year: 1977, date: "1977" });
-  assert.deepEqual(releaseDateOf({ originalyear: 1977, releasedate: "2011-09-26" }), { year: 1977, date: "1977" });
+test("a day the scan's reading doesn't take, read from the album's own file: TDAT, RELEASEDATE, 2024-3-1 (item 613)", { skip: noBin }, (t) => {
+  const { haveFfmpeg, gen } = require("./fixtures");
+  if (!haveFfmpeg()) return t.skip("ffmpeg is not installed");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "musicd-days-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const mp3 = { fmt: null, codecArgs: ["-b:a", "128k", "-id3v2_version", "3"] };
+  const files = {
+    tdat: [path.join(dir, "tdat.mp3"), { ...mp3, tags: { title: "T", date: "1973-03-01" } }],
+    releasedate: [path.join(dir, "releasedate.flac"), { tags: { title: "R", date: "1973", RELEASEDATE: "1973-3-1" } }],
+    short: [path.join(dir, "short.flac"), { tags: { title: "S", date: "2024-3-1" } }],
+    impossible: [path.join(dir, "impossible.flac"), { tags: { title: "I", date: "2024-2-30" } }],
+    remaster: [path.join(dir, "remaster.flac"), { tags: { title: "M", ORIGINALDATE: "1977", date: "2011-09-26" } }],
+    year: [path.join(dir, "year.flac"), { tags: { title: "Y", date: "1999" } }]
+  };
+  for (const [file, opts] of Object.values(files)) gen(file, { seconds: 1, ...opts });
+  const r = score({ fn: "days", files: Object.values(files).map(([f]) => f).concat([path.join(dir, "none.flac")]) }).inFile;
+  const got = Object.fromEntries(Object.keys(files).map((k, i) => [k, r[i]]));
+  assert.deepEqual(got.tdat, ["1973-03-01"], "ID3v2.3's TYER and TDAT");
+  assert.deepEqual(got.releasedate, ["1973-03-01"]);
+  assert.deepEqual(got.short, ["2024-03-01"]);
+  assert.deepEqual(got.impossible, [], "no 30 February");
+  assert.deepEqual(got.remaster, ["2011-09-26"], "read, but a 1977 album's year never takes it (Fits)");
+  assert.deepEqual(got.year, []);
+  assert.deepEqual(r[r.length - 1], [], "a file that isn't there: none");
+  // The scan's own reading of them is as it always was (music-metadata's).
+  assert.equal(releaseDateOf({ date: "1973", releasedate: "1973-3-1" }).date, "1973");
+  assert.equal(dateOf("2024-3-1"), "2024");
 });
 
-test("an album is searched for without its edition, and matched so (item 613)", { skip: noBin }, () => {
-  const r = score({ fn: "days", titles: ["Abbey Road - Remastered 2009", "Rumours (Super Deluxe) [2013]", "Blue Train - The Rudy Van Gelder Edition", "Live - At Leeds"],
-    batches: [{ albums: [{ key: "a", title: "Abbey Road - 2009 Remaster", artist: "The Beatles", year: 1969, date: "1969" }],
-      groups: [{ title: "Abbey Road", "first-release-date": "1969-09-26", "artist-credit": [{ name: "The Beatles" }] }] }] });
-  assert.deepEqual(r.base.slice(0, 3), ["abbey road", "rumours", "blue train"]);
-  assert.notEqual(r.base[3], "live", "a dash that isn't an edition's stays");
-  assert.ok(r.query[0].includes('releasegroup:"Abbey Road" AND'), r.query[0]);
-  assert.deepEqual(r.days[0], [["a", "1969-09-26"]]);
+test("an album is searched for without its edition (item 613), a live album still a live one", { skip: noBin }, () => {
+  const r = score({ fn: "days", titles: ["Abbey Road - Remastered 2009", "Rumours (Super Deluxe) [2013]", "Blue Train - The Rudy Van Gelder Edition", "Live - At Leeds",
+    "Album (Live) (Deluxe)", "Kind of Blue (Legacy Edition)"] });
+  assert.deepEqual(r.editionless, ["Abbey Road", "Rumours", "Blue Train", "Live - At Leeds", "Album (Live)", "Kind of Blue"]);
+  assert.equal(r.base[4], "album live", "the match's own title rule is as it was");
 });
 
 test("days without a search: Identify's match, the same album on Qobuz, the release group the tags name; Look up asks the missed again at once (item 613)", { skip: noBin, timeout: 60000 }, async (t) => {
@@ -194,7 +206,7 @@ test("days without a search: Identify's match, the same album on Qobuz, the rele
     { title: "Tagged Group", year: 1999, date: "1999" },
     { title: "Matched", year: 1988, date: "1988" },
     { title: "Twin", year: 2005, date: "2005" },
-    { title: "Missed", year: 2010, date: "2010" }
+    { title: "Missed (Deluxe Edition)", year: 2010, date: "2010" }
   ], { mbBaseUrl: mb.baseUrl });
   s.db.raw.prepare("UPDATE albums SET mb_group = 'g1-rg' WHERE key = 'tagged group'").run();
   s.db.raw.prepare("INSERT INTO album_matches(key, mbid, distance, status, candidate, checked_at) VALUES('matched', 'm1', 0, 'applied', ?, 0)")
@@ -211,14 +223,14 @@ test("days without a search: Identify's match, the same album on Qobuz, the rele
   const day = k => { const r = s.db.raw.prepare("SELECT value FROM cache WHERE ns = 'mbday' AND key = ?").get(k); return r ? JSON.parse(r.value).date : undefined; };
   const afterScan = () => fetch(s.B + "/internal/jobs/after-scan", { method: "POST", headers: { "X-Mandarin-Front-Key": s.ctx.frontKey } });
   assert.equal((await afterScan()).status, 200);
-  for (let i = 0; i < 200 && day("missed") === undefined; i++) await sleep(100);
+  for (let i = 0; i < 200 && day("missed (deluxe edition)") === undefined; i++) await sleep(100);
   assert.equal(day("tagged group"), "1999-04-12", "asked by the group its tags name");
   assert.ok(byId().some(u => u.startsWith("/ws/2/release-group/g1-rg")), JSON.stringify(mb.requests));
   assert.equal(day("matched"), "1988-07-04", "Identify's match's day");
   assert.equal(day("twin"), "2005-02-14", "the same album's on Qobuz");
-  assert.equal(day("missed"), null, "searched for, and not found");
+  assert.equal(day("missed (deluxe edition)"), null, "searched for, and not found");
   const q = searched().join(" ");
-  assert.ok(q.includes('"Missed"'), q);
+  assert.ok(q.includes('releasegroup:"Missed" AND'), "searched for without its edition: " + q);
   for (const k of ["Tagged Group", "Matched", "Twin"]) assert.ok(!q.includes('"' + k + '"'), k + " needed no search: " + q);
   // The Time Machine's count: the library's albums, and Qobuz's and Tidal's too once they are let in.
   let st;
@@ -264,6 +276,8 @@ test("the days found after a library scan, through the server", { timeout: 60000
   // Album One (1997) and Hi Res (2020) are tagged to the year; Dated to the day.
   const lib = makeLibrary();
   gen(path.join(lib.music, "Artist F", "Dated", "01 One.flac"), { tags: { title: "One", artist: "Artist F", album: "Dated", track: 1, date: "2020-06-01" } });
+  // Late's day is in its RELEASEDATE alone (item 613): read from its file, it sorts after Hi Res; a year alone would put it first of 2020.
+  gen(path.join(lib.music, "Artist L", "Late", "01 One.flac"), { tags: { title: "One", artist: "Artist L", album: "Late", track: 1, date: "2020", RELEASEDATE: "2020-12-9" } });
   const mb = new FakeMusicBrainz([
     { id: "r1", title: "Hi Res", artist: "Artist B", date: "2020-11-20", tracks: [["Hi 1", 4], ["Hi 2", 4]] },
     // A reissue's group, of another year: never Album One's day.
@@ -279,18 +293,19 @@ test("the days found after a library scan, through the server", { timeout: 60000
     const order = async () => ((await (await fetch(B + "/api/library/albums?sort=year&dir=asc", { headers: { Authorization: "Bearer " + token } })).json()).albums || []).map(a => a.title);
     const t0 = Date.now();
     let titles = [];
-    while ((titles = await order()).join() !== "Album One,Dated,Hi Res,Best Of") {
+    while ((titles = await order()).join() !== "Album One,Dated,Hi Res,Late,Best Of") {
       if (Date.now() - t0 > 20000) assert.fail("Hi Res never got its day: " + titles);
       await sleep(100);
     }
     const asked = mb.requests.map((u, i) => [decodeURIComponent(u), mb.agents[i]]).filter(([u]) => u.startsWith("/ws/2/release-group/?query="));
     assert.ok(asked.some(([u]) => u.includes('releasegroup:"Hi Res" AND artist:"Artist B"') && u.includes('releasegroup:"Album One"')), JSON.stringify(asked));
     assert.ok(!asked.some(([u]) => u.includes('"Dated"')), "an album with its day isn't asked about");
+    assert.ok(!asked.some(([u]) => u.includes('"Late"')), "nor one whose file gives it");
     assert.ok(asked.every(([, ua]) => /^Mandarin\//.test(ua)), "asked by the C# server: " + JSON.stringify(asked));
     // Kept across a reload, and not asked again within the month.
     const n = mb.requests.length;
     await ctx.library.reload();
-    assert.deepEqual(await order(), ["Album One", "Dated", "Hi Res", "Best Of"]);
+    assert.deepEqual(await order(), ["Album One", "Dated", "Hi Res", "Late", "Best Of"]);
     assert.equal((await fetch(B + "/internal/jobs/after-scan", { method: "POST" })).status, 404, "not without the key");
     assert.equal((await fetch(B + "/internal/jobs/after-scan", { method: "POST", headers: { "X-Mandarin-Front-Key": ctx.frontKey } })).status, 200);
     // A window: nothing may be asked again in it.

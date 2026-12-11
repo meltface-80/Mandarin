@@ -1,7 +1,8 @@
 // ReleaseDays.Sources.cs — the days had without a search (bug list item 613). Before an album is searched for by its
-// title, its day is taken, in turn, from what is already known of it: the release group of the match Identify applied
-// (its first release's day), the same album on Qobuz or Tidal (their own release day), and the release group its tags
-// name (MUSICBRAINZ_RELEASEGROUPID), asked of MusicBrainz by that id. Each is used only where it is of the album's own
+// title, its day is taken, in turn, from what is already known of it: its own tags, read again for a day the scan's
+// reading doesn't take (Tags/ReleaseDates.cs), the release group of the match Identify applied (its first release's
+// day), the same album on Qobuz or Tidal (their own release day), and the release group its tags name
+// (MUSICBRAINZ_RELEASEGROUPID), asked of MusicBrainz by that id. Each is used only where it is of the album's own
 // year and says more than the album has; each is kept in the database as a found day is (cache, ns "mbday").
 using System.Text.Json.Nodes;
 using Mandarin.Server.Identify;
@@ -51,14 +52,26 @@ internal sealed partial class ReleaseDays
         return outMap;
     }
 
-    /* The Qobuz and Tidal albums Mandarin has (kept, or only opened or played) known to the day, by BaseTitle. */
+    /* A title as twins are matched by: folded, without its editions (QueryTitle), "(Live)" and the like kept. */
+    private static string TwinTitle(string title) => Normalize(QueryTitle(title));
+
+    /* [al]'s day from its own tags: one of its files read for a day the scan's reading doesn't take. */
+    private static string? TagDay(Album al)
+    {
+        if (al.Service != null) return null;
+        using var c = Db.Open();
+        var file = Library.Rows(c, "SELECT path FROM tracks WHERE album_id = $1 ORDER BY disc_no, track_no, path LIMIT 1", al.Id).Select(r => r[0] as string).FirstOrDefault();
+        return file == null ? null : ReleaseDates.InFile(file).Select(d => Fits(al, d)).FirstOrDefault(d => d != null);
+    }
+
+    /* The Qobuz and Tidal albums Mandarin has (kept, or only opened or played) known to the day, by TwinTitle. */
     private static Dictionary<string, List<Album>> Twins(Snapshot s)
     {
         var outMap = new Dictionary<string, List<Album>>();
         foreach (var a in s.ById.Values)
         {
             if (a.Service == null || a.Date is not { Length: >= 10 }) continue;
-            var t = BaseTitle(a.Title);
+            var t = TwinTitle(a.Title);
             if (!outMap.TryGetValue(t, out var l)) outMap[t] = l = [];
             l.Add(a);
         }
@@ -67,7 +80,7 @@ internal sealed partial class ReleaseDays
 
     /* [al]'s day from the same album on Qobuz or Tidal: its title and artist, and of its year. */
     private static string? TwinDay(Dictionary<string, List<Album>> twins, Album al) =>
-        al.Service != null || !twins.TryGetValue(BaseTitle(al.Title), out var l) ? null
+        al.Service != null || !twins.TryGetValue(TwinTitle(al.Title), out var l) ? null
             : l.Where(t => Similar.NamesOverlap(t.Artist, al.Artist)).Select(t => Fits(al, t.Date)).FirstOrDefault(d => d != null);
 
     /* A release group's first release day, asked of MusicBrainz by its id. */
@@ -88,7 +101,7 @@ internal sealed partial class ReleaseDays
         foreach (var al in list)
         {
             ids.TryGetValue(al.Key, out var id);
-            var day = Fits(al, id.Day) ?? TwinDay(twins, al);
+            var day = TagDay(al) ?? Fits(al, id.Day) ?? TwinDay(twins, al);
             if (day == null && id.Group != null && failures < 3 && !stopped && Ready())
             {
                 try { day = Fits(al, await GroupDay(id.Group)); failures = 0; }

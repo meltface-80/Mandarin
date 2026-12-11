@@ -156,7 +156,7 @@ internal static class ScoreCommand
                         o["dates"] = L(job["dates"]).Select(v => (object?)TagReader.DateOf(v)).ToList();
                         o["releases"] = L(job["releases"]).Select(c =>
                         {
-                            var (y, d) = ReleaseDates.Of(c as JsObj ?? new JsObj());
+                            var (y, d) = TagReader.ReleaseDateOf(c as JsObj ?? new JsObj());
                             var x = new JsObj();
                             x["year"] = y; x["date"] = d;
                             return (object?)x;

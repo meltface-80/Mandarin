@@ -108,7 +108,7 @@ internal static partial class TagReader
     [GeneratedRegex(@"[0-9]{4}", RegexOptions.CultureInvariant)]
     private static partial Regex FourDigits();
 
-    [GeneratedRegex(@"^([0-9]{4})(?:[-/.]?([0-9]{2})(?:[-/.]?([0-9]{2}))?|[-/.]([0-9]{1,2})(?:[-/.]([0-9]{1,2}))?)?(?:[T ][^\n\r\u2028\u2029]*)?\z", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^([0-9]{4})(?:[-/.]?([0-9]{2})(?:[-/.]?([0-9]{2}))?)?(?:[T ][^\n\r\u2028\u2029]*)?\z", RegexOptions.CultureInvariant)]
     private static partial Regex DateShape();
 
     public static double? YearOf(object? v)
@@ -125,15 +125,28 @@ internal static partial class TagReader
         if (YearOf(s) is not double y) return null;
         var ys = Js.Num(y);
         var m = DateShape().Match(s);
-        Group mg = m.Groups[2].Success ? m.Groups[2] : m.Groups[4], dg = m.Groups[3].Success ? m.Groups[3] : m.Groups[5];   // "2024-3-1" too (item 613)
-        if (!m.Success || double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) != y || !mg.Success) return ys;
-        var mo = int.Parse(mg.Value, CultureInfo.InvariantCulture);
+        if (!m.Success || double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) != y || !m.Groups[2].Success) return ys;
+        var mo = int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture);
         if (mo < 1 || mo > 12) return ys;
-        var ym = $"{ys}-{mo:D2}";
-        if (!dg.Success) return ym;
-        var d = int.Parse(dg.Value, CultureInfo.InvariantCulture);
+        var ym = $"{ys}-{m.Groups[2].Value}";
+        if (!m.Groups[3].Success) return ym;
+        var d = int.Parse(m.Groups[3].Value, CultureInfo.InvariantCulture);
         var days = DateTime.DaysInMonth((int)y, mo);
-        return d >= 1 && d <= days ? $"{ym}-{d:D2}" : ym;
+        return d >= 1 && d <= days ? $"{ym}-{m.Groups[3].Value}" : ym;
+    }
+
+    internal static (object? Year, object? Date) ReleaseDateOf(JsObj c)
+    {
+        var year = YearOf(c["originaldate"]) ?? YearOf(c["originalyear"]) ?? YearOf(c["date"]) ?? YearOf(c["year"]);
+        if (year is not double y) return (null, null);
+        var ys = Js.Num(y);
+        var date = ys;
+        foreach (var v in new[] { c["originaldate"], c["date"] })
+        {
+            var d = DateOf(v);
+            if (d is not null && d.StartsWith(ys, StringComparison.Ordinal) && d.Length > date.Length) date = d;
+        }
+        return (y, date);
     }
 
     private static List<object?> SplitGenres(object? list)
@@ -237,7 +250,7 @@ internal static partial class TagReader
         object? Tag(string k) => tags[k] is List<object?> l && l.Count > 0 ? l[0] : Undef.V;
 
         object? labelTag = c["label"] is List<object?> labels && labels.Count > 0 && Js.Truthy(labels[0]) ? labels[0] : null;
-        var (year, date) = ReleaseDates.Of(c);
+        var (year, date) = ReleaseDateOf(c);
         var track = c["track"] as JsObj;
         var disk = c["disk"] as JsObj;
         var artists = c["artists"] as List<object?>;

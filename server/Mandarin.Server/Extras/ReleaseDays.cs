@@ -42,15 +42,18 @@ internal sealed partial class ReleaseDays(string? mbBase, string version, Action
     private static partial Regex Bracketed();
     [GeneratedRegex("[+\\-&|!(){}\\[\\]^\"~*?:\\\\/]")]
     private static partial Regex Special();
-    // " - 2011 Remaster", " – Deluxe Edition", " - 25th Anniversary Edition", " - Expanded", " - Mono Version"
+    // An edition at a title's end, after a dash or in brackets: " - 2011 Remaster", " – Deluxe Edition", " (Expanded)",
+    // " [Remastered 2009]", " [2013]". Not "(Live)" or "(Acoustic)": those are albums of their own.
     [GeneratedRegex(@"\s+[-–—]\s+[^-–—]*\b(?:remaster(?:ed)?|edition|anniversary|expanded|deluxe|bonus|version|mono|stereo|reissue)\b[^-–—]*\z", RegexOptions.IgnoreCase)]
     private static partial Regex Edition();
+    [GeneratedRegex(@"\s*[(\[](?:[^)\]]*\b(?:remaster(?:ed)?|edition|anniversary|expanded|deluxe|bonus|version|mono|stereo|reissue)\b[^)\]]*|\s*(?:19|20)[0-9]{2}\s*)[)\]]\s*\z", RegexOptions.IgnoreCase)]
+    private static partial Regex EditionBracketed();
 
-    /* The title as it's searched for: without its edition, in brackets at its end or after a dash. */
+    /* The title as the release days search for it and match it (item 613): without its editions at its end. */
     public static string QueryTitle(string title)
     {
-        var t = Edition().Replace(title, "");
-        for (var was = ""; was != t;) { was = t; t = Bracketed().Replace(t, "", 1); }
+        var t = title;
+        for (var was = ""; was != t;) { was = t; t = EditionBracketed().Replace(Edition().Replace(t, ""), "", 1); }
         return t.Trim().Length > 0 ? t.Trim() : title;
     }
 
@@ -60,7 +63,7 @@ internal sealed partial class ReleaseDays(string? mbBase, string version, Action
     /* "Album (Deluxe Edition)" and "Album [Remastered]" are the same album as "Album". */
     public static string BaseTitle(object? s)
     {
-        var plain = Normalize(QueryTitle(Js.Truthy(s) ? Js.Str(s) : ""));
+        var plain = Normalize(Bracketed().Replace(Js.Truthy(s) ? Js.Str(s) : "", "", 1));
         return plain.Length > 0 ? plain : Normalize(s);
     }
 
@@ -68,7 +71,7 @@ internal sealed partial class ReleaseDays(string? mbBase, string version, Action
 
     /* One clause per album, any of them matching. */
     public static string QueryFor(IEnumerable<(string Title, string Artist)> albums) =>
-        string.Join(" OR ", albums.Select(al => $"(releasegroup:\"{MbQuote(QueryTitle(al.Title))}\" AND artist:\"{MbQuote(al.Artist)}\")"));
+        string.Join(" OR ", albums.Select(al => $"(releasegroup:\"{MbQuote(al.Title)}\" AND artist:\"{MbQuote(al.Artist)}\")"));
 
     /*
      * Each album's day, from one search's release groups: the earliest first-
@@ -140,9 +143,9 @@ internal sealed partial class ReleaseDays(string? mbBase, string version, Action
     /* Ask about a batch of albums; keeps what's found, and tells the Node server. → the days found, by album key. */
     private async Task<Dictionary<string, string>> Lookup(List<Album> albums)
     {
-        var url = baseUrl + "/release-group/?query=" + Lookups.Encode(QueryFor(albums.Select(a => (a.Title, a.Artist)))) + "&fmt=json&limit=100";
+        var url = baseUrl + "/release-group/?query=" + Lookups.Encode(QueryFor(albums.Select(a => (QueryTitle(a.Title), a.Artist)))) + "&fmt=json&limit=100";
         var j = await MusicBrainz.Ask(baseUrl, url, [("User-Agent", userAgent)], 10000);
-        var days = MatchDays(albums.Select(a => (a.Key, a.Title, a.Artist, YearText(a), a.Date)), (j as JsObj)?["release-groups"] as List<object?>);
+        var days = MatchDays(albums.Select(a => (a.Key, QueryTitle(a.Title), a.Artist, YearText(a), a.Date)), (j as JsObj)?["release-groups"] as List<object?>);
         return await Keep(albums, days);
     }
 
