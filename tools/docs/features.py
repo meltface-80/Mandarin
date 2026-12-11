@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
-# (id, emoji, title, new in v1.3.13, what it is, how to set it up and use it)
+# (id, emoji, title, new in v1.3.14, what it is, how to set it up and use it)
 FEATURES = [
     # ---- Home and finding music
     ("home", "🏠", "Home", False,
@@ -27,15 +27,18 @@ FEATURES = [
      "**Add to Home**: it goes to the top of Home as a row under the pill's name, its title opening all its "
      "albums, whose **⋯** plays them all, queues them or selects some. Sections are kept on the server, for "
      "every device and in backups."),
-    ("touch", "👆", "Phones and tablets", False,
-     "On a touchscreen: a bar at the foot on every screen, Now playing too (Menu, Home, Library, Artists, "
-     "Shelf, Search), and the mini player docked on it on a tablet.",
+    ("touch", "👆", "Phones and tablets", True,
+     "Laid out as the Android app: a bar at the foot of every screen (Menu, Home, Library, Artists, "
+     "Shelf, Search), the mini player docked on it.",
      "Nothing to set up: a phone or tablet gets it in the browser, the iPhone home-screen app and the "
-     "Android app; a computer with a mouse keeps the top bar. Shelf is in the bar while it is switched "
-     "on (**Settings → Setup → Shelf**). **☰**, the bar's first button, opens the side menu from any screen. "
-     "Tap Home or Library again to go back to the top; Search opens its field across the screen. A phone's "
-     "mini player floats over the bar; a tablet's is docked on it, edge to edge. In the Android app a phone "
-     "is held upright; a tablet, and a foldable opened, turns and is laid out as a tablet."),
+     "Android app. A computer's browser shows the Wall Display instead (see Wall display). Shelf is in the "
+     "bar while it is switched on (**Settings → Setup → Shelf**). **☰**, the bar's first button, opens the "
+     "side menu from any screen. Tap Home or Library again to go back to the top; Search opens its field "
+     "across the screen. The mini player is docked on the bar, edge to edge, its progress along its top. A "
+     "tablet (a screen whose short side is 600 or more) is laid out as the app's tablet: Home's rows one line "
+     "of tiles, Settings over the whole screen, the Library's sheets docked at the foot, an album held "
+     "sideways in three columns. In the Android app a phone is held upright; a tablet, and a foldable opened, "
+     "turns and is laid out as a tablet."),
     ("random-album", "🎲", "Random Album", False,
      "The first tile under the greeting chooses an album you haven't played in 12 months (until "
      "Mandarin has 12 months of history, any album) and offers it to play.",
@@ -55,8 +58,11 @@ FEATURES = [
      "came out, each moving its clock on; **A Year Ago** is what you played on this day; **Spin a Year** "
      "picks a year, then an album from it. A tile's corner says how many it has to choose from today. In "
      "**Settings → Audio Time Machine**: the tiles' order and switches, the years and genres every tile "
-     "keeps to, Time Drift's first year and pace, the birthdays Turning marks, and how many albums know "
-     "their release day, with **Look up** to ask MusicBrainz now. Kept on the server, for every device."),
+     "keeps to (the genres a list of tick boxes, saved with **Save**), Time Drift's first year and pace, the "
+     "birthdays Turning marks, and how many albums know their release day, with **Look up** to ask now; "
+     "each album's day is found from its tags, MusicBrainz, and the same album on Qobuz or Tidal. Six "
+     "presets across the top hold every setting on the page: hold one (or tap an empty one) to keep the "
+     "settings in it, under a name if you like; tap it to load them. Kept on the server, for every device."),
     ("unplayed", "⏳", "Not played in 6 months", False,
      "Albums you haven't played in six months. The row stays hidden until Mandarin has six months of "
      "your listening.",
@@ -74,7 +80,7 @@ FEATURES = [
      "In the Library, set **Focus** and **Sort**, then tap **Bookmarks** beside them and **Bookmark this view**, "
      "and name it. Open one from the same button, **☰ → Bookmarks** or Home's **Bookmarks** row; rename or "
      "delete it on the Bookmarks screen. Up to 50, kept on the server and in backups."),
-    ("shelf", "🗄️", "Shelf", False,
+    ("shelf", "🗄️", "Shelf", True,
      "A record shop's shelf: your albums' spines in a 3D row, narrowed by genre, artist, year, "
      "type, format or favourites, put in order, or spun to land anywhere.",
      "Its switch is **Settings → Setup → Shelf** (off on a new install); off, it is off entirely and not "
@@ -86,8 +92,10 @@ FEATURES = [
      "choices' seven tabs (Genres, Artists, Years, Types, Formats, Favourites, Order) narrow the "
      "shelf; **#N**, **A → Z** and **Z → A** put the genres in order. "
      "**Order** has A → Z by artist, by catalogue number, by year, and "
-     "random; each device keeps the one chosen. The bar at its foot has what's playing, Spin, the zone "
-     "and the volume; the queue comes in from the right. On a phone or tablet held upright the Shelf is a list "
+     "random; each device keeps the one chosen. The bar at its foot has what's playing, the zone "
+     "and the volume, with the count and **Spin** on a slim row above; the queue comes in from the right. "
+     "On a phone and a tablet alike, as in the app, Shelf opens on the shelf: the choices come over the whole "
+     "screen from their tab, and **Show N albums** takes them away. On a phone or tablet held upright the Shelf is a list "
      "instead: each album's cover, artist and title, genre, quality and year, the album in front marked at the "
      "top; tap one to open it, and **Spin** moves the list. Turned on its side, the 3D shelf."),
     ("search", "🔍", "Search", False,
@@ -113,11 +121,11 @@ FEATURES = [
      "are told by MusicBrainz's release group, else one act and title with its version words off; an album you "
      "have in several places is one album, its copies its versions. A list shows the main one with *2 versions* "
      "under it: the one you chose (**Make this the main version**), else your default service's, else the best. "
-     "On a computer, swipe sideways or press ← → for the "
+     "In the browser, swipe sideways across the page for the "
      "previous or next album. The track playing has a small disc turning beside "
      "its number. A classical album is set out as its works and movements, its composers and "
-     "performers in its head. On a computer, a TV or a tablet held sideways the page fills the screen in "
-     "three columns, in the browser and in the Android app on a tablet: the cover, its credits and more "
+     "performers in its head. On a tablet held sideways the page fills the screen in "
+     "three columns, in the browser and in the Android app: the cover, its credits and more "
      "by the artist on the left; About this album and about its artist in the middle, with **Read more**; "
      "the tracks on the right."),
     ("more", "🧭", "More by, and similar", False,
@@ -227,12 +235,12 @@ FEATURES = [
      "chooses where it's kept: any folder the server can write to. A new pack is published each week and "
      "fetched by itself."),
     # ---- Playing
-    ("nowplaying", "▶️", "Now playing", False,
+    ("nowplaying", "▶️", "Now playing", True,
      "Cover, track, transport, volume, the queue and history, and a badge saying what the device is "
      "being sent. An optional waveform seek bar is drawn from the audio.",
      "Tap the bar at the bottom of the screen. The waveform is off until you switch on "
-     "**Settings → Audio Devices → Waveform**. On a large screen, Now playing can shrink to a card "
-     "you drag around. On the Queue tab, hold a track to select it and more; **⋯** plays the selection "
+     "**Settings → Audio Devices → Waveform**. The cover is one size from track to track: the title takes "
+     "two lines at most, ending in …, with room kept for them. On the Queue tab, hold a track to select it and more; **⋯** plays the selection "
      "now or next, or removes it; **Clear all** empties the queue."),
     ("move", "↪️", "Move to another device", False,
      "Pick another room, renderer or phone while music plays and it moves there: the queue goes "
@@ -358,12 +366,13 @@ FEATURES = [
      "album has the service's mark at the top right, and Pitchfork's score at the top left. In the Android "
      "app, **Copy image** puts the card on the clipboard, to paste into a forum or a message, and "
      "**Download** saves it to Pictures/Mandarin; in a browser, **Share…** or **Download**."),
-    ("wall", "📺", "Wall display", False,
-     "A full-screen now playing page for a TV or tablet; on a big TV its reviews and covers are drawn large "
-     "enough to read from across the room.",
-     "Open `http://<server-ip>:3500/display` on the screen. Its switch (on by default) and options are "
-     "in **Settings → Setup → Wall Display**; off, it is off entirely. Tap the screen for its "
-     "controls; **Shelf ›** opens Shelf."),
+    ("wall", "📺", "Wall display", True,
+     "A full-screen now playing page for a TV, a tablet or a computer, whose browser shows only it; "
+     "on a big TV, reviews and covers read from across the room.",
+     "Open `http://<server-ip>:3500/display` on the screen. On a computer (a mouse) Mandarin's page and "
+     "Shelf open it by themselves; with it switched off, a page says to turn it on from a phone, a tablet "
+     "or the app. Its switch (on by default) and options are in **Settings → Setup → Wall Display**; off, "
+     "it is off entirely. Tap the screen for its controls; on a TV or tablet, **Shelf ›** opens Shelf."),
     # ---- The Android app
     ("android", "📱", "The Android app", False,
      "Mandarin's interface drawn natively by the app, which finds the server home or away and asks again when it's "
@@ -451,9 +460,9 @@ FEATURES = [
      "Mandarin is then at `http://<box address>:3500` and the system page at `http://<box address>/`: storage and USB drives, "
      "the network, Mandarin Bridge, the logs, restart and shut down. It updates itself in place, and goes back by "
      "itself to the version that worked if a new one doesn't start."),
-    ("ui", "🎨", "UI Settings", False,
-     "Text sizes, grid layout (Auto, 3 or 2 columns, or List) and tile size, saved on each device. "
-     "On a desktop, text goes up to +100%.",
+    ("ui", "🎨", "UI Settings", True,
+     "Text sizes (up to +50%), grid layout (Auto, 3 or 2 columns, or List) and tile size, saved on each "
+     "device.",
      "Open **Settings → Setup → UI Settings** and pick from each list; it applies at once."),
     ("account", "👤", "An account, or none", False,
      "One username and password kept on the server, or none: a TV showing the shelf or the wall needs "
