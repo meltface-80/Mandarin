@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
-# (id, emoji, title, new in v1.3.12, what it is, how to set it up and use it)
+# (id, emoji, title, new in v1.3.13, what it is, how to set it up and use it)
 FEATURES = [
     # ---- Home and finding music
     ("home", "🏠", "Home", False,
@@ -44,8 +44,19 @@ FEATURES = [
     ("aotd", "📅", "Album of the day", False,
      "One album you haven't played in a year or more (or never), the same on every device, chosen by the "
      "server at 00:01 and kept all day.",
-     "Nothing to set up: it sits beside Random Album on Home, with its own switch in **Settings → Setup → "
-     "Home Screen**. 00:01 is in the server's time zone."),
+     "Nothing to set up: it sits at the right edge of the strip under Home's greeting, beside the tiles, with "
+     "its own switch in **Settings → Setup → Home Screen**. 00:01 is in the server's time zone."),
+    ("timemachine", "🕰️", "Audio Time Machine", True,
+     "Five tiles beside Random Album under the greeting, each choosing an album by its date: On This Day, "
+     "Turning, Time Drift, A Year Ago and Spin a Year.",
+     "Choose where to play with the speaker button, then tap a tile; the album comes with why it was chosen, "
+     "to **Play now**, **Play next** or **Queue**. **On This Day** came out on today's date in any year; "
+     "**Turning** reaches a birthday you mark this week; **Time Drift** plays the albums in the order they "
+     "came out, each moving its clock on; **A Year Ago** is what you played on this day; **Spin a Year** "
+     "picks a year, then an album from it. A tile's corner says how many it has to choose from today. In "
+     "**Settings → Audio Time Machine**: the tiles' order and switches, the years and genres every tile "
+     "keeps to, Time Drift's first year and pace, the birthdays Turning marks, and how many albums know "
+     "their release day, with **Look up** to ask MusicBrainz now. Kept on the server, for every device."),
     ("unplayed", "⏳", "Not played in 6 months", False,
      "Albums you haven't played in six months. The row stays hidden until Mandarin has six months of "
      "your listening.",
@@ -339,7 +350,7 @@ FEATURES = [
      "Open **☰ → History**, under Listen later (web and app). Search it, sort it by when, artist or title, "
      "tap an entry to play it again (the album, or the track alone), and **✕** takes one off. How much of a "
      "track counts as heard is set there, 50% to 100% (90% at first)."),
-    ("sharecard", "🖼️", "Share card", True,
+    ("sharecard", "🖼️", "Share card", False,
      "The album as a picture: its cover, title and artist, its review and whose words they are, "
      "Pitchfork's score, its genres if you like, and the duck in its corner.",
      "Tap the share button on an album's page or Now playing. **Settings → Setup → UI Settings → Genres on the "
@@ -361,11 +372,11 @@ FEATURES = [
      "finds the server on your Wi-Fi. In **Android Auto**, Random albums, Smart Picks and Downloaded albums are "
      "there as soon as the car connects, at home or away: the phone keeps the last of each and reads them again "
      "every ten minutes."),
-    ("phone", "🎧", "This phone", True,
+    ("phone", "🎧", "This phone", False,
      "The phone is a player of its own: speaker, headphones or Bluetooth, with queue, history and "
      "radio. At home, your other devices can play to it while the app runs.",
      "In the Android app, pick **This phone** with the speaker button."),
-    ("usbdac", "🔌", "USB DAC on the phone", True,
+    ("usbdac", "🔌", "USB DAC on the phone", False,
      "The app's own USB Audio driver plays to a DAC on the phone's port at the file's rate and depth, "
      "without Android's mixer; DSD natively or as DoP.",
      "Plug the DAC in. It shows on **This phone**'s page in **Settings → Audio Devices**; switch on "
@@ -392,7 +403,7 @@ FEATURES = [
      "upsampling** (Auto), Gapless. All made as each track plays; an Output the server can't make in time, or "
      "the device can't play, is put back to the last that played well, and the device's page says so. "
      "Qobuz tracks are made as your own files are. Details under [Upsampling and output](#upsampling-and-output)."),
-    ("signalpath", "🛤️", "Signal path", True,
+    ("signalpath", "🛤️", "Signal path", False,
      "Under the album on Now playing, one short line of what goes out (Gaussian steep ×16 · 7th-order · "
      "DSD256). A tap shows each step to the DAC.",
      "Play to a room and look under the album on **Now playing**; tap it for every step: Source (a Qobuz or "
@@ -426,7 +437,7 @@ FEATURES = [
      "screen, it switches Offline mode on by itself. While offline, a small *Offline* pill sits at the top of "
      "the screen: tap it to see why (Offline mode, or the server can't be reached); Qobuz, Tidal, Pitchfork, "
      "History, Rescan library and Export library in the side menu say *Offline* for a moment."),
-    ("away", "🌍", "Away from home", True,
+    ("away", "🌍", "Away from home", False,
      "On mobile data the app reaches the server through its own Tailscale, by itself, with no ports opened. "
      "Away, only the phone plays: Opus 256 or original files.",
      "**Settings → Setup → Away from home** on the server: **Sign in to Tailscale**. Then in the app, the "
@@ -471,7 +482,7 @@ FEATURES = [
      "computer's are kept, and the next scan finds the albums' files here (the same files: the same size, "
      "date and name), with their edits, favourites and plays. The copies of the database kept before a "
      "restore or a switch of builds are listed with the backups and restored the same way."),
-    ("qobuz", "🎼", "Qobuz", True,
+    ("qobuz", "🎼", "Qobuz", False,
      "Sign in with your Qobuz subscription: your favourites and purchases become albums here, and "
      "the Qobuz browser plays anything in the catalogue, streamed through the server.",
      "**Settings → Services → Qobuz**: sign in. Then **☰ → Qobuz** to search and play; **+** on a cover "
@@ -479,7 +490,7 @@ FEATURES = [
      "the **+** before **Play Now** on its page, or **⋯ → Add to Qobuz favourites**; once added, the heart takes the +'s place. A Qobuz track is upsampled, or made DSD, as your own files are, "
      "by each device's **Sound** settings. A hi-res track goes at hi-res to a player that takes it as it is; any "
      "other (a Sonos room, a 16/44.1 DAC) gets Qobuz's CD stream untouched. Details under [Qobuz](#qobuz)."),
-    ("tidal", "🎵", "Tidal", True,
+    ("tidal", "🎵", "Tidal", False,
      "Sign in on tidal.com: your favourite albums become albums here, and the Tidal browser plays anything "
      "in the catalogue, in hi-res up to 24/192, streamed through the server.",
      "**Settings → Services → Tidal → Sign in on tidal.com**: sign in on Tidal's page, then copy the address of "
