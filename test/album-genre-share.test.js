@@ -2,7 +2,7 @@
 /*
  * album-genre-share.test.js — an album's genres as Mallard shows them (item 566), on the page, in a browser:
  *   - the album page's facts line ends with its main genre, after a dot (the rate and the length before it), on a
- *     desktop and on a phone;
+ *     phone (a desktop sees the wall display alone, item 616);
  *   - Settings → Setup → UI Settings → Genres on the share card (share-card-prefs.js, the server's switch; on until
  *     switched off since item 584): off, the share card is drawn with no genres; switched on there, with the album's.
  * The card's drawing is held by sharecard.test.js; here what the page hands it (ShareCard.render's data) is read.
@@ -61,7 +61,7 @@ test("an album's main genre ends its facts line, and the share card carries its 
   try {
     const token = await signIn(B);
     for (let i = 0; i < 100; i++) { const st = await (await fetch(B + "/api/status", { headers: { Authorization: "Bearer " + token } })).json(); if (st.index_count === 3) break; await new Promise(r => setTimeout(r, 100)); }
-    for (const [w, h, touch, dot] of [[1440, 900, false, '"· "'], [390, 844, true, '"·"']]) {
+    for (const [w, h, touch, dot] of [[390, 844, true, '"·"']]) {
       const size = `${w}x${h}`;
       // Each size from the switch off.
       await fetch(B + "/api/settings/share-card", { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify({ genres: false }) });

@@ -1,7 +1,7 @@
 "use strict";
 /*
- * now-playing-one-screen.test.js — Now playing is one screen on a desktop and a
- * tablet held sideways, as on any other (item 217: item 216's three columns
+ * now-playing-one-screen.test.js — Now playing is one screen on a tablet held
+ * sideways (a desktop sees the wall display alone, item 616), as on any other (item 217: item 216's three columns
  * weren't asked for; only the album view has them, item 214), in a browser,
  * Album One playing in a fake Sonos room: the cover, the playing track and its
  * transport, no columns, nothing of the album view's moved into it.
@@ -40,7 +40,7 @@ const DRIVER = `(async () => {
   };
 })()`;
 
-test("Now playing is one screen on a desktop and a tablet held sideways, no columns (item 217)", { skip, timeout: 180000 }, async () => {
+test("Now playing is one screen on a tablet held sideways, no columns (item 217)", { skip, timeout: 180000 }, async () => {
   const lib = makeLibrary();
   const house = new FakeHousehold();
   await house.start();
@@ -59,7 +59,7 @@ test("Now playing is one screen on a desktop and a tablet held sideways, no colu
     await fetch(B + "/api/play", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, H.headers), body: JSON.stringify({ offset: cd.offset, zone_or_output_id: kitchen.zone_id, kind: "play_now" }) });
     for (let i = 0; i < 50 && house.room("Kitchen").queue.length !== 3; i++) await new Promise(r => setTimeout(r, 100));
 
-    for (const [w, h, touch] of [[1440, 900, false], [1180, 820, true]]) {
+    for (const [w, h, touch] of [[1180, 820, true]]) {
       const size = `${w}x${h}${touch ? "" : " (a mouse)"}`;
       const b = await Browser.launch({ width: w, height: h, mouse: !touch });
       let r;

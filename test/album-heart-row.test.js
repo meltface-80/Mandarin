@@ -74,7 +74,7 @@ test("an album's page, even: title and artists centred, the heart first and ⋯ 
     const album = albums.find(a => a.title === "Album One");
     assert.ok(album, "Album One in the library");
     const ORDER = ["album.favourite", "album.play-now", "album.queue", "album.more"];
-    for (const [w, h, touch] of [[390, 844, true], [1440, 900, false]]) {
+    for (const [w, h, touch] of [[390, 844, true]]) {   // a desktop sees the wall display alone (item 616)
       const b = await Browser.launch({ width: w, height: h, mouse: !touch });
       try {
         const page = await b.page(B + "/", { cookies: [{ name: "musicd_session", value: token, url: B }], touch, init: STUB });

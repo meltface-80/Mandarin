@@ -3,7 +3,7 @@
  * album-wide.test.js — the album view in three columns (item 214, the
  * owner's, after LMS's Material skin; public/app/album-wide.js and the
  * "three columns" section of style.css), in a browser:
- *   - a desktop and a tablet held sideways: the album over the whole screen,
+ *   - a tablet held sideways (a desktop sees the wall display alone, item 616): the album over the whole screen,
  *     the cover, its head, its buttons and its credits and more on the left,
  *     About this album and about its artist in the middle, the tracks on the
  *     right; side by side, all ending above the mini player, the left and
@@ -93,7 +93,7 @@ const DRIVER = `(async () => {
   return out;
 })()`;
 
-test("the album view in three columns on a desktop and a tablet held sideways; one column on a phone and a tablet upright; its parts put back (item 214)", { skip, timeout: 240000 }, async () => {
+test("the album view in three columns on a tablet held sideways; one column on a phone and a tablet upright; its parts put back (item 214)", { skip, timeout: 240000 }, async () => {
   const lib = makeLibrary();
   const { createServer } = require("./server");
   const srv = createServer({ port: PORT, musicDir: lib.music, dataDir: lib.data, serverIp: "127.0.0.1", sonosHosts: [], upnpMulticast: false, identify: false });
@@ -101,7 +101,7 @@ test("the album view in three columns on a desktop and a tablet held sideways; o
   try {
     const token = await signIn(B);
     await scanned(B, { Authorization: "Bearer " + token }, st => st.index_count === 3, "3 albums in");
-    for (const [w, h, touch, wide] of [[1440, 900, false, true], [1180, 820, true, true], [1024, 768, true, true], [820, 1180, true, false], [844, 390, true, false], [390, 844, true, false]]) {
+    for (const [w, h, touch, wide] of [[1180, 820, true, true], [1024, 768, true, true], [820, 1180, true, false], [844, 390, true, false], [390, 844, true, false]]) {
       const size = `${w}x${h}${touch ? "" : " (a mouse)"}`;
       const b = await Browser.launch({ width: w, height: h, mouse: !touch });
       let r;
