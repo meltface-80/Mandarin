@@ -732,20 +732,18 @@ test("Shelf in a browser", { skip: (!haveFfmpeg() && "ffmpeg is not installed") 
       assert.deepEqual(page.errors, []);
     });
 
-    await t.test("the lane folds away to the left by its tab, and is remembered", async () => {
+    await t.test("the choices away when Shelf opens, over the whole screen by their tab, and nothing kept (item 619, as the app's)", async () => {
       const page = await open();
       const r = await page.eval(`(async () => { ${HELPERS} ${ready}
         const out = { open: window.__shelfState().pick, expanded: $("#pick-tab").getAttribute("aria-expanded") };
-        const w = $("#stage").getBoundingClientRect().width;
         $("#pick-tab").click();
-        const wider = await until(() => $("#stage").getBoundingClientRect().width > w + 100, 4000);
-        out.folded = { pick: window.__shelfState().pick, expanded: $("#pick-tab").getAttribute("aria-expanded"), wider };
+        await until(() => window.__shelfState().pick && !document.querySelector(".sliding"), 4000);
+        const p = $("#pick").getBoundingClientRect();
+        out.shown = { pick: window.__shelfState().pick, expanded: $("#pick-tab").getAttribute("aria-expanded"),
+          whole: Math.round(p.left) === 0 && Math.round(p.width) === innerWidth && Math.round(p.top) === 0 && Math.round(p.height) === innerHeight };
         return out; })()`);
-      assert.deepEqual(r, { open: true, expanded: "true", folded: { pick: false, expanded: "false", wider: true } });
-      const again = await open();
-      assert.equal(await again.eval(`(async () => { ${HELPERS} ${ready} return window.__shelfState().pick; })()`), false, "still folded");
-      await again.eval(`(async () => { ${HELPERS} ${ready} $("#pick-tab").click(); await until(() => window.__shelfState().pick && !document.querySelector(".sliding")); return true; })()`);
-      assert.equal(await (await open()).eval(`(async () => { ${HELPERS} ${ready} return window.__shelfState().pick; })()`), true, "and open again");
+      assert.deepEqual(r, { open: false, expanded: "false", shown: { pick: true, expanded: "true", whole: true } });
+      assert.equal(await (await open()).eval(`(async () => { ${HELPERS} ${ready} return window.__shelfState().pick; })()`), false, "away again on the next opening");
     });
 
     // v0.8.28: every request the page makes is the C# server's own (playback too since v0.8.49, stage 6).

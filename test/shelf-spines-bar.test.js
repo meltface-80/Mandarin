@@ -196,7 +196,9 @@ test("Shelf: spines never through a turning case; one line along each spine; the
         assert.deepEqual([r.fm, r.yr, r.cat], ["FLAC 16/44.1", "2001", "V2940"], "the format, the year, the catalogue №");
         assert.equal(r.catShown, true, "the catalogue № on every spine, a phone's too (Rouen v1.9.69-t1)");
         assert.equal(r.ends.foot, true, "the catalogue № pinned to the foot");
-        // a stage taller than the cover is wide (a narrow screen; a tablet with the choices' lane open): a tall card
+        // a stage taller than the cover is wide (a narrow screen): a tall card; a tablet's, wider, opens with the choices
+        // away (item 619, as the app's), so its stage is not
+        if (name === "a tablet") return;
         assert.equal(r.tall, true, "the case in front a tall card");
         assert.deepEqual(r.card, { a: "The Beatles", t: "Abbey Road", foot: ["FLAC 16/44.1", "1969", "PCS 7088"], shown: true }, "its names in the spine's order");
       });
@@ -241,7 +243,7 @@ test("Shelf: spines never through a turning case; one line along each spine; the
       assert.deepEqual(phone.after, { pick: false, N: 1, kept: null }, "taken away; a phone keeps nothing of it");
       const tablet = await at({ width: 1180, height: 820 }, "spines", (page) => page.eval(`(async () => { ${READY}
         return { pick: S().pick, done: getComputedStyle($("#pick-done").closest(".pick-done-bar")).display, w: Math.round($("#pick").getBoundingClientRect().width) < innerWidth / 2 }; })()`));
-      assert.deepEqual(tablet, { pick: true, done: "none", w: true }, "a tablet: the side pull-out, open, and no Show button");
+      assert.deepEqual(tablet, { pick: false, done: "block", w: false }, "a tablet as a phone (item 619, as the app's): the choices away at the start, over the whole screen when they come, with their Show button");
     });
   } finally { await srv.stop(); }
 });

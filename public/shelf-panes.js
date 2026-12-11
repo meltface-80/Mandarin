@@ -5,10 +5,13 @@
  * from the small tab hanging off them, so the shelf can have the whole
  * screen. Kept per device: a tablet on a stand is set up once. shelf.css does
  * the sliding; the shelf re-measures itself as its column widens (the
- * ResizeObserver on the stage). Moved out of shelf.js in v1.9.67-t5,
- * behaviour unchanged. On a phone (v1.9.69-t1) the choices cover the screen
- * instead (shelf-pick.css) and their own "Show N albums" takes them away; a
- * phone always opens on the shelf, and keeps nothing.
+ * ResizeObserver on the stage). Moved out of shelf.js in v1.9.67-t5.
+ * On every screen, a phone's and a tablet's alike (v1.9.69-t1 on a phone; item
+ * 619, as the app's ShelfScreen.kt), the choices cover the screen when they
+ * come (shelf-pick.css) and their own "Show N albums" takes them away; Shelf
+ * opens on the shelf, the choices and the queue away, and keeps nothing.
+ * The choices' columns too: a wide screen as many more of a phone's size as
+ * fit (--c1 to --c6 on <html>, as the app's ScreenSize.shelfColumns).
  * Copyright (c) 2026 Lewis Menzies (Music Duck / MusicD)
  * Released under the MIT License. See the LICENSE file for details.
  *
@@ -23,13 +26,15 @@
 
   /** @param {any} h */
   function create(h) {
-    const { $, storeGet, storeSet } = h;
+    const { $ } = h;
     const screenEl = $("#screen");
-    const PICK_KEY = "rra-shelf-pick", QUEUE_KEY = "rra-shelf-queue";
-    // A phone, either way up: shelf-pick.css's query. The choices over the whole screen would hide what Shelf was
-    // opened for, so a phone opens on the shelf; what is kept is the bigger screen's choice, untouched by a phone.
-    const phoneQuery = window.matchMedia ? window.matchMedia("(max-width: 560px), (max-height: 520px)") : null;
-    const phone = () => !!(phoneQuery && phoneQuery.matches);
+    // The phone the choices are sized for: one held upright, 411 across. A wide screen shows more of that size.
+    const PHONE = 411;
+    function columns() {
+      for (const n of [1, 2, 3, 6]) document.documentElement.style.setProperty("--c" + n, String(Math.max(n, Math.floor(n * innerWidth / PHONE))));
+    }
+    columns();
+    window.addEventListener("resize", columns);
     /** @param {HTMLElement} el @param {boolean} open @param {string} what */
     function tabSays(el, open, what) {
       const label = (open ? "Hide " : "Show ") + what;
@@ -57,7 +62,6 @@
       if (save) startSlide();
       screenEl.classList.toggle("pick-off", !on);
       tabSays($("#pick-tab"), on, "the choices");
-      if (save && !phone()) storeSet(PICK_KEY, on ? "on" : "off");
     }
     /** @param {boolean} on @param {boolean} save */
     function setQueue(on, save) {
@@ -65,24 +69,21 @@
       const open = !!on;
       screenEl.classList.toggle("queue-on", open);
       tabSays($("#queue-tab"), open, "the queue");
-      if (save) storeSet(QUEUE_KEY, open ? "on" : "off");
       // read only while it can be seen: a closed pane costs the server nothing
       h.queue.setOpen(open);
     }
     $("#pick-tab").addEventListener("click", () => setPick(screenEl.classList.contains("pick-off"), true));
     $("#queue-tab").addEventListener("click", () => setQueue(!h.queue.isOpen(), true));
     $("#pick-done").addEventListener("click", () => setPick(false, true));
-    // Escape takes the phone's full-screen choices away, as Back would; the gesture help, over them, goes first
+    // Escape takes the full-screen choices away, as Back would; the gesture help, over them, goes first
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && phone() && !screenEl.classList.contains("pick-off") && $("#help").classList.contains("hidden")) setPick(false, true);
+      if (e.key === "Escape" && !screenEl.classList.contains("pick-off") && $("#help").classList.contains("hidden")) setPick(false, true);
     });
-    // The panes as this device left them (no slide: nothing is .sliding).
+    // Shelf opens on the shelf, as the app's: the choices and the queue away (no slide: nothing is .sliding).
     function restore() {
-      setPick(!phone() && storeGet(PICK_KEY) !== "off", false);
-      setQueue(storeGet(QUEUE_KEY) === "on", false);
+      setPick(false, false);
+      setQueue(false, false);
     }
-    // A window that becomes a phone's size closes them; one that grows out of it is as this device left them
-    if (phoneQuery) phoneQuery.addEventListener("change", () => setPick(!phone() && storeGet(PICK_KEY) !== "off", false));
     return { setPick, setQueue, restore };
   }
 
