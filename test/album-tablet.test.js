@@ -1,19 +1,14 @@
 "use strict";
 /*
  * The album view on a tablet (v0.7.8) and a phone, in a browser at iPad sizes
- * and a phone's, as the sleeve has it (bug list item 24): the cover a 160px
- * sleeve with the title and the artist line beside it, the buttons and the
- * tracks under both, the cover's glow behind the top:
+ * and a phone's; held upright, both the app's album page (item 617):
  *   - every item of the ⋯ menu is on screen and can be tapped. The button row
  *     is near the top now, so the menu opens downwards, over the tracks (it
  *     opened upwards, and from 720px up it rose past the panel's top edge,
  *     where the panel clips it: reported from an iPad);
  *   - scrolled so the row is near the top, it still opens downwards;
- *   - the head a line each beside the sleeve (item 28): the title, the
- *     artists, the date, then the rate and the album's length; no record
- *     label at the head of About (item 349; the labels gone, item 492);
- *   - from 720px up About this album sits beside the tracks;
- *   - on a phone held upright (item 349): the cover centred on top, the date,
+ *   - no record label at the head of About (item 349; the labels gone, item 492);
+ *   - on a phone or a tablet held upright (items 349, 617): the cover centred on top, the date,
  *     rate and length centred under it, the title across the page, then the
  *     tabs (Tracks, Credits, About), the tracks the one open, the review About's;
  *     no Tracks or Credits heading under the tabs that say them (item 355); no bar behind the tabs in their place,
@@ -162,8 +157,8 @@ test("the album view on a tablet and a phone: a 160px sleeve, the title beside i
       if (tablet) assert.equal(r.rest.down, true, size + ": at rest it opens downwards, the row near the top");
       assert.ok(r.rest.menu.t >= r.share.b, `${size}: the menu (${r.rest.menu.t}) stays clear of Share (${r.share.b})`);
       assert.equal(r.label, "", size + ": no record label at the head of About, though the extras name one (item 492)");
-      if (!tablet) {
-        // A phone held upright (item 349): the cover centred on top, two thirds of the page; the date, rate, length and
+      {
+        // A phone or a tablet held upright, the app's album page on both (items 349, 617): the cover centred on top, two thirds of the page; the date, rate, length and
         // main genre centred under it; the title across the page under them; the tabs, the tracks the one open, the review About's.
         const [title, artist, date, facts] = r.head;
         const mid = r.viewport[0] / 2;
@@ -191,33 +186,6 @@ test("the album view on a tablet and a phone: a 160px sleeve, the title beside i
         assert.deepEqual(r.heads, [false, false], size + ": no Tracks or Credits heading under the tabs that say them (item 355)");
         assert.equal(r.hscroll, false, size + ": no sideways scroll");
         continue;
-      }
-      // The sleeve: 160px, the title and the artist line beside it, the tracks under it.
-      assert.ok(Math.abs(r.art.r - r.art.l - 160) < 1, `${size}: the cover a 160px sleeve (${r.art.r - r.art.l})`);
-      assert.ok(r.title.l > r.art.r && r.title.t < r.art.b, `${size}: the title beside the sleeve (title ${JSON.stringify(r.title)}, art ${JSON.stringify(r.art)})`);
-      assert.ok(r.tracks.t > r.art.b, `${size}: the tracks under the sleeve (${r.tracks.t}, sleeve ends ${r.art.b})`);
-      assert.ok(r.glow.shown && /size=96/.test(r.glow.src), `${size}: the cover's glow behind the top (${JSON.stringify(r.glow)})`);
-      assert.equal(r.hscroll, false, size + ": no sideways scroll");
-      assert.match(r.total, /^\d+:\d\d$/, size + ": the album's total time is shown: " + r.total);
-      const [title, artist, date, facts] = r.head;
-      assert.equal(artist.text, "Artist A", size + ": the artists");
-      assert.match(date.text, /^\S.*2006$/, size + ": the date");
-      assert.equal(facts.text, "16/44.1 " + r.total + " Rock", size + ": the rate, the length and the main genre (item 566)");
-      for (let i = 1; i < r.head.length; i++) assert.ok(r.head[i].t >= r.head[i - 1].b - 1, `${size}: a line each, in order (${JSON.stringify(r.head)})`);
-      for (const line of r.head) assert.ok(line.l > r.headArt.r, `${size}: beside the sleeve (${JSON.stringify(line)})`);
-      assert.ok(r.headArt.b - facts.b >= 0 && r.headArt.b - facts.b <= 6, `${size}: the last line at the sleeve's foot (${facts.b}, ${r.headArt.b})`);
-      assert.ok(title.b - title.t < 40 && artist.b - artist.t < 26 && date.b - date.t < 26, size + ": the title and each line one line high");
-      assert.equal(r.tracksHead, "Tracks", size + ": the Tracks line, the total gone from it");
-      assert.deepEqual(r.heads, [true, true], size + ": the Tracks and Credits headings, there being no tabs");
-      assert.ok(r.panel.l <= 0 && r.panel.t <= 0 && r.panel.r >= r.viewport[0] && r.panel.b >= r.viewport[1], `${size}: the album view fills the screen, not a card (${JSON.stringify(r.panel)})`);
-      if (tablet) {
-        assert.ok(r.bio.l >= r.tracks.r && r.bio.t < r.tracks.b, `${size}: About this album beside the tracks (tracks ${JSON.stringify(r.tracks)}, review ${JSON.stringify(r.bio)})`);
-        // Landscape is too short for eleven tracks, so it scrolls; portrait holds them all.
-        if (w > h) assert.ok(r.scrolledBy > 0, size + ": the page scrolls (eleven tracks)");
-        if (r.scrolledBy > 0) {
-          assert.ok(r.scrolled.hit.every(Boolean), `${size}: scrolled, every item can still be tapped (${r.scrolled.hit.join(",")})`);
-          assert.equal(r.scrolled.down, true, size + ": scrolled with no room above, it opens downwards");
-        }
       }
     }
   } finally { await srv.stop(); }

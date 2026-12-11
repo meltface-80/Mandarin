@@ -1,9 +1,8 @@
 "use strict";
 /*
- * Settings on a tablet (v0.6.6; a desktop sees the wall display alone, item 616): the list opens as a drawer the
- * side menu's width, and each page only as wide as it needs (within
- * 360–680px), over the dimmed page; a click outside closes it. A phone, held
- * either way, still fills the screen. Skipped where no Chromium or Chrome is found.
+ * Settings on a tablet (v0.6.6; a desktop sees the wall display alone, item 616): the whole screen, the list and each
+ * page, as the app's (SettingsScreen.kt; item 617: it was a drawer the side menu's width, each page only as wide as it
+ * needed), and as a phone's either way round. Skipped where no Chromium or Chrome is found.
  */
 const ports = require("./ports");
 const test = require("node:test");
@@ -81,7 +80,7 @@ const DRIVER = `(async () => {
   return out;
 })()`;
 
-test("Settings on a tablet: the list at the side menu's width, each page as wide as it needs", { skip, timeout: 120000 }, async () => {
+test("Settings on a tablet: the whole screen, the list and each page, as the app's", { skip, timeout: 120000 }, async () => {
   const lib = makeLibrary();
   const { createServer } = require("./server");
   const srv = createServer({ port: PORT, musicDir: lib.music, dataDir: lib.data, serverIp: "127.0.0.1", sonosHosts: [], upnpMulticast: false, identify: false });
@@ -101,7 +100,7 @@ test("Settings on a tablet: the list at the side menu's width, each page as wide
     };
     for (const size of [{ width: 1180, height: 820 }, { width: 820, height: 1180 }]) {
     const desk = await run(size);
-    assert.equal(desk.list.w, desk.menu, size.width + "px: the list is the side menu's width");
+    assert.equal(desk.list.w, size.width, size.width + "px: the list fills the screen, as the app's");
     // Wall Display one of Setup's pages, with Shelf beside it (v1.0.2).
     assert.deepEqual(desk.order, ["Account", "Music Folders", "Services", "Audio Devices", "Library Scanner", "Setup", "Audio Time Machine", "Backup & restore", "SQ-tool", "Updates"]);
     assert.deepEqual(desk.setup_order, ["Smart Picks", "Home Screen", "UI Settings", "Wall Display", "Shelf", "Away from home"]);   // no Logs: the one log is read on the shared folder (item 425)
@@ -109,14 +108,12 @@ test("Settings on a tablet: the list at the side menu's width, each page as wide
     assert.equal(desk.back_from_homescreen, true);
     assert.equal(desk.back_from_display, true, "Back from Wall Display is Setup");
     assert.equal(desk.back_from_shelfset, true, "Back from Shelf is Setup");
-    assert.equal(desk.list.left, 0, "from the left, as the menu");
+    assert.equal(desk.list.left, 0, "from the left");
     for (const [p, v] of Object.entries(desk.panes)) {
-      assert.ok(v.w >= 360 && v.w <= 680, p + " is " + v.w + "px");
+      assert.equal(v.w, size.width, p + " fills the screen");
       assert.equal(v.overflow, false, p + " fits its width");
     }
-    assert.ok(desk.panes.ui.w < desk.panes.homescreen.w, "a short page is narrower than a long one");
-    assert.equal(desk.back_to_list, desk.menu, "back on the list, back to the menu's width");
-    assert.equal(desk.closed, true, "a click outside closes it");
+    assert.equal(desk.back_to_list, size.width, "back on the list, the whole screen");
     assert.deepEqual(desk.text_options, ["Normal", "+10%", "+25%", "+50%"], size.width + "px: text sizes offered, as the app's");
     assert.equal(desk.text_2, "1", size.width + "px: +100% is refused");
     }

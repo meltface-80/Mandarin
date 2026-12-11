@@ -92,22 +92,11 @@ document.addEventListener("keydown", (e) => {
   else closeModal();
 });
 
-// The album view's corner button names what it does at each size: a back
-// chevron while the album view fills the screen, an × from 720px up, where it
-// is a card over the page (the glyph swaps in CSS at the same width).
-// Now playing's corner button goes BACK (‹), as the app's does.
+// The album view's and Now playing's corner buttons go BACK (‹) at every size, as the app's (item 617).
 {
-  const watch = (mq, fn) => {
-    fn();
-    if (!mq) return;
-    if (mq.addEventListener) mq.addEventListener("change", fn);
-    else if (mq.addListener) mq.addListener(fn);   // older Safari
-  };
   const name = (btn, word) => { if (btn) { btn.setAttribute("aria-label", word); btn.title = word; } };
-  const closeBtn = document.getElementById("modal-close-btn");
-  const card = window.matchMedia ? window.matchMedia("(min-width: 720px)") : null;
-  watch(card, () => name(closeBtn, card && card.matches ? "Close" : "Back"));
-  name(modalHomeBtn, "Back");   // a desktop's "Close" went with the desktop (item 616)
+  name(document.getElementById("modal-close-btn"), "Back");
+  name(modalHomeBtn, "Back");
 }
 
 // ---- Edit album ---------------------------------------------------------

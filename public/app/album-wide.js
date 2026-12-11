@@ -1,6 +1,6 @@
 /* The page's core: the album view in three columns on a landscape screen beyond a phone's (item 214). */
-// A desktop, a TV or a tablet held sideways (1000px wide and 600 tall at
-// least, wider than tall; never a phone, either way round) has the album view
+// A tablet or an opened fold held sideways (the screen's short side 600 at least, wider than tall: the app's own
+// test, AlbumWords.sideways, item 617; never a phone, either way round) has the album view
 // over the whole screen in three columns, each scrolling on its own (the
 // owner's, after LMS's Material skin): on the left the cover, the album's
 // head and its buttons, its credits, more by the artist, what they appear on,
@@ -19,10 +19,12 @@
   const body = modal && modal.querySelector(".modal-body");
   const bar = document.getElementById("mini-transport");
   if (!modal || !body || !window.matchMedia) return;
-  const wideQ = window.matchMedia("(min-width: 1000px) and (min-height: 600px) and (orientation: landscape)");
+  const sideways = window.matchMedia("(orientation: landscape)");
+  // The screen's, not the window's: a browser's bars take from its height what the app's smallestScreenWidthDp keeps.
+  const tablet = () => Math.min(screen.width, screen.height) >= 600;
   /** @type {[string, string[]][]} */
   const COLUMNS = [
-    ["aw-left", [".modal-art", ".modal-head", "#modal-genres", "#modal-actions", "#album-credits", "#album-more-by",
+    ["aw-left", [".modal-art", ".modal-head", "#modal-genres", "#modal-actions", "#album-versions-pane", "#album-credits", "#album-more-by",
       "#album-more-appears", "#album-similar-artists", "#album-similar-albums"]],
     ["aw-mid", ["#album-bio-section", "#album-artist-bio"]],
     ["aw-right", [".track-list-wrap"]],
@@ -63,7 +65,7 @@
   }
 
   function apply() {
-    const wide = wideQ.matches && !modal.classList.contains("hidden") && !modal.classList.contains("np-mode");
+    const wide = sideways.matches && tablet() && !modal.classList.contains("hidden") && !modal.classList.contains("np-mode");
     if (wide && !moved.length) into();
     else if (!wide && moved.length) back();
     modal.classList.toggle("album-wide", wide);
@@ -154,6 +156,6 @@
   new MutationObserver(apply).observe(modal, { attributes: true, attributeFilter: ["class"] });
   if (bar) new MutationObserver(foot).observe(bar, { attributes: true, attributeFilter: ["class", "style"] });
   window.addEventListener("resize", () => { apply(); fit(); });
-  if (wideQ.addEventListener) wideQ.addEventListener("change", apply); else if (wideQ.addListener) wideQ.addListener(apply);
+  if (sideways.addEventListener) sideways.addEventListener("change", apply); else if (sideways.addListener) sideways.addListener(apply);
   apply();
 })();
