@@ -95,7 +95,7 @@ test("Shelf: spines never through a turning case; one line along each spine; the
     await fetch(B + "/api/settings/shelf", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, H), body: JSON.stringify({ enabled: true }) });
     await scanned(B, H, st => st.index_count >= 10 && !st.scan.running, "10 albums in, the scan ended");
     const at = async (size, look, fn) => {
-      const b = await Browser.launch(Object.assign({ mouse: true }, size));
+      const b = await Browser.launch(Object.assign({}, size));
       try {
         const page = await b.page(B + "/shelf", { cookies: [{ name: "musicd_session", value: token, url: B }], init: `localStorage.setItem("rra-shelf-look", "${look}"); localStorage.setItem("rra-shelf-help", JSON.stringify({ seen: "0", never: true }));` });
         return await fn(page);

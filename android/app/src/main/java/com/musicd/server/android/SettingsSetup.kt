@@ -185,7 +185,7 @@ private fun UiPane(client: () -> ServerClient?, onBack: () -> Unit, info: (Strin
                 }
             }
         }
-        SetupNote("Saved on this device only. On a desktop the text sizes go to +75% and +100%.", Modifier.parity("settings-ui.note").padding(bottom = 12.dp))
+        SetupNote("Saved on this device only.", Modifier.parity("settings-ui.note").padding(bottom = 12.dp))
         Block {
             val name = "Genres on the share card"
             SetupRow(name, Modifier.parity("settings-ui.name"), Modifier.parity("settings-ui.info", Contract.label("settings-ui.info", 0, name)).clickable { info(SHARE_GENRES_INFO) }) {

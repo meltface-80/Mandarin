@@ -14,11 +14,11 @@
 (function uiSettings() {
   const OPTS = {
     // +75% and +100% are a desktop's (v0.6.6): elsewhere they read as +50%.
-    text:   { key: "rra-ui-text",  def: "1",    allowed: ["1", "1.1", "1.25", "1.5", "1.75", "2"] },
-    title:  { key: "rra-ui-title", def: "1",    allowed: ["1", "1.1", "1.25", "1.5", "1.75", "2"] },
+    text:   { key: "rra-ui-text",  def: "1",    allowed: ["1", "1.1", "1.25", "1.5"] },
+    title:  { key: "rra-ui-title", def: "1",    allowed: ["1", "1.1", "1.25", "1.5"] },
     // Every other piece of text: the side menu, Home's headings, Settings, the
     // album and Now playing views, the player bar (v0.6.6).
-    menu:   { key: "rra-ui-menu",  def: "1",    allowed: ["1", "1.1", "1.25", "1.5", "1.75", "2"] },
+    menu:   { key: "rra-ui-menu",  def: "1",    allowed: ["1", "1.1", "1.25", "1.5"] },
     layout: { key: "rra-ui-cols",  def: "auto", allowed: ["auto", "3", "2", "list"] },
     tile:   { key: "rra-ui-tile",  def: "1",    allowed: ["0.5", "0.75", "0.9", "1", "1.1", "1.25", "1.5"] },
     greeting: { key: "rra-ui-greeting", def: "on", allowed: ["on", "off"] },
@@ -26,18 +26,8 @@
     aotd:     { key: "rra-ui-aotd",     def: "on", allowed: ["on", "off"] }   // Album of the Day (item 236)
   };
   const mem = {};
-  // A desktop: a large screen with a mouse (the test Now playing's corner
-  // button uses). Only there do the text sizes go past +50%.
-  const desktopQ = window.matchMedia ? window.matchMedia("(min-width: 1024px) and (hover: hover) and (pointer: fine)") : null;
-  const isDesktop = () => !!(desktopQ && desktopQ.matches);
-  const BIG = ["1.75", "2"];
   const TEXT = ["text", "title", "menu"];
-  // Text sizes only: "2" is also the Grid layout's 2 columns.
   function get(k) {
-    const v = stored(k);
-    return (TEXT.indexOf(k) > -1 && BIG.indexOf(v) > -1 && !isDesktop()) ? "1.5" : v;
-  }
-  function stored(k) {
     if (k in mem) return mem[k];
     const o = OPTS[k];
     let v = null;
@@ -45,6 +35,8 @@
       v = localStorage.getItem(o.key);
       // List was the top bar's grid ⇄ list button until v0.6.5.
       if (v === null && k === "layout" && localStorage.getItem("rra-album-view") === "list") v = "list";
+      // +75% and +100% went with the desktop (item 616): the largest left, as a phone always had them.
+      if (TEXT.indexOf(k) > -1 && (v === "1.75" || v === "2")) v = "1.5";
     } catch (e) { /* localStorage optional — the default stands */ }
     return (mem[k] = o.allowed.indexOf(v) > -1 ? v : o.def);
   }
@@ -91,8 +83,7 @@
     if (k === "aotd" && v === "on" && window.__refreshAotd) window.__refreshAotd();
   }
   window.addEventListener("resize", apply);
-  if (desktopQ && desktopQ.addEventListener) desktopQ.addEventListener("change", apply);
-  window.__uiPrefs = { get, set, cols, apply, OPTS, isDesktop };
+  window.__uiPrefs = { get, set, cols, apply, OPTS };
   apply();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", apply);
 })();

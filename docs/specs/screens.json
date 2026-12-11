@@ -19,7 +19,6 @@
       "items": {
         "back": { "kind": "action", "label": "Back" },
         "share": { "kind": "action", "label": "Share card" },
-        "size": { "kind": "action", "label": ["Reduce size", "Full size"], "when": "a large screen with a mouse", "only": "page", "why": "a desktop's window: it makes the screen a card over the page, and the app's screens are always the whole screen" },
         "tab-now-playing": { "kind": "action", "label": "Now playing" },
         "tab-queue": { "kind": "action", "label": "Queue" },
         "cover": { "kind": "shows" },

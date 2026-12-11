@@ -6,6 +6,7 @@
 <html lang="en" data-theme="dark" data-palette="hifi">
 <head>
   <meta charset="utf-8">
+  <script src="/desktop.js"></script>
   <!-- Zoom is off on purpose (v0.1.5): maximum-scale/user-scalable here, touch-action
        on every element in style.css, and iOS pinch cancelled in app.js — which also
        puts the page back to 1:1 if it ever finds itself scaled after a rotation. -->
@@ -385,28 +386,6 @@
         <svg class="ico-back" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
              stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <polyline points="15 18 9 12 15 6"/>
-        </svg>
-        <!-- A desktop (a mouse, a large screen) CLOSES Now playing; a phone or
-             tablet goes back. Same action — only the glyph and label differ. -->
-        <svg class="ico-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M18 6 6 18M6 6l12 12"/>
-        </svg>
-      </button>
-      <!-- Now-playing mode, large screens only (CSS-gated): shrink the screen to
-           the album view's card size and back. The card can then be dragged by
-           its top strip. -->
-      <button class="modal-np-size icon-btn" id="modal-np-size-btn" data-parity="now-playing.size" type="button"
-              aria-label="Reduce size" title="Reduce size" aria-pressed="false">
-        <svg class="ico-shrink" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/>
-          <line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/>
-        </svg>
-        <svg class="ico-grow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
-          <line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
         </svg>
       </button>
       <button class="modal-share icon-btn" id="modal-share-btn" data-parity="now-playing.share queue.share" aria-label="Share card">
@@ -1752,8 +1731,6 @@
                 <option value="1.1">+10%</option>
                 <option value="1.25">+25%</option>
                 <option value="1.5">+50%</option>
-                <option value="1.75" data-desktop>+75%</option>
-                <option value="2" data-desktop>+100%</option>
               </select>
               <svg data-parity="settings-ui.caret" class="settings-caret" width="16" height="16" viewBox="0 0 24 24" fill="none"
                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1771,8 +1748,6 @@
                 <option value="1.1">+10%</option>
                 <option value="1.25">+25%</option>
                 <option value="1.5">+50%</option>
-                <option value="1.75" data-desktop>+75%</option>
-                <option value="2" data-desktop>+100%</option>
               </select>
               <svg data-parity="settings-ui.caret" class="settings-caret" width="16" height="16" viewBox="0 0 24 24" fill="none"
                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1790,8 +1765,6 @@
                 <option value="1.1">+10%</option>
                 <option value="1.25">+25%</option>
                 <option value="1.5">+50%</option>
-                <option value="1.75" data-desktop>+75%</option>
-                <option value="2" data-desktop>+100%</option>
               </select>
               <svg data-parity="settings-ui.caret" class="settings-caret" width="16" height="16" viewBox="0 0 24 24" fill="none"
                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1837,7 +1810,7 @@
             </div>
           </div>
         </div>
-        <p class="settings-note" data-parity="settings-ui.note">Saved on this device only. On a desktop the text sizes go to +75% and +100%.</p>
+        <p class="settings-note" data-parity="settings-ui.note">Saved on this device only.</p>
         <!-- The album's genres on the share card (bug list item 566, as Mallard's): the server's switch, share-card-prefs.js. -->
         <div class="settings-block">
           <div class="settings-row">

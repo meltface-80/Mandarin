@@ -586,12 +586,6 @@ main { padding-top: calc(var(--topbar-h) + 14px); }
   min-width: 0;   /* prevent overflow from forcing the grid track wider */
   transition: transform .18s ease;
 }
-/* The lift is for a mouse only: on a touch screen :hover sticks to whatever
-   was last tapped, so a tapped album stayed raised as if highlighted. And no
-   press effect on a tile at all — tapping one opens the album. */
-@media (hover: hover) and (pointer: fine) {
-  .album:hover .album-art-wrap { box-shadow: var(--shadow-card); transform: translateY(-2px); }
-}
 
 .album-art-wrap {
   position: relative; width: 100%; aspect-ratio: 1 / 1;
@@ -5060,11 +5054,6 @@ button.cap-chip:active { transform: scale(.96); }
   border-radius: 12px;
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);
 }
-@media (hover: hover) and (pointer: fine) {
-  [data-palette="hifi"] .album:hover .album-art-wrap {
-    box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
-  }
-}
 [data-palette="hifi"] .album-meta { margin-top: 11px; }
 [data-palette="hifi"] .album-title { font-weight: 600; }
 
@@ -5138,10 +5127,6 @@ button.cap-chip:active { transform: scale(.96); }
   border-radius: 0;
   mask-image: repeating-linear-gradient(90deg, #000 0 7px, transparent 7px 10px);
 }
-@media (hover: hover) and (pointer: fine) {
-  [data-palette="hifi"] .mt-playpause:hover,
-  [data-palette="hifi"] .np-playpause:hover { background: var(--accent); color: var(--on-accent); filter: brightness(1.1); }
-}
 
 /* ---- Now playing: the cover whole ----------------------------------- */
 /* The whole cover, a framed square at a steady size in the space the
@@ -5199,7 +5184,6 @@ button.cap-chip:active { transform: scale(.96); }
 }
 .tm-count { position: absolute; top: 4px; right: 6px; font-size: calc(10px * var(--ui-text, 1)); line-height: 1.2; font-weight: 700; color: var(--text-dim); }
 .tm-tile.is-busy { opacity: .6; }
-@media (hover: hover) and (pointer: fine) { .tm-tile:hover { background: var(--accent-soft); } }
 /* Switched off in Settings → Setup → Home Screen (v1.0.7, ui-settings.js): gone,
    and what's under it moves up; the strip goes too when nothing is left in it. */
 .ui-no-greeting #home-greeting, .ui-no-random #home-unheard-tile { display: none; }
@@ -5238,7 +5222,6 @@ button.cap-chip:active { transform: scale(.96); }
 .tm-preset.is-empty { opacity: .6; }
 .tm-preset.is-on { background: var(--accent); border-style: solid; border-color: var(--accent); }
 .tm-preset.is-on .tm-name, .tm-preset.is-on .tm-count { color: var(--on-accent); }
-@media (hover: hover) and (pointer: fine) { .tm-preset.is-on:hover { background: var(--accent); filter: brightness(1.06); } }
 .tm-preset-name {
   display: block; width: 100%; height: 44px; margin: 0 0 18px; padding: 0 12px; box-sizing: border-box;
   font: inherit; font-size: 15px; color: var(--text); background: var(--bg-elev-2);
@@ -5285,57 +5268,10 @@ button.cap-chip:active { transform: scale(.96); }
   .modal:not(.np-mode) #modal-title { font-size: 28px; }
 }
 
-/* Now playing's corner button (v0.6.1): ‹ on phones and tablets (going back),
-   × on a desktop — a large screen with a mouse — where it closes the screen.
-   A tablet in landscape is as wide as a laptop, so width alone cannot tell
-   them apart; the pointer can (app.js reads the same query for the label). */
-.modal-home .ico-close { display: none; }
-@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
-  .modal.np-mode .modal-home .ico-back  { display: none; }
-  .modal.np-mode .modal-home .ico-close { display: block; }
-}
-
-/* Now playing, reduced (large screens, v0.6.1): the size button beside Back,
-   and the card the screen becomes — the album view's width, a fixed height so
-   the art still sizes from the space left (an auto height collapses it, the
-   v1.6.13 regression above), draggable by its top strip (app.js). */
-.modal-np-size .ico-grow { display: none; }
-.modal.np-reduced .modal-np-size .ico-shrink { display: none; }
-.modal.np-reduced .modal-np-size .ico-grow { display: block; }
-.modal-np-size { display: none; }
-@media (min-width: 1200px) and (min-height: 700px) {
-  .modal.np-mode .modal-np-size {
-    display: inline-flex;
-    position: absolute; top: calc(12px + env(safe-area-inset-top));
-    left: calc(20px + var(--ctl-h)); z-index: 2;
-  }
-  .modal.np-mode.np-reduced { padding: 24px; align-items: center; justify-content: center; }
-  .modal.np-mode.np-reduced .modal-panel {
-    /* No entrance animation on the reduced card: it animates transform, so
-       every time it restarted the card faded in back at the centre for .18s
-       and then jumped to where it had been dropped. */
-    animation: none;
-    width: min(960px, 100%);
-    height: min(760px, calc(100vh - 48px)); max-height: calc(100vh - 48px);
-    border-radius: 12px; border: 1px solid var(--border);
-  }
-  /* A grip on the top strip, so it reads as something to hold. */
-  .modal.np-mode.np-reduced .modal-panel::after {
-    content: ""; position: absolute; top: 6px; left: 50%; z-index: 3;
-    width: 44px; height: 4px; border-radius: 2px;
-    background: var(--border); transform: translateX(-50%); pointer-events: none;
-  }
-  .modal.np-mode.np-reduced .modal-panel.is-dragging {
-    cursor: grabbing; user-select: none; -webkit-user-select: none;
-  }
-}
-/* The size button and the share card's × are brass discs like every other
-   corner button. */
-[data-palette="hifi"] .modal .modal-np-size,
+/* The share card's × is a brass disc like every other corner button. */
 [data-palette="hifi"] .share-close {
   border-radius: 50%; border-color: var(--plum); background: var(--plum); color: var(--plum-pale);
 }
-[data-palette="hifi"] .modal .modal-np-size:hover,
 [data-palette="hifi"] .share-close:hover { background: var(--plum); color: var(--plum-pale); filter: brightness(1.08); }
 
 /* The album's folder on the Edit album sheet (v0.6.3): long names wrap at
@@ -5641,51 +5577,6 @@ html .topbar .icon-btn.wall-sort-btn { width: auto; min-width: 44px; padding: 0 
   .mt-btn svg { width: 28px; height: 28px; }
   .mt-playpause { width: 48px; height: 48px; }
   .mt-playpause svg { width: 30px; height: 30px; }
-}
-
-/* A DESKTOP — a mouse, and a screen 1024px or wider: a quarter of the
-   screen wide, in its bottom-right corner, twice the height. It ran the
-   full width of a wide screen, a long thin strip with everything at its
-   two ends. Twice the height takes a cover twice the size, with the title
-   and artist beside it and the controls on a row under them (a grid: the
-   cover across both rows; .mt-info, the cover and the text, is laid out
-   through — display: contents — and still opens Now playing on a click). */
-@media (hover: hover) and (pointer: fine) and (min-width: 1024px) {
-  .mini-transport {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-rows: 1fr auto;
-    grid-template-areas: "art text" "art ctl";
-    column-gap: 16px; row-gap: 6px;
-    left: auto; right: 16px; bottom: 16px;
-    width: max(25vw, 400px);
-    padding: 12px 14px 12px 12px;
-  }
-  [data-palette="hifi"] .mini-transport { padding: 12px 14px 20px 12px; }
-  .mt-info { display: contents; }
-  .mt-art { grid-area: art; width: 132px; height: 132px; border-radius: 12px; }
-  .mt-text { grid-area: text; align-self: end; }
-  .mt-title  { font-size: 19px; }
-  .mt-artist { font-size: 15px; margin-top: 2px; }
-  .mt-playpause { grid-area: ctl; justify-self: start; width: 52px; height: 52px; }
-  .mt-playpause svg { width: 30px; height: 30px; }
-  .mt-controls { grid-area: ctl; justify-self: end; gap: 6px; }
-  .mt-btn { width: 48px; height: 48px; }
-  .mt-btn svg { width: 28px; height: 28px; }
-  /* The level meter along the pill's foot, under the cover too. */
-  [data-palette="hifi"] .mt-progress { inset: auto 16px 8px 16px; }
-  /* The room it reserves: its height (cover and padding) and its gap. */
-  main { padding-bottom: 188px; }
-  /* The sheets it opens sit over it, at its width. */
-  .mt-vol-popover { left: auto; right: 16px; width: max(25vw, 400px); margin: 0; bottom: 184px; box-sizing: border-box; }
-  .mt-zone-popover { right: 14px; }
-  /* Movable (v0.7.11): it can be picked up by anything but its buttons. */
-  .mini-transport { cursor: grab; touch-action: none; }
-  .mini-transport .mt-btn, .mini-transport .mt-info { cursor: pointer; }
-  .mini-transport.is-dragging, .mini-transport.is-dragging * { cursor: grabbing; user-select: none; }
-  .mini-transport.is-dragging { box-shadow: 0 26px 60px -14px rgba(0,0,0,.8); }
-  /* Near the top of the screen: the room list opens under it instead. */
-  .mini-transport.mt-drop-down .mt-zone-popover { bottom: auto; top: calc(100% + 4px); }
 }
 
 /* ------------------------------------------------------------------ */

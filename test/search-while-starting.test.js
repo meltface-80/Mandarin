@@ -47,7 +47,7 @@ test("a search begun while the page is starting is kept once it has started", { 
   await house.start();
   t.after(() => house.stop());
   const { base, token } = await started(t, { sonosHosts: [ports.host(0)] });
-  const b = await Browser.launch({ width: 1440, height: 900, mouse: true });
+  const b = await Browser.launch({ width: 1440, height: 900 });
   t.after(() => b.close());
   const cookies = [{ name: "musicd_session", value: token, url: base }];
   // Once, so Home is kept for the next opening to paint at once.

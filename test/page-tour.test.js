@@ -10,7 +10,7 @@
  *   - every Settings page and every page of Setup, from their lists;
  *   - an album, played to a room, Now playing over it, the room picker;
  *   - search, and an artist's albums.
- * At a desktop with a mouse and at a phone held upright (the touch layout).
+ * At a tablet on its side and at a phone held upright (the touch layout; a desktop sees the wall display alone, item 616).
  * Each screen is also checked to have opened, so a step that silently does
  * nothing is seen. Skipped where no Chromium or Chrome is found.
  */
@@ -130,7 +130,7 @@ const SEARCH = `(async () => { ${KIT}
   return out;
 })()`;
 
-for (const [layout, opts] of [["a desktop", { width: 1440, height: 900, mouse: true }], ["a phone", { width: 412, height: 915, touch: true }]]) {
+for (const [layout, opts] of [["a tablet", { width: 1180, height: 820, touch: true }], ["a phone", { width: 412, height: 915, touch: true }]]) {
   test(`every screen of the page opens with nothing thrown, at ${layout}`, { skip, timeout: 300000 }, async (t) => {
     const house = new FakeHousehold();
     await house.start();

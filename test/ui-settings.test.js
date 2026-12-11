@@ -113,6 +113,12 @@ test("no labels browser, the artist title, and UI Settings, in a browser", { ski
     const token = await signIn(B);
     const H = { Authorization: "Bearer " + token, "Content-Type": "application/json" };
     await scanned(B, H, s => s.index_count >= 3 && !s.library_importing, "3 albums in, no import under way");
+    // +100% text kept from a desktop (item 616): read as +50%, the largest there is now.
+    const k = await Browser.launch({ width: 390, height: 844 });
+    try {
+      const kept = await k.page(B + "/", { cookies: [{ name: "musicd_session", value: token, url: B }], init: `try { localStorage.setItem("rra-ui-text", "2"); } catch (e) {}` });
+      assert.equal(await kept.eval(`window.__uiPrefs.get("text")`), "1.5", "a +100% kept from a desktop is +50%");
+    } finally { await k.close(); }
     const b = await Browser.launch({ width: 390, height: 844 });
     let r;
     try {
@@ -147,12 +153,11 @@ test("no labels browser, the artist title, and UI Settings, in a browser", { ski
   }
 });
 
-// The Library wall's top bar at a phone's two common widths, a tablet either
-// way up and a desktop: everything fits inside the screen without overlapping,
-// the bar keeps one height with the field open or shut, the glass is round,
-// and the title shows from 480px up (as Rouen v1.8.78 has it). On a phone or a
-// tablet (the touch layout, v0.9.6): no glass (Search in the row along the
-// foot opens the field), Focus and Sort up in ‹'s line on the right.
+// The Library wall's top bar at a phone's two common widths and a tablet
+// either way up (a desktop sees the wall display alone, item 616): everything
+// fits inside the screen without overlapping, in the touch layout (v0.9.6): no
+// glass (Search in the row along the foot opens the field), Focus and Sort up
+// in ‹'s line on the right.
 const SIZES_DRIVER = `(async () => {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const until = async (fn, ms = 8000) => { const t0 = Date.now(); while (!fn()) { if (Date.now() - t0 > ms) return false; await sleep(50); } return true; };
@@ -172,7 +177,7 @@ const SIZES_DRIVER = `(async () => {
   return out;
 })()`;
 
-test("the Library's controls under the top bar on phones, tablets and desktops", { skip, timeout: 120000 }, async () => {
+test("the Library's controls under the top bar on phones and tablets", { skip, timeout: 120000 }, async () => {
   const lib = makeLibrary();
   const { createServer } = require("./server");
   const PORT2 = ports.port();
@@ -183,7 +188,7 @@ test("the Library's controls under the top bar on phones, tablets and desktops",
     const token = await signIn(B2);
     const H = { Authorization: "Bearer " + token };
     await scanned(B2, H, s => s.index_count >= 3 && !s.library_importing, "3 albums in, no import under way");
-    for (const size of [{ width: 360, height: 760 }, { width: 390, height: 844 }, { width: 820, height: 1180 }, { width: 1180, height: 820 }, { width: 1440, height: 900, mouse: true }]) {
+    for (const size of [{ width: 360, height: 760 }, { width: 390, height: 844 }, { width: 820, height: 1180 }, { width: 1180, height: 820 }]) {
       const b = await Browser.launch(size);
       let r;
       try {
@@ -192,8 +197,8 @@ test("the Library's controls under the top bar on phones, tablets and desktops",
         assert.deepEqual(page.errors, []);
       } finally { await b.close(); }
       const at = size.width + "px";
-      assert.equal(r.touch, !size.mouse, at + ": the touch layout on a phone and a tablet, not a desktop");
-      if (r.touch) {
+      assert.equal(r.touch, true, at + ": the touch layout on a phone and a tablet");
+      {
         const mid = x => (x.t + x.b) / 2;
         assert.ok(Math.abs(mid(r.focus) - mid(r.back)) <= 2 && Math.abs(mid(r.sort) - mid(r.back)) <= 2, at + ": Focus and Sort up in ‹'s line");
         assert.ok(r.back.r <= r.focus.l && r.focus.r <= r.sort.l && r.sort.r <= r.marks.l && r.marks.r <= r.vw && r.marks.r >= r.vw - 24,
@@ -205,18 +210,7 @@ test("the Library's controls under the top bar on phones, tablets and desktops",
         assert.ok(r.open.field.r <= r.vw && r.open.field.w > 150, at + ": the field takes the room");
         assert.ok(r.open.focus.t === r.focus.t && r.open.sort.t === r.sort.t && r.open.sort.l >= r.open.field.l && r.open.sort.r <= r.open.field.r + 1,
           at + ": Focus and Sort stay where they are, the field over them (v0.9.7): " + JSON.stringify({ focus: [r.focus.t, r.open.focus.t], sort: [r.sort.t, r.open.sort.t, r.open.sort.l, r.open.sort.r], field: [r.open.field.l, r.open.field.r] }));
-        continue;
       }
-      assert.ok(r.focus.t >= r.back.b - 1, at + ": Focus and Sort sit in their own row under the bar's");
-      assert.ok(r.focus.r <= r.sort.l, at + ": Focus then Sort, not overlapping");
-      assert.ok(r.back.r <= r.glass.l && r.glass.b <= r.focus.t + 1, at + ": the glass is in the bar's row, right of Back");
-      assert.ok(r.glass.r <= r.vw, at + ": the glass is on the screen");
-      assert.ok(Math.abs(r.glass.w - r.glass.h) < 1 && Math.abs(r.glass.h - r.back.h) < 1, at + ": the glass is round, the bar's size");
-      assert.ok(r.focus.w > 50, at + ": Focus keeps its word");
-      assert.ok(r.focus.h <= 36 && r.focus.h < r.back.h, at + ": the pills are smaller than the bar's buttons");
-      assert.equal(r.title_shown, true, at + ": the title shows at every width");
-      assert.equal(r.open.bar, r.bar, at + ": opening the field doesn't change the bar's height");
-      assert.ok(r.open.field.r <= r.vw && r.open.field.w > 150, at + ": the field takes the room");
     }
   } finally {
     await srv.stop();
