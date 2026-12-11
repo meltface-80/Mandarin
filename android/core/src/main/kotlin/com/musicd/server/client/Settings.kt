@@ -15,7 +15,7 @@ data class SettingsRow(val pane: String, val title: String)
 object SettingsLists {
     /** The Settings list, in the page's order. */
     val HOME = listOf(SettingsRow("account", "Account"), SettingsRow("folders", "Music Folders"), SettingsRow("streaming", "Services"),
-        SettingsRow("playback", "Audio Devices"), SettingsRow("identify", "Library Scanner"), SettingsRow("setup", "Setup"),
+        SettingsRow("playback", "Audio Devices"), SettingsRow("identify", "Library Scanner"), SettingsRow("setup", "Setup"), SettingsRow("timemachine", "Audio Time Machine"),
         SettingsRow("backup", "Backup & restore"), SettingsRow("sqtool", "SQ-tool"), SettingsRow("system", "Updates"))
 
     /** SQ-tool's address on the server (item 288): its own page, opened in the browser as it opens standalone. */

@@ -3,7 +3,6 @@ package com.musicd.server.android
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,6 +38,8 @@ import com.musicd.server.client.LibraryView
 import com.musicd.server.client.NavItem
 import com.musicd.server.client.NavList
 import com.musicd.server.client.ServerClient
+import com.musicd.server.client.TimeMachineTiles
+import com.musicd.server.client.TmTile
 import com.musicd.server.client.WallPrefs
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -62,7 +62,7 @@ private val ROW_GAP = 20.dp
  * item 57; a preview: Settings → Setup → UI Settings), drawn as the page's
  * (docs/specs/screens.json, home; style.css in the hifi palette): the
  * greeting with the date over it, the strip under it (Random Album with its
- * turning disc, today's album with ★ Today), then the rows in the owner's
+ * turning disc and the Audio Time Machine's tiles, today's album with ★ Today at the right), then the rows in the owner's
  * order and visibility (/api/settings/home-rows), each a small brass heading
  * that opens its wall over its tiles scrolling sideways, Smart Picks' cards,
  * the Library's bookmarks (item 567), the genre cards two to a row, and the app's own
@@ -81,6 +81,8 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
     val coverPx = homeCoverPx(prefs)
     val spin = remember { DiscSpin() }
     var picked by remember { mutableStateOf<AlbumSummary?>(null) }
+    var pickedLine by remember { mutableStateOf("") }
+    var tmBusy by remember { mutableStateOf<String?>(null) }
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
     LaunchedEffect(spin) { spin.run() }
     // Each time Home comes on screen, its rows as the page loads them on a visit; today's album asked for every minute while it stays.
@@ -89,6 +91,8 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
     LaunchedEffect(offline) { HomeKept.refresh(scope, context, client(), NativeShell.libraryView) }
     // Whether the row along the foot offers Shelf (item 210), as the server says it now.
     LaunchedEffect(offline) { if (offline == null) readSetting(client, "shelf")?.let { NavShelf.on.value = it.optBoolean("enabled") } }
+    // The Audio Time Machine's tiles as the server says them today (item 611).
+    LaunchedEffect(offline) { if (offline == null) TmKept.refresh(client()) }
     // A row that failed asked again: at once when the server answers again, else in a while (item 157).
     AskAgain(HomeKept.failed) { HomeKept.refresh(scope, context, client(), NativeShell.libraryView) }
     // Today's album while the app is on screen (item 120: every minute all night too).
@@ -114,7 +118,19 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
             delay(2000)
             val r = withContext(Dispatchers.IO) { runCatching { LibraryClient { c.getJson(it) }.pickUnheard().album } }
             spin.stop()
-            r.onSuccess { picked = it }.onFailure { toast(com.musicd.server.client.Failure.said(it, "Could not choose an album")) }
+            r.onSuccess { pickedLine = ""; picked = it }.onFailure { toast(com.musicd.server.client.Failure.said(it, "Could not choose an album")) }
+        }
+    }
+    // An Audio Time Machine tile (the page's pickTimeMachine): the album its rule chooses, offered as Random Album's is, with why.
+    fun timeMachine(t: TmTile) {
+        if (tmBusy != null) return
+        val c = client() ?: return
+        if (zone.isEmpty()) { toast("Select a zone first"); return }
+        tmBusy = t.id
+        scope.launch {
+            TmKept.pick(c, t.id).onSuccess { p -> p.album?.let { pickedLine = p.line; picked = it } ?: toast(p.said) }
+                .onFailure { toast(com.musicd.server.client.Failure.said(it, "Could not choose an album")) }
+            tmBusy = null
         }
     }
     // A tile tapped: the album's page over Home with its row as the list; one of the phone's own, the page's own page of it; a download the library no longer has, played from the phone.
@@ -144,14 +160,14 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
             item("notices") { NoticeBanners(prefs.menu, client) { what, arg -> handOn(what, arg) } }
             // The greeting at the top; the side menu is the row's first along the foot (item 296: it was here from item 210).
             if (prefs.greeting) item("greeting") { Greeting() }
-            // The strip under the greeting: Random Album, then today's album; gone with both.
+            // The strip under the greeting (item 611, HomeTimeMachine.kt): Random Album and the Audio Time Machine's tiles in
+            // rows of three, today's album at the right edge; gone with all of them.
             val aotd = HomeKept.aotd.takeIf { prefs.aotd }
-            if (prefs.random || aotd != null) item("today") {
+            val tmTiles = TimeMachineTiles.shown(TmKept.tiles)
+            if (prefs.random || tmTiles.isNotEmpty() || aotd != null) item("today") {
                 Column {
-                    LazyRow(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        if (prefs.random) item("random") { RandomAlbumTile(prefs, spin, ::randomAlbum) }
-                        if (aotd != null) item("aotd") { Box(Modifier.width((144 * prefs.tile).dp)) { AlbumTile(aotd, prefs, coverPx, client, badge = "★ Today", fourLines = true) { open(listOf(aotd), 0) } } }
-                    }
+                    TimeMachineStrip(prefs, spin, prefs.random, tmTiles, tmBusy, ::randomAlbum, ::timeMachine,
+                        aotd?.let { a -> { AlbumTile(a, prefs, coverPx, client, badge = "★ Today", fourLines = true) { open(listOf(a), 0) } } })
                     Spacer(Modifier.height(ROW_GAP))
                 }
             }
@@ -208,7 +224,7 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
             // Home, tapped where it is already: its top, as the page's row does.
             TouchNav("home", onTap = { what -> if (what == "home") scope.launch { HomeKept.list.animateScrollToItem(0) } else onNav(what) })
         }
-        picked?.let { RandomPickDialog(it, zone, client, onClose = { picked = null }) }
+        picked?.let { RandomPickDialog(it, zone, client, pickedLine, onClose = { picked = null }) }
     }
 }
 

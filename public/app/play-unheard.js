@@ -52,12 +52,15 @@
   const pickArt    = document.getElementById("random-pick-art");
   const pickTitle  = document.getElementById("random-pick-title");
   const pickArtist = document.getElementById("random-pick-artist");
+  const pickLine   = document.getElementById("random-pick-line");
   let picked = null;
-  function showPick(album) {
+  // [line]: why an Audio Time Machine tile chose it (item 611, time-machine.js); none for Random Album.
+  function showPick(album, line) {
     if (!pickOv) return;
     picked = album;
     pickTitle.textContent = album.title || "Untitled";
     pickArtist.textContent = album.subtitle || "";
+    if (pickLine) { pickLine.textContent = line || ""; pickLine.classList.toggle("hidden", !line); }
     pickArt.textContent = "";
     pickArt.classList.toggle("no-image", !album.image_key);
     if (album.image_key) {
@@ -93,7 +96,7 @@
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
       const said = { play_now: "Playing", play_next: "Playing next", queue: "Queued" }[kind];
-      if (window.__showToast) window.__showToast(said + ": " + (album.title || "random album"));
+      if (window.__showToast) window.__showToast(said + ": " + (album.title || "the album"));
       if (picked === album) closePick();
     } catch (e) {
       if (window.__showToast) window.__showToast(e.message || "Could not start playback", "error");
@@ -159,4 +162,5 @@
   }
   btn.addEventListener("click", () => playUnheard(btn));
   window.__playUnheard = playUnheard;
+  window.__showPick = showPick;
 })();

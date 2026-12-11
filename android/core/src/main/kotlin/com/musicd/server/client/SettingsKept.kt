@@ -15,10 +15,11 @@ object SettingsKept {
     /** The reads kept: exact paths, and the settings by name (not the API keys, which are settings too). */
     private val PATHS = setOf(
         "/api/auth/status", "/api/auth/devices", "/api/library/folders", "/api/audio-devices", "/api/backup",
-        "/api/identify?lists=0", "/api/loudness", "/api/covers/auto", "/api/album-scanner", "/api/library/cleanup", "/api/tailscale", "/api/update/status"
+        "/api/identify?lists=0", "/api/loudness", "/api/covers/auto", "/api/album-scanner", "/api/library/cleanup", "/api/tailscale", "/api/update/status",
+        "/api/time-machine"
     )
     private val SETTINGS = setOf(
-        "waveform", "smart-picks", "display", "shelf", "home-rows", "qobuz", "tidal", "default-service"
+        "waveform", "smart-picks", "display", "shelf", "home-rows", "qobuz", "tidal", "default-service", "time-machine"
     )
     private const val SETTING = "/api/settings/"
     private const val DEVICE = "/api/audio-devices/"

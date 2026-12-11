@@ -39,6 +39,9 @@ public sealed partial class AndroidApiTests
         ("favourites", "/api/favourites"),
         ("listen_later", "/api/listen-later"),
         ("pick_unheard", "/api/pick-unheard"),
+        // Audio Time Machine's tiles and its settings (items 610 and 611; core's TimeMachine.kt).
+        ("time_machine", "/api/time-machine"),
+        ("time_machine_settings", "/api/settings/time-machine"),
     ];
 
     [GeneratedRegex("^al-\\d+-[0-9a-f]+$")]
@@ -47,6 +50,10 @@ public sealed partial class AndroidApiTests
     // The server's day is unpadded ("2026-11-2", library.dayKey), so a day or month under 10 is one figure.
     [GeneratedRegex("^\\d{4}-\\d{1,2}-\\d{1,2}$")]
     private static partial Regex Day();
+
+    // On This Day's line is today's day and month ("11 December").
+    [GeneratedRegex("^\\d{1,2} [A-Z][a-z]+$")]
+    private static partial Regex DayAndMonth();
 
     [GeneratedRegex("^/api/image/al-\\d+-[0-9a-f]+\\?size=\\d+$")]
     private static partial Regex ImageUrl();
@@ -65,6 +72,7 @@ public sealed partial class AndroidApiTests
             case JsonValue v when v.TryGetValue<string>(out var s):
                 if (key == "image_key" && ImageKey().IsMatch(s)) return "<image_key>";
                 if (key == "day" && Day().IsMatch(s)) return "<day>";
+                if (key == "line" && DayAndMonth().IsMatch(s)) return "<day and month>";
                 if (key == "image" && ImageUrl().IsMatch(s)) return "<image>";
                 return s;
             default:
