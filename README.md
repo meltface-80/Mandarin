@@ -7,7 +7,7 @@
 
 </div>
 
-# Mandarin — v1.3.13
+# Mandarin — v1.3.14
 
 <a href="https://buymeacoffee.com/musicd_projects"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="48"></a>
 
@@ -30,13 +30,16 @@ Mandarin plays to.
 Every feature and how to use it, the guides to install, set up and troubleshoot, and the downloads, in nine
 languages: **[meltface-80.github.io/Mandarin](https://meltface-80.github.io/Mandarin/)**.
 
-**New in v1.3.13** (Mandarin OS 0.1.21; Mandarin Bridge v0.3.26):
-* **Audio Time Machine on Home**: under the greeting, Album of the day at the right edge and beside it six small
-  tiles, each choosing an album with one tap and saying why: **Random Album**, **On This Day** (out on today's date
-  in any year), **Turning** (a big birthday this week), **Time Drift** (the albums in the order they came out),
-  **A Year Ago** (what you played on this day) and **Spin a Year**.
-* **Settings → Audio Time Machine**: the tiles and their order, the years and genres they keep to, Time Drift's
-  start and pace, the birthdays Turning marks, and how many albums know their release day.
+**New in v1.3.14** (Mandarin OS 0.1.21; Mandarin Bridge v0.3.26):
+* **The page is the app's**: on a phone and a tablet Mandarin's page is laid out as the Android app's screens,
+  the mini player docked along the foot, Shelf as the app draws it, and an album held sideways in the app's three
+  columns on a tablet.
+* **A computer shows the Wall Display**: a computer's browser opens the Wall Display alone, or a page saying to turn
+  it on from a phone, a tablet or the app.
+* **Audio Time Machine presets**: six boxes at the top of its settings; hold one to keep the settings in it, tap it to
+  bring them back. Its genres are now a list of tick boxes.
+* **An exact release day for every album**, found from the files' tags, MusicBrainz and Qobuz or Tidal, for On This
+  Day and Turning.
 
 [What's new](https://meltface-80.github.io/Mandarin/whats-new.html) on the site, and every change in the [changelog](CHANGELOG.md).
 
@@ -47,11 +50,11 @@ The newest of each, straight to your device.
 | What | Version | Download |
 | --- | --- | --- |
 | **Mandarin OS**, the system Mandarin installs with (a 64-bit Intel or AMD PC with UEFI) | 0.1.21 | [mandarin-os-0.1.21-x64.img.xz](https://github.com/meltface-80/Mandarin/releases/download/mandarin-os-v0.1.21/mandarin-os-0.1.21-x64.img.xz) for balenaEtcher or dd · [mandarin-os-0.1.21-x64.img](https://github.com/meltface-80/Mandarin/releases/download/mandarin-os-v0.1.21/mandarin-os-0.1.21-x64.img) for a phone; see [Install](#install) below |
-| **Mandarin Remote**, the Android app (Android 8.0 or newer) | v1.3.13 | [mandarin-android.apk](https://github.com/meltface-80/Mandarin/raw/main/dist/mandarin-android.apk) |
+| **Mandarin Remote**, the Android app (Android 8.0 or newer) | v1.3.14 | [mandarin-android.apk](https://github.com/meltface-80/Mandarin/raw/main/dist/mandarin-android.apk) |
 | **Mandarin Bridge** for Android (a FiiO R7, say) | v0.3.26 | [mandarin-bridge.apk](https://github.com/meltface-80/Mandarin/releases/download/mandarin-bridge-v0.3.26/mandarin-bridge.apk) |
 | **Mandarin Bridge** for Raspberry Pi (3, 4, 5, Zero 2 W) | v0.3.26 | [mandarin-bridge-pi-arm64.img.xz](https://github.com/meltface-80/Mandarin/releases/download/mandarin-bridge-v0.3.26/mandarin-bridge-pi-arm64.img.xz) |
 | **Mandarin Bridge** for Linux (64-bit Debian, Ubuntu, Raspberry Pi OS) | v0.3.26 | `curl -fsSL https://github.com/meltface-80/Mandarin/releases/download/mandarin-bridge-v0.3.26/install.sh \| sudo sh`, or by hand: [x64](https://github.com/meltface-80/Mandarin/releases/download/mandarin-bridge-v0.3.26/mandarin-bridge-linux-x64.tar.gz) · [arm64](https://github.com/meltface-80/Mandarin/releases/download/mandarin-bridge-v0.3.26/mandarin-bridge-linux-arm64.tar.gz) |
-| The server program on its own, what Mandarin on Mandarin OS fetches in Settings → Updates (no need to download it) | v1.3.13 | [linux-x64](https://github.com/meltface-80/Mandarin/releases/latest/download/mandarin-server-linux-x64.gz) · [linux-arm64](https://github.com/meltface-80/Mandarin/releases/latest/download/mandarin-server-linux-arm64.gz) · [sums](https://github.com/meltface-80/Mandarin/releases/latest/download/mandarin-server.sha256) |
+| The server program on its own, what Mandarin on Mandarin OS fetches in Settings → Updates (no need to download it) | v1.3.14 | [linux-x64](https://github.com/meltface-80/Mandarin/releases/latest/download/mandarin-server-linux-x64.gz) · [linux-arm64](https://github.com/meltface-80/Mandarin/releases/latest/download/mandarin-server-linux-arm64.gz) · [sums](https://github.com/meltface-80/Mandarin/releases/latest/download/mandarin-server.sha256) |
 | **How Mandarin finds and names your music**, a guide in plain words | | [PDF](docs/Mandarin-music-scanning-guide.pdf) |
 
 On an iPhone or iPad there is nothing to download: open `http://<box address>:3500` in Safari and tap **Share → Add

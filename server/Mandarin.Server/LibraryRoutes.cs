@@ -123,6 +123,7 @@ internal static partial class Library
         ["/api/settings/share-card"] = SaveShareCardSettings,
         ["/api/settings/time-machine"] = SaveTimeMachineSettings,   // item 610, TimeMachineRoutes.cs
         ["/api/time-machine/look-up"] = TimeMachineLookUp,
+        ["/api/settings/time-machine/preset"] = TimeMachinePreset,   // item 614, TimeMachinePresets.cs
         ["/api/settings/acoustid-key"] = SaveAcoustIdKey,
         ["/api/smart-picks/rebuild"] = RebuildSmartPicks,
         ["/api/smart-picks/block"] = BlockSmartPicksArtist,

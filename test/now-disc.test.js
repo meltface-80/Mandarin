@@ -1,7 +1,7 @@
 "use strict";
 /*
  * The playing track's disc on an album page (v1.0.1, public/nowdisc.js),
- * against a fake Sonos room, phone-sized and desktop: on the playing track
+ * against a fake Sonos room, phone-sized and a tablet on its side: on the playing track
  * alone, between its number and its name and centred in the room between
  * them, inside the row's lines, the names where they were; turning while the
  * room plays, still when it pauses; on the next track once it moves on.
@@ -74,7 +74,7 @@ test("an album page's playing track: a small turning disc between its number and
     const room = house.room("Kitchen");
     await until(() => room.queue.length === 3 && room.state === "PLAYING");
 
-    for (const size of [{ width: 390, height: 844 }, { width: 1440, height: 900, mouse: true }]) {
+    for (const size of [{ width: 390, height: 844 }, { width: 1180, height: 820 }]) {
       const b = await Browser.launch(size);
       try {
         const page0 = await b.page(B + "/", { cookies: [{ name: "musicd_session", value: token, url: B }] });

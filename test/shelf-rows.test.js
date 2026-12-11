@@ -91,7 +91,6 @@ test("Shelf rows on a phone or tablet held upright (item 569)", { skip, timeout:
           out.frontAtTop = f && (Math.abs(box(f).top - box(L).top) < 8 || (atEnd && box(f).top >= box(L).top - 1 && box(f).bottom <= box(L).bottom + 1));
           out.oneFront = document.querySelectorAll("#rows .row.is-front").length;
           out.under = Math.round(box("#rows").top - box("#to-remote").bottom);
-          out.lane = S().pick ? Math.round(box("#rows").top - box("#pick").bottom) : null;
           out.height = Math.round(box(drawn()[0]).height);
           // two albums' rows, each scrolled to (only the rows near the screen are drawn)
           const see = async (t) => { $("#rows").scrollTop = window.__shelfOrder().indexOf(t) * 68; await sleep(150); return rowOf(t); };
@@ -110,19 +109,15 @@ test("Shelf rows on a phone or tablet held upright (item 569)", { skip, timeout:
         assert.equal(r.height, 60, "60px rows");
         assert.ok(r.rightEdge >= 12 && r.rightEdge <= 30, "the facts at the right edge: " + r.rightEdge);
         assert.deepEqual(r.help, { said: true, shown: false }, "the gestures' help waits while it is rows");
-        if (name === "a phone") {
-          assert.equal(r.pick, false, "a phone opens on the shelf");
-          assert.ok(r.under >= 0 && r.under <= 12, "the rows start just under the Remote pill: " + r.under);
-        } else {
-          assert.equal(r.pick, true, "an upright tablet keeps its choices above the rows");
-          assert.ok(r.lane >= 0 && r.lane < 40, "the rows under the choices: " + r.lane);
-        }
+        // a phone and an upright tablet alike (item 619, as the app's): open on the shelf, the rows just under the Remote pill
+        assert.equal(r.pick, false, name + " opens on the shelf");
+        assert.ok(r.under >= 0 && r.under <= 12, "the rows start just under the Remote pill: " + r.under);
         assert.deepEqual(r.errors, []);
       });
     }
 
     for (const [name, size] of [["a phone on its side", { width: 844, height: 390 }], ["a tablet on its side", { width: 1180, height: 820 }],
-      ["a desktop", { width: 1440, height: 900 }]]) {
+      ["a big tablet on its side", { width: 1440, height: 900 }]]) {
       await t.test(`${name}: the 3D shelf, no rows`, async () => {
         const r = await at(size, (page) => page.eval(`(async () => { ${READY}
           return { rows: rowsOn(), stage: visible(".scene"), list: visible("#rows"), cases: document.querySelectorAll(".it[data-v]").length > 3 }; })()`));

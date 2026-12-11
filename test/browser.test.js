@@ -1,17 +1,15 @@
 "use strict";
 /*
- * The page in a real browser (v0.6.2), at a desktop with a mouse, a phone
- * held upright and a tablet in landscape, against the real server and the
- * test library:
+ * The page in a real browser (v0.6.2), at a phone held upright and a tablet
+ * in landscape (a desktop sees the wall display alone, item 616), against the
+ * real server and the test library:
  *   - Home: Random Album and Album of the day under the greeting; "Not
  *     played in 6 months" hidden while it has nothing (v0.6.1);
- *   - the album view: × from 720px up, ‹ below, the cover below the corner
+ *   - the album view: ‹ at every size (item 617), the cover below the corner
  *     button; no Share, previous or next of its own (item 373: Share card is
  *     in its ⋯);
- *   - Now playing over an album: its corner button (×  on a desktop, ‹
- *     elsewhere), Escape and a click outside the reduced card all return to
+ *   - Now playing over an album: its corner button ‹ and Escape return to
  *     that album; with nothing under it, it closes;
- *   - Now playing reduced on a large screen, and the choice remembered;
  *   - the share card's × a brass disc; every ⓘ named for screen readers.
  * Skipped where no Chromium or Chrome is found (test/browser-harness.js).
  */
@@ -76,28 +74,12 @@ const DRIVER = `(async () => {
   // Now playing over it.
   const np = () => window.__openAlbum({ title: "Now", subtitle: "Someone" }, { source: "now-playing" });
   const home = document.getElementById("modal-home-btn");
-  const size = document.getElementById("modal-np-size-btn");
   const state = () => ({ hidden: modal.classList.contains("hidden"), np: modal.classList.contains("np-mode"),
     title: document.getElementById("modal-title").textContent, prev: box("#modal-prev").shown, next: box("#modal-next").shown });
   np(); await until(() => is("np-mode")); await settled();
   out.np_label = home.getAttribute("aria-label");
-  out.np_x = box(home.querySelector(".ico-close")).shown;
+  out.np_x = !!home.querySelector(".ico-close");
   out.np_chevron = box(home.querySelector(".ico-back")).shown;
-  out.size_shown = box(size).shown;
-  out.full = box(".modal-panel");
-  if (out.size_shown) {
-    size.click(); await until(() => is("np-reduced")); await settled();
-    out.reduced = modal.classList.contains("np-reduced");
-    out.size_label = size.getAttribute("aria-label");
-    out.reduced_box = box(".modal-panel");
-    out.stored = localStorage.getItem("rra-np-reduced");
-    modal.querySelector(".modal-backdrop").click();
-    await until(() => !is("np-mode")); await settled();
-    out.after_backdrop = state();
-    localStorage.setItem("rra-np-reduced", "0");
-    np(); await until(() => is("np-mode")); await settled();
-    if (modal.classList.contains("np-reduced")) { size.click(); await until(() => !is("np-reduced")); }
-  }
   home.click(); await until(() => !is("np-mode")); await settled();
   out.after_back = state();
   np(); await until(() => is("np-mode")); await settled();
@@ -115,7 +97,7 @@ const DRIVER = `(async () => {
   return out;
 })()`;
 
-test("the page in a browser: Home, the album view and Now playing at three sizes", { skip, timeout: 120000 }, async (t) => {
+test("the page in a browser: Home, the album view and Now playing on a phone and a tablet", { skip, timeout: 120000 }, async (t) => {
   const lib = makeLibrary();
   const { createServer } = require("./server");
   const srv = createServer({ port: PORT, musicDir: lib.music, dataDir: lib.data, serverIp: "127.0.0.1", sonosHosts: [], upnpMulticast: false, identify: false });
@@ -133,16 +115,15 @@ test("the page in a browser: Home, the album view and Now playing at three sizes
     } finally { await b.close(); }
   };
   try {
-    const desk = await run({ width: 1440, height: 900, mouse: true });
     const phone = await run({ width: 390, height: 844 });
     const tablet = await run({ width: 1180, height: 820 });
 
     await t.test("no page errors", () => {
-      for (const r of [desk, phone, tablet]) assert.deepEqual(r.errors, []);
+      for (const r of [phone, tablet]) assert.deepEqual(r.errors, []);
     });
 
     await t.test("Home: the Audio Time Machine's tiles, and Album of the day at the right, under the greeting; Not played hidden while empty", () => {
-      for (const r of [desk, phone, tablet]) {
+      for (const r of [phone, tablet]) {
         assert.equal(r.first_in_sections, "home-today", "the strip is the first thing in #home-sections");
         assert.deepEqual(r.today, ["tm-tiles", "album home-aotd"]);
         assert.equal(r.tm_first, "home-unheard-tile", "Random Album leads the Audio Time Machine's tiles");
@@ -152,51 +133,35 @@ test("the page in a browser: Home, the album view and Now playing at three sizes
       }
     });
 
-    await t.test("the album view closes with × as a card, ‹ full screen on a phone", () => {
-      assert.equal(desk.close_label, "Close"); assert.equal(desk.x, true); assert.equal(desk.chevron, false);
-      assert.equal(tablet.close_label, "Close"); assert.equal(tablet.x, true);
-      assert.equal(phone.close_label, "Back"); assert.equal(phone.x, false); assert.equal(phone.chevron, true);
+    await t.test("the album view goes back with ‹ on a phone and a tablet, as the app's (item 617)", () => {
+      for (const r of [phone, tablet]) { assert.equal(r.close_label, "Back"); assert.equal(r.x, false); assert.equal(r.chevron, true); }
     });
 
     await t.test("the sleeve starts below the corner button; no Share, previous or next on an album's page (item 373)", () => {
-      for (const r of [desk, phone, tablet]) {
+      for (const r of [phone, tablet]) {
         assert.ok(r.art.top >= r.close.bottom + 8, `cover at ${r.art.top}, the corner button ends at ${r.close.bottom}`);
         for (const k of ["prev", "next", "share"]) assert.equal(r[k].shown, false, k + ": not on an album's page");
       }
     });
 
-    await t.test("Now playing's corner button: × on a desktop, ‹ on a phone or a tablet", () => {
-      assert.equal(desk.desktop_pointer, true, "the desktop run saw no mouse, so it measures nothing");
-      assert.equal(desk.np_label, "Close"); assert.equal(desk.np_x, true); assert.equal(desk.np_chevron, false);
+    await t.test("Now playing's corner button: ‹ on a phone and a tablet, as the app's", () => {
       for (const r of [phone, tablet]) {
         assert.equal(r.desktop_pointer, false);
         assert.equal(r.np_label, "Back"); assert.equal(r.np_x, false); assert.equal(r.np_chevron, true);
       }
     });
 
-    await t.test("Back, Escape and a click outside the reduced card return to the album, as it was", () => {
-      for (const r of [desk, phone, tablet]) {
+    await t.test("Back and Escape return to the album, as it was", () => {
+      for (const r of [phone, tablet]) {
         for (const k of ["after_back", "after_escape"]) {
           assert.deepEqual(r[k], { hidden: false, np: false, title: r.title, prev: false, next: false }, k);
         }
         assert.equal(r.plain_closes, true, "with nothing under it, Back just closes");
       }
-      assert.deepEqual(desk.after_backdrop, { hidden: false, np: false, title: desk.title, prev: false, next: false });
-    });
-
-    await t.test("Now playing reduces to the album card's size on a large screen, and remembers", () => {
-      assert.equal(desk.size_shown, true);
-      assert.equal(desk.reduced, true);
-      assert.equal(desk.size_label, "Full size");
-      assert.ok(desk.reduced_box.w <= 960.5 && desk.reduced_box.w < desk.full.w, String(desk.reduced_box.w));
-      assert.ok(desk.reduced_box.h > 300, "the card collapsed to " + desk.reduced_box.h);
-      assert.equal(desk.stored, "1");
-      assert.equal(phone.size_shown, false);
-      assert.equal(tablet.size_shown, false, "1180×820 is under the large-screen size");
     });
 
     await t.test("the share card's × is a brass disc; every ⓘ has a name", () => {
-      for (const r of [desk, phone]) {
+      for (const r of [phone, tablet]) {
         assert.ok(r.share_close);
         assert.equal(r.share_close.bg, r.accent);
         assert.equal(r.share_close.radius, "50%");

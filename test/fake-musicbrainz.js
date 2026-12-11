@@ -109,7 +109,7 @@ class FakeMusicBrainz {
       if ((m = /^\/ws\/2\/release-group\/([^/]+)$/.exec(u.pathname))) {
         const rs = this.releases.filter(r => r["release-group"].id === decodeURIComponent(m[1]));
         if (!rs.length) { res.statusCode = 404; return send({ error: "Not Found" }); }
-        return send({ id: m[1], title: rs[0]["release-group"].title, releases: rs.map(r => ({ id: r.id, title: r.title, date: r.date, country: r.country, media: r.media.map(x => ({ "track-count": x["track-count"] })) })) });
+        return send({ id: m[1], title: rs[0]["release-group"].title, "first-release-date": rs[0]["release-group"]["first-release-date"], releases: rs.map(r => ({ id: r.id, title: r.title, date: r.date, country: r.country, media: r.media.map(x => ({ "track-count": x["track-count"] })) })) });
       }
       if (u.pathname === "/ws/2/discid/-") {
         // The fuzzy lookup by table of contents ("first last leadout offsets…"): a release with a disc ID submitted

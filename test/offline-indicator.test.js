@@ -61,7 +61,7 @@ const LOOK = `(async () => {
   await until(() => window.__noticeRead > 0);
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
   const notice = $("server-notice");
-  // The touch layout (a phone, a tablet) shows the symbol as a pill at the top of the screen (item 134); a desktop in the top bar.
+  // The touch layout (a phone, a tablet) shows the symbol as a pill at the top of the screen (item 134); a desktop sees the wall display alone (item 616).
   const touch = shown($("touch-nav"));
   const sign = touch ? $("offline-toast") : $("offline-btn");
   const out = { notice: shown(notice) ? notice.textContent : "", btn: shown(sign), layout: touch ? "row" : "top bar" };
@@ -151,22 +151,6 @@ test("offline: a symbol in the top bar, not a notice; a tap says what the matter
       assert.deepEqual(r.errors, []);
     });
 
-    await t.test("a desktop: the symbol in the top bar, between the menu and the search, as before", async () => {
-      const d = await Browser.launch({ width: 1440, height: 900, mouse: true });
-      try {
-        const page = await d.page(B + "/", { cookies: [{ name: "musicd_session", value: token, url: B }], init: init({ offline: true, offline_mode: false }) });
-        const r = await page.eval(LOOK);
-        assert.equal(r.layout, "top bar");
-        assert.equal(r.btn, true);
-        assert.equal(r.between, true, "between the menu button and the magnifying glass");
-        assert.deepEqual(r.order, ["menu-toggle", "offline-btn", "topbar-search"]);
-        assert.equal(r.popup, true);
-        assert.equal(r.title, "Mandarin can’t be reached");
-        assert.equal(r.closed, true, "Escape closes it");
-        assert.deepEqual(page.errors, []);
-      } finally { await d.close(); }
-    });
-
     await t.test("a browser that can't reach the server: the symbol in seconds (not at the next minute's look), and gone when it answers", async () => {
       const page = await b.page(B + "/", { cookies: [{ name: "musicd_session", value: token, url: B }], init: init(null) });
       const r = await page.eval(`(async () => {
@@ -181,7 +165,7 @@ test("offline: a symbol in the top bar, not a notice; a tap says what the matter
         // are news: the symbol within ~25 s, never inside 10.
         window.__down = true;
         await sleep(6000);
-        // The symbol where this layout shows it: the pill on a phone, the top bar's on a desktop.
+        // The symbol where this layout shows it: the pill (a desktop sees the wall display alone, item 616).
         const sign = () => shown($("touch-nav")) ? $("offline-toast") : $("offline-btn");
         const out = { early: shown(sign()) };
         out.after = await until(() => shown(sign()), 30000);

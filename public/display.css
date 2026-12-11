@@ -299,3 +299,7 @@ body.show-ui .to-shelf { opacity: 1; pointer-events: auto; }
 
 /* Same as the app: no pinch or double-tap zoom on a wall tablet. */
 *, *::before, *::after { touch-action: pan-x pan-y; }
+/* A desktop shows the wall display alone (item 616): Shelf, like the page, sends it back here, so no way to it. */
+@media (hover: hover) and (pointer: fine) {
+  .to-shelf, body.show-ui .to-shelf { display: none; }
+}

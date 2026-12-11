@@ -33,9 +33,10 @@ import org.json.JSONObject
 /*
  * Settings → Audio Time Machine natively (bug list item 611), as the page's (docs/specs/screens.json,
  * settings-timemachine; time-machine-settings.js): Home's five tiles in their order, each with its handle, name and
- * switch; the years and genres every tile keeps to; each tile's own choices; how many albums know their release day.
- * Kept on the server for every device and in backups (/api/settings/time-machine); each change is sent as it is made,
- * the answer drawn, and Home's tiles read again with it.
+ * switch; the years and genres every tile keeps to (the genres ticked in a dropdown, item 612); each tile's own
+ * choices; how many albums know their release day. Kept on the server for every device and in backups
+ * (/api/settings/time-machine); each change is sent as it is made (the genres on Save), the answer drawn, and Home's
+ * tiles read again with it.
  */
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -46,11 +47,22 @@ internal fun SettingsTimeMachine(client: () -> ServerClient?, onBack: () -> Unit
     // As last seen, then the server's (item 198).
     var st by remember { mutableStateOf(keptSetting(TmSettings.NAME)?.let { runCatching { TmSettings.parse(it) }.getOrNull() }) }
     var lookingUp by remember { mutableStateOf(false) }
+    // The genres left out as ticked so far while the dropdown is open, sent only on Save (item 612); null while it is shut.
+    var genresOut by remember { mutableStateOf<List<String>?>(null) }
+    // The preset box whose name is being asked for, to save into (0–5; item 614); null while the dialog is shut.
+    var asking by remember { mutableStateOf<Int?>(null) }
     suspend fun reload() { readSetting(client, TmSettings.NAME)?.let { j -> runCatching { TmSettings.parse(j) }.getOrNull()?.let { st = it } } }
     LaunchedEffect(Unit) { reload() }
     // [body] sent; the answer drawn and Home's tiles read again; a refusal said, and the server's state read back.
     fun save(body: JSONObject) {
         saveSetting(scope, context, client, TmSettings.NAME, body, null, undo = { scope.launch { reload() } }) { j ->
+            runCatching { TmSettings.parse(j) }.getOrNull()?.let { st = it }
+            scope.launch { TmKept.refresh(client()) }
+        }
+    }
+    // A preset loaded or saved ([body], TmSettings.presetLoad / presetSave): the answer drawn, Home's tiles read again, [said] told.
+    fun preset(body: JSONObject, said: String) {
+        saveSetting(scope, context, client, TmSettings.PRESET, body, said, undo = { scope.launch { reload() } }) { j ->
             runCatching { TmSettings.parse(j) }.getOrNull()?.let { st = it }
             scope.launch { TmKept.refresh(client()) }
         }
@@ -61,6 +73,16 @@ internal fun SettingsTimeMachine(client: () -> ServerClient?, onBack: () -> Unit
         val s = st ?: return@SettingsFrame
         val name = Modifier.parity("settings-timemachine.name")
         val note = Modifier.parity("settings-timemachine.note")
+        Block {
+            TmPresets(s.presets, s.preset, onLoad = { slot -> preset(TmSettings.presetLoad(slot), TmSettings.presetName(s.presets[slot - 1], slot - 1) + " loaded") }) { i -> asking = i }
+            SetupNote("Tap a preset to load its settings. Hold one to keep this page's settings in it, under a name if you like. Where Time Drift has got to stays as it is.", note)
+        }
+        asking?.let { i ->
+            PresetDialog(i, s.presets[i], onCancel = { asking = null }) { name ->
+                asking = null
+                preset(TmSettings.presetSave(i + 1, name), "Saved to preset " + name.trim().ifEmpty { (i + 1).toString() })
+            }
+        }
         Block {
             SetupNote("The tiles beside Random Album under Home's greeting, each choosing an album with one tap. Hold the handle to drag a tile to a new place.", note)
             TmTilesList(s.tiles, onMove = { order -> st = st?.copy(tiles = order) }) { order -> save(TmSettings.tilesBody(order)) }
@@ -90,13 +112,17 @@ internal fun SettingsTimeMachine(client: () -> ServerClient?, onBack: () -> Unit
             SetupNote("Every tile keeps to these years, and to the library's own albums unless Qobuz's and Tidal's are let in.", note)
         }
         Block {
-            SetupRow("Leave out", name, null) {}
-            FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                for ((g, out) in s.genreChips()) GenreChip(g, out) {
-                    save(JSONObject().put("leaveOut", org.json.JSONArray(s.leaveOutWith(g))))
+            val names = s.genreNames
+            SetupRow("Genres", name, null) {
+                GenresBox(TmSettings.genresWords(names, s.leaveOut), genresOut != null) { genresOut = if (genresOut == null) s.leaveOut else null }
+            }
+            genresOut?.let { out ->
+                GenresDrop(names, out, onTick = { g -> genresOut = TmSettings.tickedWith(out, g) }, onCancel = { genresOut = null }) {
+                    genresOut = null
+                    save(JSONObject().put("leaveOut", org.json.JSONArray(out)))
                 }
             }
-            SetupNote("No tile chooses an album of a genre crossed out. Tap a genre to leave it out, and again to let it back in.", note)
+            SetupNote("No tile chooses an album of a genre left unticked. Untick a genre to leave it out, tick it to let it back in, then Save.", note)
         }
         Block {
             SetupRow("No album that day? Widen to the days either side", name, null) {
@@ -154,7 +180,7 @@ internal fun SettingsTimeMachine(client: () -> ServerClient?, onBack: () -> Unit
                     }
                 })
             }
-            SetupNote("On This Day and Turning go by an album's release day. Where its tags give only the year, Mandarin asks MusicBrainz after each scan; Look up asks now.", note)
+            SetupNote("On This Day and Turning go by an album's release day. Where its tags give only the year, Mandarin finds the day after each scan: from the match Identify made, the same album on Qobuz or Tidal, or MusicBrainz. Look up asks again now, those missed too.", note)
         }
     }
 }

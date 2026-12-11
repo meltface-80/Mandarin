@@ -185,7 +185,7 @@ private fun UiPane(client: () -> ServerClient?, onBack: () -> Unit, info: (Strin
                 }
             }
         }
-        SetupNote("Saved on this device only. On a desktop the text sizes go to +75% and +100%.", Modifier.parity("settings-ui.note").padding(bottom = 12.dp))
+        SetupNote("Saved on this device only.", Modifier.parity("settings-ui.note").padding(bottom = 12.dp))
         Block {
             val name = "Genres on the share card"
             SetupRow(name, Modifier.parity("settings-ui.name"), Modifier.parity("settings-ui.info", Contract.label("settings-ui.info", 0, name)).clickable { info(SHARE_GENRES_INFO) }) {
@@ -304,7 +304,7 @@ internal fun SelectBox(words: String, choices: List<Choice>, caret: Modifier?, m
     val w = width ?: with(androidx.compose.ui.platform.LocalDensity.current) { maxOf(110.dp, longest.toDp() + 50.dp) }
     val shape = RoundedCornerShape(12.dp)
     Box(modifier.width(w).height(37.dp).clip(shape).background(paletteColor(Palette.BG_ELEV_2)).border(1.dp, paletteColor(Palette.BORDER), shape), contentAlignment = Alignment.CenterStart) {
-        Text(words, Modifier.padding(start = 16.dp, end = 34.dp), color = paletteColor(Palette.TEXT), fontSize = 15.sp, lineHeight = 19.sp, maxLines = 1)
+        Text(words, Modifier.padding(start = 16.dp, end = 34.dp), color = paletteColor(Palette.TEXT), fontSize = 15.sp, lineHeight = 19.sp, maxLines = 1, softWrap = false)
         if (caret != null) Icon(painterResource(R.drawable.st_caret), contentDescription = null, tint = paletteColor(Palette.TEXT_DIM),
             modifier = caret.align(Alignment.CenterEnd).padding(end = 12.dp).size(16.dp))
     }

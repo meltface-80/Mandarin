@@ -69,8 +69,6 @@ app/topbar-height.js
 app/settings-info.js
 app/share-card.js
 app/share-card-actions.js
-app/mini-player-move.js
-app/album-beside-mini.js
 app/album-wide.js
 app/app-update-bridge.js
 app/native-handoff.js
@@ -84,6 +82,7 @@ app/settings-default-service.js
 app/settings-views.js
 app/settings-home.js
 app/time-machine-settings.js
+app/time-machine-presets.js
 app/service-browser.js
 app/service-browser-rows.js
 app/service-browser-views.js

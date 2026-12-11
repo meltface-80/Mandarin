@@ -4,7 +4,7 @@
 //
 //   { fn: "share", cases: [{ artist, album, locale, accept, enabled, reviews, wikipedia, pitchfork, wikipedia_artist, ids }] }
 //   { fn: "similar", names, overlaps, artists, related, pools, years, tops, album_lists, tastes, ranks, chooses, reasons, records, played }
-//   { fn: "days", titles, batches: [{ albums: [{ key, title, artist, year, date }], groups }] }
+//   { fn: "days", titles, batches: [{ albums: [{ key, title, artist, year, date }], groups }], files } (files: item 613)
 //   { fn: "writeups", … } (v0.8.21)
 //   { fn: "backup", writes: [{ to, entries: [{ name, data | file }] }], reads: [{ file, db }], newer, parts_of, pretty } (v0.8.22)
 //   { fn: "artfind", bares, looses, texts, artists, matches, cases: [{ album: { title, artist }, tracks, routes: [[prefix, body]] }] } (v0.8.22)
@@ -239,6 +239,8 @@ internal static class ExtrasCommand
     {
         var o = new JsObj();
         o["base"] = L(job["titles"]).Select(t => (object?)ReleaseDays.BaseTitle(t)).ToList();
+        o["editionless"] = L(job["titles"]).Select(t => (object?)ReleaseDays.QueryTitle(Js.Str(t))).ToList();   // as searched for (item 613)
+        o["inFile"] = L(job["files"]).Select(f => (object?)ReleaseDates.InFile(Js.Str(f)).Select(d => (object?)d).ToList()).ToList();
         var batches = L(job["batches"]).Select(O).ToList();
         o["query"] = batches.Select(b => (object?)ReleaseDays.QueryFor(L(b["albums"]).Select(a => (Js.Str(O(a)["title"]), Js.Str(O(a)["artist"]))))).ToList();
         o["days"] = batches.Select(b =>

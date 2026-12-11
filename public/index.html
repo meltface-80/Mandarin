@@ -6,6 +6,7 @@
 <html lang="en" data-theme="dark" data-palette="hifi">
 <head>
   <meta charset="utf-8">
+  <script src="/desktop.js"></script>
   <!-- Zoom is off on purpose (v0.1.5): maximum-scale/user-scalable here, touch-action
        on every element in style.css, and iOS pinch cancelled in app.js — which also
        puts the page back to 1:1 if it ever finds itself scaled after a rotation. -->
@@ -385,28 +386,6 @@
         <svg class="ico-back" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
              stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <polyline points="15 18 9 12 15 6"/>
-        </svg>
-        <!-- A desktop (a mouse, a large screen) CLOSES Now playing; a phone or
-             tablet goes back. Same action — only the glyph and label differ. -->
-        <svg class="ico-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M18 6 6 18M6 6l12 12"/>
-        </svg>
-      </button>
-      <!-- Now-playing mode, large screens only (CSS-gated): shrink the screen to
-           the album view's card size and back. The card can then be dragged by
-           its top strip. -->
-      <button class="modal-np-size icon-btn" id="modal-np-size-btn" data-parity="now-playing.size" type="button"
-              aria-label="Reduce size" title="Reduce size" aria-pressed="false">
-        <svg class="ico-shrink" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/>
-          <line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/>
-        </svg>
-        <svg class="ico-grow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
-          <line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
         </svg>
       </button>
       <button class="modal-share icon-btn" id="modal-share-btn" data-parity="now-playing.share queue.share" aria-label="Share card">
@@ -1300,6 +1279,26 @@
           <h2 data-parity="settings-timemachine.heading">Audio Time Machine</h2>
         </div>
 
+        <!-- Presets (item 614, time-machine-presets.js): six boxes in Home's tiles' sleeves; a tap loads one, a long press saves into it. -->
+        <div class="settings-block">
+          <div class="tm-presets" id="tm-presets" role="group" aria-label="Presets"></div>
+          <div class="settings-note" data-parity="settings-timemachine.note">Tap a preset to load its settings. Hold one to keep this page's settings in it, under a name if you like. Where Time Drift has got to stays as it is.</div>
+        </div>
+
+        <!-- A Time Machine preset's name (item 614, time-machine-presets.js), in the confirm dialog's box,
+             inside the pane so the contract's check finds it. -->
+        <div id="tm-preset-overlay" class="confirm-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tm-preset-title">
+          <div class="confirm-backdrop"></div>
+          <div class="confirm-box">
+            <p class="confirm-msg" id="tm-preset-title" data-parity="settings-timemachine.preset-title"></p>
+            <input class="tm-preset-name" id="tm-preset-name" type="text" maxlength="24" autocomplete="off" aria-label="Name" data-parity="settings-timemachine.preset-name">
+            <div class="confirm-actions">
+              <button class="confirm-btn" id="tm-preset-cancel" type="button" data-parity="settings-timemachine.preset-close">Cancel</button>
+              <button class="confirm-btn confirm-primary" id="tm-preset-save" type="button" data-parity="settings-timemachine.preset-save">Save</button>
+            </div>
+          </div>
+        </div>
+
         <div class="settings-block">
           <div class="settings-note" data-parity="settings-timemachine.note">The tiles beside Random Album under Home's greeting, each choosing an album with one tap. Hold the handle to drag a tile to a new place.</div>
           <ul class="home-rows-list" id="tm-tiles-list"></ul>
@@ -1325,9 +1324,18 @@
         </div>
 
         <div class="settings-block">
-          <div class="settings-row"><span class="settings-label" data-parity="settings-timemachine.name">Leave out</span></div>
-          <div class="lib-chips tm-chips" id="tm-genres"></div>
-          <div class="settings-note" data-parity="settings-timemachine.note">No tile chooses an album of a genre crossed out. Tap a genre to leave it out, and again to let it back in.</div>
+          <div class="settings-row">
+            <span class="settings-label" data-parity="settings-timemachine.name">Genres</span>
+            <button type="button" id="tm-genres-btn" class="settings-select tm-genres-btn" data-parity="settings-timemachine.genres" aria-label="Genres" aria-expanded="false" aria-controls="tm-genres-drop"><span id="tm-genres-words">All genres</span><svg class="tm-genres-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+          </div>
+          <div class="tm-genres-drop hidden" id="tm-genres-drop">
+            <div class="tm-genres-list" id="tm-genres" role="group" aria-label="Genres"></div>
+            <div class="tm-genres-foot">
+              <button type="button" id="tm-genres-cancel" class="settings-update-btn" data-parity="settings-timemachine.genres-close">Cancel</button>
+              <button type="button" id="tm-genres-save" class="settings-update-btn tm-genres-save" data-parity="settings-timemachine.genres-save">Save</button>
+            </div>
+          </div>
+          <div class="settings-note" data-parity="settings-timemachine.note">No tile chooses an album of a genre left unticked. Untick a genre to leave it out, tick it to let it back in, then Save.</div>
         </div>
 
         <div class="settings-block">
@@ -1370,7 +1378,7 @@
             <span class="settings-label" id="tm-days" data-parity="settings-timemachine.days"></span>
             <button id="tm-look-up" class="settings-update-btn" type="button" data-parity="settings-timemachine.look-up">Look up</button>
           </div>
-          <div class="settings-note" data-parity="settings-timemachine.note">On This Day and Turning go by an album's release day. Where its tags give only the year, Mandarin asks MusicBrainz after each scan; Look up asks now.</div>
+          <div class="settings-note" data-parity="settings-timemachine.note">On This Day and Turning go by an album's release day. Where its tags give only the year, Mandarin finds the day after each scan: from the match Identify made, the same album on Qobuz or Tidal, or MusicBrainz. Look up asks again now, those missed too.</div>
         </div>
       </div>
 
@@ -1723,8 +1731,6 @@
                 <option value="1.1">+10%</option>
                 <option value="1.25">+25%</option>
                 <option value="1.5">+50%</option>
-                <option value="1.75" data-desktop>+75%</option>
-                <option value="2" data-desktop>+100%</option>
               </select>
               <svg data-parity="settings-ui.caret" class="settings-caret" width="16" height="16" viewBox="0 0 24 24" fill="none"
                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1742,8 +1748,6 @@
                 <option value="1.1">+10%</option>
                 <option value="1.25">+25%</option>
                 <option value="1.5">+50%</option>
-                <option value="1.75" data-desktop>+75%</option>
-                <option value="2" data-desktop>+100%</option>
               </select>
               <svg data-parity="settings-ui.caret" class="settings-caret" width="16" height="16" viewBox="0 0 24 24" fill="none"
                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1761,8 +1765,6 @@
                 <option value="1.1">+10%</option>
                 <option value="1.25">+25%</option>
                 <option value="1.5">+50%</option>
-                <option value="1.75" data-desktop>+75%</option>
-                <option value="2" data-desktop>+100%</option>
               </select>
               <svg data-parity="settings-ui.caret" class="settings-caret" width="16" height="16" viewBox="0 0 24 24" fill="none"
                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1808,7 +1810,7 @@
             </div>
           </div>
         </div>
-        <p class="settings-note" data-parity="settings-ui.note">Saved on this device only. On a desktop the text sizes go to +75% and +100%.</p>
+        <p class="settings-note" data-parity="settings-ui.note">Saved on this device only.</p>
         <!-- The album's genres on the share card (bug list item 566, as Mallard's): the server's switch, share-card-prefs.js. -->
         <div class="settings-block">
           <div class="settings-row">

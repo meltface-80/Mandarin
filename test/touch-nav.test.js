@@ -2,7 +2,7 @@
 /*
  * touch-nav.test.js — the touch layout (v0.9.6; public/touchnav.js, the
  * "touch layout" section of style.css), in a browser at a phone's and a
- * tablet's sizes, both ways round, and a desktop's:
+ * tablet's sizes, both ways round (a desktop sees the wall display alone, item 616):
  *   - along the foot: Menu, Home, Library, Artists, Shelf while it is switched on, and Search, in
  *     that order, the mini player above them; on Home no top bar, the greeting at the top
  *     (item 296: the menu the row's first again, on every screen; Home's top left from item 210);
@@ -15,15 +15,14 @@
  *     up in ‹'s line on the right, its glass gone, and Search opens its
  *     filter with the strip back under the field; the Artists wall the
  *     same (Sort alone on the right, Search finds an artist), Artists lit;
- *   - on a tablet either way round the mini player docked on the row, edge to
- *     edge, as the Android app's (item 215); on a phone the pill over it;
+ *   - the mini player docked on the row, edge to edge, as the Android app's, on
+ *     a tablet either way round (item 215) and on a phone (item 618);
  *   - the four buttons evenly across, or five with Shelf; Offline is a pill at the top of the
  *     screen, in the middle, over everything, for as long as it lasts (bug
  *     list item 134), and the row doesn't move when it comes;
  *   - while a field has the keyboard, in the Android app (android.css) the
  *     row and the mini player give way; a browser's keyboard goes over them;
  *     Now playing keeps the row (item 296), its screen ending above it;
- *   - a desktop (a mouse) keeps its top bar and never shows the row.
  */
 const ports = require("./ports");
 const test = require("node:test");
@@ -188,7 +187,7 @@ const DRIVER = `(async () => {
   return out;
 })()`;
 
-test("the touch layout: Menu, Home, Library, Artists, Shelf when on and Search along the foot, on every screen and Now playing too, on a phone and a tablet; a desktop as it was", { skip, timeout: 240000 }, async () => {
+test("the touch layout: Menu, Home, Library, Artists, Shelf when on and Search along the foot, on every screen and Now playing too, on a phone and a tablet", { skip, timeout: 240000 }, async () => {
   const lib = makeLibrary();
   const { createServer } = require("./server");
   const srv = createServer({ port: PORT, musicDir: lib.music, dataDir: lib.data, serverIp: "127.0.0.1", sonosHosts: [], upnpMulticast: false, identify: false });
@@ -196,7 +195,7 @@ test("the touch layout: Menu, Home, Library, Artists, Shelf when on and Search a
   try {
     const token = await signIn(B);
     await scanned(B, { Authorization: "Bearer " + token }, st => st.index_count === 3, "3 albums in");
-    for (const [w, h, touch] of [[390, 844, true], [844, 390, true], [820, 1180, true], [1180, 820, true], [1440, 900, false]]) {
+    for (const [w, h, touch] of [[390, 844, true], [844, 390, true], [820, 1180, true], [1180, 820, true]]) {
       const size = `${w}x${h}${touch ? "" : " (a mouse)"}`;
       const b = await Browser.launch({ width: w, height: h, mouse: !touch });
       let r;
@@ -205,11 +204,6 @@ test("the touch layout: Menu, Home, Library, Artists, Shelf when on and Search a
         r = await page.eval(DRIVER);
         assert.deepEqual(page.errors, [], size);
       } finally { await b.close(); }
-      if (!touch) {
-        assert.equal(r.nav, false, size + ": a desktop has no row");
-        assert.equal(r.menuInBar, true, size + ": its menu is in the top bar, as before");
-        continue;
-      }
       assert.equal(r.nav, true, size + ": the row is shown");
       assert.equal(r.menuInBar, false, size + ": the menu is the row's, not the top bar's");
       assert.deepEqual(r.order, ["Menu", "Home", "Library", "Artists", "Search"], size + ": Shelf off, five, Menu first");
@@ -217,12 +211,10 @@ test("the touch layout: Menu, Home, Library, Artists, Shelf when on and Search a
       assert.equal(r.homeMenu, false, size + ": Home has no menu button of its own");
       assert.ok(r.navBox.b === h && r.navBox.l === 0 && r.navBox.r === w, `${size}: along the foot, edge to edge (${JSON.stringify(r.navBox)})`);
       assert.ok(r.mini.b <= r.navBox.t, `${size}: the mini player above the row (${r.mini.b} over ${r.navBox.t})`);
-      // A tablet, either way round (item 215, as the Android app has it): the mini player docked on the row, edge to
-      // edge, square; a phone keeps the floating pill.
-      const tablet = Math.min(w, h) >= 600;
-      if (tablet) assert.ok(r.mini.b === r.navBox.t && r.mini.l === 0 && r.mini.r === w && r.miniRadius === "0px",
-        `${size}: a tablet's mini player docked on the row, edge to edge (${JSON.stringify(r.mini)}, ${r.miniRadius})`);
-      else assert.ok(r.mini.b < r.navBox.t && r.mini.l > 0 && r.miniRadius !== "0px", `${size}: a phone's mini player a pill over the row (${JSON.stringify(r.mini)})`);
+      // A phone and a tablet either way round (items 215, 618, as the Android app has it): the mini player docked on
+      // the row, edge to edge, square.
+      assert.ok(r.mini.b === r.navBox.t && r.mini.l === 0 && r.mini.r === w && r.miniRadius === "0px",
+        `${size}: the mini player docked on the row, edge to edge (${JSON.stringify(r.mini)}, ${r.miniRadius})`);
       assert.equal(r.topbarRow, false, size + ": on Home, no top bar");
       assert.ok(r.greeting.t < 40, `${size}: the greeting at the top (${r.greeting.t})`);
       assert.ok(r.homeOn && r.homeOn !== r.libraryColour, size + ": Home lit on Home");

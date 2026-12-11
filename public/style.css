@@ -273,12 +273,6 @@ a.action-btn:active,
 .primary-btn:active { transform: scale(.97); }
 .primary-btn[disabled] { opacity: .5; cursor: progress; }
 
-@media (min-width: 720px) {
-  .topbar { padding: 14px 22px; }
-  .topbar-row { gap: 16px; }
-  .primary-btn { width: auto; padding: 0 16px; }
-  .primary-btn span { display: inline; }
-}
 
 /* Phone top bar: the persistent album count is gone (it now lives in
    Settings), so the icon buttons get room to grow. Sized in tiers so all
@@ -506,9 +500,6 @@ a.action-btn:active,
   border-color: var(--danger);
   color: var(--text);
 }
-@media (min-width: 720px) {
-  .status-banner { margin: 18px 22px 0; }
-}
 .hidden { display: none !important; }
 
 /* ------------------------------------------------------------------ */
@@ -520,15 +511,9 @@ main {
   overscroll-behavior: none;         /* no bounce, no pull-to-refresh on any device */
   padding: 14px;
 }
-@media (min-width: 768px) { main { padding: 18px; } }
-@media (min-width: 1200px) { main { padding: 22px; } }
-/* The reserve for the overlaid top bar. Separate from the shorthands above so
-   it survives them — each of those resets padding-top, so this has to come
-   after all three and add the bar's height to whatever inset that breakpoint
-   chose. */
+/* The reserve for the overlaid top bar: its height and the 14 every screen keeps, as the app's walls (WallGrid.kt
+   WALL_PADDING) at every size (item 617). */
 main { padding-top: calc(var(--topbar-h) + 14px); }
-@media (min-width: 768px)  { main { padding-top: calc(var(--topbar-h) + 18px); } }
-@media (min-width: 1200px) { main { padding-top: calc(var(--topbar-h) + 22px); } }
 
 .album-grid {
   display: grid;
@@ -540,43 +525,17 @@ main { padding-top: calc(var(--topbar-h) + 14px); }
 
 /* ── Tablet portrait: 5×4 ───────────────────────────────────────── */
 @media (min-width: 768px) and (orientation: portrait) {
-  .album-grid { grid-template-columns: repeat(var(--grid-cols, 5), minmax(0, 1fr)); gap: 20px 14px; }
+  .album-grid { grid-template-columns: repeat(var(--grid-cols, 5), minmax(0, 1fr)); }
 }
 
 /* ── Tablet landscape: 7×3 ──────────────────────────────────────── */
 @media (min-width: 768px) and (max-width: 1199px) and (orientation: landscape) {
-  .album-grid { grid-template-columns: repeat(var(--grid-cols, 7), minmax(0, 1fr)); gap: 16px 12px; }
+  .album-grid { grid-template-columns: repeat(var(--grid-cols, 7), minmax(0, 1fr)); }
 }
 
-/* ── Desktop: 9×5 ───────────────────────────────────────────────── */
+/* ── 1200 and wider: 9×5 (Wall.kt cols(), as the app's) ────────── */
 @media (min-width: 1200px) {
-  .album-grid { grid-template-columns: repeat(var(--grid-cols, 9), minmax(0, 1fr)); gap: 18px 12px; }
-}
-
-/* Title/subtitle scale — phone (≤767px) rules live AFTER the base
-   .album-meta/.album-title/.album-artist rules further down, because equal
-   specificity means source order decides and the base rules would win. */
-/* Tablet portrait (5 cols) and tablet landscape (7 cols) also need small text */
-@media (min-width: 768px) and (max-width: 1199px) {
-  .album-title {
-    font-size: calc(12px * var(--ui-text, 1)); line-height: 1.25;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .album-artist { font-size: calc(11px * var(--ui-text, 1)); }
-}
-/* Desktop (9 cols) compact text */
-@media (min-width: 1200px) {
-  .album-title {
-    font-size: calc(11px * var(--ui-text, 1)); line-height: 1.2;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .album-artist { font-size: calc(10px * var(--ui-text, 1)); }
+  .album-grid { grid-template-columns: repeat(var(--grid-cols, 9), minmax(0, 1fr)); }
 }
 
 .album {
@@ -585,12 +544,6 @@ main { padding-top: calc(var(--topbar-h) + 14px); }
   text-align: left; color: inherit;
   min-width: 0;   /* prevent overflow from forcing the grid track wider */
   transition: transform .18s ease;
-}
-/* The lift is for a mouse only: on a touch screen :hover sticks to whatever
-   was last tapped, so a tapped album stayed raised as if highlighted. And no
-   press effect on a tile at all — tapping one opens the album. */
-@media (hover: hover) and (pointer: fine) {
-  .album:hover .album-art-wrap { box-shadow: var(--shadow-card); transform: translateY(-2px); }
 }
 
 .album-art-wrap {
@@ -624,24 +577,14 @@ main { padding-top: calc(var(--topbar-h) + 14px); }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
-/* Phone (3 cols, ≤767px): tighter gutters and a trimmed tile text block so
-   more rows fit; title clamps to 2 lines on all phones, including <360px.
-   NOTE: keep the TEXT_BLOCK / gap constants in computeAlbumCount() (app.js)
-   in sync with the values below. This block sits after the base
-   .album-meta/.album-title/.album-artist rules on purpose — equal
-   specificity means source order decides. */
-@media (max-width: 767px) {
-  .album-grid { gap: 12px 8px; }
-  .album-meta { margin-top: 5px; gap: 1px; }
-  .album-title {
-    font-size: calc(12px * var(--ui-text, 1)); line-height: 1.25;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .album-artist { font-size: calc(10.5px * var(--ui-text, 1)); }
-}
+/* Every size, as the app's walls (WallGrid.kt: 12 down, 8 across; AlbumTile.kt: 12 and 10.5; item 617): tight
+   gutters and a trimmed tile text block so more rows fit; the title clamps to 2 lines. NOTE: keep the TEXT_BLOCK /
+   gap constants in computeAlbumCount() (home.js) in sync with the values below. This block sits after the base
+   .album-meta/.album-title/.album-artist rules on purpose — equal specificity means source order decides. */
+.album-grid { gap: 12px 8px; }
+.album-meta { margin-top: 5px; gap: 1px; }
+.album-title { font-size: calc(12px * var(--ui-text, 1)); line-height: 1.25; }
+.album-artist { font-size: calc(10.5px * var(--ui-text, 1)); }
 
 /* ── List mode ──────────────────────────────────────────────────────
    Same tiles, same handlers, laid out as rows: a small square cover, the
@@ -759,14 +702,6 @@ main { padding-top: calc(var(--topbar-h) + 14px); }
   from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: none; }
 }
-@media (min-width: 720px) {
-  .modal { padding: 24px; align-items: center; justify-content: center; }
-  .modal-panel {
-    width: min(960px, 100%); height: auto; max-height: calc(100vh - 48px);
-    border-radius: 12px; border: 1px solid var(--border);
-  }
-}
-
 /* The page is viewport-fit=cover, so the panel's own top edge is the physical
    top of the display — under the status bar / dynamic island on a phone. Every
    pinned corner button therefore needs the inset the topbar already applies;
@@ -875,41 +810,6 @@ main { padding-top: calc(var(--topbar-h) + 14px); }
 .modal-subtitle {
   margin: 0 0 20px;
   color: var(--text-dim); font-size: 15px;
-}
-
-/* ── Two columns, from 720px up ───────────────────────────────────────
-   Now playing's, now: the album view is the sleeve's grid (above, and from
-   720px up further down), whose rules are written at three classes and so
-   win over these one-class ones, which a media query does not make any
-   stronger (v1.8.37: the old hero's bleed beat this block's `margin: 0`, and
-   the cover sat on the track list). */
-@media (min-width: 720px) {
-  .modal-body {
-    flex-direction: row; align-items: flex-start;
-    gap: 28px;
-    padding: 28px;
-    /*
-     * THE SHORTHAND ABOVE WAS THROWING AWAY THE TRANSPORT'S ROOM. The base
-     * rule reserves `106px + inset` at the bottom so the last of the content
-     * can scroll clear of the floating now-playing pill; `padding: 28px` here
-     * reset that to 28 and nothing put it back.
-     *
-     * It shows up in landscape on a phone or tablet, where the panel is
-     * centred with a 24px margin and so ends within a few pixels of the
-     * screen: measured at 844x390, the panel runs to y=374 and the pill's top
-     * edge is at y=308, so its last 66px sit underneath — About this album and
-     * the service link among them, with no way to scroll them out.
-     *
-     * Restored rather than recalculated: it is the same pill, the same
-     * distance off the same bottom edge, so it is the same number.
-     */
-    padding-bottom: calc(106px + env(safe-area-inset-bottom));
-  }
-  .modal-art {
-    flex: 0 0 320px; max-width: 320px; margin: 0;
-  }
-  .modal-info { flex: 1 1 auto; min-width: 0; }
-  .modal-info h2 { font-size: 26px; }
 }
 
 .modal-loading { color: var(--text-faint); font-size: 13px; padding: 8px 0; }
@@ -1101,16 +1001,6 @@ main { padding-top: calc(var(--topbar-h) + 14px); }
   pointer-events: none;
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-/* A big screen, read from across the room (a TV, item 162): the toast grows
-   with the screen's width, twice its size at 1920px (28px), and so does the
-   box it is written in. A 1280px laptop keeps its 14px. */
-@media (min-width: 1600px) {
-  .toast {
-    font-size: calc(1.46vw * var(--ui-menu, 1));
-    padding: .86em 1.3em; border-radius: 1.6em;
-    max-width: min(40em, calc(100vw - 28px));
-  }
-}
 .toast.error { border-color: var(--danger); }
 
 /* ------------------------------------------------------------------ */
@@ -1883,73 +1773,6 @@ body.settings-open main { overflow-y: hidden; }
   .modal.np-mode.tab-album .modal-body { overflow-y: auto; }
 }
 
-/* ≥720px the modal normally becomes a centred auto-height dialog — but the
-   np-mode art is height-driven (flex/grid leftover space), and an auto-height
-   panel gives it nothing to size against: the art collapses to 0 and the whole
-   view shrinks to a small floating box (the v1.6.13 landscape regression).
-   Now playing is a SCREEN, not a dialog: make the panel fullscreen at every
-   size, which also matches Roon. */
-@media (min-width: 720px) {
-  .modal.np-mode { padding: 0; }
-  .modal.np-mode .modal-panel {
-    width: 100%;
-    height: 100%; max-height: 100%;   /* see the base rule — not dvh */
-    border-radius: 0;
-    border: 0;
-  }
-}
-
-/* Landscape tablets and desktops: tabs stay centred on top, then art on the
-   left and the track/seek/transport block on the right — instead of the
-   phone's single column. Grid (not a flex row) because the tabs share the
-   same container as art+info and must span both columns. */
-@media (min-width: 720px) and (orientation: landscape) {
-  .modal.np-mode.tab-album .modal-body {
-    display: grid;
-    grid-template-columns: minmax(0, 44%) minmax(280px, 460px);
-    grid-template-rows: auto minmax(0, 1fr);
-    grid-template-areas:
-      "tabs tabs"
-      "art  info";
-    justify-content: center;
-    align-items: center;
-    column-gap: 56px;
-  }
-  .modal.np-mode.tab-album .modal-tabs { grid-area: tabs; justify-self: center; }
-  .modal.np-mode.tab-album .modal-art {
-    grid-area: art;
-    height: 100%;
-    min-height: 0;
-    justify-self: end;
-  }
-  .modal.np-mode.tab-album .modal-art {
-    /* Not full-bleed here — it is a column in a two-column grid. */
-    width: auto; margin: 0;
-  }
-  .modal.np-mode.tab-album .modal-art img {
-    /* Auto-size under BOTH max constraints (the grid row is definite, so the
-       height cap works): the element box shrink-wraps the cover at its
-       intrinsic ratio, so the frame shadow hugs the art with no letterboxing,
-       and big screens get big art (the portrait 400px cap is dropped). */
-    height: auto;
-    max-height: calc(100% - 16px);
-    width: auto; max-width: 100%;
-    object-fit: contain;
-    /* The framed card comes back: nothing bleeds off a screen edge in this
-       layout, so a hard-edged crop would just look like a mistake. */
-    border-radius: 8px;
-    box-shadow: var(--shadow-card);
-    -webkit-mask-image: none;
-            mask-image: none;
-  }
-  .modal.np-mode.tab-album .modal-info { margin-top: 0; }
-  .modal.np-mode.tab-album .modal-info {
-    grid-area: info;
-    justify-self: start;
-    min-width: 0;
-  }
-}
-
 /* Queue tab: drop the big art so the list gets the full screen, like Roon. */
 .modal.np-mode.tab-queue .modal-art { display: none; }
 
@@ -2506,7 +2329,7 @@ input.vol-range {
 .settings-overlay.hidden { display: none; }
 .settings-backdrop { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: rgba(0,0,0,.5); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
 .settings-sheet {
-  position: relative; width: 100%; max-width: 720px; margin: 0 auto;
+  position: relative; width: 100%; margin: 0 auto;   /* the screen's width, as the app's sheets (item 617) */
   background: var(--bg-elev);
   border-top-left-radius: 22px; border-top-right-radius: 22px;
   border-top: 1px solid var(--border);
@@ -2668,8 +2491,6 @@ input.vol-range {
 .artist-tail .hidden { display: none; }
 /* Overview's rows of album tiles (their albums, similar albums): Home's row (.home-carousel), its gutter main's. */
 .artist-overview, .artist-tail { --home-gutter: 14px; }
-@media (min-width: 768px)  { .artist-overview, .artist-tail { --home-gutter: 18px; } }
-@media (min-width: 1200px) { .artist-overview, .artist-tail { --home-gutter: 22px; } }
 /* An artist's page in tabs (artist-tabs.js): Overview, Discography and About under who they are,
    as an album's page has its tabs (.album-tab); the one open shows, the rest wait. Every artist's page the same. */
 .artist-tabs {
@@ -2727,10 +2548,6 @@ input.vol-range {
   transition: opacity .2s ease;
 }
 .settings-info-toast.visible { opacity: 1; pointer-events: auto; }
-/* A big screen, as the toast (item 162). */
-@media (min-width: 1600px) {
-  .settings-info-toast { font-size: calc(1.46vw * var(--ui-menu, 1)); padding: .86em 1.3em; max-width: min(28em, 92vw); }
-}
 
 .settings-select-wrap { position: relative; flex: 0 0 auto; }
 .settings-select {
@@ -3597,8 +3414,6 @@ input.vol-range {
    14px } / 18px ≥768 / 22px ≥1200). Scoped to Home so the carousels can bleed
    past the gutter without main itself being restyled. */
 #home-sections { --home-gutter: 14px; }
-@media (min-width: 768px)  { #home-sections { --home-gutter: 18px; } }
-@media (min-width: 1200px) { #home-sections { --home-gutter: 22px; } }
 /* Roon-style section rhythm: a bold title, a hairline under it, then the row.
    No panel, no tint, no watermark — the sections are separated by that rule and
    by whitespace alone, on the flat page background. */
@@ -3676,15 +3491,7 @@ input.vol-range {
 }
 .home-carousel::-webkit-scrollbar { display: none; }
 .home-carousel .album { width: auto; flex-shrink: 0; }
-/* Unplayed + Random: single row on phones, 2 rows on landscape tablets AND
-   desktops — 2 rows fills the width of wide screens better than 3 short rows. */
-@media (min-width: 768px) and (orientation: landscape) {
-  .home-carousel { grid-template-rows: repeat(2, auto); }
-}
-/* Label of the week is ALWAYS a single-row carousel on every screen (phone,
-   landscape tablet, desktop). This two-class selector (specificity 0,2,0) beats
-   the single-class multi-row rule in the breakpoint above (0,1,0) regardless of
-   source order — media queries add no specificity — so it never wraps. */
+/* Every row one row of tiles on every screen, as the app's (HomeTiles.kt Carousel, a LazyRow; item 617). */
 .home-carousel.home-carousel-1row { grid-template-rows: 1fr; }
 .home-carousel-empty { color: var(--text-faint); font-size: 13px; padding: 8px 2px; }
 
@@ -3787,9 +3594,6 @@ input.vol-range {
 /* 12 genre buttons divide evenly into 2 / 3 / 4 / 6 columns, so every screen
    width shows full rows with no lone trailing card. */
 .home-genre-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-@media (min-width: 560px)  { .home-genre-grid { grid-template-columns: repeat(3, 1fr); } }
-@media (min-width: 900px)  { .home-genre-grid { grid-template-columns: repeat(4, 1fr); } }
-@media (min-width: 1200px) { .home-genre-grid { grid-template-columns: repeat(6, 1fr); } }
 .home-genre-card {
   padding: 18px 14px; border-radius: 12px; min-height: 58px;
   background: var(--bg-elev); border: 1px solid var(--border);
@@ -4066,7 +3870,6 @@ input.vol-range {
   --queue-gutter: 18px;
   margin-inline: calc(var(--queue-gutter) * -1);
 }
-@media (min-width: 720px) { #tab-queue { --queue-gutter: 28px; } }
 /* The summary line keeps the text gutter; only the ROWS go full-bleed. */
 #tab-queue .queue-summary { padding-inline: var(--queue-gutter); }
 #tab-queue .queue-list li { padding-inline: var(--queue-gutter); }
@@ -4185,7 +3988,7 @@ input.vol-range {
   display: flex; align-items: flex-end; justify-content: center;
 }
 .lib-sheet {
-  width: 100%; max-width: 560px;
+  width: 100%; max-width: 640px;
   max-height: 82vh;
   /* dvh follows mobile Safari's collapsing toolbars; the vh above is the
      fallback for browsers without it. vh alone means the LARGE viewport, so
@@ -4200,7 +4003,7 @@ input.vol-range {
   box-shadow: var(--shadow-modal);
   padding-bottom: env(safe-area-inset-bottom);
 }
-@media (min-width: 560px) { .lib-sheet { border-radius: 16px; margin-bottom: 24px; } }
+/* Docked along the foot at every size, at most 640 across: Material's sheet, the app's (LibrarySheets.kt; item 617). */
 .lib-sheet-head {
   display: flex; align-items: center; justify-content: space-between;
   padding: 14px 14px 8px; border-bottom: 1px solid var(--panel-hairline);
@@ -4738,11 +4541,10 @@ button.cap-chip:active { transform: scale(.96); }
 .filter-sheet { position: fixed; inset: 0; z-index: 200; display: flex; align-items: flex-end; justify-content: center; }
 .filter-sheet-back { position: absolute; inset: 0; background: rgba(0,0,0,.55); }
 .filter-sheet-panel {
-  position: relative; width: 100%; max-width: 560px; max-height: 88vh; max-height: 88dvh; overflow-y: auto;
+  position: relative; width: 100%; max-height: 88vh; max-height: 88dvh; overflow-y: auto;   /* the screen's width, docked, as the app's (item 617) */
   padding: 10px 16px calc(18px + env(safe-area-inset-bottom)); background: var(--bg-elev); color: var(--text);
   border-radius: 20px 20px 0 0; box-shadow: 0 -8px 30px rgba(0,0,0,.4);
 }
-@media (min-width: 560px) { .filter-sheet-panel { border-radius: 20px; margin-bottom: 24px; } }
 .filter-sheet-grip { width: 40px; height: 4px; margin: 2px auto 12px; border-radius: 2px; background: var(--border); }
 .filter-sheet-title { margin: 0 2px 10px; font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--accent-text); }
 .filter-choice {
@@ -5060,11 +4862,6 @@ button.cap-chip:active { transform: scale(.96); }
   border-radius: 12px;
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);
 }
-@media (hover: hover) and (pointer: fine) {
-  [data-palette="hifi"] .album:hover .album-art-wrap {
-    box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
-  }
-}
 [data-palette="hifi"] .album-meta { margin-top: 11px; }
 [data-palette="hifi"] .album-title { font-weight: 600; }
 
@@ -5138,10 +4935,6 @@ button.cap-chip:active { transform: scale(.96); }
   border-radius: 0;
   mask-image: repeating-linear-gradient(90deg, #000 0 7px, transparent 7px 10px);
 }
-@media (hover: hover) and (pointer: fine) {
-  [data-palette="hifi"] .mt-playpause:hover,
-  [data-palette="hifi"] .np-playpause:hover { background: var(--accent); color: var(--on-accent); filter: brightness(1.1); }
-}
 
 /* ---- Now playing: the cover whole ----------------------------------- */
 /* The whole cover, a framed square at a steady size in the space the
@@ -5199,7 +4992,6 @@ button.cap-chip:active { transform: scale(.96); }
 }
 .tm-count { position: absolute; top: 4px; right: 6px; font-size: calc(10px * var(--ui-text, 1)); line-height: 1.2; font-weight: 700; color: var(--text-dim); }
 .tm-tile.is-busy { opacity: .6; }
-@media (hover: hover) and (pointer: fine) { .tm-tile:hover { background: var(--accent-soft); } }
 /* Switched off in Settings → Setup → Home Screen (v1.0.7, ui-settings.js): gone,
    and what's under it moves up; the strip goes too when nothing is left in it. */
 .ui-no-greeting #home-greeting, .ui-no-random #home-unheard-tile { display: none; }
@@ -5208,21 +5000,45 @@ button.cap-chip:active { transform: scale(.96); }
 .ui-no-aotd #home-today .home-aotd { display: none; }
 .ui-no-random #home-today:has(.tm-tiles.tm-none):not(:has(.home-aotd)),
 .ui-no-random.ui-no-aotd #home-today:has(.tm-tiles.tm-none) { display: none; }
-
-/* The album view's corner button (v0.6.1): a back chevron while it fills the
-   screen, an × from 720px up, where it is a card over the page. */
-.modal-close .ico-close { display: none; }
-@media (min-width: 720px) {
-  .modal:not(.np-mode) .modal-close .ico-back  { display: none; }
-  .modal:not(.np-mode) .modal-close .ico-close { display: block; }
-  /* THE SLEEVE STARTS BELOW THE CORNER BUTTONS. They sit 12px in and are
-     --ctl-h (40px) tall, so 64px of top padding keeps 12px clear under them,
-     as the phone's own padding does; the two-column block's 28px put the ×
-     on the cover's corner. */
-  .modal:not(.np-mode) .modal-body {
-    padding-top: calc(24px + var(--ctl-h) + env(safe-area-inset-top));
-  }
+/* Settings → Audio Time Machine's genres (item 612): a dropdown saying how many
+   are left out, opening a tick box for each (ticked let in, unticked left out)
+   with Cancel and Save at its foot; what is ticked is only sent on Save. */
+.tm-genres-btn { display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 150px; padding: 9px 12px 9px 16px; text-align: left; }
+.tm-genres-caret { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--text-dim); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s ease; }
+.tm-genres-btn[aria-expanded="true"] { border-color: var(--accent); }
+.tm-genres-btn[aria-expanded="true"] .tm-genres-caret { transform: rotate(180deg); }
+.tm-genres-drop { margin-top: 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-elev-2); overflow: hidden; }
+.tm-genres-list { max-height: 340px; overflow-y: auto; overscroll-behavior: contain; }
+.tm-genre { position: relative; display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 14px; border-bottom: 1px solid var(--border); color: var(--text); font-size: 15px; cursor: pointer; }
+.tm-genre:last-child { border-bottom: 0; }
+.tm-genre input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.tm-tick { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--text-faint); color: var(--on-accent); }
+.tm-tick svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.tm-genre input:checked + .tm-tick { background: var(--accent); border-color: var(--accent); }
+.tm-genre input:checked + .tm-tick svg { opacity: 1; }
+.tm-genre input:not(:checked) ~ .tm-genre-name { color: var(--text-dim); }
+.tm-genre input:focus-visible + .tm-tick { box-shadow: 0 0 0 3px var(--accent-soft); }
+.tm-genres-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--border); background: var(--bg-elev); }
+.settings-update-btn.tm-genres-save, .settings-update-btn.tm-genres-save:hover:not(:disabled) { color: var(--on-accent); background: var(--accent); border-color: var(--accent); font-weight: 600; }
+/* Settings → Audio Time Machine's presets (item 614): six boxes across the top,
+   in Home's tiles' dashed brass sleeves, one row of six (two rows of three on a
+   phone); an empty one dimmer, the one in use filled with the accent. */
+.tm-presets { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 520px) { .tm-presets { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.tm-preset { min-height: 52px; }
+.tm-preset .tm-name { font-size: calc(13px * var(--ui-text, 1)); }
+.tm-preset.is-empty { opacity: .6; }
+.tm-preset.is-on { background: var(--accent); border-style: solid; border-color: var(--accent); }
+.tm-preset.is-on .tm-name, .tm-preset.is-on .tm-count { color: var(--on-accent); }
+.tm-preset-name {
+  display: block; width: 100%; height: 44px; margin: 0 0 18px; padding: 0 12px; box-sizing: border-box;
+  font: inherit; font-size: 15px; color: var(--text); background: var(--bg-elev-2);
+  border: 1px solid var(--border); border-radius: 10px; outline: none;
 }
+.tm-preset-name:focus { border-color: var(--accent); }
+
+/* The album view's corner button is ‹ Back at every size, as the app's (item 617). */
+.modal-close .ico-close { display: none; }
 
 /* ── About this album beside the cover (v0.7.8) ───────────────────────
    On a phone the album view is one column and the review follows the tracks:
@@ -5232,73 +5048,10 @@ button.cap-chip:active { transform: scale(.96); }
 .modal-aside { order: 1; min-width: 0; }
 .modal.np-mode .modal-aside { display: none; }
 
-/* From 720px up — a tablet either way round, a laptop — the sleeve's row
-   runs the width, and under it the buttons and the tracks have a column and
-   About this album and what follows it another, beside them. Three classes,
-   later in the file, so it wins over the two-column block above (a media
-   query adds no specificity). */
-@media (min-width: 720px) {
-  .modal:not(.np-mode) .modal-body {
-    grid-template-columns: var(--sleeve) minmax(0, 1fr) minmax(240px, 320px);
-    grid-template-areas: "art head head" "genres genres genres" "pane pane aside";
-    column-gap: 28px;
-  }
-  .modal:not(.np-mode) .modal-aside { margin-top: 6px; }
-  .modal:not(.np-mode) .modal-head { padding-bottom: 4px; }
-  .modal:not(.np-mode) #modal-title { font-size: 28px; }
-}
-
-/* Now playing's corner button (v0.6.1): ‹ on phones and tablets (going back),
-   × on a desktop — a large screen with a mouse — where it closes the screen.
-   A tablet in landscape is as wide as a laptop, so width alone cannot tell
-   them apart; the pointer can (app.js reads the same query for the label). */
-.modal-home .ico-close { display: none; }
-@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
-  .modal.np-mode .modal-home .ico-back  { display: none; }
-  .modal.np-mode .modal-home .ico-close { display: block; }
-}
-
-/* Now playing, reduced (large screens, v0.6.1): the size button beside Back,
-   and the card the screen becomes — the album view's width, a fixed height so
-   the art still sizes from the space left (an auto height collapses it, the
-   v1.6.13 regression above), draggable by its top strip (app.js). */
-.modal-np-size .ico-grow { display: none; }
-.modal.np-reduced .modal-np-size .ico-shrink { display: none; }
-.modal.np-reduced .modal-np-size .ico-grow { display: block; }
-.modal-np-size { display: none; }
-@media (min-width: 1200px) and (min-height: 700px) {
-  .modal.np-mode .modal-np-size {
-    display: inline-flex;
-    position: absolute; top: calc(12px + env(safe-area-inset-top));
-    left: calc(20px + var(--ctl-h)); z-index: 2;
-  }
-  .modal.np-mode.np-reduced { padding: 24px; align-items: center; justify-content: center; }
-  .modal.np-mode.np-reduced .modal-panel {
-    /* No entrance animation on the reduced card: it animates transform, so
-       every time it restarted the card faded in back at the centre for .18s
-       and then jumped to where it had been dropped. */
-    animation: none;
-    width: min(960px, 100%);
-    height: min(760px, calc(100vh - 48px)); max-height: calc(100vh - 48px);
-    border-radius: 12px; border: 1px solid var(--border);
-  }
-  /* A grip on the top strip, so it reads as something to hold. */
-  .modal.np-mode.np-reduced .modal-panel::after {
-    content: ""; position: absolute; top: 6px; left: 50%; z-index: 3;
-    width: 44px; height: 4px; border-radius: 2px;
-    background: var(--border); transform: translateX(-50%); pointer-events: none;
-  }
-  .modal.np-mode.np-reduced .modal-panel.is-dragging {
-    cursor: grabbing; user-select: none; -webkit-user-select: none;
-  }
-}
-/* The size button and the share card's × are brass discs like every other
-   corner button. */
-[data-palette="hifi"] .modal .modal-np-size,
+/* The share card's × is a brass disc like every other corner button. */
 [data-palette="hifi"] .share-close {
   border-radius: 50%; border-color: var(--plum); background: var(--plum); color: var(--plum-pale);
 }
-[data-palette="hifi"] .modal .modal-np-size:hover,
 [data-palette="hifi"] .share-close:hover { background: var(--plum); color: var(--plum-pale); filter: brightness(1.08); }
 
 /* The album's folder on the Edit album sheet (v0.6.3): long names wrap at
@@ -5342,54 +5095,54 @@ button.cap-chip:active { transform: scale(.96); }
 /* An album's page has no Share button nor previous and next of its own (item 373): Share card is in its ⋯; Now playing
    keeps its Share. */
 .modal:not(.np-mode) #modal-share-btn, .modal:not(.np-mode) .modal-nav-btn { display: none; }
-/* The album's tabs (item 349, album-tabs.js): a phone's; from 720px up everything shows at once. */
+/* The album's tabs (item 349, album-tabs.js); in the three columns everything shows at once. */
 .album-tabs { display: none; }
 .tab-empty { display: none; padding: 24px 0; color: var(--text-dim); }
-@media (max-width: 719px) {
-  /* The cover on top, centred; the date, rate and length centred under it; the title across the page in Young Serif. */
-  .modal:not(.np-mode) .modal-body { grid-template-columns: minmax(0, 1fr); grid-template-areas: "art" "head" "pane" "genres" "aside"; }
-  .modal:not(.np-mode) .modal-art { --sleeve: min(67vw, 300px); justify-self: center; width: var(--sleeve); min-height: var(--sleeve); }
-  .modal:not(.np-mode) .modal-head { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 10px; margin-top: 18px; }
-  .modal:not(.np-mode) #modal-date { order: 0; margin: 0; }
-  .modal:not(.np-mode) .modal-facts { order: 1; margin: 0; column-gap: 10px; }
-  .modal:not(.np-mode) #modal-date:not(:empty) + .modal-facts::before { content: "·"; }
-  .modal:not(.np-mode) #modal-quality:not(.hidden) + .modal-total:not(:empty)::before { content: "·"; margin-right: 10px; }
-  .modal:not(.np-mode) :is(#modal-quality:not(.hidden), .modal-total:not(:empty)) ~ .modal-genre:not(:empty)::before { content: "·"; margin-right: 10px; }
-  .modal:not(.np-mode) #modal-title { order: 2; flex-basis: 100%; margin: 10px 0 0; font-family: var(--font-display); font-weight: 400; font-size: 30px; line-height: 1.13; }
-  .modal:not(.np-mode) .modal-subtitle { order: 3; flex-basis: 100%; margin-top: 6px; font-size: 17px; }
-  .modal:not(.np-mode) .modal-head > :not(#modal-date, .modal-facts, #modal-title, .modal-subtitle) { order: 4; flex-basis: 100%; }
-  /* The title and the artists centred under the sleeve, as everything around them (item 539). */
-  .modal:not(.np-mode) .modal-head { text-align: center; }
-  /* Centred, held at the top as the page scrolls, never a bar behind them (items 358, 373), clear of Back at the corner. */
-  .modal:not(.np-mode) .album-tabs {
-    display: flex; justify-content: center; gap: 18px; position: sticky; top: 0; z-index: 2; margin-top: 18px;
-    padding: 0 44px; background: transparent; border-bottom: 1px solid var(--border);
-    overflow-x: auto; scrollbar-width: none;
-  }
-  /* The ⋯ menu opens over the tabs, never under them. */
-  .modal:not(.np-mode) .modal-actions { position: relative; z-index: 3; }
-  /* Under the tabs, which say them, no Tracks or Credits heading again (item 355). */
-  .modal:not(.np-mode) .tracks-head, .modal:not(.np-mode) #album-credits > .section-label { display: none; }
-  .album-tab {
-    font: inherit; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
-    color: var(--text-faint); background: transparent; border: 0; padding: 12px 0 10px; cursor: pointer;
-    display: inline-flex; align-items: center; gap: 6px; border-bottom: 2px solid transparent; margin-bottom: -1px;
-  }
-  .album-tab.is-on { color: var(--text); border-bottom-color: var(--accent); }
-  .album-tab-count { font-size: 11px; letter-spacing: 0; color: var(--accent-text, var(--accent)); background: var(--accent-soft); border-radius: 999px; padding: 1px 7px; }
-  .album-tab-count:empty { display: none; }
-  /* The tab open shows; the rest wait. */
-  .modal:not(.np-mode):not([data-album-tab]) :is(#modal-genres, .modal-aside),
-  .modal:not(.np-mode)[data-album-tab="tracks"] :is(#modal-genres, .modal-aside),
-  .modal:not(.np-mode)[data-album-tab="credits"] :is(#modal-genres, .track-list-wrap),
-  .modal:not(.np-mode)[data-album-tab="credits"] .modal-aside > :not(#album-credits, #album-tab-empty),
-  .modal:not(.np-mode)[data-album-tab="about"] .track-list-wrap,
-  .modal:not(.np-mode)[data-album-tab="about"] .modal-aside > :is(#album-credits, #album-versions-pane, #album-tab-empty),
-  .modal:not(.np-mode)[data-album-tab="versions"] :is(#modal-genres, .track-list-wrap),
-  .modal:not(.np-mode)[data-album-tab="versions"] .modal-aside > :not(#album-versions-pane) { display: none !important; }
-  .modal:not(.np-mode)[data-album-tab="credits"] .modal-aside:has(#album-credits.hidden) #album-tab-empty { display: block; }
-  .modal:not(.np-mode)[data-album-tab="about"] #modal-genres { margin-top: 18px; }
+/* The app's album page (AlbumScreen.kt, AlbumPhone.kt) on a phone and a tablet alike (item 617); the head the same in
+   the three columns, the rest of it only out of them. */
+/* The cover on top, centred; the date, rate and length centred under it; the title across the page in Young Serif. */
+.modal:not(.np-mode):not(.album-wide) .modal-body { grid-template-columns: minmax(0, 1fr); grid-template-areas: "art" "head" "pane" "genres" "aside"; }
+.modal:not(.np-mode):not(.album-wide) .modal-art { --sleeve: min(67vw, 300px); justify-self: center; width: var(--sleeve); min-height: var(--sleeve); }
+.modal:not(.np-mode) .modal-head { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 10px; margin-top: 18px; }
+.modal:not(.np-mode) #modal-date { order: 0; margin: 0; }
+.modal:not(.np-mode) .modal-facts { order: 1; margin: 0; column-gap: 10px; }
+.modal:not(.np-mode) #modal-date:not(:empty) + .modal-facts::before { content: "·"; }
+.modal:not(.np-mode) #modal-quality:not(.hidden) + .modal-total:not(:empty)::before { content: "·"; margin-right: 10px; }
+.modal:not(.np-mode) :is(#modal-quality:not(.hidden), .modal-total:not(:empty)) ~ .modal-genre:not(:empty)::before { content: "·"; margin-right: 10px; }
+.modal:not(.np-mode) #modal-title { order: 2; flex-basis: 100%; margin: 10px 0 0; font-family: var(--font-display); font-weight: 400; font-size: 30px; line-height: 1.13; }
+.modal:not(.np-mode) .modal-subtitle { order: 3; flex-basis: 100%; margin-top: 6px; font-size: 17px; }
+.modal:not(.np-mode) .modal-head > :not(#modal-date, .modal-facts, #modal-title, .modal-subtitle) { order: 4; flex-basis: 100%; }
+/* The title and the artists centred under the sleeve, as everything around them (item 539). */
+.modal:not(.np-mode) .modal-head { text-align: center; }
+/* Centred, held at the top as the page scrolls, never a bar behind them (items 358, 373), clear of Back at the corner. */
+.modal:not(.np-mode):not(.album-wide) .album-tabs {
+  display: flex; justify-content: center; gap: 18px; position: sticky; top: 0; z-index: 2; margin-top: 18px;
+  padding: 0 44px; background: transparent; border-bottom: 1px solid var(--border);
+  overflow-x: auto; scrollbar-width: none;
 }
+/* The ⋯ menu opens over the tabs, never under them. */
+.modal:not(.np-mode):not(.album-wide) .modal-actions { position: relative; z-index: 3; }
+/* Under the tabs, which say them, no Tracks or Credits heading again (item 355). */
+.modal:not(.np-mode):not(.album-wide) .tracks-head, .modal:not(.np-mode):not(.album-wide) #album-credits > .section-label { display: none; }
+.album-tab {
+  font: inherit; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--text-faint); background: transparent; border: 0; padding: 12px 0 10px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px; border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.album-tab.is-on { color: var(--text); border-bottom-color: var(--accent); }
+.album-tab-count { font-size: 11px; letter-spacing: 0; color: var(--accent-text, var(--accent)); background: var(--accent-soft); border-radius: 999px; padding: 1px 7px; }
+.album-tab-count:empty { display: none; }
+/* The tab open shows; the rest wait. */
+.modal:not(.np-mode):not(.album-wide):not([data-album-tab]) :is(#modal-genres, .modal-aside),
+.modal:not(.np-mode):not(.album-wide)[data-album-tab="tracks"] :is(#modal-genres, .modal-aside),
+.modal:not(.np-mode):not(.album-wide)[data-album-tab="credits"] :is(#modal-genres, .track-list-wrap),
+.modal:not(.np-mode):not(.album-wide)[data-album-tab="credits"] .modal-aside > :not(#album-credits, #album-tab-empty),
+.modal:not(.np-mode):not(.album-wide)[data-album-tab="about"] .track-list-wrap,
+.modal:not(.np-mode):not(.album-wide)[data-album-tab="about"] .modal-aside > :is(#album-credits, #album-versions-pane, #album-tab-empty),
+.modal:not(.np-mode):not(.album-wide)[data-album-tab="versions"] :is(#modal-genres, .track-list-wrap),
+.modal:not(.np-mode):not(.album-wide)[data-album-tab="versions"] .modal-aside > :not(#album-versions-pane) { display: none !important; }
+.modal:not(.np-mode):not(.album-wide)[data-album-tab="credits"] .modal-aside:has(#album-credits.hidden) #album-tab-empty { display: block; }
+.modal:not(.np-mode):not(.album-wide)[data-album-tab="about"] #modal-genres { margin-top: 18px; }
 /* The tile's "2 versions" under its artist. */
 .album-versions { font-size: 12px; color: var(--text-faint, var(--text-dim)); margin-top: 1px; }
 .ae-folder-box { display: block; margin-top: 4px; color: var(--text); }
@@ -5465,27 +5218,6 @@ html .topbar .icon-btn.wall-sort-btn { width: auto; min-width: 44px; padding: 0 
 .lib-filter-box .lib-filter-input:focus { border: 0; box-shadow: none; }
 .lib-filter-box .lib-filter-input::-webkit-search-decoration,
 .lib-filter-box .lib-filter-input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
-
-/* Settings on a tablet or a desktop (v0.6.6) — at least 768px wide and 600px
-   tall, so an iPad either way up but not a phone on its side (844×390), which
-   keeps the full screen with every other phone.
-   The list opens as a drawer from the left at the side menu's own width; a
-   page is as wide as its contents need, within a readable measure, over the
-   dimmed page (a click on which closes Settings, as before on the backdrop). */
-@media (min-width: 768px) and (min-height: 600px) {
-  #settings-overlay { justify-content: flex-start; }
-  #settings-overlay .settings-backdrop { display: block; }
-  #settings-overlay > .settings-sheet {
-    width: min(82vw, 320px); margin: 0;
-    border-right: 1px solid var(--border);
-    box-shadow: 8px 0 40px rgba(0,0,0,.4);
-    animation: menuSlideIn .24s cubic-bezier(.2,.8,.2,1);
-  }
-  #settings-overlay > .settings-sheet.is-pane {
-    width: fit-content; min-width: 360px; max-width: min(680px, calc(100vw - 48px));
-    animation: none;
-  }
-}
 
 /* UI Settings → Menu & Home Screen text (v0.6.6): every piece of text the
    other two text settings don't cover, scaled as one with zoom (text, line
@@ -5591,64 +5323,14 @@ html .topbar .icon-btn.wall-sort-btn { width: auto; min-width: 44px; padding: 0 
   .mt-title  { font-size: 17px; }
   .mt-artist { font-size: 14px; }
   [data-palette="hifi"] .mt-kicker:not(:empty) { font-size: 11.5px; }
-  .mt-btn { width: 50px; height: 50px; }
-  .mt-btn svg { width: 30px; height: 30px; }
-  .mt-playpause { width: 53px; height: 53px; }
-  .mt-playpause svg { width: 32px; height: 32px; }
-  main { padding-bottom: calc(106px + env(safe-area-inset-bottom)); }
-  .mt-vol-popover { bottom: calc(90px + env(safe-area-inset-bottom)); }
-  .modal:not(.np-mode) .modal-body { padding-bottom: calc(118px + env(safe-area-inset-bottom)); }
-}
-@media (hover: none) and (max-width: 480px), (pointer: coarse) and (max-width: 480px) {
+  /* The app's at every size (MiniPlayer.kt: play/pause 48 with a 30 glyph, the others 46 with 28; item 617). */
   .mt-btn { width: 46px; height: 46px; }
   .mt-btn svg { width: 28px; height: 28px; }
   .mt-playpause { width: 48px; height: 48px; }
   .mt-playpause svg { width: 30px; height: 30px; }
-}
-
-/* A DESKTOP — a mouse, and a screen 1024px or wider: a quarter of the
-   screen wide, in its bottom-right corner, twice the height. It ran the
-   full width of a wide screen, a long thin strip with everything at its
-   two ends. Twice the height takes a cover twice the size, with the title
-   and artist beside it and the controls on a row under them (a grid: the
-   cover across both rows; .mt-info, the cover and the text, is laid out
-   through — display: contents — and still opens Now playing on a click). */
-@media (hover: hover) and (pointer: fine) and (min-width: 1024px) {
-  .mini-transport {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-rows: 1fr auto;
-    grid-template-areas: "art text" "art ctl";
-    column-gap: 16px; row-gap: 6px;
-    left: auto; right: 16px; bottom: 16px;
-    width: max(25vw, 400px);
-    padding: 12px 14px 12px 12px;
-  }
-  [data-palette="hifi"] .mini-transport { padding: 12px 14px 20px 12px; }
-  .mt-info { display: contents; }
-  .mt-art { grid-area: art; width: 132px; height: 132px; border-radius: 12px; }
-  .mt-text { grid-area: text; align-self: end; }
-  .mt-title  { font-size: 19px; }
-  .mt-artist { font-size: 15px; margin-top: 2px; }
-  .mt-playpause { grid-area: ctl; justify-self: start; width: 52px; height: 52px; }
-  .mt-playpause svg { width: 30px; height: 30px; }
-  .mt-controls { grid-area: ctl; justify-self: end; gap: 6px; }
-  .mt-btn { width: 48px; height: 48px; }
-  .mt-btn svg { width: 28px; height: 28px; }
-  /* The level meter along the pill's foot, under the cover too. */
-  [data-palette="hifi"] .mt-progress { inset: auto 16px 8px 16px; }
-  /* The room it reserves: its height (cover and padding) and its gap. */
-  main { padding-bottom: 188px; }
-  /* The sheets it opens sit over it, at its width. */
-  .mt-vol-popover { left: auto; right: 16px; width: max(25vw, 400px); margin: 0; bottom: 184px; box-sizing: border-box; }
-  .mt-zone-popover { right: 14px; }
-  /* Movable (v0.7.11): it can be picked up by anything but its buttons. */
-  .mini-transport { cursor: grab; touch-action: none; }
-  .mini-transport .mt-btn, .mini-transport .mt-info { cursor: pointer; }
-  .mini-transport.is-dragging, .mini-transport.is-dragging * { cursor: grabbing; user-select: none; }
-  .mini-transport.is-dragging { box-shadow: 0 26px 60px -14px rgba(0,0,0,.8); }
-  /* Near the top of the screen: the room list opens under it instead. */
-  .mini-transport.mt-drop-down .mt-zone-popover { bottom: auto; top: calc(100% + 4px); }
+  main { padding-bottom: calc(106px + env(safe-area-inset-bottom)); }
+  .mt-vol-popover { bottom: calc(90px + env(safe-area-inset-bottom)); }
+  .modal:not(.np-mode) .modal-body { padding-bottom: calc(118px + env(safe-area-inset-bottom)); }
 }
 
 /* ------------------------------------------------------------------ */
@@ -5656,24 +5338,6 @@ html .topbar .icon-btn.wall-sort-btn { width: auto; min-width: 44px; padding: 0 
 /* ------------------------------------------------------------------ */
 /* The album's total time was on the Tracks line, centred under Play Now and
    Queue (v0.7.10); it is the head's last line now, after the rate (item 28). */
-
-/* A TABLET'S ALBUM VIEW IS THE WHOLE SCREEN, as it is on a phone, not a card
-   floating over the page: from 720px up on a touch screen the panel fills
-   the display. (A desktop keeps the card.) The corner buttons and the art
-   measure from the safe-area insets as they do on a phone. */
-@media (min-width: 720px) and (hover: none), (min-width: 720px) and (pointer: coarse) {
-  .modal:not(.np-mode) { padding: 0; }
-  .modal:not(.np-mode) .modal-panel {
-    width: 100%; height: 100%; max-height: 100%;
-    border-radius: 0; border: 0;
-  }
-  .modal:not(.np-mode) .modal-body {
-    padding-left: calc(28px + env(safe-area-inset-left));
-    padding-right: calc(28px + env(safe-area-inset-right));
-  }
-  .modal:not(.np-mode) .modal-close { top: calc(12px + env(safe-area-inset-top)); }
-}
-
 
 /* ================================================================== */
 /*  Below the review in the album view (from Rouen v1.9.3)             */
@@ -5942,10 +5606,6 @@ html .topbar .icon-btn.wall-sort-btn { width: auto; min-width: 44px; padding: 0 
     display: flex; align-items: center; gap: 8px; height: var(--ctl-h); margin: 0; padding: 0; background: none; border: 0;
   }
   .topbar.lib-wall .library-controls .lib-ctl-sort { margin-left: 0; }
-  /* The bar's own padding from 720px (14px 22px): the field's edge, which they sit under. */
-  @media (min-width: 720px) {
-    .topbar.lib-wall .library-controls { top: calc(14px + env(safe-area-inset-top)); right: max(22px, env(safe-area-inset-right)); }
-  }
   /* The filter open (v0.9.7): its field goes over Focus and Sort, which stay
      where they are; they no longer drop back into a row of their own under it. */
   .topbar.lib-wall #library-filter.is-filtering { position: relative; z-index: 2; }
@@ -5957,18 +5617,22 @@ html .topbar .icon-btn.wall-sort-btn { width: auto; min-width: 44px; padding: 0 
 
 }
 
-/* A tablet, either way round (item 215, the owner's): the mini player as the Android app has it, docked on the row along
-   the foot, edge to edge and square, on the ground the row is on, with the row's line along its top; not the pill a
-   phone's floats over it (a phone held sideways is under 600px tall, and keeps the pill). Every palette's pill. */
-@media (hover: none) and (min-width: 600px) and (min-height: 600px), (pointer: coarse) and (min-width: 600px) and (min-height: 600px) {
+/* The mini player as the Android app has it on a phone and a tablet alike (MiniPlayer.kt; items 102, 215, 617, 618):
+   docked on the row along the foot, edge to edge and square, on the ground the row is on, with the row's line along
+   its top; not a pill floating over it. Every palette's. */
+@media (hover: none), (pointer: coarse) {
   .mini-transport, [data-palette] .mini-transport {
-    left: 0; right: 0;
+    left: 0; right: 0; width: auto; max-width: none; margin: 0; transform: none;
     bottom: calc(var(--tnav-h) + env(safe-area-inset-bottom));
     border: 0; border-top: 1px solid var(--border); border-radius: 0;
-    box-shadow: none; background: var(--bg);
-    padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right));
+    box-shadow: none; background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none;
+    padding: 20px max(14px, env(safe-area-inset-right)) 12px max(14px, env(safe-area-inset-left));
   }
+  /* The meter along its top, 9 down and 14 in, over the cover and the words. */
+  [data-palette="hifi"] .mt-progress { inset: 9px 14px auto 14px; }
   .mt-progress-fill { border-top-left-radius: 0; }
+  /* Its row 10 apart, and the cover 10 from the words, at every width. */
+  .mt-info, .mt-controls { gap: 10px; }
 }
 
 /* ------------------------------------------------------------------ */
@@ -6010,8 +5674,8 @@ html.native-over.native-over-settings #settings-overlay:not(.hidden) { visibilit
 /* ================================================================== */
 /*  The album view in three columns (item 214, album-wide.js)         */
 /* ================================================================== */
-/* A landscape screen beyond a phone's (a desktop, a TV, a tablet held
-   sideways): the album over the whole screen, in three columns that each
+/* A tablet or an opened fold held sideways (album-wide.js, the app's AlbumScreen.kt three columns, item 617): the
+   album over the whole screen, in three columns that each
    scroll on their own — the cover, the head, the buttons and what is about
    the album and its artist on the left; About this album and about its
    artist, in full, in the middle; the tracks on the right. album-wide.js
@@ -6024,12 +5688,13 @@ html.native-over.native-over-settings #settings-overlay:not(.hidden) { visibilit
 }
 .modal.album-wide:not(.np-mode) .modal-body {
   display: grid;
-  grid-template-columns: minmax(300px, 1fr) minmax(0, 1.3fr) minmax(320px, 1fr);
+  /* The app's weights, 0.3, 0.33 and 0.37, 24 in from each side and 28 between (AlbumScreen.kt). */
+  grid-template-columns: minmax(0, .3fr) minmax(0, .33fr) minmax(0, .37fr);
   grid-template-rows: minmax(0, 1fr);   /* the screen's height, each column scrolling within it */
   grid-template-areas: none;
   height: 100%; overflow: hidden;
-  padding: calc(24px + var(--ctl-h) + env(safe-area-inset-top)) 0 var(--aw-foot, 0px);
-  gap: 0;
+  padding: calc(24px + var(--ctl-h) + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) var(--aw-foot, 0px) calc(24px + env(safe-area-inset-left));
+  gap: 0 28px;
 }
 /* What the columns took their parts from: empty of anything the album shows (Now playing's own parts stay there). */
 .modal.album-wide:not(.np-mode) .modal-body > :is(.modal-aside, .modal-info) { display: none; }
@@ -6037,18 +5702,11 @@ html.native-over.native-over-settings #settings-overlay:not(.hidden) { visibilit
   min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   align-self: stretch;   /* the row's height, not its content's (the album view's grid aligns its items to the end) */
   scrollbar-width: thin; scrollbar-color: var(--border) transparent;   /* the page's dark, not the browser's white */
-  padding: 0 28px 24px;
-  border-right: 1px solid var(--border);
+  padding: 0 0 24px;
 }
-.aw-col:last-child { border-right: 0; }
-.aw-left { padding-left: calc(28px + env(safe-area-inset-left)); }
-.aw-right { padding-right: calc(28px + env(safe-area-inset-right)); }
-/* Nothing about the album or its artist to read: two columns, not an empty middle. */
-.modal.album-wide:not(.np-mode) .modal-body:has(.aw-mid > .hidden:first-child + .hidden:last-child) {
-  grid-template-columns: minmax(300px, 1fr) minmax(320px, 1.3fr);
-}
-.aw-mid:has(> .hidden:first-child + .hidden:last-child) { display: none; }
-.modal.album-wide .aw-left .modal-art { width: 100%; max-width: 440px; margin: 0 auto 18px; }
+/* The cover at most 300 across, as the app's. With nothing to read about the album or its artist the middle stays,
+   empty, as the app's does. */
+.modal.album-wide .aw-left .modal-art { width: 100%; max-width: 300px; margin: 0 auto 18px; }
 .modal.album-wide .aw-left .modal-art img { width: 100%; height: auto; }
 .modal.album-wide .aw-left .modal-head { padding: 0 0 6px; }
 /* Centred under the sleeve, as a phone's (item 539): the title, the artists, the lines under them. */
@@ -6073,7 +5731,7 @@ html.native-over.native-over-settings #settings-overlay:not(.hidden) { visibilit
 }
 .aw-read.hidden { display: none; }
 .aw-read:hover { filter: brightness(1.15); }
-.modal.album-wide .aw-mid .bio-text { font-size: 15px; line-height: 1.6; }
+.modal.album-wide .aw-mid .bio-text { font-size: 14px; line-height: 1.6; }   /* AlbumWide.kt: 14 on 22.4 */
 /* About the artist is the three columns' alone. */
 .modal:not(.album-wide) #album-artist-bio { display: none; }
 

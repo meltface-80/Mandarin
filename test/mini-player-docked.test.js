@@ -2,7 +2,8 @@
 /*
  * The mini player docked in the Android app (bug list item 102, as the owner chose it): the full width of the screen,
  * straight on top of the row along the foot, solid in that row's own colour with a hairline above it, not rounded; the
- * track's progress along its top, the full width, above the cover and the words. A browser keeps the floating bar.
+ * track's progress along its top, the full width, above the cover and the words. A phone's browser the same (item 618:
+ * the page as the app); it kept a floating bar before.
  */
 const test = require("node:test");
 const assert = require("node:assert");
@@ -37,5 +38,6 @@ test("the mini player docked in the app: full width on the row along the foot, i
   assert.deepEqual(r, { left: 0, width: 412, screen: 412, gap: 0, radius: "0px", bg: r.navBg, navBg: r.navBg, line: "1px", barAbove: true, barWide: true });
   const web = await b.page(base + "/", { cookies: [{ name: "musicd_session", value: token, url: base }], touch: true });
   const w = await web.eval(MEASURE);
-  assert.notEqual(w.radius, "0px", "a browser keeps the floating bar");
+  assert.deepEqual(w, { left: 0, width: 412, screen: 412, gap: 0, radius: "0px", bg: w.navBg, navBg: w.navBg, line: "1px", barAbove: true, barWide: true },
+    "a phone's browser docks it as the app does (item 618)");
 });

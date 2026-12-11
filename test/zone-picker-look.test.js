@@ -2,7 +2,7 @@
 "use strict";
 /*
  * The zone picker and the volume sheet in Mallard's look (bug list item 573), measured in a browser on a phone (390 × 844),
- * a tablet (820 × 1180) and a desktop with a mouse (1280 × 800), from the mini player and from Now playing, with the
+ * a tablet upright (820 × 1180) and on its side (1180 × 820; a desktop sees the wall display alone, item 616), from the mini player and from Now playing, with the
  * Kitchen playing on the stand-in Sonos household:
  *   - the picker: 252 wide on the darker ground (the page's at .97), the brass edge, corners of 14, the modal shadow, left
  *     aligned; ALL ZONES over Pause, Mute and Unmute boxed (corners of 10, the raised ground, the brass edge, an 18 brass
@@ -92,9 +92,9 @@ async function partOf(page, id, part) {
   return { w: model.width, h: model.height, bg: s["background-color"], shadow: s["box-shadow"], radius: s["border-top-left-radius"] };
 }
 
-const SIZES = [{ w: 390, h: 844, mouse: false }, { w: 820, h: 1180, mouse: false }, { w: 1280, h: 800, mouse: true }];
+const SIZES = [{ w: 390, h: 844, mouse: false }, { w: 820, h: 1180, mouse: false }, { w: 1180, h: 820, mouse: false }];
 
-test("the zone picker and the volume sheet wear Mallard's picker look on a phone, a tablet and a desktop (item 573)", { skip, timeout: 300000 }, async (t) => {
+test("the zone picker and the volume sheet wear Mallard's picker look on a phone and a tablet either way up (item 573)", { skip, timeout: 300000 }, async (t) => {
   const house = new FakeHousehold();
   await house.start();
   t.after(() => house.stop());

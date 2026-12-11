@@ -9,25 +9,11 @@
  * Loaded after shelf.css, whose tokens it uses.
  */
 
-/* The bar's sizes are tokens, so the queries below change numbers, not rules. */
-.shelf { container: shelfcol / inline-size; }
-/* v1.9.68 (the owner: a slimmer bar, so the spines have the height): about half of Mandarin v0.8.28's sizes, one
-   row, the album's buttons gone to the album view; a hand's sizes on a phone either way up. */
+/* The bar as the app's (ShelfBar.kt) on every screen, a phone's and a tablet's alike (item 619): a hand's sizes, and the
+   shelf's own on a slim row of their own above the rest, Spin with its word. */
 .shelf-foot.mt {
-  --mt-gap: .9rem; --mt-min: 0px; --mt-btn: 2.9rem; --mt-icon: 1.6rem; --mt-skip: 1.5rem;
-  --mt-pp: 3.3rem; --mt-pp-icon: 1.5rem; --mt-art: 2.7rem; --mt-tgap: .35rem; --mt-cgap: .3rem;
-}
-@media (max-width: 700px), (max-height: 520px) {
-  .shelf-foot.mt { --mt-gap: .5rem; --mt-btn: 2.6rem; --mt-icon: 1.45rem; --mt-skip: 1.35rem; --mt-pp: 2.9rem; --mt-pp-icon: 1.35rem; --mt-art: 2.4rem; --mt-tgap: .15rem; --mt-cgap: .1rem; }
-}
-/* The side panes can leave the shelf a column far narrower than the screen,
-   and sized by the screen alone the zone and volume buttons were pushed off
-   the column's edge (an iPad on its side with both panes open: about 500px).
-   So the COLUMN decides: under 44rem the order's words and Spin's word give
-   way (below), and under 36rem it takes a hand's sizes. In rem:
-   the page's root size grows with the screen, and so does everything in the bar. */
-@container shelfcol (max-width: 36rem) {
-  .shelf-foot.mt { --mt-gap: .5rem; --mt-btn: 2.6rem; --mt-icon: 1.45rem; --mt-skip: 1.35rem; --mt-pp: 2.9rem; --mt-pp-icon: 1.35rem; --mt-art: 2.4rem; --mt-tgap: .15rem; --mt-cgap: .1rem; }
+  --mt-gap: .5rem; --mt-min: 0px; --mt-btn: 2.6rem; --mt-icon: 1.45rem; --mt-skip: 1.35rem;
+  --mt-pp: 2.9rem; --mt-pp-icon: 1.35rem; --mt-art: 2.4rem; --mt-tgap: .15rem; --mt-cgap: .1rem;
 }
 
 /* The remote's mini transport (v1.9.3), fixed under the shelf and FLAT: the
@@ -77,20 +63,13 @@
 .mt-pos .shelf-pos { color: var(--text); font-size: .85rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mt-pos .shelf-order { color: var(--text-faint); font-size: .62rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; max-width: 12rem; overflow: hidden; text-overflow: ellipsis; }
 .mt-shelf .spin-btn { height: var(--mt-btn); padding: 0 .9rem 0 .3rem; }
-/* narrow: the order's name and Spin's word give way; the count and the disc stay */
-@container shelfcol (max-width: 44rem) { .mt-pos .shelf-order, .spin-word { display: none; } .mt-shelf .spin-btn { padding: 0 .3rem; } }
 .mt-controls { flex: 0 0 auto; display: flex; align-items: center; gap: var(--mt-cgap); }
-/* Too narrow for all of it: what is playing gives way first (its words go), never the controls. */
-@container shelfcol (max-width: 22rem) { .mt-info .mt-text { display: none; } }
-/* A phone's column (36rem): the shelf's own take a slim row above the rest, the order named again, so what is
-   playing keeps its room (v1.9.68; the album's buttons had that row before). */
-@container shelfcol (max-width: 36rem) {
-  .shelf-foot.mt { flex-wrap: wrap; row-gap: .2rem; }
-  .mt-shelf { order: -1; flex: 1 0 100%; justify-content: space-between; }
-  .mt-pos { flex-direction: row; align-items: baseline; gap: .6rem; }
-  .mt-pos .shelf-order { display: block; }
-  .mt-shelf .spin-btn { height: 2.2rem; }
-}
+/* The shelf's own take a slim row above the rest, so what is playing keeps its room (v1.9.68; the album's buttons had
+   that row before). */
+.shelf-foot.mt { flex-wrap: wrap; row-gap: .2rem; }
+.mt-shelf { order: -1; flex: 1 0 100%; justify-content: space-between; }
+.mt-pos { flex-direction: row; align-items: baseline; gap: .6rem; }
+.mt-shelf .spin-btn { height: 2.2rem; }
 
 /* The volume sheet (v1.9.68-t2, the owner: "match the remote style and centre it"): the remote's .vol-sheet in
    the brass — the speaker and the level, the slider with its 0 and 100 under it, a round − and + — centred over
