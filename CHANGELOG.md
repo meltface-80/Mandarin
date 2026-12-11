@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Changed - Settings → Audio Time Machine's genres are a dropdown of tick boxes (item 612), on the page and in the Android app: it says how many genres are left out (All genres, All but 4) and opens a tick box for each, ticked let in and unticked left out, with Cancel and Save at its foot. What is ticked is sent only on Save; Cancel throws it away; either shuts the list. The crossed-out chips are gone
+- Fixed - In the Android app, a setting's list too narrow for its words showed only the first (Each album moves the clock on read "3" for "3 months")
+
 ## v1.3.13
 
 Audio Time Machine: six small tiles under Home's greeting, Album of the day at the right edge, each choosing an album by when it came out or when you played it; Settings → Audio Time Machine for the tiles and what they choose.
