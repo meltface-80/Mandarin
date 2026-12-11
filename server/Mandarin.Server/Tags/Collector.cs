@@ -269,7 +269,7 @@ internal static class CommonTags
         var d = new Dictionary<string, (bool, bool)>(StringComparer.Ordinal);
         void S(params string[] names) { foreach (var n in names) d[n] = (false, false); }
         void M(bool unique, params string[] names) { foreach (var n in names) d[n] = (true, unique); }
-        S("year", "track", "disk", "title", "artist", "albumartist", "album", "date", "originaldate", "originalyear", "releasedate");
+        S("year", "track", "disk", "title", "artist", "albumartist", "album", "date", "originaldate", "originalyear", "releasedate", "tdat");
         M(true, "artists", "albumartists");
         M(false, "comment");
         M(true, "genre", "picture", "composer");
@@ -406,7 +406,7 @@ internal static class Mappers
         "TXXX:REPLAYGAIN_ALBUM_GAIN", "replaygain_album_gain", "TXXX:MP3GAIN_MINMAX", "replaygain_track_minmax",
         "TXXX:MP3GAIN_ALBUM_MINMAX", "replaygain_album_minmax", "TXXX:MP3GAIN_UNDO", "replaygain_undo",
         "MVNM", "movement", "MVIN", "movementIndex", "PCST", "podcast", "TCAT", "category", "TDES", "description",
-        "TDRL", "releasedate", "TGID", "podcastId", "TKWD", "keywords", "WFED", "podcasturl", "GRP1", "grouping",
+        "TDRL", "releasedate", "TDAT", "tdat", "TGID", "podcastId", "TKWD", "keywords", "WFED", "podcasturl", "GRP1", "grouping",
         "PCNT", "playCounter"), true, Id3v24Post);
 
     private static void Id3v24Post(Mapper.Tag tag)

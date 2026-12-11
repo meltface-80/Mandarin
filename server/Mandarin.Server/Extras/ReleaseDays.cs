@@ -7,7 +7,7 @@
 // twenty to a request. A day is used only from a release group whose title
 // and artist match the album's and whose year IS the album's year; what's
 // found (or not) is kept in the cache table (ns "mbday", by album key) and a
-// miss is asked about again after a month. Each day found is told to the
+// miss is asked about again after a month, or at once from Look up. Each day found is told to the
 // Node server, which keeps the library (/internal/library/changed { days }).
 //
 // The day an album page wants at once (its "now") stays with the Node server,
@@ -25,7 +25,7 @@ using Js = Mandarin.Server.Tags.Js;
 
 internal sealed partial class ReleaseDays(string? mbBase, string version, Action<string> log)
 {
-    public const int Batch = 20;
+    public const int Batch = 10;
     private const double RetryMissMs = 30.0 * 86400000;
 
     private readonly string baseUrl = (string.IsNullOrEmpty(mbBase) ? MusicBrainz.DefaultBase : mbBase).TrimEnd('/');
@@ -42,6 +42,17 @@ internal sealed partial class ReleaseDays(string? mbBase, string version, Action
     private static partial Regex Bracketed();
     [GeneratedRegex("[+\\-&|!(){}\\[\\]^\"~*?:\\\\/]")]
     private static partial Regex Special();
+    // " - 2011 Remaster", " – Deluxe Edition", " - 25th Anniversary Edition", " - Expanded", " - Mono Version"
+    [GeneratedRegex(@"\s+[-–—]\s+[^-–—]*\b(?:remaster(?:ed)?|edition|anniversary|expanded|deluxe|bonus|version|mono|stereo|reissue)\b[^-–—]*\z", RegexOptions.IgnoreCase)]
+    private static partial Regex Edition();
+
+    /* The title as it's searched for: without its edition, in brackets at its end or after a dash. */
+    public static string QueryTitle(string title)
+    {
+        var t = Edition().Replace(title, "");
+        for (var was = ""; was != t;) { was = t; t = Bracketed().Replace(t, "", 1); }
+        return t.Trim().Length > 0 ? t.Trim() : title;
+    }
 
     /* META.normalize: String(s || ""), folded as similar.js folds. */
     private static string Normalize(object? s) => Similar.Normalize(Js.Truthy(s) ? Js.Str(s) : "");
@@ -49,7 +60,7 @@ internal sealed partial class ReleaseDays(string? mbBase, string version, Action
     /* "Album (Deluxe Edition)" and "Album [Remastered]" are the same album as "Album". */
     public static string BaseTitle(object? s)
     {
-        var plain = Normalize(Bracketed().Replace(Js.Truthy(s) ? Js.Str(s) : "", "", 1));
+        var plain = Normalize(QueryTitle(Js.Truthy(s) ? Js.Str(s) : ""));
         return plain.Length > 0 ? plain : Normalize(s);
     }
 
@@ -57,7 +68,7 @@ internal sealed partial class ReleaseDays(string? mbBase, string version, Action
 
     /* One clause per album, any of them matching. */
     public static string QueryFor(IEnumerable<(string Title, string Artist)> albums) =>
-        string.Join(" OR ", albums.Select(al => $"(releasegroup:\"{MbQuote(al.Title)}\" AND artist:\"{MbQuote(al.Artist)}\")"));
+        string.Join(" OR ", albums.Select(al => $"(releasegroup:\"{MbQuote(QueryTitle(al.Title))}\" AND artist:\"{MbQuote(al.Artist)}\")"));
 
     /*
      * Each album's day, from one search's release groups: the earliest first-
@@ -95,8 +106,8 @@ internal sealed partial class ReleaseDays(string? mbBase, string version, Action
 
     private static string YearText(Album al) => al.Year!.Value.ToString(CultureInfo.InvariantCulture);
 
-    /* Albums still wanting a day: known to a year, not to the day, not asked about lately. */
-    private static List<Album> Wanting(Snapshot s)
+    /* Albums still wanting a day: known to a year, not to the day, not asked about lately (or at all, when [force]d). */
+    private static List<Album> Wanting(Snapshot s, bool force)
     {
         var rows = new Dictionary<string, (string Value, double Ts)>();
         using (var c = Db.Open())
@@ -117,8 +128,8 @@ internal sealed partial class ReleaseDays(string? mbBase, string version, Action
                 try { hit = JsJson.Parse(row.Value); } catch (Exception) { hit = Undef.V; }
                 if (hit is not Undef)
                 {
-                    if (hit is JsObj o && Js.Truthy(o["date"])) continue;                  // found before (and of another year's)
-                    if (now - row.Ts <= RetryMissMs) continue;                               // missed lately
+                    if (hit is JsObj o && Js.Truthy(o["date"]) && Js.Str(o["date"]).StartsWith(YearText(al), StringComparison.Ordinal)) continue;   // found before
+                    if (!force && hit is JsObj m && !Js.Truthy(m["date"]) && now - row.Ts <= RetryMissMs) continue;                               // missed lately
                 }
             }
             outList.Add(al);
@@ -132,6 +143,12 @@ internal sealed partial class ReleaseDays(string? mbBase, string version, Action
         var url = baseUrl + "/release-group/?query=" + Lookups.Encode(QueryFor(albums.Select(a => (a.Title, a.Artist)))) + "&fmt=json&limit=100";
         var j = await MusicBrainz.Ask(baseUrl, url, [("User-Agent", userAgent)], 10000);
         var days = MatchDays(albums.Select(a => (a.Key, a.Title, a.Artist, YearText(a), a.Date)), (j as JsObj)?["release-groups"] as List<object?>);
+        return await Keep(albums, days);
+    }
+
+    /* [days] of [albums] kept (none a miss), and told to the library's copy. → the days found, by album key. */
+    private static async Task<Dictionary<string, string>> Keep(List<Album> albums, Dictionary<string, string?> days)
+    {
         var found = new JsonArray();
         var byKey = new Dictionary<string, string>();
         var now = (double)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -178,7 +195,7 @@ internal sealed partial class ReleaseDays(string? mbBase, string version, Action
     }
 
     /* The pass: every album wanting a day, a batch at a time. One at a time; a second asked for joins the first. */
-    public Task<int> Run()
+    public Task<int> Run(bool force = false)
     {
         lock (gate)
         {
@@ -188,7 +205,7 @@ internal sealed partial class ReleaseDays(string? mbBase, string version, Action
             _ = Task.Run(async () =>
             {
                 var found = 0;
-                try { found = await Pass(); }
+                try { found = await Pass(force); }
                 catch (Exception e) { log($"[dates] {e.GetType().Name}: {e.Message}"); }
                 finally
                 {
@@ -200,12 +217,11 @@ internal sealed partial class ReleaseDays(string? mbBase, string version, Action
         }
     }
 
-    private async Task<int> Pass()
+    private async Task<int> Pass(bool force)
     {
         if (!Ready() || await Library.CurrentCopy() is not { } s) return 0;
-        var list = Wanting(s);
-        if (list.Count == 0) return 0;
-        int found = 0, failures = 0;
+        var (list, found) = await Known(s, Wanting(s, force));
+        var failures = 0;
         for (var i = 0; i < list.Count && !stopped && Ready(); i += Batch)
         {
             try
@@ -219,7 +235,7 @@ internal sealed partial class ReleaseDays(string? mbBase, string version, Action
                 if (++failures >= 3) { log($"[dates] MusicBrainz isn't answering ({e.Message}); trying again later"); break; }
             }
         }
-        if (found > 0) log($"[dates] found the release day of {found} album(s) on MusicBrainz");
+        if (found > 0) log($"[dates] found the release day of {found} album(s)");
         return found;
     }
 

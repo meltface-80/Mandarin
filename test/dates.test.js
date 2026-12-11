@@ -145,9 +145,9 @@ test("the day lookup asks about albums in batches, keeps what it finds, and does
   assert.equal((await afterScan()).status, 200);
   // Done once both batches are asked and what was found kept.
   const kept = () => s.db.raw.prepare("SELECT value FROM cache WHERE ns = 'mbday' AND key = 'album 24'").get();
-  for (let i = 0; i < 200 && !(asked().length >= 2 && kept()); i++) await sleep(100);
+  for (let i = 0; i < 200 && !(asked().length >= 3 && kept()); i++) await sleep(100);
   const q = asked();
-  assert.equal(q.length, 2, "25 albums, 20 a request: " + JSON.stringify(q));
+  assert.equal(q.length, 3, "25 albums, 10 a request (item 613): " + JSON.stringify(q));
   assert.ok(q[0].includes('"Album 24"'), "newest year first");
   assert.ok(!q.join(" ").includes('"Dated"'), "an album with a day isn't asked about");
   assert.equal((await newest()).title, "Album 24");
@@ -155,11 +155,88 @@ test("the day lookup asks about albums in batches, keeps what it finds, and does
   assert.equal((await afterScan()).status, 200);
   // A window: nothing may be asked again in it.
   await sleep(300);
-  assert.equal(asked().length, 2, "nothing asked twice within a month");
+  assert.equal(asked().length, 3, "nothing asked twice within a month");
 
   // Kept across a reload (a rescan, a restart).
   await s.reload();
   assert.equal((await newest()).title, "Album 24");
+});
+
+test("a day from ID3v2.3's TDAT, from RELEASEDATE, and from dates written 2024-3-1 (item 613)", { skip: noBin }, () => {
+  assert.equal(dateOf("2024-3-1"), "2024-03-01");
+  assert.equal(dateOf("2024/3/15"), "2024-03-15");
+  assert.equal(dateOf("2024-3"), "2024-03");
+  assert.equal(dateOf("2024-3-32"), "2024-03");      // no such day
+  assert.deepEqual(releaseDateOf({ year: "1973", tdat: "0103" }), { year: 1973, date: "1973-03-01" });
+  assert.deepEqual(releaseDateOf({ date: "1973", tdat: "0103" }), { year: 1973, date: "1973-03-01" });
+  assert.deepEqual(releaseDateOf({ year: "1973", tdat: "3102" }), { year: 1973, date: "1973-02" });   // no 31 February
+  assert.deepEqual(releaseDateOf({ date: "1973", releasedate: "1973-03-01" }), { year: 1973, date: "1973-03-01" });
+  // A 2011 remaster's day, however it is written, never lands on the 1977 original.
+  assert.deepEqual(releaseDateOf({ originalyear: 1977, year: "2011", tdat: "2609" }), { year: 1977, date: "1977" });
+  assert.deepEqual(releaseDateOf({ originalyear: 1977, releasedate: "2011-09-26" }), { year: 1977, date: "1977" });
+});
+
+test("an album is searched for without its edition, and matched so (item 613)", { skip: noBin }, () => {
+  const r = score({ fn: "days", titles: ["Abbey Road - Remastered 2009", "Rumours (Super Deluxe) [2013]", "Blue Train - The Rudy Van Gelder Edition", "Live - At Leeds"],
+    batches: [{ albums: [{ key: "a", title: "Abbey Road - 2009 Remaster", artist: "The Beatles", year: 1969, date: "1969" }],
+      groups: [{ title: "Abbey Road", "first-release-date": "1969-09-26", "artist-credit": [{ name: "The Beatles" }] }] }] });
+  assert.deepEqual(r.base.slice(0, 3), ["abbey road", "rumours", "blue train"]);
+  assert.notEqual(r.base[3], "live", "a dash that isn't an edition's stays");
+  assert.ok(r.query[0].includes('releasegroup:"Abbey Road" AND'), r.query[0]);
+  assert.deepEqual(r.days[0], [["a", "1969-09-26"]]);
+});
+
+test("days without a search: Identify's match, the same album on Qobuz, the release group the tags name; Look up asks the missed again at once (item 613)", { skip: noBin, timeout: 60000 }, async (t) => {
+  const mb = new FakeMusicBrainz([{ id: "g1", title: "Tagged Group", artist: "Someone", date: "1999-04-12", tracks: [["One", 3]] }]);
+  await mb.start();
+  t.after(() => mb.stop());
+  const s = await libraryOf(t, [
+    { title: "Tagged Group", year: 1999, date: "1999" },
+    { title: "Matched", year: 1988, date: "1988" },
+    { title: "Twin", year: 2005, date: "2005" },
+    { title: "Missed", year: 2010, date: "2010" }
+  ], { mbBaseUrl: mb.baseUrl });
+  s.db.raw.prepare("UPDATE albums SET mb_group = 'g1-rg' WHERE key = 'tagged group'").run();
+  s.db.raw.prepare("INSERT INTO album_matches(key, mbid, distance, status, candidate, checked_at) VALUES('matched', 'm1', 0, 'applied', ?, 0)")
+    .run(JSON.stringify({ mbid: "m1", group_mbid: "gm", date: "1988-07-04", year: 1988 }));
+  s.db.raw.prepare(`INSERT INTO albums(key, title, artist, sort_title, sort_artist, year, date, dir, track_count, added_at, updated_at)
+                    VALUES('qobuz:1', 'Twin', 'Someone', 'twin', 'someone', 2005, '2005-02-14', 'qobuz://album/1', 1, 0, 0),
+                          ('qobuz:2', 'Only On Qobuz', 'Else', 'only on qobuz', 'else', 2012, '2012-05-05', 'qobuz://album/2', 1, 0, 0)`).run();
+  // Kept: favourites of a Qobuz signed in, its albums brought in (the Twin a version of the library's, shown once).
+  s.db.raw.prepare("INSERT INTO cache(ns, key, value, ts) VALUES('qobuz-kept', 'qobuz:1', '1', 0), ('qobuz-kept', 'qobuz:2', '1', 0)").run();
+  s.db.raw.prepare("INSERT INTO settings(key, value) VALUES('qobuz', ?), ('qobuzSettings', ?)").run(JSON.stringify({ user: "x" }), JSON.stringify({ import: true }));
+  await s.reload();
+  const searched = () => mb.requests.filter(u => u.startsWith("/ws/2/release-group/?")).map(u => decodeURIComponent(new URL(u, "http://x").searchParams.get("query") || ""));
+  const byId = () => mb.requests.filter(u => /^\/ws\/2\/release-group\/[^?/]/.test(u));
+  const day = k => { const r = s.db.raw.prepare("SELECT value FROM cache WHERE ns = 'mbday' AND key = ?").get(k); return r ? JSON.parse(r.value).date : undefined; };
+  const afterScan = () => fetch(s.B + "/internal/jobs/after-scan", { method: "POST", headers: { "X-Mandarin-Front-Key": s.ctx.frontKey } });
+  assert.equal((await afterScan()).status, 200);
+  for (let i = 0; i < 200 && day("missed") === undefined; i++) await sleep(100);
+  assert.equal(day("tagged group"), "1999-04-12", "asked by the group its tags name");
+  assert.ok(byId().some(u => u.startsWith("/ws/2/release-group/g1-rg")), JSON.stringify(mb.requests));
+  assert.equal(day("matched"), "1988-07-04", "Identify's match's day");
+  assert.equal(day("twin"), "2005-02-14", "the same album's on Qobuz");
+  assert.equal(day("missed"), null, "searched for, and not found");
+  const q = searched().join(" ");
+  assert.ok(q.includes('"Missed"'), q);
+  for (const k of ["Tagged Group", "Matched", "Twin"]) assert.ok(!q.includes('"' + k + '"'), k + " needed no search: " + q);
+  // The Time Machine's count: the library's albums, and Qobuz's and Tidal's too once they are let in.
+  let st;
+  for (let i = 0; i < 100 && (st = await s.getJ("/api/settings/time-machine")).days.known < 3; i++) await sleep(100);   // read in soon after
+  assert.deepEqual(st.days, { known: 3, total: 4 });
+  assert.equal((await s.postJ("/api/settings/time-machine", { services: true })).status, 200);
+  st = await s.getJ("/api/settings/time-machine");
+  assert.deepEqual(st.days, { known: 4, total: 5 });
+
+  // After a scan the miss waits a month; Look up asks again at once.
+  const n = searched().length;
+  assert.equal((await afterScan()).status, 200);
+  await sleep(300);
+  assert.equal(searched().length, n, "not again after a scan");
+  assert.equal((await s.postJ("/api/time-machine/look-up")).status, 200);
+  for (let i = 0; i < 100 && searched().length === n; i++) await sleep(100);
+  assert.equal(searched().length, n + 1, "Look up asks about the missed again");
+  assert.ok(searched()[n].includes('"Missed"'));
 });
 
 test("a database from before release dates gains the columns and keeps everything", { skip: noBin }, () => {
