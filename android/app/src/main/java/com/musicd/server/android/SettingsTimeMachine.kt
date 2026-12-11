@@ -161,7 +161,7 @@ internal fun SettingsTimeMachine(client: () -> ServerClient?, onBack: () -> Unit
                     }
                 })
             }
-            SetupNote("On This Day and Turning go by an album's release day. Where its tags give only the year, Mandarin asks MusicBrainz after each scan; Look up asks now.", note)
+            SetupNote("On This Day and Turning go by an album's release day. Where its tags give only the year, Mandarin finds the day after each scan: from the match Identify made, the same album on Qobuz or Tidal, or MusicBrainz. Look up asks again now, those missed too.", note)
         }
     }
 }
