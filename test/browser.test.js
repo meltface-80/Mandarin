@@ -47,7 +47,10 @@ const DRIVER = `(async () => {
   // Home.
   out.first_in_sections = document.getElementById("home-sections").firstElementChild.id;
   out.today = [...document.querySelectorAll("#home-today > *")].map(e => e.id || e.className);
-  out.today_rows = getComputedStyle(document.getElementById("home-today")).gridTemplateRows.split(" ").length;
+  out.tm_first = (document.querySelector("#tm-tiles > *") || {}).id;
+  out.tm_columns = getComputedStyle(document.getElementById("tm-tiles")).gridTemplateColumns.split(" ").length;
+  { const strip = document.getElementById("home-today").getBoundingClientRect(), aotd = document.querySelector("#home-today .home-aotd").getBoundingClientRect();
+    out.aotd_gap = Math.round(strip.right - aotd.right); }
   out.unplayed_hidden = document.getElementById("home-unplayed").closest(".home-section").classList.contains("hidden");
 
   // The album view, opened from the middle of a row.
@@ -138,11 +141,13 @@ test("the page in a browser: Home, the album view and Now playing at three sizes
       for (const r of [desk, phone, tablet]) assert.deepEqual(r.errors, []);
     });
 
-    await t.test("Home: Random Album and Album of the day under the greeting; Not played hidden while empty", () => {
+    await t.test("Home: the Audio Time Machine's tiles, and Album of the day at the right, under the greeting; Not played hidden while empty", () => {
       for (const r of [desk, phone, tablet]) {
         assert.equal(r.first_in_sections, "home-today", "the strip is the first thing in #home-sections");
-        assert.deepEqual(r.today, ["home-unheard-tile", "album home-aotd"]);
-        assert.equal(r.today_rows, 1, "one row, whatever the screen");
+        assert.deepEqual(r.today, ["tm-tiles", "album home-aotd"]);
+        assert.equal(r.tm_first, "home-unheard-tile", "Random Album leads the Audio Time Machine's tiles");
+        assert.equal(r.tm_columns, 3, "three columns of tiles, whatever the screen");
+        assert.ok(r.aotd_gap <= 1, `Album of the day at the strip's right edge (${r.aotd_gap}px short)`);
         assert.equal(r.unplayed_hidden, true, "no listening history yet: the row stays hidden");
       }
     });

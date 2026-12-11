@@ -99,6 +99,10 @@ class LibraryClient(private val get: (String) -> JSONObject) {
 
     /** Random Album's choice, to be offered (Play now, Play next, Queue). */
     fun pickUnheard(): PickedAlbum = PickedAlbum.parse(get("/api/pick-unheard"))
+    /** Audio Time Machine's tiles today (item 611), in the owner's order; a tile's album, and why it was chosen; its settings. */
+    fun timeMachine(): List<TmTile> = TimeMachineTiles.parse(get(TimeMachineTiles.PATH))
+    fun timeMachinePick(id: String): TmPick = TmPick.parse(get(TimeMachineTiles.pickPath(id)))
+    fun timeMachineSettings(): TmSettings = TmSettings.parse(get("/api/settings/" + TmSettings.NAME))
     /** Random albums narrowed by [filter] (a genre's wall from Browse by genre), [count] of them; [total] in the answer is the pool's. */
     fun randomAlbums(count: Int, filter: WallFilter): AlbumRow = AlbumRow.parse(get("/api/random-albums?count=$count" + filter.query()))
 

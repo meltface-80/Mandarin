@@ -1,7 +1,7 @@
 // Written by tools/quality/parity.js from docs/specs/screens.json (npm run parity -- write); never by hand.
 package com.musicd.server.client
 
-/** The screens contract's labels, part 2 of 2 (Contract.kt joins them). */
+/** The screens contract's labels, part 2 of 3 (Contract.kt joins them). */
 internal object ContractLabels2 {
     val labels: Map<String, List<String>> = mapOf(
         "settings-away.back" to listOf("Back to settings"),
@@ -16,6 +16,19 @@ internal object ContractLabels2 {
         "settings-homescreen.aotd" to listOf("Album of the Day"),
         "settings-homescreen.grip" to listOf("Move {row}"),
         "settings-homescreen.row-on" to listOf("{row} row"),
+        "settings-timemachine.back" to listOf("Back to settings"),
+        "settings-timemachine.tile-grip" to listOf("Move {tile}"),
+        "settings-timemachine.tile-on" to listOf("{tile} tile"),
+        "settings-timemachine.from" to listOf("From the year"),
+        "settings-timemachine.to" to listOf("To the year"),
+        "settings-timemachine.services" to listOf("Qobuz and Tidal albums"),
+        "settings-timemachine.genre" to listOf("Leave out {genre}", "Let in {genre}"),
+        "settings-timemachine.widen" to listOf("Widen to the days either side"),
+        "settings-timemachine.drift-from" to listOf("Time Drift starts in"),
+        "settings-timemachine.drift-step" to listOf("Each album moves the clock on"),
+        "settings-timemachine.drift-restart" to listOf("Start again"),
+        "settings-timemachine.mark" to listOf("Mark {age} years", "Don't mark {age} years"),
+        "settings-timemachine.look-up" to listOf("Look up"),
         "settings-services.back" to listOf("Back to settings"),
         "settings-services.qobuz" to listOf("Qobuz"),
         "settings-services.tidal" to listOf("Tidal"),
@@ -279,26 +292,5 @@ internal object ContractLabels2 {
         "shelf.queue-play" to listOf("Play from here"),
         "shelf.help-never" to listOf("Don’t show again"),
         "shelf.help-ok" to listOf("Dismiss"),
-        "shelf-choices.reset" to listOf("Reset shelf"),
-        "shelf-choices.chip-remove" to listOf("Remove {choice}"),
-        "shelf-choices.tab-genre" to listOf("Genres", "Genres {count}"),
-        "shelf-choices.tab-artist" to listOf("Artists", "Artists {count}"),
-        "shelf-choices.tab-year" to listOf("Years", "Years {count}"),
-        "shelf-choices.tab-type" to listOf("Types", "Types {count}"),
-        "shelf-choices.tab-format" to listOf("Formats", "Formats {count}"),
-        "shelf-choices.tab-favourite" to listOf("Favourites", "Favourites {count}"),
-        "shelf-choices.tab-order" to listOf("Order", "Order {count}"),
-        "shelf-choices.clear" to listOf("Clear all"),
-        "shelf-choices.genre-sort" to listOf("Most albums first", "A to Z", "Z to A"),
-        "shelf-choices.genre" to listOf("{genre}"),
-        "shelf-choices.letter" to listOf("Artists under {letter}"),
-        "shelf-choices.decade" to listOf("The {decade}s", "Albums with no year"),
-        "shelf-choices.type" to listOf("{type}"),
-        "shelf-choices.format" to listOf("{format}"),
-        "shelf-choices.favourite" to listOf("Favourites"),
-        "shelf-choices.order" to listOf("{order}"),
-        "shelf-choices.reshuffle" to listOf("Shuffle again"),
-        "shelf-choices.spin" to listOf("Spin the shelf"),
-        "shelf-choices.done" to listOf("Show {count} albums", "Show {count} album", "Show the shelf"),
     )
 }

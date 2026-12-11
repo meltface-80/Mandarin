@@ -39,7 +39,7 @@ class SettingsTest {
     }
 
     @Test fun `the lists in the page's order, and Settings' address`() {
-        assertEquals(listOf("account", "folders", "streaming", "playback", "identify", "setup", "backup", "sqtool", "system"), SettingsLists.HOME.map { it.pane })
+        assertEquals(listOf("account", "folders", "streaming", "playback", "identify", "setup", "timemachine", "backup", "sqtool", "system"), SettingsLists.HOME.map { it.pane })
         assertEquals("Downloads", SettingsLists.SETUP[5].title)
         assertEquals("no Share Card page (item 336)", false, SettingsLists.SETUP.any { it.pane == "sharecard" })
         assertEquals("no API Keys page (item 494)", "Away from home", SettingsLists.SETUP.last().title)

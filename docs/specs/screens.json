@@ -304,7 +304,7 @@
     },
     "home": {
       "page": "Home (#home-view; the top bar is hidden in the touch layout: the row along the foot has its Menu and Search, item 296): the greeting, the strip under it (Random Album, Album of the day), then the rows in the owner's order, each a heading that opens its wall over its albums, Smart Picks' cards, the genre cards, the Qobuz and Tidal sections added from their browsers (item 568); in the Android app, Downloaded albums and Music on device too; the mini player and the row along the foot are their own screens; a phone held upright",
-      "native": ["android/app/src/main/java/com/musicd/server/android/HomeScreen.kt", "android/app/src/main/java/com/musicd/server/android/HomeRows.kt", "android/app/src/main/java/com/musicd/server/android/HomeTiles.kt", "android/app/src/main/java/com/musicd/server/android/AlbumTile.kt", "android/app/src/main/java/com/musicd/server/android/NoticeBanners.kt", "android/app/src/main/java/com/musicd/server/android/HomeBookmarks.kt", "android/app/src/main/java/com/musicd/server/android/HomeServices.kt"],
+      "native": ["android/app/src/main/java/com/musicd/server/android/HomeScreen.kt", "android/app/src/main/java/com/musicd/server/android/HomeRows.kt", "android/app/src/main/java/com/musicd/server/android/HomeTiles.kt", "android/app/src/main/java/com/musicd/server/android/HomeTimeMachine.kt", "android/app/src/main/java/com/musicd/server/android/AlbumTile.kt", "android/app/src/main/java/com/musicd/server/android/NoticeBanners.kt", "android/app/src/main/java/com/musicd/server/android/HomeBookmarks.kt", "android/app/src/main/java/com/musicd/server/android/HomeServices.kt"],
       "preview": false,
       "items": {
         "notice": { "kind": "shows", "when": "the server has something to say: an empty library, no rooms, a music folder gone, the data not kept" },
@@ -316,6 +316,10 @@
         "greeting-date": { "kind": "shows", "when": "the greeting is on (Settings → Home Screen)" },
         "greeting": { "kind": "shows", "when": "the greeting is on" },
         "random-album": { "kind": "action", "label": "Random Album", "when": "Random Album is on (Settings → Home Screen)" },
+        "tm-tile": { "kind": "action", "label": "{tile}", "each": true, "when": "an Audio Time Machine tile switched on (Settings → Audio Time Machine, item 611): On This Day, Turning, Time Drift, A Year Ago, Spin a Year, beside Random Album in the strip's two rows of three" },
+        "tm-icon": { "kind": "shows", "each": true, "when": "an Audio Time Machine tile switched on" },
+        "tm-name": { "kind": "shows", "each": true, "when": "an Audio Time Machine tile switched on" },
+        "tm-count": { "kind": "shows", "each": true, "when": "On This Day, Turning or A Year Ago with albums to choose from today: how many" },
         "bookmarks-title": { "kind": "action", "label": "Bookmarks", "when": "there are bookmarks (item 567)" },
         "bookmark": { "kind": "action", "label": "{name}", "each": true, "when": "there are bookmarks" },
         "bookmark-art": { "kind": "shows", "each": true, "when": "there are bookmarks" },
@@ -426,7 +430,7 @@
       }
     },
     "random-pick": {
-      "page": "the album Random Album chose (#random-pick-overlay, over Home after the disc's turn): its cover, title and artist, and Play now, Play next or Queue",
+      "page": "the album Random Album or an Audio Time Machine tile chose (#random-pick-overlay, over Home after the disc's turn or the tile's tap): its cover, title and artist, why the tile chose it, and Play now, Play next or Queue",
       "native": ["android/app/src/main/java/com/musicd/server/android/RandomPickDialog.kt"],
       "preview": false,
       "items": {
@@ -434,6 +438,7 @@
         "art": { "kind": "shows" },
         "title": { "kind": "shows" },
         "artist": { "kind": "shows" },
+        "line": { "kind": "shows", "when": "an Audio Time Machine tile chose it: why (Released 11 December 1973, Turns 40 on Tuesday 15 December, Time Drift · March 1968, You played it on 11 December 2025, 1977)" },
         "play-now": { "kind": "action", "label": "Play now" },
         "play-next": { "kind": "action", "label": "Play next" },
         "queue": { "kind": "action", "label": "Queue — add to the end" }
@@ -692,7 +697,7 @@
       }
     },
     "settings": {
-      "page": "Settings (the side menu's Settings): over the whole screen, ✕ and Settings at the head, a row a section (its icon and name: Account, Music Folders, Services, Audio Devices, Library Scanner, Setup, Backup & restore, SQ-tool (its own page, opened beside Mandarin: item 288), Updates), the server's version and View on GitHub at the foot",
+      "page": "Settings (the side menu's Settings): over the whole screen, ✕ and Settings at the head, a row a section (its icon and name: Account, Music Folders, Services, Audio Devices, Library Scanner, Setup, Audio Time Machine, Backup & restore, SQ-tool (its own page, opened beside Mandarin: item 288), Updates), the server's version and View on GitHub at the foot",
       "native": ["android/app/src/main/java/com/musicd/server/android/SettingsScreen.kt"],
       "preview": false,
       "items": {
@@ -832,6 +837,32 @@
         "row-name": { "kind": "shows", "each": true },
         "row-why": { "kind": "shows", "each": true, "when": "the row's setting is off, or albums are downloaded to this phone (Downloaded albums)" },
         "row-on": { "kind": "action", "label": "{row} row", "each": true }
+      }
+    },
+    "settings-timemachine": {
+      "page": "Settings' Audio Time Machine (item 611): Back, its title; Home's five tiles in their order, each with the handle that drags it to a new place, its name and its switch; the years every tile keeps to, from and to; Qobuz's and Tidal's albums in or out; the genres left out, a chip each; On This Day and A Year Ago widened to the days either side; Time Drift's first year, how far each album moves it on, where it is now and Start again; the birthdays Turning marks, a chip each; how many albums know their release day, and Look up; their notes",
+      "native": ["android/app/src/main/java/com/musicd/server/android/SettingsTimeMachine.kt", "android/app/src/main/java/com/musicd/server/android/SettingsTimeMachineParts.kt"],
+      "preview": false,
+      "items": {
+        "back": { "kind": "action", "label": "Back to settings" },
+        "heading": { "kind": "shows" },
+        "name": { "kind": "shows", "each": true },
+        "note": { "kind": "shows", "each": true },
+        "tile-grip": { "kind": "action", "label": "Move {tile}", "each": true },
+        "tile-name": { "kind": "shows", "each": true },
+        "tile-on": { "kind": "action", "label": "{tile} tile", "each": true },
+        "from": { "kind": "action", "label": "From the year" },
+        "to": { "kind": "action", "label": "To the year" },
+        "services": { "kind": "action", "label": "Qobuz and Tidal albums" },
+        "genre": { "kind": "action", "label": ["Leave out {genre}", "Let in {genre}"], "each": true, "when": "the library's genres are read" },
+        "widen": { "kind": "action", "label": "Widen to the days either side" },
+        "drift-from": { "kind": "action", "label": "Time Drift starts in" },
+        "drift-step": { "kind": "action", "label": "Each album moves the clock on" },
+        "drift-now": { "kind": "shows" },
+        "drift-restart": { "kind": "action", "label": "Start again" },
+        "mark": { "kind": "action", "label": ["Mark {age} years", "Don't mark {age} years"], "each": true },
+        "days": { "kind": "shows" },
+        "look-up": { "kind": "action", "label": "Look up" }
       }
     },
     "settings-services": {

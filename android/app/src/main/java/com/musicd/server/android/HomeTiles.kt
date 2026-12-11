@@ -1,6 +1,5 @@
 package com.musicd.server.android
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -33,14 +32,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -61,8 +54,8 @@ import kotlinx.coroutines.flow.first
 
 /*
  * Home's own tiles (bug list item 57; the page's home-render.js, home-rows.js
- * and device-power.js, style.css in the hifi palette): the Random Album tile
- * with its turning disc, a Smart Pick's card, a genre
+ * and device-power.js, style.css in the hifi palette): Random Album's turning
+ * disc (its tile in HomeTimeMachine.kt), a Smart Pick's card, a genre
  * card, and the row's one line where it has no tiles. An album's tile is the
  * walls' (AlbumTile.kt), with ★ Today on today's album and a download's
  * badge on the app's own row.
@@ -130,35 +123,6 @@ internal class DiscSpin {
     }
 
     companion object { const val SLOW = 360f / 6000f }
-}
-
-/** The Random Album tile (the page's buildUnheardTile, .unheard-art): the dashed brass sleeve with the disc turning in it, its name under it in brass. */
-@Composable
-internal fun RandomAlbumTile(prefs: WallPrefs, spin: DiscSpin, onTap: () -> Unit) {
-    val brass = MaterialTheme.colorScheme.primary
-    val edge = brass.copy(alpha = 0.6f)
-    val title = (12 * prefs.text).sp; val titleLine = (15 * prefs.text).sp
-    Column(Modifier.parity("home.random-album", Contract.label("home.random-album")).width((144 * prefs.tile).dp).clickable(onClick = onTap)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant).drawBehind {
-            val w = 1.dp.toPx(); val dash = 3.dp.toPx()
-            drawRoundRect(edge, Offset(w / 2, w / 2), Size(size.width - w, size.height - w), CornerRadius(12.dp.toPx()), Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash))))
-        }, contentAlignment = Alignment.Center) {
-            // The page's disc: a 24-unit drawing, its rings and two short arcs, at 52% of the sleeve.
-            Canvas(Modifier.fillMaxSize(0.52f).graphicsLayer { rotationZ = spin.angle }) {
-                val u = size.width / 24f
-                val stroke = Stroke(1.6f * u, cap = StrokeCap.Round)
-                val c = Offset(12 * u, 12 * u)
-                drawCircle(brass, 10 * u, c, style = stroke)
-                drawCircle(brass, 3.2f * u, c, style = stroke)
-                drawCircle(brass, 0.9f * u, c)
-                val r = 6.6f * u
-                val arc = Size(2 * r, 2 * r); val at = Offset(c.x - r, c.y - r)
-                drawArc(brass, 213.7f, 33.2f, false, at, arc, style = stroke)
-                drawArc(brass, 33.7f, 33.2f, false, at, arc, style = stroke)
-            }
-        }
-        Text("Random Album", Modifier.padding(top = 11.dp).lineBox(title, titleLine), color = MaterialTheme.colorScheme.secondary, fontSize = title, lineHeight = titleLine, fontWeight = FontWeight.W600, maxLines = 2, overflow = TextOverflow.Ellipsis)
-    }
 }
 
 /** A Smart Pick on Home (the page's smartPickCard, not full): the cover with the artist over the album under it; a tap opens the album, or Smart Picks. */
