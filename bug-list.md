@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 625 | The "Mandarin OS's version raised" check failed on a pull request that changed only os-image.yml (Dependabot's action bumps), and again on the next dev-to-main pull request: it now asks for a new os/VERSION only when something under os/ changed | `625-os-version-check-os-only` | In progress |
 | 623 | Streaming services' favourites kept, so album views open without waiting on Qobuz or Tidal: asked once, kept on disk, changed here at once, asked again behind the answer | `623-favourites-kept` | In progress |
 | 622 | Shelf's switch on the Wall Display settings page, named Wall Display and Shelf; no Shelf page of its own (page and app) | `622-wall-display-and-shelf` | In progress |
 | 624 | One shade of charcoal on every screen, page and app: Settings, Pitchfork, the service browsers, sign-in, the wall display and the switched-off pages on the palette's ground | `624-one-charcoal` | In progress |

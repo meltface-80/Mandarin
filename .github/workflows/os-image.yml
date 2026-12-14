@@ -35,7 +35,9 @@ jobs:
       ffmpeg: mandarin-os
 
   # Every change to Mandarin OS raises its version (CLAUDE.md, rule 7): os/VERSION above the branch it goes into, with its
-  # own heading in os/CHANGELOG.md, so the image written to a stick says which it is.
+  # own heading in os/CHANGELOG.md, so the image written to a stick says which it is. A change to this workflow alone
+  # (an action's version raised by Dependabot, say) isn't a change to Mandarin OS: nothing under os/ is, so nothing to
+  # raise (item 625; test/os-version-check.test.js runs this step).
   version:
     name: Mandarin OS's version raised
     if: github.event_name == 'pull_request'
@@ -48,6 +50,7 @@ jobs:
         env:
           BASE: ${{ github.base_ref }}
         run: |
+          if git diff --quiet "origin/$BASE" HEAD -- os/; then echo "Mandarin OS unchanged here (nothing under os/): no version to raise"; exit 0; fi
           now="$(cat os/VERSION)"; was="$(git show "origin/$BASE:os/VERSION" 2>/dev/null || echo 0.0.0)"
           echo "Mandarin OS $was on $BASE, $now here"
           [ "$now" != "$was" ] && [ "$(printf '%s\n%s\n' "$was" "$now" | sort -V | tail -n 1)" = "$now" ] \

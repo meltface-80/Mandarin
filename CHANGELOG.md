@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed - A pull request that changed only os-image.yml (Dependabot raising an action's version) failed the "Mandarin OS's version raised" check, on its own pull request and again on the next dev-to-main one, though Mandarin OS hadn't changed (item 625). The check now asks for a new os/VERSION only when something under os/ changed; a change to Mandarin OS itself is refused without one, as before.
+
 ## v1.3.15
 
 The Audio Time Machine's tiles play on: Spin a Year, Time Drift, A Year Ago and Turning keep albums coming until stopped. With it, Wall Display and Shelf on one Settings page, one charcoal on every screen, and Qobuz's and Tidal's favourites kept so their lists open at once.
