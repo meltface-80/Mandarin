@@ -49,8 +49,8 @@ public sealed partial class PlayHistoryIndexTests
         Assert.StartsWith("SEARCH plays USING INDEX plays_ts (ts>?)", PlanOf("SELECT album_id, MAX(ts) AS ts FROM plays WHERE ts >= $1"));
         Assert.Equal("SEARCH plays USING COVERING INDEX plays_album_ts (album_id>?)", PlanOf("SELECT DISTINCT album_id FROM plays WHERE ts >= $1"));
         Assert.Equal("SEARCH plays USING COVERING INDEX plays_album_ts (album_id>?)", PlanOf("SELECT album_id, COUNT(*) AS n, MAX(ts) AS t FROM plays"));
-        // Audio Time Machine's A Year Ago (item 610): the plays of a few days a year back, between two times.
-        Assert.StartsWith("SEARCH plays USING INDEX plays_ts (ts>? AND ts<?)", PlanOf("SELECT album_id, MAX(ts) FROM plays WHERE ts >= $1 AND ts < $2"));
+        // Audio Time Machine's A Year Ago (items 610 and 621): the plays of the day a year back, between two times.
+        Assert.StartsWith("SEARCH plays USING INDEX plays_ts (ts>? AND ts<?)", PlanOf("SELECT album_id, MIN(ts) AS t FROM plays WHERE ts >= $1 AND ts < $2"));
     }
 
     [Test]
