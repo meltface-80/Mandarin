@@ -322,7 +322,7 @@ internal abstract partial class Catalogue
      */
     public async Task<bool> Reconcile(string albumId, Ask ask)
     {
-        var fav = await IsFavourite(albumId);
+        var fav = (await FavouriteIdsForPage(ask)).Contains(albumId);
         var kept = KeptInfo(albumId);
         if (kept != null && !Js.StrictEq(kept.Why, "purchase") && !fav)
         {

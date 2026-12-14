@@ -3,13 +3,15 @@
 // Every list of a service's albums is marked from them, and a streamed album's
 // page asks whether it is one before it is drawn (Rows.cs Reconcile). They were
 // asked of the service for every one of those, kept a minute and no longer than
-// the library stayed as it was, so nearly every album page and list waited on
-// the service's whole list of favourites. Now they are kept here and on disk (the
-// cache table, <service>-favourite-ids), and:
+// the library stayed as it was, so nearly every list waited on the service's
+// whole list of favourites. Now they are kept here and on disk (the cache
+// table, <service>-favourite-ids), and:
 //   - believed at once, even after a restart; once FreshMs old, asked again
 //     behind the answer (the one ask under way shared by everyone asking);
 //   - asked afresh, and waited for, where it matters: the watch and the import
-//     (WantedIds(fresh)), every two minutes besides;
+//     (WantedIds(fresh)), every two minutes besides; and an album's page, which
+//     the library goes by there and then, asks as before (a minute, and the
+//     library as it was), its answer kept for the lists too;
 //   - changed here when a favourite is added or taken away here, so the next
 //     list or page has it without asking; an ask under way from before the
 //     change is not kept after it (as AnswerCache's generations, item 562);
@@ -52,6 +54,20 @@ internal abstract partial class Catalogue
         return await asking;
     }
 
+    /*
+     * For an album's page, which the library is brought into line with (Rows.cs Reconcile): asked as before, kept a
+     * minute and no longer than the library stays as it was, so the page and the walls agree with the service when
+     * it is opened; what it says kept for the lists as well.
+     */
+    protected async Task<HashSet<string>> FavouriteIdsForPage(Ask ask)
+    {
+        long gen;
+        lock (favGate) gen = favGen;
+        var ids = await AskFavouriteIds(false, ask);
+        Keep(ids, gen);
+        return ids;
+    }
+
     /* A favourite added or taken away here, the service told: the ids kept changed to match, no ask needed. */
     protected void FavouriteNow(string albumId, bool on)
     {
@@ -72,7 +88,14 @@ internal abstract partial class Catalogue
     protected void ForgetFavourites()
     {
         lock (favGate) { favGen++; favAsking = null; favIds = null; favAt = 0; favRead = true; }
-        try { Extras.Taste.CachePut(NsFavIds, "ids", null); }
+        try
+        {
+            using var c = Db.Open();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = "DELETE FROM cache WHERE ns = $n";
+            cmd.Parameters.AddWithValue("$n", NsFavIds);
+            cmd.ExecuteNonQuery();
+        }
         catch (Exception e) { Server.Log($"[{Id}] couldn't forget the favourites kept: {e.Message}"); }
     }
 
@@ -91,15 +114,21 @@ internal abstract partial class Catalogue
     {
         long gen;
         lock (favGate) gen = favGen;
-        var ids = await AskFavouriteIds();
+        var ids = await AskFavouriteIds(true, null);
+        Keep(ids, gen);
+        return ids;
+    }
+
+    /* The service's answer kept, unless something changed here since it was asked: what it says may be gone. */
+    private void Keep(HashSet<string> ids, long gen)
+    {
         lock (favGate)
         {
-            if (gen != favGen) return ids;   // a change since it was asked: what it says may be gone
+            if (gen != favGen) return;
             favIds = ids;
             favAt = ServiceHttp.NowMs();
         }
         Save(ids);
-        return ids;
     }
 
     private void Save(HashSet<string> ids)

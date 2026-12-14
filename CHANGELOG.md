@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Changed - Qobuz's and Tidal's favourites are kept (item 623), so a streamed album's page and every list of a service's albums open without waiting on the service. They were asked of the service for each, kept a minute and dropped at any change to the library; now they are asked once, kept on disk across restarts, changed at once when you add or take away a favourite here, and asked again behind the scenes once a few minutes old (and by the watch every two minutes, as before). A sign-in or sign-out forgets them.
+- Changed - Qobuz's and Tidal's favourites are kept (item 623), so every list of a service's albums (its browser, search, new releases, an artist's) opens without waiting on the service. They were asked of the service for each, kept a minute and dropped at any change to the library; now they are asked once, kept on disk across restarts, changed at once when you add or take away a favourite here, and asked again behind the scenes once a few minutes old (and by the watch every two minutes, as before). A streamed album's page in the library still checks with the service as before, as the library is brought into line with what it says there and then; its answer now serves the lists too. A sign-in or sign-out forgets them.
 - Fixed - A browser test of the page's errors in the log failed now and then (item 620): it read the log as soon as the refused promise was in it, before the last of the page's three errors, written a moment later, had arrived. It waits for all three now; what it checks is the same.
 
 ## v1.3.14

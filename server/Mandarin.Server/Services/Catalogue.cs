@@ -84,7 +84,7 @@ internal abstract partial class Catalogue(string id, string name)
 
     // ------------------------------------------------------------ the catalogue
 
-    protected abstract Task<HashSet<string>> AskFavouriteIds();
+    protected abstract Task<HashSet<string>> AskFavouriteIds(bool fresh, Ask? ask);
     public abstract Task<List<object?>> NewReleases(double days, Ask ask);
     public abstract Task<List<object?>> Featured(string type, Ask ask);
     public abstract Task<JsObj> Search(string query, double offset, Ask ask, double limit = 50);
@@ -210,9 +210,9 @@ internal sealed partial class QobuzCatalogue : Catalogue
             ("rate", Js.Round(rate * 1000)), ("bits", bits), ("streamable", !(P(t, "streamable") is false)), ("isrc", Or(P(t, "isrc"), null)));
     }
 
-    protected override async Task<HashSet<string>> AskFavouriteIds()
+    protected override async Task<HashSet<string>> AskFavouriteIds(bool fresh, Ask? ask)
     {
-        var j = await Api.FavouriteIds(true, null);
+        var j = await Api.FavouriteIds(fresh, ask?.Version);
         return Items(Or(AndP(j, "albums"), new List<object?>())).Select(Js.Str).ToHashSet(StringComparer.Ordinal);
     }
 
@@ -395,9 +395,9 @@ internal sealed partial class TidalCatalogue : Catalogue
     }
     private JsObj NormArtist(object? a) => Obj(("id", Js.Str(P(a, "id"))), ("name", Or(P(a, "name"), "")), ("image", Api.Image(P(a, "picture"), "320x320")));
 
-    protected override async Task<HashSet<string>> AskFavouriteIds()
+    protected override async Task<HashSet<string>> AskFavouriteIds(bool fresh, Ask? ask)
     {
-        var j = await Api.FavouriteIds(UserId(), true, null);
+        var j = await Api.FavouriteIds(UserId(), fresh, ask?.Version);
         return Items(Or(AndP(j, "ALBUM"), new List<object?>())).Select(Js.Str).ToHashSet(StringComparer.Ordinal);
     }
 
