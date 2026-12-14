@@ -111,7 +111,7 @@ internal static partial class Library
                     return await SendJs(ctx, Assigned(Jso(("connected", true), ("offset", row is long r ? (double)r : null)), d));
                 default:
                     if (Q(ctx, "album_id") is not { Length: > 0 } albumId) return await JsError(ctx, 400, "album_id required");
-                    return await SendJs(ctx, Jso(("connected", true), ("favourite", await svc.IsFavourite(albumId, ask))));
+                    return await SendJs(ctx, Jso(("connected", true), ("favourite", await svc.IsFavourite(albumId))));
             }
         }
         catch (Exception e) when (!ctx.Response.HasStarted)

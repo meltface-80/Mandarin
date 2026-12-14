@@ -8,10 +8,10 @@
 // watch from v0.8.45 Import.cs, signing in and out from v0.8.47 Accounts.cs
 // and the streams ServiceStreams.cs.
 //
-// The favourites' ids are kept a minute, as api.js keeps them, and no longer
-// than the Node server's library stays as it was: a favourite added or taken
-// away reads the library again, so the next list here asks the service afresh
-// rather than show it stale.
+// The favourites' ids are kept apart from the other answers and on disk
+// (FavouritesKept.cs, item 623): believed at once, asked again behind the
+// answer once a few minutes old, and changed here when a favourite is added
+// or taken away, so an album's page and a list never wait on the service.
 using System.Text.RegularExpressions;
 using Mandarin.Server.Tags;
 using Microsoft.Data.Sqlite;
@@ -84,7 +84,7 @@ internal abstract partial class Catalogue(string id, string name)
 
     // ------------------------------------------------------------ the catalogue
 
-    public abstract Task<HashSet<string>> FavouriteIdSet(Ask ask, bool fresh = false);
+    protected abstract Task<HashSet<string>> AskFavouriteIds();
     public abstract Task<List<object?>> NewReleases(double days, Ask ask);
     public abstract Task<List<object?>> Featured(string type, Ask ask);
     public abstract Task<JsObj> Search(string query, double offset, Ask ask, double limit = 50);
@@ -94,7 +94,7 @@ internal abstract partial class Catalogue(string id, string name)
     public virtual Task<List<object?>>? Lists(Ask ask) => null;
 
     /* In the account's favourites, as the service has them now (streaming.js isFavourite). */
-    public async Task<bool> IsFavourite(string albumId, Ask ask) => (await FavouriteIdSet(ask)).Contains(albumId);
+    public async Task<bool> IsFavourite(string albumId) => (await FavouriteIdSet()).Contains(albumId);
 
     /*
      * A list's albums, each marked whether it is in the account's favourites
@@ -103,10 +103,10 @@ internal abstract partial class Catalogue(string id, string name)
      * Every album these routes give goes through here, so in_library (which
      * normAlbum also sets) is read here once for the list, not per album.
      */
-    protected async Task<List<object?>> Marked(List<object?> albums, Ask ask)
+    protected async Task<List<object?>> Marked(List<object?> albums)
     {
         HashSet<string> ids = [];
-        try { ids = await FavouriteIdSet(ask); }
+        try { ids = await FavouriteIdSet(); }
         catch (Exception) { /* unmarked */ }
         var kept = KeptSet();
         var inLib = LibraryKeys();
@@ -210,9 +210,9 @@ internal sealed partial class QobuzCatalogue : Catalogue
             ("rate", Js.Round(rate * 1000)), ("bits", bits), ("streamable", !(P(t, "streamable") is false)), ("isrc", Or(P(t, "isrc"), null)));
     }
 
-    public override async Task<HashSet<string>> FavouriteIdSet(Ask ask, bool fresh = false)
+    protected override async Task<HashSet<string>> AskFavouriteIds()
     {
-        var j = await Api.FavouriteIds(fresh, ask.Version);
+        var j = await Api.FavouriteIds(true, null);
         return Items(Or(AndP(j, "albums"), new List<object?>())).Select(Js.Str).ToHashSet(StringComparer.Ordinal);
     }
 
@@ -222,7 +222,7 @@ internal sealed partial class QobuzCatalogue : Catalogue
     {
         var j = await Api.Featured("new-releases-full", 100);
         var items = AlbumsOf(j).Where(a => Since(P(a, "release_date_original"), days)).ToList();
-        return await Marked(items.Select(a => (object?)NormAlbum(a)).ToList(), ask);
+        return await Marked(items.Select(a => (object?)NormAlbum(a)).ToList());
     }
 
     private static readonly Dictionary<string, string> FeaturedTypes = new()
@@ -233,7 +233,7 @@ internal sealed partial class QobuzCatalogue : Catalogue
     public override async Task<List<object?>> Featured(string type, Ask ask)
     {
         var j = await Api.Featured(FeaturedTypes.TryGetValue(type, out var t) ? t : type, 100);
-        return await Marked(AlbumsOf(j).Select(a => (object?)NormAlbum(a)).ToList(), ask);
+        return await Marked(AlbumsOf(j).Select(a => (object?)NormAlbum(a)).ToList());
     }
 
     public override async Task<JsObj> Search(string query, double offset, Ask ask, double limit = 50)
@@ -243,7 +243,7 @@ internal sealed partial class QobuzCatalogue : Catalogue
         var artists = Take(Items(Or(AndP(P(j, "artists"), "items"), new List<object?>())), 12)
             .Select(a => (object?)Obj(("id", Js.Str(P(a, "id"))), ("name", P(a, "name")), ("image", ImageOf(P(a, "image"))))).ToList();
         var total = AndP(P(j, "albums"), "total");
-        return Obj(("albums", await Marked(albums.Select(a => (object?)NormAlbum(a)).ToList(), ask)), ("artists", artists),
+        return Obj(("albums", await Marked(albums.Select(a => (object?)NormAlbum(a)).ToList())), ("artists", artists),
             ("total", Or(total, (double)albums.Count)), ("has_more", offset + albums.Count < Js.ToNumber(Or(total, 0.0))), ("limit", limit));
     }
 
@@ -253,7 +253,7 @@ internal sealed partial class QobuzCatalogue : Catalogue
         var albums = AlbumsOf(j);
         var total = AndP(P(j, "albums"), "total");
         return Obj(("artist", Obj(("id", Js.Str(P(j, "id"))), ("name", P(j, "name")), ("image", ImageOf(P(j, "image"))))),
-            ("albums", await Marked(albums.Select(a => (object?)NormAlbum(a)).ToList(), ask)),
+            ("albums", await Marked(albums.Select(a => (object?)NormAlbum(a)).ToList())),
             ("total", Or(total, (double)albums.Count)), ("has_more", offset + albums.Count < Js.ToNumber(Or(total, 0.0))), ("limit", limit));
     }
 
@@ -261,7 +261,7 @@ internal sealed partial class QobuzCatalogue : Catalogue
     {
         var a = await Api.Album(id);
         var tracks = await Api.AlbumTracks(id);
-        return Obj(("album", (await Marked([NormAlbum(a)], ask))[0]), ("tracks", tracks.Select(t => (object?)NormTrack(t, a)).ToList()),
+        return Obj(("album", (await Marked([NormAlbum(a)]))[0]), ("tracks", tracks.Select(t => (object?)NormTrack(t, a)).ToList()),
             ("description", Or(P(a, "description"), "")));
     }
 
@@ -286,7 +286,7 @@ internal sealed partial class QobuzCatalogue : Catalogue
     }
 
     /* The favourite on Qobuz itself. */
-    protected override async Task ApiFavourite(string id, bool on) => await Api.SetFavourite(id, on);
+    protected override async Task ApiFavourite(string id, bool on) { await Api.SetFavourite(id, on); FavouriteNow(id, on); }
 
     /* The favourites' and the purchases' ids, one ask each (index.js wantedIds). */
     public override async Task<Dictionary<string, string>> WantedIds(Ask ask, bool fresh = false)
@@ -395,9 +395,9 @@ internal sealed partial class TidalCatalogue : Catalogue
     }
     private JsObj NormArtist(object? a) => Obj(("id", Js.Str(P(a, "id"))), ("name", Or(P(a, "name"), "")), ("image", Api.Image(P(a, "picture"), "320x320")));
 
-    public override async Task<HashSet<string>> FavouriteIdSet(Ask ask, bool fresh = false)
+    protected override async Task<HashSet<string>> AskFavouriteIds()
     {
-        var j = await Api.FavouriteIds(UserId(), fresh, ask.Version);
+        var j = await Api.FavouriteIds(UserId(), true, null);
         return Items(Or(AndP(j, "ALBUM"), new List<object?>())).Select(Js.Str).ToHashSet(StringComparer.Ordinal);
     }
 
@@ -412,18 +412,18 @@ internal sealed partial class TidalCatalogue : Catalogue
         return list;
     }
     /* The list, with the favourites asked for beside it, not after it. */
-    private async Task<object?> WithFavs(Task<object?> p, Ask ask)
+    private async Task<object?> WithFavs(Task<object?> p)
     {
-        var favs = FavouriteIdSet(ask);
+        var favs = FavouriteIdSet();
         try { await favs; } catch (Exception) { /* asked again when marking */ }
         return await p;
     }
 
     public override async Task<List<object?>> NewReleases(double days, Ask ask)
     {
-        var j = await WithFavs(Api.NewReleases(100), ask);
+        var j = await WithFavs(Api.NewReleases(100));
         var items = Listed(P(j, "items")).Where(a => Since(P(a, "releaseDate"), days)).ToList();
-        return await Marked(items.Select(a => (object?)NormAlbum(a)).ToList(), ask);
+        return await Marked(items.Select(a => (object?)NormAlbum(a)).ToList());
     }
 
     /* The lists Tidal features that hold albums, as the browser's tabs: { id, label }. */
@@ -447,29 +447,29 @@ internal sealed partial class TidalCatalogue : Catalogue
         var l = lists.FirstOrDefault(x => string.Equals(Js.Str(Or(P(x, "path"), "")), type, StringComparison.OrdinalIgnoreCase))
             ?? lists.FirstOrDefault(x => string.Equals(Js.Str(Or(P(x, "name"), "")), type, StringComparison.OrdinalIgnoreCase));
         if (l == null || P(l, "hasAlbums") is false) throw new ServiceError("Tidal doesn't feature that list", 404);
-        var j = await WithFavs(Api.FeaturedAlbums(P(l, "path"), 100), ask);
-        return await Marked(Listed(P(j, "items")).Select(a => (object?)NormAlbum(a)).ToList(), ask);
+        var j = await WithFavs(Api.FeaturedAlbums(P(l, "path"), 100));
+        return await Marked(Listed(P(j, "items")).Select(a => (object?)NormAlbum(a)).ToList());
     }
 
     public override async Task<JsObj> Search(string query, double offset, Ask ask, double limit = 50)
     {
-        var j = await WithFavs(Api.Search(query, limit, offset), ask);
+        var j = await WithFavs(Api.Search(query, limit, offset));
         var albums = Listed(Or(AndP(P(j, "albums"), "items"), new List<object?>()));
         var total = Or(AndP(P(j, "albums"), "totalNumberOfItems"), (double)albums.Count);
         var artists = offset != 0 ? [] : Take(Items(Or(AndP(P(j, "artists"), "items"), new List<object?>())), 12).Select(a => (object?)NormArtist(a)).ToList();
-        return Obj(("albums", await Marked(albums.Select(a => (object?)NormAlbum(a)).ToList(), ask)), ("artists", artists),
+        return Obj(("albums", await Marked(albums.Select(a => (object?)NormAlbum(a)).ToList())), ("artists", artists),
             ("total", total), ("has_more", offset + albums.Count < Js.ToNumber(total)), ("limit", limit));
     }
 
     public override async Task<JsObj> ArtistAlbums(string artistId, double offset, Ask ask, double limit = 50)
     {
         var arTask = Api.Artist(artistId);
-        var jTask = WithFavs(Api.ArtistAlbums(artistId, limit, offset), ask);
+        var jTask = WithFavs(Api.ArtistAlbums(artistId, limit, offset));
         await Task.WhenAll(arTask, jTask);
         var (ar, j) = (await arTask, await jTask);
         var albums = Listed(P(j, "items"));
         var total = NumOr(P(j, "totalNumberOfItems"), albums.Count);
-        return Obj(("artist", NormArtist(ar)), ("albums", await Marked(albums.Select(a => (object?)NormAlbum(a)).ToList(), ask)),
+        return Obj(("artist", NormArtist(ar)), ("albums", await Marked(albums.Select(a => (object?)NormAlbum(a)).ToList())),
             ("total", total), ("has_more", offset + albums.Count < total), ("limit", limit));
     }
 
@@ -477,7 +477,7 @@ internal sealed partial class TidalCatalogue : Catalogue
     {
         var a = await Api.Album(id);
         var tracks = await Api.AlbumTracks(id);
-        return Obj(("album", (await Marked([NormAlbum(a)], ask))[0]), ("tracks", tracks.Select(t => (object?)NormTrack(t, a)).ToList()), ("description", ""));
+        return Obj(("album", (await Marked([NormAlbum(a)]))[0]), ("tracks", tracks.Select(t => (object?)NormTrack(t, a)).ToList()), ("description", ""));
     }
 
     // ------------------------------------------------------------ rows in the library (the hooks, v0.8.44)
@@ -502,5 +502,5 @@ internal sealed partial class TidalCatalogue : Catalogue
     }
 
     /* The favourite on Tidal itself (its token refreshed here when due, v0.8.47). */
-    protected override async Task ApiFavourite(string id, bool on) => await Api.SetFavourite(UserId(), id, on);
+    protected override async Task ApiFavourite(string id, bool on) { await Api.SetFavourite(UserId(), id, on); FavouriteNow(id, on); }
 }

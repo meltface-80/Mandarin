@@ -51,7 +51,7 @@ internal abstract partial class Catalogue
     public virtual async Task<Dictionary<string, string>> WantedIds(Ask ask, bool fresh = false)
     {
         var o = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var id in await FavouriteIdSet(ask, fresh)) o[id] = "favourite";
+        foreach (var id in await FavouriteIdSet(fresh)) o[id] = "favourite";
         return o;
     }
 
@@ -322,7 +322,7 @@ internal abstract partial class Catalogue
      */
     public async Task<bool> Reconcile(string albumId, Ask ask)
     {
-        var fav = await IsFavourite(albumId, ask);
+        var fav = await IsFavourite(albumId);
         var kept = KeptInfo(albumId);
         if (kept != null && !Js.StrictEq(kept.Why, "purchase") && !fav)
         {
