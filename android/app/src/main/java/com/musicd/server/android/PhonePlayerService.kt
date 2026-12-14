@@ -174,7 +174,7 @@ class PhonePlayerService : MediaLibraryService() {
     /**
      * The format each track started in (true: the server's Opus), by its
      * address: the rest of a track fetched after a change of network must be
-     * the same file as its start. Kept for the playing track and the next.
+     * the same file as its start. A track ahead follows the new place (item 627, CachePlan.keepsForm).
      */
     private val pinned = ConcurrentHashMap<String, Boolean>()
 
@@ -864,11 +864,11 @@ class PhonePlayerService : MediaLibraryService() {
         // The server's queue, or the server's tracks in the phone's own list (v0.7.4).
         val live = player.mediaItemCount > 0 && (!localMode || serverItemsAhead())
         val next = if (live) upcoming(count) else emptyList()
-        // The playing track and the ones ahead keep their formats; the rest start afresh.
-        val keep = HashSet<String>()
-        player.currentMediaItem?.localConfiguration?.uri?.toString()?.let { keep += it }
-        next.filterNotNull().forEach { keep += it }
-        pinned.keys.retainAll(keep)
+        // What plays, and the next once the player reads it, keep their formats; one ahead keeps its only as a track starting now takes it, or wholly on the phone (item 627); the rest start afresh.
+        val playing = player.currentMediaItem?.localConfiguration?.uri?.toString()
+        val begun = next.firstOrNull().takeIf { player.duration > 0 && player.bufferedPosition >= player.duration }
+        val wants = Store.wantsOpus(this)
+        pinned.entries.removeIf { (url, opus) -> (url != playing && url !in next) || !CachePlan.keepsForm(url == playing, url == begun, opus, wants) { keyFor(url)?.let { StreamCache.complete(this, it) } == true } }
 
         val gen = ++fetchGen
         writer?.cancel()

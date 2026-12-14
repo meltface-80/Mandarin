@@ -81,4 +81,15 @@ object CachePlan {
      */
     fun variantOf(url: String): String =
         Regex("/stream/t\\d+\\.(orig|\\d+-\\d+)\\.").find(url)?.groupValues?.get(1) ?: ""
+
+    /**
+     * Whether a track keeps the form it is held to (the file itself or Opus) when the tracks ahead are looked at again
+     * (item 627). What plays ([playing]) and the next once the player has begun reading it ([begun]) keep theirs: the rest
+     * of a track must be the same file as its start. A track ahead keeps its form only while it is the one a track starting
+     * now takes ([heldOpus] == [wantsOpus]) or it is wholly on the phone in it ([whole]); otherwise it follows the new
+     * place. Before, the tracks ahead kept the form they were given at home, so leaving home sent each one not yet wholly
+     * fetched as the file itself over mobile data, with Opus chosen.
+     */
+    fun keepsForm(playing: Boolean, begun: Boolean, heldOpus: Boolean, wantsOpus: Boolean, whole: () -> Boolean): Boolean =
+        playing || begun || heldOpus == wantsOpus || whole()
 }
