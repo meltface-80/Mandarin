@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
-# (id, emoji, title, new in v1.3.15, what it is, how to set it up and use it)
+# (id, emoji, title, new in v1.3.16, what it is, how to set it up and use it)
 FEATURES = [
     # ---- Home and finding music
     ("home", "🏠", "Home", False,
@@ -49,7 +49,7 @@ FEATURES = [
      "server at 00:01 and kept all day.",
      "Nothing to set up: it sits at the right edge of the strip under Home's greeting, beside the tiles, with "
      "its own switch in **Settings → Setup → Home Screen**. 00:01 is in the server's time zone."),
-    ("timemachine", "🕰️", "Audio Time Machine", True,
+    ("timemachine", "🕰️", "Audio Time Machine", False,
      "Five tiles beside Random Album, each going by a date: On This Day offers an album; Turning, Time Drift, "
      "A Year Ago and Spin a Year play album after album.",
      "Choose where to play with the speaker button, then tap a tile. **Spin a Year**, **Time Drift**, **A Year "
@@ -85,7 +85,7 @@ FEATURES = [
      "In the Library, set **Focus** and **Sort**, then tap **Bookmarks** beside them and **Bookmark this view**, "
      "and name it. Open one from the same button, **☰ → Bookmarks** or Home's **Bookmarks** row; rename or "
      "delete it on the Bookmarks screen. Up to 50, kept on the server and in backups."),
-    ("shelf", "🗄️", "Shelf", True,
+    ("shelf", "🗄️", "Shelf", False,
      "A record shop's shelf: your albums' spines in a 3D row, narrowed by genre, artist, year, "
      "type, format or favourites, put in order, or spun to land anywhere.",
      "Its switch is in **Settings → Setup → Wall Display and Shelf**, under the wall display's (off on a new "
@@ -260,7 +260,7 @@ FEATURES = [
      "Queue** gives it back as you come home, to the **Default Home Zone**, or the zone that played last. A "
      "zone already playing goes on, and the queue stays on This phone. The server keeps them, the same for the "
      "web page and every phone, and in backups."),
-    ("radio", "📻", "Random Album Radio", True,
+    ("radio", "📻", "Random Album Radio", False,
      "When a device's queue is running out, a random album goes on the end: never one the radio "
      "played in the last six months. Switched on per device.",
      "Open **Settings → Audio Devices**, tap the device and switch on **Random album radio**. "
@@ -372,7 +372,7 @@ FEATURES = [
      "album has the service's mark at the top right, and Pitchfork's score at the top left. In the Android "
      "app, **Copy image** puts the card on the clipboard, to paste into a forum or a message, and "
      "**Download** saves it to Pictures/Mandarin; in a browser, **Share…** or **Download**."),
-    ("wall", "📺", "Wall display", True,
+    ("wall", "📺", "Wall display", False,
      "A full-screen now playing page for a TV, a tablet or a computer, whose browser shows only it; "
      "on a big TV, reviews and covers read from across the room.",
      "Open `http://<server-ip>:3500/display` on the screen. On a computer (a mouse) Mandarin's page and "
@@ -452,11 +452,13 @@ FEATURES = [
      "screen, it switches Offline mode on by itself. While offline, a small *Offline* pill sits at the top of "
      "the screen: tap it to see why (Offline mode, or the server can't be reached); Qobuz, Tidal, Pitchfork, "
      "History, Rescan library and Export library in the side menu say *Offline* for a moment."),
-    ("away", "🌍", "Away from home", False,
+    ("away", "🌍", "Away from home", True,
      "On mobile data the app reaches the server through its own Tailscale, by itself, with no ports opened. "
      "Away, only the phone plays: Opus 256 or original files.",
      "**Settings → Setup → Away from home** on the server: **Sign in to Tailscale**. Then in the app, the "
-     "same page: **This phone**. Open the app once at home. Details under "
+     "same page: **This phone**. Open the app once at home. With Opus (the default), the tracks ahead follow where "
+     "the phone is: leave home and any not yet wholly on the phone comes as Opus, not the original file; back home, "
+     "the file itself again. Details under "
      "[Away from home](#away-from-home-tailscale)."),
     # ---- Setup
     ("mandarin-os", "📀", "Mandarin OS", False,
@@ -497,7 +499,7 @@ FEATURES = [
      "computer's are kept, and the next scan finds the albums' files here (the same files: the same size, "
      "date and name), with their edits, favourites and plays. The copies of the database kept before a "
      "restore or a switch of builds are listed with the backups and restored the same way."),
-    ("qobuz", "🎼", "Qobuz", True,
+    ("qobuz", "🎼", "Qobuz", False,
      "Sign in with your Qobuz subscription: your favourites and purchases become albums here, and "
      "the Qobuz browser plays anything in the catalogue, streamed through the server.",
      "**Settings → Services → Qobuz**: sign in. Then **☰ → Qobuz** to search and play; **+** on a cover "
@@ -508,7 +510,7 @@ FEATURES = [
      "across restarts, so the browser's lists, search, new releases and an artist's albums open without waiting on "
      "Qobuz; they are asked again behind the scenes once a few minutes old, and change at once when you add or "
      "remove one here. Details under [Qobuz](#qobuz)."),
-    ("tidal", "🎵", "Tidal", True,
+    ("tidal", "🎵", "Tidal", False,
      "Sign in on tidal.com: your favourite albums become albums here, and the Tidal browser plays anything "
      "in the catalogue, in hi-res up to 24/192, streamed through the server.",
      "**Settings → Services → Tidal → Sign in on tidal.com**: sign in on Tidal's page, then copy the address of "
