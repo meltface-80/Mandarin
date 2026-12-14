@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## v1.3.16
+
+Away from home with Opus chosen, the tracks after the playing one now come as Opus rather than the original file over mobile data; the README and the Pages site show the newest versions from the releases themselves.
 
 - Fixed - Away from home with Opus chosen, the tracks after the playing one came as the original file over mobile data when the phone had left home with them not yet wholly fetched (item 627). At home the phone fetches the next tracks ahead as the file itself, and each kept that form after the phone left. Now, on leaving home, a track ahead follows the new place and comes as Opus, unless it is already wholly on the phone, when it plays from there with no data. The playing track, and the next once the player has begun reading it, finish in the form they started in, as before. Coming home, the tracks ahead come as the file itself again.
 - Changed - The README and the Pages site show the newest Mandarin (the server and the Android app), Mandarin OS and Mandarin Bridge from the releases themselves (item 626), so a release no longer needs them edited. The README's versions are badges that read the newest release of each; on the site, the home page's badges, the Downloads page's versions, Mandarin OS's files and release, the Bridge's one-command install, and the versions on Install, Mandarin OS and Mandarin Bridge are brought up to the newest release of each as the page opens (GitHub asked once an hour at most), in every language. With no answer from GitHub a page shows the versions it was written with; what is about an older version on purpose ("From 0.1.4") is left alone.
