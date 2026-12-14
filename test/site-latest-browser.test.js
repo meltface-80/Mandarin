@@ -40,6 +40,14 @@ const stub = (fail) => `(() => {
   try { localStorage.removeItem("mandarin-latest"); } catch (e) {}
 })();`;
 
+// The versions the pages were written with (the home page's badges): each release changes them, so they are read here.
+const INDEX = fs.readFileSync(path.join(DOCS, "index.html"), "utf8");
+const written = (kind) => INDEX.match(new RegExp(`<span class="badge" data-latest="${kind}">([^<]*)</span>`))[1];
+const BADGES = ["server", "bridge", "os"].map(written);
+const v = (kind) => written(kind).match(/\d+\.\d+\.\d+/)[0];
+const esc = (s) => s.replace(/\./g, "\\.");
+const OS = esc(v("os")), BRIDGE = esc(v("bridge")), SERVER = esc(v("server"));
+
 const WORDS = { fr: { "site.language": "Langue" } };
 
 function serve() {
@@ -83,7 +91,7 @@ test("the site's versions are the newest releases'", { skip, timeout: 120000 }, 
     assert.match(dl.links, /releases\/download\/mandarin-os-v7\.6\.5\/mandarin-os-7\.6\.5-x64\.img\.xz/, "downloads: the OS file");
     assert.match(dl.links, /mandarin-bridge-v5\.4\.3/, "downloads: the Bridge release");
     assert.match(dl.text, /mandarin-bridge-v5\.4\.3/, "downloads: the Bridge's one command");
-    assert.doesNotMatch(dl.text + dl.links, /0\.1\.21|0\.3\.26|v1\.3\.15 ·/, "downloads: nothing older left (its pager names What's new's version)");
+    assert.doesNotMatch(dl.text + dl.links, new RegExp(`${OS}|${BRIDGE}|v${SERVER} ·`), "downloads: nothing older left (its pager names What's new's version)");
 
     const install = await read(await b.page(site.base + "/install.html", { init: stub(false) }));
     assert.ok(install.text.includes("Mandarin Bridge v5.4.3 with Mandarin v9.8.7"), "install: the numbered releases");
@@ -93,11 +101,11 @@ test("the site's versions are the newest releases'", { skip, timeout: 120000 }, 
     assert.ok(os.text.includes("Version 7.6.5."), "mandarin-os: its version");
     assert.match(os.text, /reinstall 7\.6\.5 once/, "mandarin-os: reinstall the newest");
     for (const s of ["From 0.1.4", "0.1.3 or earlier", "From 0.1.16"]) assert.ok(os.text.includes(s), "mandarin-os: kept " + s);
-    assert.doesNotMatch(os.text + os.links, /0\.1\.21/, "mandarin-os: nothing older left");
+    assert.doesNotMatch(os.text + os.links, new RegExp(OS), "mandarin-os: nothing older left");
 
     const bridges = await read(await b.page(site.base + "/bridges.html", { init: stub(false) }));
     assert.ok(bridges.text.includes("Get Mandarin Bridge v5.4.3"), "bridges: the newest Bridge to get");
-    assert.doesNotMatch(bridges.text + bridges.links, /0\.3\.26/, "bridges: nothing older left");
+    assert.doesNotMatch(bridges.text + bridges.links, new RegExp(BRIDGE), "bridges: nothing older left");
 
     // In French (the real dictionary writes the page's words, and its versions, again): the newest again.
     const fr = await b.page(site.base + "/downloads.html", { init: stub(false) });
@@ -107,11 +115,11 @@ test("the site's versions are the newest releases'", { skip, timeout: 120000 }, 
     const inFrench = await read(fr);
     assert.equal(await fr.eval(`document.documentElement.getAttribute("data-lang")`), "fr");
     assert.match(inFrench.text, /Mandarin OS 7\.6\.5/, "French: the newest OS");
-    assert.doesNotMatch(inFrench.text, /0\.1\.21|0\.3\.26/, "French: nothing older left");
+    assert.doesNotMatch(inFrench.text, new RegExp(`${OS}|${BRIDGE}`), "French: nothing older left");
 
     // No answer from GitHub: the pages as written.
     const off = await read(await b.page(site.base + "/index.html", { init: stub(true) }));
-    assert.deepEqual(off.badges, ["v1.3.15", "Mandarin Bridge v0.3.26", "Mandarin OS 0.1.21"], "offline: the badges as written");
+    assert.deepEqual(off.badges, BADGES, "offline: the badges as written");
   } finally {
     await b.close();
     await site.stop();
