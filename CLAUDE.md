@@ -46,12 +46,12 @@ The migration to C# is done; its branch, `migration`, is now `dev`.
 2. Tested (`npm run check` and the C# suite green, each test shown failing once), it goes into `dev` by a pull request you open and merge yourself. No version change on these merges: what each changes goes in CHANGELOG.md under `## Unreleased`.
 3. I update my install from `dev`: Mandarin OS's test image (the `test-os` pre-release) and its in-app updates, and the Android app from the `test-android` pre-release. Tell me how to update when there is something new on it.
 4. When all the work is done I'll tell you to bump the version. It is two jobs, release first so the new versions are out quickly:
-   * **Release.** On one branch into `dev`: the version everywhere it is shown (server, Android `versionName`/`versionCode`), `## Unreleased` renamed to the version, the release's backup goldens, and the README's version and its New in section. Then `dev` to main, the Release workflow for that version, the APK published by the Android workflow, and main back into `dev`.
-   * **Pages sweep.** Then, on a second branch into `dev`: the Pages site (`docs/`) brought fully up to date with everything since the last version, in all nine languages (What's new, the features list, version numbers and download links), and `dev` to main again so the site shows it.
+   * **Release.** On one branch into `dev`: the version everywhere it is shown (server, Android `versionName`/`versionCode`), `## Unreleased` renamed to the version, the release's backup goldens, and the README's New in section (the README's badges and the site's versions and download links follow the newest releases by themselves). Then `dev` to main, the Release workflow for that version, the APK published by the Android workflow, and main back into `dev`.
+   * **Pages sweep.** Then, on a second branch into `dev`: the Pages site (`docs/`) brought fully up to date with everything since the last version, in all nine languages (What's new and the features list), and `dev` to main again so the site shows it.
 5. Mark a `bug-list.md` item Fixed only when I say so.
 6. Each change to Mandarin Bridge (Android, Linux, the Pi's) raises its patch number on its own branch: `versionName` and
    `versionCode` in `bridge/android/app/build.gradle.kts` (0.3.1, then 0.3.2, …), its entries under that version in
-   `bridge/CHANGELOG.md`, and the README's and the Pages site's Bridge version and download links to match.
+   `bridge/CHANGELOG.md`; the README and the Pages site show the newest Bridge release by themselves.
 7. Each change to Mandarin OS (`os/`) raises its patch number on its own branch (0.1.0, then 0.1.1, …): `os/VERSION`,
    which the installer, the system page and the image's file name show, so a stick written for testing says which it
    is; its entries under that version in `os/CHANGELOG.md`. os-image.yml's version job refuses a pull request without it.
