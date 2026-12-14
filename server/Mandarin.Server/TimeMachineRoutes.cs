@@ -2,7 +2,7 @@
 // the settings (Settings → Audio Time Machine), the rules being TimeMachine.cs's. The day is the library's (LibState.Day,
 // turning over at 00:01 on the server's clock, as Album of the day does):
 //   GET  /api/time-machine                        { day, tiles: [{ id, on, count?, label?, line? }] }, in the owner's order
-//   GET  /api/time-machine/pick?tile=otd|turning|drift|ago|spin
+//   GET  /api/time-machine/pick?tile=otd|turning|drift|ago|spin   (a tap of all but On This Day plays on: TimeMachineRun.cs)
 //                                                 { tile, album, line } — album null with `said` (why) when there is none
 //   GET  /api/settings/time-machine               { settings, genres: [{ name, albums }], days: { known, total }, drift: { at, line } }
 //   GET  …also presets: [6 × null or { name }], preset: the one in use, 1–6 or null (TimeMachinePresets.cs, item 614)
@@ -41,23 +41,6 @@ internal static partial class Library
     private static void SetDriftAt(SqliteConnection c, TimeMachineSettings cfg, DateOnly at) =>
         SetSetting(c, TimeMachine.DriftKey, new JsonObject { ["at"] = at.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), ["from"] = cfg.DriftFrom });
 
-    /// <summary>A Year Ago: the albums of [pool] played on this day in the years before (± the days either side when widened), each with its play.</summary>
-    private static (List<(Album Al, long Ts)> Albums, bool Widened) YearAgo(SqliteConnection c, List<Album> pool, DateOnly today, bool widen)
-    {
-        if (Long(Rows(c, "SELECT MIN(ts) FROM plays")[0][0]) is not long first) return ([], false);
-        var firstYear = DateTimeOffset.FromUnixTimeMilliseconds(first).LocalDateTime.Year;
-        var ids = pool.ToDictionary(a => a.Id);
-        foreach (var wide in widen ? new[] { 0, TimeMachine.Wide } : [0])
-        {
-            var last = new Dictionary<long, long>();
-            foreach (var (from, to) in TimeMachine.AgoWindows(today, firstYear, wide))
-                foreach (var r in Rows(c, "SELECT album_id, MAX(ts) FROM plays WHERE ts >= $1 AND ts < $2 AND +album_id IS NOT NULL GROUP BY +album_id", LocalMs(from), LocalMs(to.AddDays(1))))
-                    if (r[0] is long id && Long(r[1]) is long ts && ids.ContainsKey(id) && (!last.TryGetValue(id, out var was) || ts > was)) last[id] = ts;
-            if (last.Count > 0) return (last.Select(x => (ids[x.Key], x.Value)).ToList(), wide > 0);
-        }
-        return ([], widen);
-    }
-
     private static Task<bool> TimeMachineTiles(HttpContext ctx, Snapshot s, LibState st)
     {
         using var c = Db.Open();
@@ -85,7 +68,7 @@ internal static partial class Library
                     t["line"] = at.ToString("MMM yyyy", CultureInfo.InvariantCulture); t["at"] = at.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                     break;
                 case "ago":
-                    t["count"] = YearAgo(c, TimeMachine.Pool(s.Shown, cfg, dated: false), today, cfg.Widen).Albums.Count;
+                    t["count"] = YearAgo(c, TimeMachine.Pool(s.Shown, cfg, dated: false), today).Albums.Count;   // that day a year ago (item 621)
                     break;
                 case "spin":
                     t["count"] = TimeMachine.Years(pool).Count;
@@ -149,8 +132,9 @@ internal static partial class Library
             }
             case "ago":
             {
-                var (albums, _) = YearAgo(c, TimeMachine.Pool(s.Shown, cfg, dated: false), today, cfg.Widen);
-                if (albums.Count == 0) return None("Nothing was played on " + TimeMachine.Said(today, false) + " in the years before");
+                var (albums, ready) = YearAgo(c, TimeMachine.Pool(s.Shown, cfg, dated: false), today);
+                if (!ready) return None(YearAgoNotYet(c));
+                if (albums.Count == 0) return None("Nothing was played on " + TimeMachine.Said(today.AddYears(-1)));
                 var p = Fresh(tile, albums, x => x.Al);
                 return Chosen(p.Al, "You played it on " + TimeMachine.Said(DateOnly.FromDateTime(DateTimeOffset.FromUnixTimeMilliseconds(p.Ts).LocalDateTime)));
             }

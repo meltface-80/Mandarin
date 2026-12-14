@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Changed - The Audio Time Machine's tiles play on (item 621), on the page and in the Android app. One tap of Spin a Year, Time Drift, A Year Ago or Turning plays an album at once in the zone chosen and goes on playing albums by the tile's rule, another on the end of the queue as each comes to its last seconds, until the room is stopped or something else is played (an album only queued after it lets it go on). Spin a Year picks a year and plays its albums; tapped again, it spins another year. Time Drift plays the albums in the order they came out, its clock moving on with each. Turning plays the albums reaching a birthday set in the settings, the soonest first. A Year Ago plays what was played on this day a year ago, in the order it was first played that day, and nothing until Mandarin's first play is a year old (a tap says the day it begins). No album is played twice in one run; a run with none left ends. Random Album Radio waits while one plays. On This Day's tap offers one album, as before; it alone now looks to the days either side.
 - Fixed - A browser test of the page's errors in the log failed now and then (item 620): it read the log as soon as the refused promise was in it, before the last of the page's three errors, written a moment later, had arrived. It waits for all three now; what it checks is the same.
 
 ## v1.3.14

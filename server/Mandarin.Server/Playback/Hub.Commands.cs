@@ -10,6 +10,9 @@ internal sealed partial class Hub
 {
     private static HubError NoRoom() => new(500, "That room isn't available");
 
+    /// <summary>A zone's queue replaced by something played, and a zone stopped (by its zone id): what plays on stops there.</summary>
+    public event Action<string>? OnReplaced, OnStopped;
+
     /*
      * Put tracks on a zone. how: "play_now" (replace the queue and play),
      * "add_next" (after the current track), "queue" (at the end; starts
@@ -17,6 +20,7 @@ internal sealed partial class Hub
      */
     public Task<JsonObject> Enqueue(string zoneId, List<PlayItem> items, string how, double startAt = 0, double seconds = 0)
     {
+        if (how == "play_now") OnReplaced?.Invoke(Zone(zoneId)?.ZoneId ?? zoneId);   // something else played: a Time Machine run ends (item 621)
         if (Phones.IsPhoneId(zoneId)) return Task.FromResult(Phones.Enqueue(zoneId, items, how, startAt, seconds));
         if (IsUpnp(zoneId)) return UpnpEnqueue(zoneId, items, how, startAt, seconds);
         return SonosEnqueue(zoneId, items, how, startAt, seconds);
@@ -24,6 +28,7 @@ internal sealed partial class Hub
 
     public Task Control(string zoneId, string command)
     {
+        if (command == "stop") OnStopped?.Invoke(Zone(zoneId)?.ZoneId ?? zoneId);   // stopped: a Time Machine run ends (item 621)
         if (Phones.IsPhoneId(zoneId)) { Phones.Control(zoneId, command); return Task.CompletedTask; }
         if (IsUpnp(zoneId)) return UpnpControl(zoneId, command);
         return SonosControl(zoneId, command);

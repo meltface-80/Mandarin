@@ -7,7 +7,7 @@
 //  - Turning: albums that reach a birthday the owner marks (10, 25, 40, 50 years) in the coming week (the month, when
 //    the week has none), the tile named for the birthday most of them reach;
 //  - Time Drift: the albums in the order they came out, from a year the owner sets, each one moving the clock on;
-//  - A Year Ago: what was played on this day in the years before (widened as On This Day is);
+//  - A Year Ago: what was played on this day a year ago (item 621: nothing until Mandarin has played for a year);
 //  - Spin a Year: a year at random, an album of it.
 //
 // Every tile keeps to the years and the genres the owner sets, and to the library's own albums unless Qobuz's and
@@ -167,18 +167,6 @@ internal static class TimeMachine
         foreach (var al in pool)
             if (DateOf(al) is { } d) { if (!years.TryGetValue(d.Year, out var l)) years[d.Year] = l = []; l.Add(al); }
         return years;
-    }
-
-    /// <summary>A Year Ago: the windows, for each year before [today] back to [firstYear], of its same day, ± [wide] days.</summary>
-    public static List<(DateOnly From, DateOnly To)> AgoWindows(DateOnly today, int firstYear, int wide)
-    {
-        var w = new List<(DateOnly, DateOnly)>();
-        for (var y = today.Year - 1; y >= firstYear; y--)
-        {
-            var same = today.AddYears(y - today.Year);
-            w.Add((same.AddDays(-wide), same.AddDays(wide)));
-        }
-        return w;
     }
 
     /// <summary>A day as the tiles say it: "11 December 1973", or "11 Dec" short.</summary>
