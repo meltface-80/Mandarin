@@ -33,6 +33,12 @@ object TimeMachineTiles {
     /** The tiles' own names, in the server's first order (TimeMachine.TileIds). */
     val NAMES = linkedMapOf("otd" to "On This Day", "turning" to "Turning", "drift" to "Time Drift", "ago" to "A Year Ago", "spin" to "Spin a Year")
     val COUNTED = setOf("otd", "turning", "ago")
+    /** The tiles whose tap plays on (item 621: the server's Library.RunTiles); On This Day's offers one album. */
+    val PLAYS_ON = setOf("spin", "drift", "ago", "turning")
+    const val PLAY_PATH = "/api/time-machine/play"
+
+    /** What POST [PLAY_PATH] is sent: tile [id] played on in [zone]. */
+    fun playBody(id: String, zone: String): JSONObject = JSONObject().put("tile", id).put("zone_or_output_id", zone)
 
     /** The tiles in the owner's order, those the app knows. */
     fun parse(j: JSONObject?): List<TmTile> {

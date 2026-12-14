@@ -113,6 +113,7 @@ internal sealed partial class Hub
         var hub = new Hub(config, log) { Store = new QueueStore(log) };
         Current = hub;
         History.Wire(hub);
+        TimeMachineRuns.Wire(hub);   // the Time Machine's tiles playing on (item 621)
         ListenHistory.Wire(hub);   // Listening History (item 552)
         await hub.RestoreQueues();
         hub.StartSonos();

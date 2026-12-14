@@ -315,7 +315,7 @@
         "greeting-date": { "kind": "shows", "when": "the greeting is on (Settings → Home Screen)" },
         "greeting": { "kind": "shows", "when": "the greeting is on" },
         "random-album": { "kind": "action", "label": "Random Album", "when": "Random Album is on (Settings → Home Screen)" },
-        "tm-tile": { "kind": "action", "label": "{tile}", "each": true, "when": "an Audio Time Machine tile switched on (Settings → Audio Time Machine, item 611): On This Day, Turning, Time Drift, A Year Ago, Spin a Year, beside Random Album in the strip's two rows of three" },
+        "tm-tile": { "kind": "action", "label": "{tile}", "each": true, "when": "an Audio Time Machine tile switched on (Settings → Audio Time Machine, item 611): On This Day, Turning, Time Drift, A Year Ago, Spin a Year, beside Random Album in the strip's two rows of three; On This Day's tap offers an album, the others' play on in the zone by their rule until stopped or something else is played (item 621)" },
         "tm-icon": { "kind": "shows", "each": true, "when": "an Audio Time Machine tile switched on" },
         "tm-name": { "kind": "shows", "each": true, "when": "an Audio Time Machine tile switched on" },
         "tm-count": { "kind": "shows", "each": true, "when": "On This Day, Turning or A Year Ago with albums to choose from today: how many" },
