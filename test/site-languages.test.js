@@ -100,7 +100,10 @@ test("the Features page is what tools/docs/features.py writes, each card marked"
 
 test("the README is short and sends readers to the site", () => {
   const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
-  assert.match(readme, /^# Mandarin — v\d+\.\d+\.\d+$/m);
+  assert.match(readme, /^# Mandarin$/m);
+  // Each version comes from its newest release (item 626): a badge per kind, no version written by hand.
+  for (const kind of ["Server", "OS", "Bridge"]) assert.ok(readme.includes("&filter=Mandarin%20" + kind + "%20*)"), kind + "'s badge");
+  assert.doesNotMatch(readme, /mandarin-(os|bridge)-v?\d+\.\d+\.\d+/, "no OS or Bridge version by hand");
   assert.match(readme, /\[!?[^\]]*\]\(https:\/\/meltface-80\.github\.io\/Mandarin\/\)/, "the site, linked");
   assert.match(readme, /<a href="https:\/\/buymeacoffee\.com\/musicd_projects"><img [^>]*alt="Buy Me a Coffee"/);
   assert.ok(readme.indexOf("buymeacoffee") < readme.indexOf("## "), "the button near the top");

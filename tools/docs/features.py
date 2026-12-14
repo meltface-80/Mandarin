@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
-# (id, emoji, title, new in v1.3.14, what it is, how to set it up and use it)
+# (id, emoji, title, new in v1.3.15, what it is, how to set it up and use it)
 FEATURES = [
     # ---- Home and finding music
     ("home", "🏠", "Home", False,
@@ -27,12 +27,12 @@ FEATURES = [
      "**Add to Home**: it goes to the top of Home as a row under the pill's name, its title opening all its "
      "albums, whose **⋯** plays them all, queues them or selects some. Sections are kept on the server, for "
      "every device and in backups."),
-    ("touch", "👆", "Phones and tablets", True,
+    ("touch", "👆", "Phones and tablets", False,
      "Laid out as the Android app: a bar at the foot of every screen (Menu, Home, Library, Artists, "
      "Shelf, Search), the mini player docked on it.",
      "Nothing to set up: a phone or tablet gets it in the browser, the iPhone home-screen app and the "
      "Android app. A computer's browser shows the Wall Display instead (see Wall display). Shelf is in the "
-     "bar while it is switched on (**Settings → Setup → Shelf**). **☰**, the bar's first button, opens the "
+     "bar while it is switched on (**Settings → Setup → Wall Display and Shelf**). **☰**, the bar's first button, opens the "
      "side menu from any screen. Tap Home or Library again to go back to the top; Search opens its field "
      "across the screen. The mini player is docked on the bar, edge to edge, its progress along its top. A "
      "tablet (a screen whose short side is 600 or more) is laid out as the app's tablet: Home's rows one line "
@@ -50,13 +50,18 @@ FEATURES = [
      "Nothing to set up: it sits at the right edge of the strip under Home's greeting, beside the tiles, with "
      "its own switch in **Settings → Setup → Home Screen**. 00:01 is in the server's time zone."),
     ("timemachine", "🕰️", "Audio Time Machine", True,
-     "Five tiles beside Random Album under the greeting, each choosing an album by its date: On This Day, "
-     "Turning, Time Drift, A Year Ago and Spin a Year.",
-     "Choose where to play with the speaker button, then tap a tile; the album comes with why it was chosen, "
-     "to **Play now**, **Play next** or **Queue**. **On This Day** came out on today's date in any year; "
-     "**Turning** reaches a birthday you mark this week; **Time Drift** plays the albums in the order they "
-     "came out, each moving its clock on; **A Year Ago** is what you played on this day; **Spin a Year** "
-     "picks a year, then an album from it. A tile's corner says how many it has to choose from today. In "
+     "Five tiles beside Random Album, each going by a date: On This Day offers an album; Turning, Time Drift, "
+     "A Year Ago and Spin a Year play album after album.",
+     "Choose where to play with the speaker button, then tap a tile. **Spin a Year**, **Time Drift**, **A Year "
+     "Ago** and **Turning** play an album at once and go on, the next put on the end of the queue as each comes to "
+     "its last seconds, until the room is stopped or something else is played; no album comes twice in one run, "
+     "and Random Album Radio waits meanwhile. **Spin a Year** picks a year and plays its albums (tap it again for "
+     "another year); **Time Drift** plays the albums in the order they came out, its clock moving on with each; "
+     "**Turning** plays those reaching a birthday you mark, the soonest first; **A Year Ago** plays what you "
+     "played on this day a year ago, in the order you first played it (nothing until Mandarin's first play is a "
+     "year old: a tap says the day it begins). **On This Day** offers one album that came out on today's date in "
+     "any year (or the days either side, when today has none), with why it was chosen, to **Play now**, **Play "
+     "next** or **Queue**. A tile's corner says how many it has to choose from today. In "
      "**Settings → Audio Time Machine**: the tiles' order and switches, the years and genres every tile "
      "keeps to (the genres a list of tick boxes, saved with **Save**), Time Drift's first year and pace, the "
      "birthdays Turning marks, and how many albums know their release day, with **Look up** to ask now; "
@@ -83,8 +88,8 @@ FEATURES = [
     ("shelf", "🗄️", "Shelf", True,
      "A record shop's shelf: your albums' spines in a 3D row, narrowed by genre, artist, year, "
      "type, format or favourites, put in order, or spun to land anywhere.",
-     "Its switch is **Settings → Setup → Shelf** (off on a new install); off, it is off entirely and not "
-     "offered. Open **☰ → Shelf**, **Shelf** in a phone's or tablet's row, `http://<server-ip>:3500/shelf`, "
+     "Its switch is in **Settings → Setup → Wall Display and Shelf**, under the wall display's (off on a new "
+     "install); Shelf has no Settings page of its own. Off, it is off entirely and not offered. Open **☰ → Shelf**, **Shelf** in a phone's or tablet's row, `http://<server-ip>:3500/shelf`, "
      "or **Shelf ›** on the wall display; the Android app draws it itself. Swipe for one album, swipe and "
      "hold to keep turning, flick to spin; tap a spine to bring it to the front, and the one in front to "
      "open the album: the library's own album page, in the Shelf's room, with its track times, the heart, "
@@ -235,7 +240,7 @@ FEATURES = [
      "chooses where it's kept: any folder the server can write to. A new pack is published each week and "
      "fetched by itself."),
     # ---- Playing
-    ("nowplaying", "▶️", "Now playing", True,
+    ("nowplaying", "▶️", "Now playing", False,
      "Cover, track, transport, volume, the queue and history, and a badge saying what the device is "
      "being sent. An optional waveform seek bar is drawn from the audio.",
      "Tap the bar at the bottom of the screen. The waveform is off until you switch on "
@@ -255,11 +260,12 @@ FEATURES = [
      "Queue** gives it back as you come home, to the **Default Home Zone**, or the zone that played last. A "
      "zone already playing goes on, and the queue stays on This phone. The server keeps them, the same for the "
      "web page and every phone, and in backups."),
-    ("radio", "📻", "Random Album Radio", False,
+    ("radio", "📻", "Random Album Radio", True,
      "When a device's queue is running out, a random album goes on the end: never one the radio "
      "played in the last six months. Switched on per device.",
      "Open **Settings → Audio Devices**, tap the device and switch on **Random album radio**. "
-     "**⋯ → Radio** on an album plays it and switches radio on for that device."),
+     "**⋯ → Radio** on an album plays it and switches radio on for that device. While an Audio Time Machine "
+     "tile plays on in that room, the radio waits."),
     ("sonos", "🔈", "Sonos", False,
      "Play, queue, play next, shuffle, repeat and volume for each Sonos room, and grouping and "
      "ungrouping rooms. Sonos plays up to 24-bit / 48 kHz; Mandarin converts anything above.",
@@ -371,8 +377,8 @@ FEATURES = [
      "on a big TV, reviews and covers read from across the room.",
      "Open `http://<server-ip>:3500/display` on the screen. On a computer (a mouse) Mandarin's page and "
      "Shelf open it by themselves; with it switched off, a page says to turn it on from a phone, a tablet "
-     "or the app. Its switch (on by default) and options are in **Settings → Setup → Wall Display**; off, "
-     "it is off entirely. Tap the screen for its controls; on a TV or tablet, **Shelf ›** opens Shelf."),
+     "or the app. Its switch (on by default) and options are in **Settings → Setup → Wall Display and Shelf**, "
+     "Shelf's switch under them; off, it is off entirely. Tap the screen for its controls; on a TV or tablet, **Shelf ›** opens Shelf."),
     # ---- The Android app
     ("android", "📱", "The Android app", False,
      "Mandarin's interface drawn natively by the app, which finds the server home or away and asks again when it's "
@@ -460,7 +466,7 @@ FEATURES = [
      "Mandarin is then at `http://<box address>:3500` and the system page at `http://<box address>/`: storage and USB drives, "
      "the network, Mandarin Bridge, the logs, restart and shut down. It updates itself in place, and goes back by "
      "itself to the version that worked if a new one doesn't start."),
-    ("ui", "🎨", "UI Settings", True,
+    ("ui", "🎨", "UI Settings", False,
      "Text sizes (up to +50%), grid layout (Auto, 3 or 2 columns, or List) and tile size, saved on each "
      "device.",
      "Open **Settings → Setup → UI Settings** and pick from each list; it applies at once."),
@@ -491,15 +497,18 @@ FEATURES = [
      "computer's are kept, and the next scan finds the albums' files here (the same files: the same size, "
      "date and name), with their edits, favourites and plays. The copies of the database kept before a "
      "restore or a switch of builds are listed with the backups and restored the same way."),
-    ("qobuz", "🎼", "Qobuz", False,
+    ("qobuz", "🎼", "Qobuz", True,
      "Sign in with your Qobuz subscription: your favourites and purchases become albums here, and "
      "the Qobuz browser plays anything in the catalogue, streamed through the server.",
      "**Settings → Services → Qobuz**: sign in. Then **☰ → Qobuz** to search and play; **+** on a cover "
      "adds an album to your Qobuz favourites (a **✓** once added) and so to the library, as does "
      "the **+** before **Play Now** on its page, or **⋯ → Add to Qobuz favourites**; once added, the heart takes the +'s place. A Qobuz track is upsampled, or made DSD, as your own files are, "
      "by each device's **Sound** settings. A hi-res track goes at hi-res to a player that takes it as it is; any "
-     "other (a Sonos room, a 16/44.1 DAC) gets Qobuz's CD stream untouched. Details under [Qobuz](#qobuz)."),
-    ("tidal", "🎵", "Tidal", False,
+     "other (a Sonos room, a 16/44.1 DAC) gets Qobuz's CD stream untouched. Your favourites are kept on the server, "
+     "across restarts, so the browser's lists, search, new releases and an artist's albums open without waiting on "
+     "Qobuz; they are asked again behind the scenes once a few minutes old, and change at once when you add or "
+     "remove one here. Details under [Qobuz](#qobuz)."),
+    ("tidal", "🎵", "Tidal", True,
      "Sign in on tidal.com: your favourite albums become albums here, and the Tidal browser plays anything "
      "in the catalogue, in hi-res up to 24/192, streamed through the server.",
      "**Settings → Services → Tidal → Sign in on tidal.com**: sign in on Tidal's page, then copy the address of "
@@ -508,6 +517,7 @@ FEATURES = [
      "player that takes it as it is; any other gets Tidal's CD stream untouched. "
      "Then **☰ → Tidal** to search and play; **+** on a cover adds an album to your Tidal favourites "
      "(a **✓** once added) and so to the library, as does **⋯ → Add to Tidal favourites** on its page. "
+     "Your favourites are kept, as Qobuz's are, so the browser's lists open without waiting on Tidal. "
      "Details under [Tidal](#tidal)."),
     ("default-service", "🎯", "Default service", False,
      "Qobuz or Tidal as your default service: an artist's page lists its albums of theirs you don't have, and "
