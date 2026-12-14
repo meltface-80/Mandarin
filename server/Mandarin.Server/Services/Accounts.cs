@@ -47,7 +47,7 @@ internal abstract partial class Catalogue
 
 internal sealed partial class QobuzCatalogue
 {
-    protected override void ForgetAnswers() => Api.Cache.Clear();
+    protected override void ForgetAnswers() { Api.Cache.Clear(); ForgetFavourites(); }
 
     /* A stable id for this server, as Qobuz's "device" in the reports (index.js deviceId): made once, kept. */
     private object? DeviceId()
@@ -80,7 +80,7 @@ internal sealed partial class QobuzCatalogue
             ("credential", Js.Truthy(cred) ? Obj(("id", P(cred, "id")), ("label", P(cred, "label")), ("parameters", P(cred, "parameters"))) : null),
             ("device", Js.Truthy(device) ? Obj(("id", P(device, "id"))) : null));
         Extras.SavedSettings.SetSetting(Id, Obj(("token", token), ("user", u), ("since", NowMs())));
-        Api.Cache.Clear();
+        ForgetAnswers();
         var offer = AndP(u["subscription"], "offer");
         Server.Log($"[qobuz] signed in as {new Personal(Js.Str(u["login"]))}{(Js.Truthy(offer) ? " (" + Js.Str(offer) + ")" : "")}");
         await Changed();
@@ -91,7 +91,7 @@ internal sealed partial class QobuzCatalogue
 
 internal sealed partial class TidalCatalogue
 {
-    protected override void ForgetAnswers() => Api.Cache.Clear();
+    protected override void ForgetAnswers() { Api.Cache.Clear(); ForgetFavourites(); }
 
     /* A sign-in under way (index.js pending): the device's code, the link and the code shown, when it expires, how often Tidal is asked, what went wrong. */
     private sealed class SignInUnderWay
@@ -228,7 +228,7 @@ internal sealed partial class TidalCatalogue
             Extras.SavedSettings.SetSetting(Id, a);
         }
         catch (Exception) { /* the page shows less */ }
-        Api.Cache.Clear();
+        ForgetAnswers();
         Server.Log($"[tidal] signed in as {new Personal(Js.Str(Or(Or(user["email"], user["username"]), userId)))}");
         await Changed();
         await Extras.Taste.AfterSignIn();

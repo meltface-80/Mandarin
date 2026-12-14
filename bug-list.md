@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 623 | Streaming services' favourites kept, so album views open without waiting on Qobuz or Tidal: asked once, kept on disk, changed here at once, asked again behind the answer | `623-favourites-kept` | In progress |
 | 622 | Shelf's switch on the Wall Display settings page, named Wall Display and Shelf; no Shelf page of its own (page and app) | `622-wall-display-and-shelf` | In progress |
 | 624 | One shade of charcoal on every screen, page and app: Settings, Pitchfork, the service browsers, sign-in, the wall display and the switched-off pages on the palette's ground | `624-one-charcoal` | In progress |
 | 621 | The Audio Time Machine's tiles play on: one tap of Spin a Year (a random year, its albums; tapped again, another year), Time Drift, A Year Ago (that day's albums a year back; nothing until a year of use) or Turning plays albums by its rule until stopped or something else is played | `621-time-machine-plays-on` | In progress |
