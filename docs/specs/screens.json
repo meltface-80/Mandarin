@@ -155,7 +155,7 @@
         "home": { "kind": "action", "label": "Home" },
         "library": { "kind": "action", "label": "Library" },
         "artists": { "kind": "action", "label": "Artists" },
-        "shelf": { "kind": "action", "label": "Shelf", "when": "Shelf is switched on (Settings → Setup → Shelf), and not offline" },
+        "shelf": { "kind": "action", "label": "Shelf", "when": "Shelf is switched on (Settings → Setup → Wall Display and Shelf), and not offline" },
         "search": { "kind": "action", "label": "Search" }
       }
     },
@@ -708,7 +708,7 @@
       }
     },
     "settings-setup": {
-      "page": "Settings' Setup: Back, Setup, a row a page (Smart Picks, Home Screen, UI Settings, Wall Display, Shelf, the app's Downloads, Away from home)",
+      "page": "Settings' Setup: Back, Setup, a row a page (Smart Picks, Home Screen, UI Settings, Wall Display and Shelf, the app's Downloads, Away from home)",
       "native": ["android/app/src/main/java/com/musicd/server/android/SettingsScreen.kt"],
       "preview": false,
       "items": {
@@ -777,7 +777,7 @@
       }
     },
     "settings-display": {
-      "page": "Settings' Wall Display (in Setup): Back, its title; the wall display on or off, and how often it turns over, with the seconds beside it",
+      "page": "Settings' Wall Display and Shelf (in Setup): Back, its title; the wall display on or off, and how often it turns over, with the seconds beside it; under them Shelf on or off (item 622: Shelf has no page of its own)",
       "native": ["android/app/src/main/java/com/musicd/server/android/SettingsSetup.kt"],
       "preview": false,
       "items": {
@@ -786,19 +786,8 @@
         "name": { "kind": "shows", "each": true },
         "info": { "kind": "action", "label": "About {setting}", "each": true },
         "enabled": { "kind": "action", "label": "Wall display" },
-        "seconds": { "kind": "action", "label": "Display rotation interval in seconds" }
-      }
-    },
-    "settings-shelf": {
-      "page": "Settings' Shelf (in Setup): Back, its title; Shelf on or off",
-      "native": ["android/app/src/main/java/com/musicd/server/android/SettingsSetup.kt"],
-      "preview": false,
-      "items": {
-        "back": { "kind": "action", "label": "Back to settings" },
-        "heading": { "kind": "shows" },
-        "name": { "kind": "shows", "each": true },
-        "info": { "kind": "action", "label": "About {setting}", "each": true },
-        "enabled": { "kind": "action", "label": "Shelf" }
+        "seconds": { "kind": "action", "label": "Display rotation interval in seconds" },
+        "shelf": { "kind": "action", "label": "Shelf" }
       }
     },
     "settings-away": {

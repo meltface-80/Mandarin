@@ -23,7 +23,7 @@ object SettingsLists {
 
     /** Setup's list, the app's Downloads before Away from home, as the page puts it in the app. */
     val SETUP = listOf(SettingsRow("smartpicks", "Smart Picks"), SettingsRow("homescreen", "Home Screen"),
-        SettingsRow("ui", "UI Settings"), SettingsRow("display", "Wall Display"), SettingsRow("shelfset", "Shelf"),
+        SettingsRow("ui", "UI Settings"), SettingsRow("display", "Wall Display and Shelf"),
         SettingsRow("downloads", "Downloads"), SettingsRow("away", "Away from home"))
 
     const val SETUP_DESC = "Smart Picks, the Home screen, the look, the wall display and Shelf, away from home"

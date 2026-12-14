@@ -151,7 +151,7 @@ for (const [layout, opts] of [["a tablet", { width: 1180, height: 820, touch: tr
     const s = await step("settings", SETTINGS);
     assert.deepEqual(s.missed, [], "every Settings and Setup page opens");
     assert.deepEqual(s.asked, ["/sq-tool/"], "Settings → SQ-tool opens SQ-tool beside the page");
-    for (const name of ["account", "folders", "playback", "setup", "backup", "system", "smartpicks", "display", "shelfset", "away"]) {
+    for (const name of ["account", "folders", "playback", "setup", "backup", "system", "smartpicks", "display", "away"]) {
       assert.ok(s.opened.includes(name), name + " opened: " + s.opened.join(", "));
     }
 

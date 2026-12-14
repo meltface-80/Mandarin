@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Changed - Settings → Setup → Wall Display is Wall Display and Shelf (item 622), on the page and in the Android app: Shelf's switch is on it, under the wall display's, and Shelf has no Settings page of its own. The notes that send you there (/display and /shelf while off, the app's Shelf while off) name it.
 - Fixed - A browser test of the page's errors in the log failed now and then (item 620): it read the log as soon as the refused promise was in it, before the last of the page's three errors, written a moment later, had arrived. It waits for all three now; what it checks is the same.
 
 ## v1.3.14
