@@ -52,6 +52,13 @@ internal static partial class PlaybackRoutes
                 else await Items.PlayTracks(hub, id, [t], Items.NormaliseKind(kind));
                 return await Send(req.Ctx, new JsonObject { ["ok"] = true, ["action"] = kind, ["invoked"] = kind, ["track"] = t.Title });
             }
+            case "/api/time-machine/play":
+            {
+                // A Time Machine tile tapped (item 621): its album now, and more by its rule until stopped or something else plays.
+                var tile = Str(b["tile"]) ?? "";
+                if (!Library.RunTiles.Contains(tile)) return await Fail(req.Ctx, 400, "tile must be spin, drift, ago or turning");
+                return await Send(req.Ctx, await TimeMachineRuns.Start(hub, Need(b["zone_or_output_id"], "zone_or_output_id required"), tile));
+            }
             case "/api/play-multi":
             {
                 var list = b["items"] is JsonArray items && items.Count > 0 ? items.Select(i => Num(i as JsonObject, "offset")).ToList()
