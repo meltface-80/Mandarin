@@ -32,7 +32,7 @@ object AwayRooms {
         "/api/zone-state", "/api/queue", "/api/radio", "/api/album/now-playing", "/api/pick-unheard", "/api/shortcut/play-random",
         "/api/shortcut/play-unheard", "/api/bitperfect", "/api/control", "/api/seek", "/api/volume", "/api/zone-settings", "/api/play",
         "/api/play-track", "/api/play-multi", "/api/play-from-here", "/api/play-unheard", "/api/queue/remove", "/api/queue/clear",
-        "/api/queue/move", "/api/queue/play-history-next", "/api/queue/history-multi")
+        "/api/queue/move", "/api/queue/play-history-next", "/api/queue/history-multi", "/api/time-machine/play")
 
     /** What the server says of another room's request away (PlaybackRoutes.cs). */
     const val REFUSED = "Away from home, only this phone plays"

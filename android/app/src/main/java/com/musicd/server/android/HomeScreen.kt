@@ -128,7 +128,11 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
         if (zone.isEmpty()) { toast("Select a zone first"); return }
         tmBusy = t.id
         scope.launch {
-            TmKept.pick(c, t.id).onSuccess { p -> p.album?.let { pickedLine = p.line; picked = it } ?: toast(p.said) }
+            if (t.id in TimeMachineTiles.PLAYS_ON) {
+                // Played on (item 621): the album now, more by the tile's rule until stopped or something else plays.
+                TmKept.play(c, t.id, zone).onSuccess { p -> p.album?.let { toast(p.line.ifEmpty { t.name } + " · " + it.title) } ?: toast(p.said) }
+                    .onFailure { toast(com.musicd.server.client.Failure.said(it, "Could not play")) }
+            } else TmKept.pick(c, t.id).onSuccess { p -> p.album?.let { pickedLine = p.line; picked = it } ?: toast(p.said) }
                 .onFailure { toast(com.musicd.server.client.Failure.said(it, "Could not choose an album")) }
             tmBusy = null
         }

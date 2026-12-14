@@ -5,9 +5,10 @@
 /*  the first tile, as it always was (play-unheard.js, its switch in   */
 /*  Settings → Home Screen); after it the owner's Time Machine tiles   */
 /*  in their order (Settings → Audio Time Machine): On This Day,       */
-/*  Turning, Time Drift, A Year Ago, Spin a Year. A tap asks the       */
-/*  server for an album by the tile's rule (TimeMachineRoutes.cs) and  */
-/*  offers it as Random Album's is, with why it was chosen.            */
+/*  Turning, Time Drift, A Year Ago, Spin a Year. On This Day's tap    */
+/*  offers an album as Random Album's is, with why it was chosen; the  */
+/*  others' (item 621) play at once and play on by their rule until    */
+/*  the room is stopped or something else is played (TimeMachineRun). */
 /* ------------------------------------------------------------------ */
 
 // Each tile's drawing, a 24-unit square stroked in brass (the app draws the same paths: res/drawable/tm_*.xml).
@@ -20,6 +21,8 @@ const TM_ICONS = {
 };
 const TM_NAMES = { otd: "On This Day", turning: "Turning", drift: "Time Drift", ago: "A Year Ago", spin: "Spin a Year" };
 const TM_COUNTED = ["otd", "turning", "ago"];
+// The tiles whose tap plays on (item 621); On This Day's offers one album.
+const TM_PLAYS_ON = ["spin", "drift", "ago", "turning"];
 // The server's last answer ({ tiles: [{ id, on, count, label, line }] }), or Home's kept copy until it comes.
 let tmState = null;
 
@@ -56,7 +59,7 @@ function buildTmTile(t) {
     n.textContent = String(t.count);
     btn.appendChild(n);
   }
-  btn.addEventListener("click", () => pickTimeMachine(t.id, btn));
+  btn.addEventListener("click", () => (TM_PLAYS_ON.includes(t.id) ? playTimeMachine : pickTimeMachine)(t.id, btn));
   return btn;
 }
 
@@ -117,6 +120,31 @@ async function pickTimeMachine(id, btn) {
     if (!r.ok) throw new Error(j.error || "Could not choose an album");
     if (!j.album) { if (window.__showToast) window.__showToast(j.said || "Nothing to choose from"); return; }
     if (window.__showPick) window.__showPick(j.album, j.line || "");
+  } catch (e) {
+    if (window.__showToast) window.__showToast(e.message || "Request failed", "error");
+  } finally {
+    btn.classList.remove("is-busy");
+  }
+}
+/**
+ * A tile that plays on tapped (item 621): its album now in the zone, and more by its rule each time the queue nears its
+ * end, until the room is stopped or something else is played; Spin a Year tapped again spins another year.
+ * @param {string} id @param {HTMLElement} btn
+ */
+async function playTimeMachine(id, btn) {
+  const zoneSel = document.getElementById("zone-select");
+  if (!zoneSel || !zoneSel.value) { if (window.__showToast) window.__showToast("Select a zone first"); return; }
+  if (btn.classList.contains("is-busy")) return;
+  btn.classList.add("is-busy");
+  try {
+    const r = await fetch("/api/time-machine/play", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tile: id, zone_or_output_id: zoneSel.value })
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "Could not play");
+    if (!j.album) { if (window.__showToast) window.__showToast(j.said || "Nothing to play"); return; }
+    if (window.__showToast) window.__showToast((j.line || TM_NAMES[id]) + " · " + j.album.title);
   } catch (e) {
     if (window.__showToast) window.__showToast(e.message || "Request failed", "error");
   } finally {

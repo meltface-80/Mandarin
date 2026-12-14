@@ -130,7 +130,7 @@ internal fun SettingsTimeMachine(client: () -> ServerClient?, onBack: () -> Unit
                     st = s.copy(widen = !s.widen); save(JSONObject().put("widen", !s.widen))
                 })
             }
-            SetupNote("On This Day and A Year Ago look three days either side of today when today has nothing.", note)
+            SetupNote("On This Day looks three days either side of today when today has nothing.", note)
         }
         Block {
             val years = TmSettings.years(now, any = false)
