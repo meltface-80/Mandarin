@@ -497,7 +497,6 @@ const SCREENS = {
   "settings-picks": { open: OPEN_SETTINGS(["setup", "smartpicks"]), root: '#settings-overlay .settings-view[data-pane="smartpicks"]' },
   "settings-ui": { open: OPEN_SETTINGS(["setup", "ui"]), root: '#settings-overlay .settings-view[data-pane="ui"]' },
   "settings-display": { open: OPEN_SETTINGS(["setup", "display"]), root: '#settings-overlay .settings-view[data-pane="display"]' },
-  "settings-shelf": { open: OPEN_SETTINGS(["setup", "shelfset"]), root: '#settings-overlay .settings-view[data-pane="shelfset"]' },
   "settings-homescreen": { open: OPEN_SETTINGS(["setup", "homescreen"], `document.querySelectorAll("#home-rows-list .home-row-item").length > 0`), root: '#settings-overlay .settings-view[data-pane="homescreen"]' },
   "power-cover": { open: `(async () => { const t0 = Date.now(); while (!window.__serverAwayScreen) { if (Date.now() - t0 > 20000) return "no power"; await new Promise(r => setTimeout(r, 50)); } window.__serverAwayScreen("Restarting Mandarin…", "This page reloads when it's back.", 3600000); return "open"; })()`, root: "#power-cover" },
   "settings-services": { open: OPEN_SETTINGS(["streaming"], `!!document.querySelector('[data-parity="settings-services.qobuz"]')`), root: '#settings-overlay .settings-view[data-pane="streaming"]' },
