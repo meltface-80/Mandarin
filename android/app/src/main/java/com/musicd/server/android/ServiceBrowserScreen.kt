@@ -231,7 +231,7 @@ internal fun ServiceBrowserScreen(kept: ServiceKept, startArtist: Pair<String, S
 
     val artist = kept.artist
     val view = artist?.third ?: kept.root
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant)) {
+    Column(Modifier.fillMaxSize().background(paletteColor(Palette.BG))) {
         // The pinned head: the title and the close disc over a brass hairline, the search, the tabs.
         Column(Modifier.padding(start = 14.dp, top = 12.dp, end = 14.dp, bottom = 2.dp)) {
             Row(Modifier.fillMaxWidth().height(42.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {

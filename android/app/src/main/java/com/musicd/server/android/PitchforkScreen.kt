@@ -102,7 +102,7 @@ internal fun PitchforkScreen(prefs: WallPrefs, start: PitchforkHit?, client: () 
         if (got.isNotEmpty()) PitchforkKept.lists[tab] = got
         list = got
     }
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant)) {
+    Column(Modifier.fillMaxSize().background(paletteColor(Palette.BG))) {
         // The pinned head: the title and the close disc over a brass hairline, the tabs under it (not over a review).
         Column(Modifier.padding(start = 14.dp, top = 12.dp, end = 14.dp, bottom = 2.dp)) {
             val line = paletteColor(Palette.ACCENT).copy(alpha = 0.12f)

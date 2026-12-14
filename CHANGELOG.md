@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Changed - One charcoal (item 624): every screen stands on the same ground, #17191c, on the page and in the Android app. Settings and its pages, Pitchfork and the Qobuz and Tidal browsers were a step lighter, the booklet and the app's connect and sign-in screens darker, the sign-in page the old grey, the wall display black and /display and /shelf while switched off a near-black; cards, sheets and drawers over a screen keep their lighter step.
 - Fixed - A browser test of the page's errors in the log failed now and then (item 620): it read the log as soon as the refused promise was in it, before the last of the page's three errors, written a moment later, had arrived. It waits for all three now; what it checks is the same.
 
 ## v1.3.14

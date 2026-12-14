@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 624 | One shade of charcoal on every screen, page and app: Settings, Pitchfork, the service browsers, sign-in, the wall display and the switched-off pages on the palette's ground | `624-one-charcoal` | In progress |
 | 620 | A browser test of the page's errors in the log failed now and then: it read the log before the last of the three errors was written | `620-page-logs-wait` | Fixed |
 | 619 | Shelf on a tablet as the app's, a phone's: the choices full screen and away at the start, the queue a drawer, the bar a hand's sizes, the tiles a phone's size | `619-shelf-as-app` | In progress |
 | 618 | The page on a phone as the app's phone screens: the mini player docked as the app's, not a pill | `618-phone-as-app` | In progress |
