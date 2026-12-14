@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Changed - The README and the Pages site show the newest Mandarin (the server and the Android app), Mandarin OS and Mandarin Bridge from the releases themselves (item 626), so a release no longer needs them edited. The README's versions are badges that read the newest release of each; on the site, the home page's badges, the Downloads page's versions, Mandarin OS's files and release, the Bridge's one-command install, and the versions on Install, Mandarin OS and Mandarin Bridge are brought up to the newest release of each as the page opens (GitHub asked once an hour at most), in every language. With no answer from GitHub a page shows the versions it was written with; what is about an older version on purpose ("From 0.1.4") is left alone.
 - Fixed - A pull request that changed only os-image.yml (Dependabot raising an action's version) failed the "Mandarin OS's version raised" check, on its own pull request and again on the next dev-to-main one, though Mandarin OS hadn't changed (item 625). The check now asks for a new os/VERSION only when something under os/ changed; a change to Mandarin OS itself is refused without one, as before.
 
 ## v1.3.15
