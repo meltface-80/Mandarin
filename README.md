@@ -32,16 +32,11 @@ Mandarin plays to.
 Every feature and how to use it, the guides to install, set up and troubleshoot, and the downloads, in nine
 languages: **[meltface-80.github.io/Mandarin](https://meltface-80.github.io/Mandarin/)**.
 
-**New in v1.3.15**:
-* **The Audio Time Machine plays on**: one tap of Spin a Year, Time Drift, A Year Ago or Turning plays an album at
-  once and keeps albums coming by the tile's rule until you stop it or play something else. Tapped again, Spin a
-  Year spins another year; A Year Ago plays what you played on this day a year back.
-* **Wall Display and Shelf**: Shelf's switch is on the Wall Display page in Settings → Setup, now named Wall Display
-  and Shelf; Shelf has no page of its own.
-* **One charcoal**: every screen, on the page and in the app, stands on the same charcoal, the Wall Display and the
-  sign-in page too.
-* **Qobuz's and Tidal's favourites kept**: their lists of albums (the browser, search, new releases, an artist's)
-  open without waiting on the service, even after a restart.
+**New in v1.3.16**:
+* **Away from home, Opus means Opus**: with Opus chosen, the tracks after the playing one come as Opus once you
+  leave home, not as the original file over mobile data. Tracks already wholly on the phone play from it, with no data.
+* **Always the newest versions**: the README and the site show the newest Mandarin, Mandarin OS and Mandarin Bridge
+  straight from the releases.
 
 [What's new](https://meltface-80.github.io/Mandarin/whats-new.html) on the site, and every change in the [changelog](CHANGELOG.md).
 

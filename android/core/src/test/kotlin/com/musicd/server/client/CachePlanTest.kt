@@ -50,4 +50,23 @@ class CachePlanTest {
         assertEquals("t12:opus", CachePlan.key(12, true))
         assertEquals("t12:orig", CachePlan.key(12, false))
     }
+
+    @Test fun tracksAheadFollowTheNewPlace() {
+        // Item 627: at home the tracks ahead were held to the file itself; the phone leaves home, Opus chosen.
+        val whole = setOf("b")
+        fun kept(url: String, playing: Boolean = false, begun: Boolean = false) =
+            CachePlan.keepsForm(playing, begun, heldOpus = false, wantsOpus = true) { url in whole }
+        // A track ahead not wholly on the phone follows the new place: Opus, not the file over mobile data.
+        assertFalse(kept("a"))
+        // One wholly on the phone as the file stays so: played from the phone, no data.
+        assertTrue(kept("b"))
+        // What plays, and the next once the player has begun reading it, keep their form (the rest of a track is the same file as its start).
+        assertTrue(kept("c", playing = true))
+        assertTrue(kept("d", begun = true))
+        // Held to the form a track starting now takes: kept, and the phone not asked whether it is whole.
+        assertTrue(CachePlan.keepsForm(false, false, heldOpus = true, wantsOpus = true) { error("not asked") })
+        // Coming home with Opus held ahead: the file itself, unless the Opus is wholly on the phone.
+        assertFalse(CachePlan.keepsForm(false, false, heldOpus = true, wantsOpus = false) { false })
+        assertTrue(CachePlan.keepsForm(false, false, heldOpus = true, wantsOpus = false) { true })
+    }
 }
