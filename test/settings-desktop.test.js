@@ -48,8 +48,8 @@ const DRIVER = `(async () => {
   const titles = sel => [...document.querySelectorAll(sel + ' .settings-nav-item:not(.hidden) .settings-nav-title')].map(t => t.textContent);
   out.order = titles('#settings-overlay .settings-view[data-view="home"]');
   out.setup_order = titles('#settings-overlay .settings-pane[data-pane="setup"]');
-  const SETUP = ["ui", "homescreen", "display", "shelfset"];
-  for (const p of ["ui", "identify", "homescreen", "system", "display", "shelfset"]) {
+  const SETUP = ["ui", "homescreen", "display"];
+  for (const p of ["ui", "identify", "homescreen", "system", "display"]) {
     if (SETUP.includes(p)) { document.querySelector('#settings-overlay .settings-nav-item[data-pane="setup"]').click(); await step(300); }
     document.querySelector('#settings-overlay .settings-nav-item[data-pane="' + p + '"]').click(); await step(500);
     out.panes[p] = { w: width(), overflow: sheet().scrollWidth > sheet().clientWidth + 1 };
@@ -60,6 +60,12 @@ const DRIVER = `(async () => {
       document.querySelector('#settings-overlay .settings-pane:not(.hidden) [data-settings-back]').click(); await step(200);
     }
   }
+  // Wall Display and Shelf (item 622): its title, and its rows (Shelf's switch under the wall display's).
+  const disp = document.querySelector('#settings-overlay .settings-pane[data-pane="display"]');
+  out.display_title = disp.querySelector("h2").textContent;
+  out.display_rows = [...disp.querySelectorAll(".settings-row .settings-label")].map(l => l.firstChild.textContent.trim());
+  out.display_shelf = disp.contains(document.getElementById("shelf-toggle"));
+  out.shelf_page = !!document.querySelector('#settings-overlay [data-pane="shelfset"]');
   out.back_to_list = width();
   // +50% the largest text, as the app's (+75% and +100% went with the desktop, item 616).
   document.querySelector('#settings-overlay .settings-nav-item[data-pane="setup"]').click(); await step(200);
@@ -101,13 +107,16 @@ test("Settings on a tablet: the whole screen, the list and each page, as the app
     for (const size of [{ width: 1180, height: 820 }, { width: 820, height: 1180 }]) {
     const desk = await run(size);
     assert.equal(desk.list.w, size.width, size.width + "px: the list fills the screen, as the app's");
-    // Wall Display one of Setup's pages, with Shelf beside it (v1.0.2).
+    // Wall Display and Shelf one of Setup's pages (v1.0.2), Shelf's switch on it and no page of its own (item 622).
     assert.deepEqual(desk.order, ["Account", "Music Folders", "Services", "Audio Devices", "Library Scanner", "Setup", "Audio Time Machine", "Backup & restore", "SQ-tool", "Updates"]);
-    assert.deepEqual(desk.setup_order, ["Smart Picks", "Home Screen", "UI Settings", "Wall Display", "Shelf", "Away from home"]);   // no Logs: the one log is read on the shared folder (item 425)
+    assert.deepEqual(desk.setup_order, ["Smart Picks", "Home Screen", "UI Settings", "Wall Display and Shelf", "Away from home"]);   // no Logs: the one log is read on the shared folder (item 425)
     assert.equal(desk.back_from_ui, true, "Back from UI Settings is Setup");
     assert.equal(desk.back_from_homescreen, true);
-    assert.equal(desk.back_from_display, true, "Back from Wall Display is Setup");
-    assert.equal(desk.back_from_shelfset, true, "Back from Shelf is Setup");
+    assert.equal(desk.back_from_display, true, "Back from Wall Display and Shelf is Setup");
+    assert.equal(desk.display_title, "Wall Display and Shelf");
+    assert.deepEqual(desk.display_rows, ["Wall display", "Rotate every", "Shelf"]);
+    assert.equal(desk.display_shelf, true, "Shelf's switch on its page");
+    assert.equal(desk.shelf_page, false, "no Shelf page");
     assert.equal(desk.list.left, 0, "from the left");
     for (const [p, v] of Object.entries(desk.panes)) {
       assert.equal(v.w, size.width, p + " fills the screen");

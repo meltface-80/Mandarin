@@ -259,7 +259,7 @@ class TailscaleTestActivity : Activity() {
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
 
     private companion object {
-        const val BG = 0xFF0E1012.toInt()
+        const val BG = 0xFF17191C.toInt()
         const val WHITE = 0xFFFFFFFF.toInt()
         const val DIM = 0xFFBFC7CE.toInt()
         const val FAINT = 0xFF6B737A.toInt()

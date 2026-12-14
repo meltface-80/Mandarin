@@ -58,7 +58,7 @@ internal fun BookletScreen(offset: Long, id: String, name: String, pages: Int, c
     val width = remember(config.screenWidthDp) { with(density) { minOf(config.screenWidthDp.dp.toPx(), 1100f * density.density).toInt() } }
     val list = rememberLazyListState()
     val brass = MaterialTheme.colorScheme.primary
-    Surface(Modifier.fillMaxSize(), color = Color(0xFF0A0C10)) {
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {   // the one charcoal (item 624)
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(start = 12.dp, top = 10.dp, end = 12.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 FilledIconButton(onClick = onBack, colors = IconButtonDefaults.filledIconButtonColors(containerColor = brass, contentColor = MaterialTheme.colorScheme.onPrimary),

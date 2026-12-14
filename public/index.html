@@ -11,7 +11,7 @@
        on every element in style.css, and iOS pinch cancelled in app.js — which also
        puts the page back to 1:1 if it ever finds itself scaled after a rotation. -->
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-  <meta name="theme-color" content="#0e1012">
+  <meta name="theme-color" content="#17191c">
   <title>Mandarin</title>
 
   <!-- Installable app. Before this there was no manifest and no icons at all,
@@ -1421,15 +1421,7 @@
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
             </span>
             <span class="settings-nav-txt">
-              <span class="settings-nav-title">Wall Display</span>
-            </span>
-          </button>
-          <button data-parity="settings-setup.item" class="settings-nav-item" type="button" data-pane="shelfset">
-            <span class="settings-nav-ico" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5v13M7.5 5v13M15 5v13M18.5 5v13"/><rect x="9.5" y="4" width="4" height="15" rx=".8"/><path d="M2 21h20"/></svg>
-            </span>
-            <span class="settings-nav-txt">
-              <span class="settings-nav-title">Shelf</span>
+              <span class="settings-nav-title">Wall Display and Shelf</span>
             </span>
           </button>
           <button data-parity="settings-setup.item" class="settings-nav-item" type="button" data-pane="away">
@@ -1672,7 +1664,7 @@
           <button class="settings-back" type="button" data-settings-back aria-label="Back to settings" data-parity="settings-display.back">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
           </button>
-          <h2 data-parity="settings-display.heading">Wall Display</h2>
+          <h2 data-parity="settings-display.heading">Wall Display and Shelf</h2>
         </div>
 
         <div class="settings-block">
@@ -1688,22 +1680,10 @@
             <input type="range" id="display-seconds" data-parity="settings-display.seconds" class="settings-range" min="5" max="60" step="1" value="10"
                    aria-label="Display rotation interval in seconds">
           </div>
-        </div>
-      </div>
-
-      <!-- Shelf: one of Setup's pages (v1.0.2, features.js). -->
-      <div class="settings-view settings-pane hidden" data-view="pane" data-pane="shelfset" data-parent="setup">
-        <div class="settings-pane-head">
-          <button class="settings-back" type="button" data-settings-back aria-label="Back to settings" data-parity="settings-shelf.back">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
-          </button>
-          <h2 data-parity="settings-shelf.heading">Shelf</h2>
-        </div>
-
-        <div class="settings-block">
+          <!-- Shelf's switch, under the wall display's (item 622; v1.0.2, features.js). -->
           <div class="settings-row">
-            <span class="settings-label" data-parity="settings-shelf.name">Shelf <button data-parity="settings-shelf.info" class="settings-info-btn" data-info="Your collection as a record shop's shelf, at this server's address followed by /shelf, and in the side menu. Off on a new install; an install from before v1.0.2 keeps it on. When off it is off entirely: the side menu and the wall display don't offer it, /shelf says only that it is turned off, and the server makes nothing for it." aria-label="Info">ⓘ</button></span>
-            <label class="switch" data-parity="settings-shelf.enabled">
+            <span class="settings-label" data-parity="settings-display.name">Shelf <button data-parity="settings-display.info" class="settings-info-btn" data-info="Your collection as a record shop's shelf, at this server's address followed by /shelf, and in the side menu. Off on a new install; an install from before v1.0.2 keeps it on. When off it is off entirely: the side menu and the wall display don't offer it, /shelf says only that it is turned off, and the server makes nothing for it." aria-label="Info">ⓘ</button></span>
+            <label class="switch" data-parity="settings-display.shelf">
               <input type="checkbox" id="shelf-toggle" aria-label="Shelf">
               <span class="switch-track"><span class="switch-thumb"></span></span>
             </label>

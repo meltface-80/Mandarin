@@ -132,7 +132,7 @@ class ConnectActivity : Activity() {
         col.addView(found)
 
         val scroll = ScrollView(this).apply {
-            setBackgroundColor(0xFF0E1012.toInt())
+            setBackgroundColor(0xFF17191C.toInt())
             isFillViewport = true
             addView(col)
         }
