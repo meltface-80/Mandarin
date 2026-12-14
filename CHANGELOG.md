@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## v1.3.15
+
+The Audio Time Machine's tiles play on: Spin a Year, Time Drift, A Year Ago and Turning keep albums coming until stopped. With it, Wall Display and Shelf on one Settings page, one charcoal on every screen, and Qobuz's and Tidal's favourites kept so their lists open at once.
 
 - Changed - Qobuz's and Tidal's favourites are kept (item 623), so every list of a service's albums (its browser, search, new releases, an artist's) opens without waiting on the service. They were asked of the service for each, kept a minute and dropped at any change to the library; now they are asked once, kept on disk across restarts, changed at once when you add or take away a favourite here, and asked again behind the scenes once a few minutes old (and by the watch every two minutes, as before). A streamed album's page in the library still checks with the service as before, as the library is brought into line with what it says there and then; its answer now serves the lists too. A sign-in or sign-out forgets them.
 - Changed - Settings → Setup → Wall Display is Wall Display and Shelf (item 622), on the page and in the Android app: Shelf's switch is on it, under the wall display's, and Shelf has no Settings page of its own. The notes that send you there (/display and /shelf while off, the app's Shelf while off) name it.
