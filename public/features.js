@@ -1,7 +1,7 @@
 // @ts-check
 /*
  * features.js — the parts of Mandarin that switch off whole (v1.0.2), on the
- * page: Shelf's switch in Settings → Setup → Shelf, and the side menu's
+ * page: Shelf's switch in Settings → Setup → Wall Display and Shelf, and the side menu's
  * Shelf and the row along the foot's (item 210), offered only while it is on. (The wall display's switch, on its own
  * Setup page, is app.js's as before.)
  *

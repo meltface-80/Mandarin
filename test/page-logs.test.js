@@ -62,7 +62,10 @@ test("the page's errors in the one log, and no Logs in Settings", { skip, timeou
       assert.equal(await page.eval(THROW), "sent");
       const file = path.join(lib.data, "Logs", "Mandarin_log.txt");
       const t0 = Date.now();
-      while (!(fs.existsSync(file) && /refused on purpose/.test(fs.readFileSync(file, "utf8"))) && Date.now() - t0 < 10000) await new Promise(r => setTimeout(r, 100));
+      // Each error is a line of its own, written one after another: wait for all three (item 620; the last of them
+      // could still be on its way when the first was read).
+      const all = () => { if (!fs.existsSync(file)) return false; const t = fs.readFileSync(file, "utf8"); return /refused on purpose/.test(t) && /thrown on purpose/.test(t) && /paintSize@/.test(t); };
+      while (!all() && Date.now() - t0 < 10000) await new Promise(r => setTimeout(r, 100));
       const web = fs.readFileSync(file, "utf8");
       assert.match(web, /UTC {2}ERROR {2}\[web [^\]]*Chrom[^\]]*\] \[page\] Error: thrown on purpose/, web);
       assert.match(web, /\[page\] a promise refused with no one to hear it: Error: refused on purpose/, web);

@@ -151,6 +151,7 @@ internal static class History
         using (var c = Db.Open())
         {
             if (!force && !RadioEnabled(c, zoneId)) return null;
+            if (!force && TimeMachineRuns.On(c, zoneId)) return null;   // a Time Machine tile playing on tops it up (item 621)
         }
         lock (gate) { if (!radioBusy.Add(zoneId)) return null; }
         // Let go on every way out (item 185): an empty library kept the room busy, and its radio dead until a restart.

@@ -83,7 +83,7 @@ test("off is off: the pages say so with no script, and what only they ask for is
   ctx.db.setSetting("shelfEnabled", true);
 });
 
-test("the page: Shelf's switch in Setup, the side menu's Shelf, and a Shelf or wall display left open when switched off", { skip: noBrowser, timeout: 180000 }, async (t) => {
+test("the page: Shelf's switch on Setup's Wall Display and Shelf (item 622: no page of its own), the side menu's Shelf, and a Shelf or wall display left open when switched off", { skip: noBrowser, timeout: 180000 }, async (t) => {
   const { base, token, api } = await started(t);
   await api("settings/shelf", { enabled: true });   // a new install: off until switched on
   const b = await Browser.launch({ width: 1180, height: 820 });   // a tablet: a desktop sees the wall display alone (item 616)
@@ -97,10 +97,13 @@ test("the page: Shelf's switch in Setup, the side menu's Shelf, and a Shelf or w
     const offered = () => getComputedStyle(shelfItem()).display !== "none";
     document.getElementById("settings-toggle").click(); await sleep(400);
     document.querySelector('#settings-overlay .settings-nav-item[data-pane="setup"]').click(); await sleep(300);
-    document.querySelector('#settings-overlay .settings-nav-item[data-pane="shelfset"]').click(); await sleep(300);
-    const sw = document.getElementById("shelf-toggle");`;
+    document.querySelector('#settings-overlay .settings-nav-item[data-pane="display"]').click(); await sleep(300);
+    const sw = document.getElementById("shelf-toggle");
+    // On the open page, Wall Display and Shelf (item 622): the one page for both, and no Shelf page.
+    if (!document.querySelector('#settings-overlay .settings-pane[data-pane="display"]:not(.hidden)').contains(sw)) throw new Error("Shelf's switch not on Wall Display and Shelf");
+    if (document.querySelector('#settings-overlay [data-pane="shelfset"]')) throw new Error("a Shelf page is still there");`;
 
-  // Switched off from its page in Setup: the side menu has no Shelf, and the server says off.
+  // Switched off from Wall Display and Shelf: the side menu has no Shelf, and the server says off.
   let page = await open("/");
   let r = await page.eval(`(async () => { ${SETUP}
     await until(() => sw.checked);

@@ -2614,6 +2614,7 @@ input.vol-range {
 #settings-overlay > .settings-sheet {
   max-width: none; max-height: none; height: 100%;
   border-radius: 0; border-top: 0; box-shadow: none;
+  background: var(--bg);   /* a screen, on the one charcoal (item 624) */
   display: flex; flex-direction: column;
   padding-top: 14px; padding-bottom: 16px;
 }
@@ -2989,6 +2990,7 @@ input.vol-range {
      percentage covers the safe areas that dvh leaves out. */
   height: 100%;
   max-height: none;
+  background: var(--bg);   /* a screen, on the one charcoal (item 624) */
   border-top-left-radius: 0;
   border-top-right-radius: 0;
   padding-top: 0; /* the pinned header carries the top padding instead */
@@ -3005,7 +3007,7 @@ input.vol-range {
   position: sticky;
   top: 0;
   z-index: 5;
-  background: var(--bg-elev);
+  background: var(--bg);   /* the screen's own (item 624) */
   padding-top: calc(12px + env(safe-area-inset-top)); /* the top bar's */
   padding-bottom: 2px;
 }

@@ -20,7 +20,7 @@ internal static partial class PlaybackRoutes
         "/api/album/now-playing", "/api/pick-unheard", "/api/shortcut/play-random", "/api/shortcut/play-unheard", "/api/bitperfect",
         "/api/sq-tool/zones", "/api/sq-tool/record"];
     private static readonly HashSet<string> Posts = ["/api/control", "/api/seek", "/api/volume", "/api/zone-settings", "/api/pause-all", "/api/mute-all",
-        "/api/group-outputs", "/api/ungroup-outputs", "/api/transfer-zone", "/api/play", "/api/play-track", "/api/play-multi", "/api/play-from-here",
+        "/api/group-outputs", "/api/ungroup-outputs", "/api/transfer-zone", "/api/play", "/api/play-track", "/api/play-multi", "/api/time-machine/play", "/api/play-from-here",
         "/api/play-unheard", "/api/queue/remove", "/api/queue/clear", "/api/queue/move", "/api/queue/play-history-next", "/api/queue/history-multi",
         "/api/radio", "/api/output/standby", "/api/output/convenience-switch", "/api/bitperfect", "/api/sq-tool/record"];
 

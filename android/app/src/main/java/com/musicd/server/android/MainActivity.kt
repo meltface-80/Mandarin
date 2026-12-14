@@ -29,7 +29,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
         private const val REQ_BACKUP_SAVE = 7304
         private const val TAG = "MainActivity"
         const val ACTION_CHANGE_SERVER = "com.musicd.server.android.action.CHANGE_SERVER"
-        private const val BACKGROUND = 0xFF0E1012.toInt()
+        private const val BACKGROUND = 0xFF17191C.toInt()
 
         /** The activity on screen, for the server's gate shutting on this phone ([gateShut]). */
         @Volatile private var shown = WeakReference<MainActivity>(null)

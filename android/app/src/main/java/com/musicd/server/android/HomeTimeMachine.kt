@@ -56,8 +56,9 @@ import kotlinx.coroutines.withContext
  * Audio Time Machine on Home (bug list item 611; the page's time-machine.js, style.css .tm-tiles): the strip under the
  * greeting is two rows of three small tiles, Album of the day at its right edge. Random Album is the first tile (its
  * switch in Settings → Home Screen); after it the owner's Time Machine tiles in their order (Settings → Audio Time
- * Machine). Each tile Random Album's dashed brass sleeve, its drawing and name in brass. A tap asks the server for an
- * album by the tile's rule (TimeMachineRoutes.cs), offered as Random Album's is, with why it was chosen.
+ * Machine). Each tile Random Album's dashed brass sleeve, its drawing and name in brass. On This Day's tap asks the
+ * server for an album by its rule (TimeMachineRoutes.cs), offered as Random Album's is, with why it was chosen; the
+ * others' (item 621) play at once and play on by their rule until the room is stopped or something else is played.
  */
 
 /** The tiles as the server last said (kept on the phone with Settings' answers), read again on each visit to Home. */
@@ -69,6 +70,10 @@ internal object TmKept {
         c ?: return
         withContext(Dispatchers.IO) { runCatching { LibraryClient { c.getJson(it) }.timeMachine() }.getOrNull() }?.let { tiles = it }
     }
+
+    /** Tile [id] played on in [zone] (item 621): its album now and more by its rule until stopped or something else plays. */
+    suspend fun play(c: ServerClient, id: String, zone: String): Result<TmPick> =
+        withContext(Dispatchers.IO) { runCatching { TmPick.parse(c.post(TimeMachineTiles.PLAY_PATH, TimeMachineTiles.playBody(id, zone))) } }
 
     /** The album [id]'s rule chooses now. */
     suspend fun pick(c: ServerClient, id: String): Result<TmPick> =

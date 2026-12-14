@@ -40,7 +40,9 @@ class SettingsTest {
 
     @Test fun `the lists in the page's order, and Settings' address`() {
         assertEquals(listOf("account", "folders", "streaming", "playback", "identify", "setup", "timemachine", "backup", "sqtool", "system"), SettingsLists.HOME.map { it.pane })
-        assertEquals("Downloads", SettingsLists.SETUP[5].title)
+        // Wall Display and Shelf one page, Shelf's switch on it (item 622): no Shelf page.
+        assertEquals(listOf("Smart Picks", "Home Screen", "UI Settings", "Wall Display and Shelf", "Downloads", "Away from home"), SettingsLists.SETUP.map { it.title })
+        assertEquals("no Shelf page (item 622)", false, SettingsLists.SETUP.any { it.pane == "shelfset" })
         assertEquals("no Share Card page (item 336)", false, SettingsLists.SETUP.any { it.pane == "sharecard" })
         assertEquals("no API Keys page (item 494)", "Away from home", SettingsLists.SETUP.last().title)
         assertEquals("settings/home", ShellRoute.settings())
