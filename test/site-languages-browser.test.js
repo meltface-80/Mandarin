@@ -9,6 +9,8 @@
  *   - a browser in German (de-DE) opens in Deutsch on a first visit, one in Norwegian Bokmål (nb-NO) in Norsk, one in a
  *     language of none of the nine in English;
  *   - English puts every text back as the page wrote it.
+ * GitHub's list of releases never answers here (item 628): latest.js leaves each version as the page wrote it, so a
+ * release published since (its newest no longer the one written) can't change the texts under test mid-way.
  */
 const test = require("node:test");
 const assert = require("node:assert");
@@ -29,6 +31,15 @@ const WORDS = {
   },
   de: { "install.h1": "Den Server installieren", "site.contents": "← Inhalt", "index.h1": "Ihre Musik, überall zu Hause" }
 };
+
+/** Before any script runs: GitHub's API unreachable, and no newest versions kept from before (latest.js, item 626). */
+const OFFLINE = `(() => {
+  const real = window.fetch.bind(window);
+  window.fetch = (url, o) => String(url).startsWith("https://api.github.com/") ? Promise.reject(new TypeError("offline")) : real(url, o);
+  try { localStorage.removeItem("mandarin-latest"); } catch (e) {}
+})();`;
+/** A browser asking for the page in a language. */
+const asking = (lang) => OFFLINE + `Object.defineProperty(Navigator.prototype, "language", { get: () => ${JSON.stringify(lang)} });`;
 
 function serve() {
   const types = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".woff2": "font/woff2" };
@@ -67,7 +78,7 @@ for (const [name, width, pages] of [["a phone", 360, ["install.html", "index.htm
     const b = await Browser.launch({ width, height: 800, mouse: width > 1000 });
     try {
       for (const p of pages) {
-        const page = await b.page(`${site.base}/${p}`);
+        const page = await b.page(`${site.base}/${p}`, { init: OFFLINE });
         await settled(page);
         const t = await bar(page);
         assert.equal(t.first, "lang-select", p + ": the first in the bar");
@@ -88,7 +99,7 @@ test("choosing a language puts the marked texts in it, is remembered on another 
   const site = await serve();
   const b = await Browser.launch({ width: 1280, height: 800, mouse: true });
   try {
-    const page = await b.page(`${site.base}/install.html`, { init: `Object.defineProperty(Navigator.prototype, "language", { get: () => "en-GB" });` });
+    const page = await b.page(`${site.base}/install.html`, { init: asking("en-GB") });
     assert.equal(await settled(page), "en");
     const english = JSON.parse(await page.eval(`JSON.stringify([...document.querySelectorAll("[data-i18n]")].map(e => [e.getAttribute("data-i18n"), e.innerHTML]))`));
     assert.ok(english.length > 30, "the page's marked texts: " + english.length);
@@ -104,7 +115,7 @@ test("choosing a language puts the marked texts in it, is remembered on another 
     assert.equal(await page.eval(`localStorage.getItem("mandarin-lang")`), "fr");
 
     // Another page, in another tab: French already, and the selector says so.
-    const other = await b.page(`${site.base}/how-it-works.html`, { init: `Object.defineProperty(Navigator.prototype, "language", { get: () => "en-GB" });` });
+    const other = await b.page(`${site.base}/how-it-works.html`, { init: asking("en-GB") });
     assert.equal(await settled(other), "fr", "remembered");
     assert.equal(await text(other, "how-it-works.h1"), "Comment ça marche");
     assert.equal(await other.eval(`document.getElementById("lang-select").value`), "fr");
@@ -128,13 +139,13 @@ for (const [said, lang, h1] of [["de-DE", "de", "Ihre Musik, überall zu Hause"]
     const site = await serve();
     const b = await Browser.launch({ width: 1280, height: 800, mouse: true });
     try {
-      const page = await b.page(`${site.base}/index.html`, { init: `Object.defineProperty(Navigator.prototype, "language", { get: () => ${JSON.stringify(said)} });` });
+      const page = await b.page(`${site.base}/index.html`, { init: asking(said) });
       assert.equal(await settled(page), lang);
       assert.equal(await page.eval(`document.getElementById("lang-select").value`), lang);
       if (h1) assert.equal(await text(page, "index.h1"), h1);
       // The choice made by hand outlasts the browser's language.
       assert.equal(await choose(page, "fr"), "fr");
-      const again = await b.page(`${site.base}/index.html`, { init: `Object.defineProperty(Navigator.prototype, "language", { get: () => ${JSON.stringify(said)} });` });
+      const again = await b.page(`${site.base}/index.html`, { init: asking(said) });
       assert.equal(await settled(again), "fr");
     } finally { await b.close(); await site.stop(); }
   });
