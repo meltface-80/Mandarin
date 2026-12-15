@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed - The Pages site's language test (choosing a language and English putting every text back) failed on every run once v1.3.16 was out, turning main and dev red (item 628). The page asks GitHub for the newest versions (item 626) and puts them in place of the ones it was written with; the test let it ask the real GitHub, whose answer, a newer version than the page's, arrived between the test's reading of the English and its putting it back. GitHub's list never answers in the test now, so the page keeps the versions it was written with, as its other browser test of the site does. The site itself was right: it shows the newest version, in every language.
+
 ## v1.3.16
 
 Away from home with Opus chosen, the tracks after the playing one now come as Opus rather than the original file over mobile data; the README and the Pages site show the newest versions from the releases themselves.

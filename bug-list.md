@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 628 | Once a new release was out, the Pages site's language test failed on every run (main and dev red after v1.3.16): it let the page ask GitHub for the newest versions, and the answer changed a version in the page between the test's reading of the English and its putting it back | `628-site-languages-test-offline` | In progress |
 | 627 | Away from home with Opus chosen, the tracks ahead kept the form they were given at home (the file itself), so those not yet wholly fetched came as the original over mobile data | `627-away-ahead-form` | In progress |
 | 626 | The README and the Pages site take the newest Mandarin (server and app), Mandarin OS and Mandarin Bridge versions from the releases, so no release edits them | `626-versions-from-releases` | In progress |
 | 625 | The "Mandarin OS's version raised" check failed on a pull request that changed only os-image.yml (Dependabot's action bumps), and again on the next dev-to-main pull request: it now asks for a new os/VERSION only when something under os/ changed | `625-os-version-check-os-only` | In progress |
