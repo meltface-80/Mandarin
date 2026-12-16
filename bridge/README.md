@@ -2,7 +2,7 @@
 
 Mandarin's player for a USB DAC on a device of its own (once called Mandarin USB, item 281): on Android, in
 `android/` (this page); on Linux, in [`linux/`](linux/README.md); and as a Raspberry Pi image, in [`pi/`](pi/README.md): flash it, plug in
-the DAC, set it up from its own page.
+the DAC and an Ethernet cable (no Wi-Fi), set it up from its own page.
 
 On Android, an app with one job: to be a SlimProto player (as Squeezelite is; a UPnP renderer before 0.3.0) that plays
 through a USB DAC, bit-perfect, with

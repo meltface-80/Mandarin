@@ -1,9 +1,8 @@
 #!/bin/bash
 # Mandarin Bridge's Raspberry Pi image (item 283): Raspberry Pi OS Lite (64-bit) with the Bridge and the audio engine
-# it plays with, ffmpeg, and the Bridge started at boot with its Wi-Fi setup on. Flash it (Raspberry Pi Imager: "Use
-# custom"), plug in the DAC, power on: on the network the Imager set, or, with none, its own "Mandarin Bridge Setup"
-# Wi-Fi (password mandarin-setup), its page at http://10.42.0.1:49494/ to choose the home network. The Pi calls itself
-# mandarin-bridge (http://mandarin-bridge.local:49494/).
+# it plays with, ffmpeg, and the Bridge started at boot. Flash it (Raspberry Pi Imager: "Use custom"), plug in the DAC
+# and an Ethernet cable, power on. The Pi calls itself mandarin-bridge (http://mandarin-bridge.local:49494/). Wi-Fi
+# isn't supported (item 637): the image leaves it off, as Raspberry Pi OS does until a country is set.
 #
 #   sudo bridge/pi/build-image.sh mandarin-bridge-pi-arm64.img   (on a 64-bit ARM Linux, after
 #                                                                 RID=linux-arm64 engine/build.sh and bridge/linux/build.sh)
@@ -12,7 +11,6 @@ OUT=${1:-mandarin-bridge-pi-arm64.img}
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../.." && pwd)
 URL=${PI_OS_URL:-https://downloads.raspberrypi.com/raspios_lite_arm64_latest}
-COUNTRY=${WIFI_COUNTRY:-GB}
 [ "$(id -u)" = 0 ] || { echo "run it as root" >&2; exit 1; }
 [ "$(uname -m)" = aarch64 ] || { echo "build it on 64-bit ARM: the Pi's own programs run in it to install ffmpeg" >&2; exit 1; }
 for f in "$REPO/bridge/linux/bin/mandarin-bridge" "$REPO/engine/bin/mandarin-audio"; do [ -x "$f" ] || { echo "$f isn't built" >&2; exit 1; }; done
@@ -59,11 +57,9 @@ chroot "$R" systemctl enable mandarin-bridge
 install -m 644 "$REPO/bridge/linux/mandarin-now.service" "$R/etc/systemd/system/mandarin-now.service"
 chroot "$R" id mandarin-now >/dev/null 2>&1 || chroot "$R" useradd --system --no-create-home --groups video --shell /usr/sbin/nologin mandarin-now
 chroot "$R" systemctl enable mandarin-now
-# Its name on the network, and Wi-Fi allowed to start (Raspberry Pi OS keeps it off until a country is set).
+# Its name on the network.
 echo mandarin-bridge > "$R/etc/hostname"
 sed -i 's/^127\.0\.1\.1.*/127.0.1.1\tmandarin-bridge/' "$R/etc/hosts"
-grep -q ieee80211_regdom "$R/boot/firmware/cmdline.txt" || sed -i "1 s/\$/ cfg80211.ieee80211_regdom=$COUNTRY/" "$R/boot/firmware/cmdline.txt"
-rm -f "$R"/var/lib/systemd/rfkill/*wlan
 
 # It runs where it is put.
 chroot "$R" /usr/lib/mandarin-bridge/mandarin-bridge --version

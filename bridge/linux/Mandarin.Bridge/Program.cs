@@ -4,7 +4,7 @@
 //
 //   mandarin-bridge [--port 49494] [--data DIR] [--engine PATH] [--ffmpeg PATH]
 //   mandarin-bridge --screen [--fb /dev/fb0] [--port 49494] [--ffmpeg PATH]   (its Now Playing on the HDMI screen: Screen.cs)
-//                   [--asound /proc/asound] [--device alsa:…|file:…] [--address IP] [--wifi [--nmcli PATH] [--setup-after 60]]
+//                   [--asound /proc/asound] [--device alsa:…|file:…] [--address IP]
 //                   [--update-api https://api.github.com] [--curl PATH] [--server IP[:PORT]] [--sys /sys]
 //   mandarin-bridge --version
 //
@@ -13,16 +13,14 @@
 // Mandarin's releases are asked for; --curl, the curl it fetches with where .NET can't connect securely (item 385).
 //
 // --device plays to a given device in place of the DAC found (the tests' file:…); --address is the address it says it
-// is at (else its first on the home network); --wifi lets its page set the Wi-Fi, and opens a setup network where
-// there is none --setup-after seconds after it starts (Wifi.cs; the Raspberry Pi image's); --server is the Mandarin to
-// be played by (its SlimProto port, 3483 where none is given), else the one found on the network. Logs go to stderr.
+// is at (else its first on the home network); --server is the Mandarin to be played by (its SlimProto port, 3483 where none is given), else the one found on the network. Logs go to stderr.
 using System.Globalization;
 using System.Reflection;
 
 namespace Mandarin.Bridge;
 
 /* How the Bridge was started. */
-internal sealed record Options(int Port, string Data, string Engine, string Ffmpeg, string Asound, string Device, string? Address, string? Nmcli = null, int SetupAfter = 60,
+internal sealed record Options(int Port, string Data, string Engine, string Ffmpeg, string Asound, string Device, string? Address,
     string UpdateApi = "https://api.github.com", string? Server = null, string Sys = "/sys", string Curl = "curl", string Amixer = "amixer");
 
 internal static class Program
@@ -48,8 +46,7 @@ internal static class Program
         int port = 49494;
         string? data = null, engine = null, address = null;
         string ffmpeg = "ffmpeg", asound = "/proc/asound", device = "", sys = "/sys", amixer = "amixer";
-        string? nmcli = null, server = null;
-        var setupAfter = 60;
+        string? server = null;
         var updateApi = "https://api.github.com";
         var curl = "curl";
         for (var i = 0; i < args.Length; i++)
@@ -65,9 +62,9 @@ internal static class Program
                 case "--asound": asound = Next(); break;
                 case "--device": device = Next(); break;
                 case "--address": address = Next(); break;
-                case "--wifi": nmcli ??= "nmcli"; break;
-                case "--nmcli": nmcli = Next(); break;
-                case "--setup-after": setupAfter = int.Parse(Next(), CultureInfo.InvariantCulture); break;
+                // The Pi's Wi-Fi, no longer the Bridge's (item 637: a Pi on a cable): a Pi flashed before still passes these.
+                case "--wifi": break;
+                case "--nmcli" or "--setup-after": Next(); break;
                 case "--update-api": updateApi = Next(); break;
                 case "--curl": curl = Next(); break;
                 case "--server": server = Next(); break;
@@ -87,7 +84,7 @@ internal static class Program
         TaskScheduler.UnobservedTaskException += (_, e) => Log("[crash] a task failed with no one waiting on it: " + e.Exception, "WARN");
         engine ??= FindEngine();
         if (engine == null) { Console.Error.WriteLine("mandarin-audio (Mandarin's audio engine) isn't here: pass --engine"); return 3; }
-        var bridge = new Bridge(new Options(port, data, engine, ffmpeg, asound, device, address, nmcli, setupAfter, updateApi, server, sys, curl, amixer), Log);
+        var bridge = new Bridge(new Options(port, data, engine, ffmpeg, asound, device, address, updateApi, server, sys, curl, amixer), Log);
         bridge.Start();
         AppDomain.CurrentDomain.ProcessExit += (_, _) => { bridge.Stop(); done.Set(); };
         Console.CancelKeyPress += (_, e) => { e.Cancel = true; done.Set(); };

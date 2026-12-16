@@ -1,7 +1,7 @@
 name: Mandarin Bridge for Raspberry Pi
 
 # Mandarin Bridge's Raspberry Pi image (bridge/pi, item 283): Raspberry Pi OS Lite (64-bit) with the Bridge, the audio
-# engine and ffmpeg, the Bridge started at boot with its Wi-Fi setup on. Built on a 64-bit ARM runner (the image's
+# engine and ffmpeg, the Bridge started at boot, on a cable (item 637: no Wi-Fi). Built on a 64-bit ARM runner (the image's
 # own programs run in it); a push to dev puts it on the rolling "test-bridge" pre-release, never "latest"; nothing
 # here makes a tag.
 on:

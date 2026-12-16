@@ -89,7 +89,6 @@ what the driver's own table gives that DAC. To undo it, delete the file and repl
 | `Slim.cs` | SlimProto: Mandarin found, connected to, and what its `strm` says played through the engine; what happens said back (STAT) |
 | `Http.cs`, `Xml.cs` | its web service: `/dac.json`, `/update`, `/log`, `/capture`, its page |
 | `Web.cs` | its page |
-| `Wifi.cs` | its Wi-Fi from its page, through NetworkManager, and a setup network where there is none (`--wifi`: the Pi image's) |
 | `Store.cs` | its name, its UDN (its SlimProto id is made from it), the DAC chosen and the DSD setting (`settings.json` in its data folder) |
 
 Build it with `./build.sh` (the .NET 10 SDK and clang), beside the engine (`engine/build.sh`); `RID=linux-arm64`
