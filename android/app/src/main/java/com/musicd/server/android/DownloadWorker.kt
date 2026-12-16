@@ -244,11 +244,15 @@ class DownloadWorker(context: Context, params: WorkerParameters) : Worker(contex
         }
     }
 
-    private fun open(url: String, token: String): HttpURLConnection =
-        (URL(url).openConnection() as HttpURLConnection).apply {
+    private fun open(url: String, token: String): HttpURLConnection {
+        // The sign-in sent only where the server is (item 632): away, not before Tailscale is up. Refused, it is a
+        // failed try, tried again as one.
+        Away.notBeforeVpn(applicationContext)
+        return (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 10_000
             readTimeout = 120_000   // a conversion on the server can take a while
             setRequestProperty("Authorization", "Bearer $token")
             setRequestProperty("User-Agent", "MusicDAndroid/${BuildConfig.VERSION_NAME}")
         }
+    }
 }
