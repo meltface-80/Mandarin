@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Changed - Mandarin OS 0.1.23: Mandarin's ports (the system page, Mandarin, the share, the Bridges') answer the home network only (item 630): IPv4's private ranges, IPv6's link-local and ULA, and the IPv6 prefix the router hands the home network, kept up to date as it changes. Away from home, the built-in Tailscale reaches Mandarin as before.
 - Fixed - Mandarin OS 0.1.22: a USB drive's label could run a command, as root, as the drive was mounted (item 629). The drive's type, label and id are now each read as plain text, never run; its folder under Storage/USB is named as before.
 - Fixed - The Pages site's language test (choosing a language and English putting every text back) failed on every run once v1.3.16 was out, turning main and dev red (item 628). The page asks GitHub for the newest versions (item 626) and puts them in place of the ones it was written with; the test let it ask the real GitHub, whose answer, a newer version than the page's, arrived between the test's reading of the English and its putting it back. GitHub's list never answers in the test now, so the page keeps the versions it was written with, as its other browser test of the site does. The site itself was right: it shows the newest version, in every language.
 

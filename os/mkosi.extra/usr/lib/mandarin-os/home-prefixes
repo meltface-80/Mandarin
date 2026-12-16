@@ -1,0 +1,76 @@
+#!/usr/bin/python3
+"""/usr/lib/mandarin-os/home-prefixes [watch] — the home network's own IPv6 prefixes in the firewall (item 630).
+
+Mandarin's ports (the system page, Mandarin, the share, the Bridges') answer the home network only: IPv4's private
+ranges, IPv6's link-local and ULA, and the prefixes the router hands this network (2a02:…/64), which change with the
+provider. Those are the routes the box has straight onto its own network (an IPv6 route with no gateway, other than
+link-local and multicast); each is put in the firewall's set own6 (etc/nftables.conf), the set emptied and filled
+again as one. Run once, it does so; with "watch" (mandarin-os-home6.service), again each time the box's routes change,
+for as long as it runs. The built-in Tailscale reaches Mandarin on 127.0.0.1 and is not touched by any of this."""
+import ipaddress
+import json
+import subprocess
+import sys
+import time
+
+LEFT_OUT = [ipaddress.ip_network(n) for n in ("fe80::/10", "fc00::/7", "ff00::/8", "::1/128", "::/128")]
+
+
+def log(level, text):
+    subprocess.run(["logger", "-t", "mandarin-os", "--", f"{level} [firewall] {text}"], check=False)
+
+
+def prefixes(routes):
+    """The on-link IPv6 prefixes among `ip -6 -j route show`'s routes: no gateway, not the default route, and outside
+    link-local, ULA (already let in), multicast and loopback. Those inside another are left out, so none overlap."""
+    found = set()
+    for r in routes:
+        dst = r.get("dst", "")
+        if not dst or dst == "default" or "gateway" in r or r.get("type", "unicast") != "unicast":
+            continue
+        try:
+            net = ipaddress.ip_network(dst if "/" in dst else dst + "/128", strict=False)
+        except ValueError:
+            continue
+        if net.version != 6 or any(net.subnet_of(o) for o in LEFT_OUT):
+            continue
+        found.add(net)
+    return sorted((n for n in found if not any(n != o and n.subnet_of(o) for o in found)), key=str)
+
+
+def refresh():
+    """Reads the routes and puts their prefixes in own6; says in the log what it now holds, when that changed."""
+    try:
+        out = subprocess.run(["ip", "-6", "-j", "route", "show", "table", "main"], capture_output=True, text=True, check=True).stdout
+        nets = prefixes(json.loads(out or "[]"))
+    except (subprocess.CalledProcessError, ValueError) as e:
+        log("WARN", f"the box's IPv6 routes couldn't be read: {e}")
+        return None
+    script = "flush set inet mandarin own6\n"
+    if nets:
+        script += "add element inet mandarin own6 { " + ", ".join(map(str, nets)) + " }\n"
+    done = subprocess.run(["nft", "-f", "-"], input=script, capture_output=True, text=True, check=False)
+    if done.returncode != 0:
+        log("WARN", f"the home network's IPv6 prefixes couldn't be set: {done.stderr.strip()}")
+        return None
+    return nets
+
+
+def main():
+    last = refresh()
+    if last is not None:
+        log("INFO", "home network's IPv6 prefixes: " + (", ".join(map(str, last)) or "none"))
+    if sys.argv[1:] != ["watch"]:
+        return 0 if last is not None else 1
+    with subprocess.Popen(["ip", "-6", "monitor", "route"], stdout=subprocess.PIPE, text=True) as mon:
+        for _ in mon.stdout:
+            time.sleep(1)  # a change comes as several lines at once (address, route, its expiry): read once after them
+            now = refresh()
+            if now is not None and now != last:
+                log("INFO", "home network's IPv6 prefixes: " + (", ".join(map(str, now)) or "none"))
+                last = now
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
