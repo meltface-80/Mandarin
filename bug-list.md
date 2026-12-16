@@ -18,8 +18,8 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 | 642 | Server security, the rest: the password asked again to switch the sign-in off and to download a backup; Bridge logs capped in memory; SSDP's LOCATION only from its sender; SQ tool's page guarded and its upload capped; the updater checks the bundle's version; device rows per User-Agent capped | `642-server-security-lows` | Open |
 | 641 | The phone's media service plays only what the app offers: another app can queue its albums and tracks, never a URL of its own | `641-media-service-known-items` | Open |
 | 640 | Android: disk work off the main thread (Clear cache, Wi-Fi only, a download's file, fetch ahead, the phone's own music) | `640-android-main-thread-disk` | Open |
-| 639 | Android: StreamCache's two locks always taken in the same order | `639-streamcache-lock-order` | Open |
-| 638 | The engine's forward port on 127.0.0.1:34500 asks for a secret | `638-engine-forward-secret` | Open |
+| 639 | Android: StreamCache's two locks always taken in the same order | `639-streamcache-lock-order` | In progress |
+| 638 | The engine's forward port on 127.0.0.1:34500 asks for a secret: left as it is (your choice). It needs a harmful app on the phone and the sign-in off; a secret would have to reach every way the app talks to the server away from home, testable only on the phone | `638-engine-forward-secret` | Left as it is |
 | 637 | Mandarin Bridge: dev's builds taken only from the Mandarin it plays for (not any device on the network); on the Pi, Ethernet only: its Wi-Fi setup removed | `637-pi-bridge-guards` | In progress |
 | 636 | Devices let in while "Use without an account" was on are signed out when the sign-in is switched on or the account made; devices signed in with the password are untouched | `636-open-devices-signed-out` | In progress |
 | 635 | A backup that failed left an empty file behind, and a scheduled backup that failed was tried again every minute | `635-backup-failed-cleanup` | In progress |

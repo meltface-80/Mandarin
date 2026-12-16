@@ -90,7 +90,12 @@ object StreamCache {
             onSpanRemoved(cache, oldSpan); onSpanAdded(cache, newSpan)
         }
 
-        fun trim(cache: Cache) = evict(cache, 0)
+        /**
+         * Trimmed from outside the cache (a smaller limit chosen in Settings): the cache's lock first, then this one's,
+         * the order the cache takes them in as it calls back here; the other way about, a track loading meanwhile
+         * could leave each waiting on the other (item 639). SimpleCache's methods are synchronized on itself.
+         */
+        fun trim(cache: Cache) = synchronized(cache) { evict(cache, 0) }
 
         @Synchronized private fun evict(cache: Cache, needed: Long) {
             while (size + needed > maxBytes && spans.isNotEmpty()) {
