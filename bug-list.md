@@ -20,7 +20,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 | 640 | Android: disk work off the main thread (Clear cache, Wi-Fi only, a download's file, fetch ahead, the phone's own music) | `640-android-main-thread-disk` | Open |
 | 639 | Android: StreamCache's two locks always taken in the same order | `639-streamcache-lock-order` | Open |
 | 638 | The engine's forward port on 127.0.0.1:34500 asks for a secret | `638-engine-forward-secret` | Open |
-| 637 | Mandarin Bridge on the Pi: a release Pi can't be put on dev builds from the network; Wi-Fi changed only from the Bridge's own page or the setup hotspot; the Wi-Fi password never on a command line | `637-pi-bridge-guards` | Open |
+| 637 | Mandarin Bridge: dev's builds taken only from the Mandarin it plays for (not any device on the network); on the Pi, Ethernet only: its Wi-Fi setup removed | `637-pi-bridge-guards` | In progress |
 | 636 | Devices let in while "Use without an account" was on are signed out when the sign-in is switched on or the account made; devices signed in with the password are untouched | `636-open-devices-signed-out` | In progress |
 | 635 | A backup that failed left an empty file behind, and a scheduled backup that failed was tried again every minute | `635-backup-failed-cleanup` | In progress |
 | 634 | CI: release signing kept apart from npm ci, checkouts without kept credentials, mkosi from a fixed commit | `634-ci-signing-apart` | In progress |

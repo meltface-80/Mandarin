@@ -1,10 +1,12 @@
 // Guard.cs — the Bridge's port has no sign-in (a Raspberry Pi just flashed has no Mandarin to sign in to), so what may
 // change it is kept to what Mandarin and the Bridge's own page send (item 352). A web page open in a browser on the home
 // network could send a plain form's POST to it without the browser asking first: the Bridge took any body as JSON, so
-// such a page could rename it, change its DAC, move a Pi to another Wi-Fi network or have it install an older release.
+// such a page could rename it, change its DAC, move a Pi to another Wi-Fi network (item 637: a Pi has none now) or have it
+// install an older release.
 // Now a POST is taken only as application/json (which a page on another site can't send without the browser asking
 // first, and the Bridge never says yes), and only from its own page where the browser names where it comes from
-// (Origin). Mandarin's server and the Bridge's page send both already. An update is never to an older release (Update.cs).
+// (Origin). Mandarin's server and the Bridge's page send both already. An update is never to an older release (Update.cs),
+// and onto dev's builds only for the Mandarin it is played by (item 637).
 namespace Mandarin.Bridge;
 
 internal static class Guard
@@ -40,6 +42,20 @@ internal static class Guard
         if (h.Length == 0) return false;
         if (System.Net.IPAddress.TryParse(h, out _) || !h.Contains('.')) return true;
         return HomeSuffixes.Any(s => h.EndsWith(s, StringComparison.Ordinal));
+    }
+
+    /*
+     * Why request [r] may not move this Bridge onto dev's builds (test-bridge, item 637); null where it may: only the
+     * Mandarin it is played by ([server], its SlimProto connection's), or this computer itself. Its port has no sign-in,
+     * and any device on the home network could put a Bridge on a release onto dev's builds; a test build of Mandarin's
+     * server moves its Bridges onto them (the server's BridgeUpdates.cs). Its page has no way to ask, so none is kept.
+     */
+    public static string? NotDev(Http.Request r, System.Net.IPAddress? server)
+    {
+        static System.Net.IPAddress Plain(System.Net.IPAddress a) => a.IsIPv4MappedToIPv6 ? a.MapToIPv4() : a;
+        if (System.Net.IPAddress.TryParse(r.From, out var from) && (System.Net.IPAddress.IsLoopback(Plain(from)) || server != null && Plain(from).Equals(Plain(server))))
+            return null;
+        return "dev's builds are taken only from the Mandarin it plays for";
     }
 
     /* Whether release [tag] ("mandarin-bridge-v0.3.2") is older than [running] ("0.3.2"); test-bridge, and a version not read, never are. */

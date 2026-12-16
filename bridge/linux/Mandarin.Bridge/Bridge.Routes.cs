@@ -1,5 +1,5 @@
 // Bridge.Routes.cs — what the Bridge answers over HTTP: /dac.json for Mandarin, /update and /log (Update.cs, Kept.cs:
-// item 291), /capture (Capture.cs, item 412), and its own web page (Web.cs) with what that page reads and sets. Mandarin plays it over SlimProto
+// item 291; dev's builds only for the Mandarin it plays for, item 637: Guard.cs), /capture (Capture.cs, item 412), and its own web page (Web.cs) with what that page reads and sets. Mandarin plays it over SlimProto
 // (Slim.cs, item 316): the UPnP description, control and eventing it answered before are gone.
 using System.Text.Json.Nodes;
 
@@ -21,7 +21,6 @@ internal sealed partial class Bridge
         if (p == "/now" && r.Method is "GET" or "HEAD") return Http.Response.Text(200, NowScreen.Page, "text/html; charset=\"utf-8\"");
         if (p == "/api/now" && r.Method == "GET") return Http.Response.Text(200, NowJson().ToJsonString(), Json);
         if (p == "/api/settings" && r.Method == "POST") return Settings(r);
-        if (p == "/api/wifi" && wifi != null) return r.Method == "POST" ? Join(r) : Http.Response.Text(200, wifi.State().ToJsonString(), Json);
         if (p == "/update" && r.Method == "POST") return Updated(r);
         if (p == "/log" && r.Method == "GET") return Http.Response.Text(200, Kept.Text(), "text/plain; charset=utf-8");
         if (Capture.Is(p)) return capture.Route(r);
@@ -34,6 +33,11 @@ internal sealed partial class Bridge
         string tag;
         try { tag = (string?)(JsonNode.Parse(r.Text) as JsonObject)?["tag"] ?? ""; }
         catch (System.Text.Json.JsonException) { tag = ""; }
+        if (tag == "test-bridge" && Guard.NotDev(r, slim.Server) is { } notDev)
+        {
+            log($"[update] dev's builds asked for from {r.From}, not the Mandarin it plays for ({slim.Server?.ToString() ?? "none"}): refused");
+            return Http.Response.Text(409, new JsonObject { ["error"] = notDev }.ToJsonString(), Json);
+        }
         var (ok, why) = update.Start(tag);
         return Http.Response.Text(ok ? 202 : 409, (ok ? update.State() : new JsonObject { ["error"] = why }).ToJsonString(), Json);
     }
@@ -64,7 +68,6 @@ internal sealed partial class Bridge
             })]),
             ["track"] = c == null ? null : new JsonObject { ["title"] = c.Title, ["artist"] = c.Artist, ["album"] = c.Album, ["state"] = slim.TransportState() },
             ["joined"] = slim.Joined,
-            ["wifi"] = wifi == null ? null : new JsonObject { ["setup"] = wifi.Hotspot, ["error"] = wifi.LastError },
             ["mandarin"] = slim.Server is { } at ? new JsonObject { ["at"] = at.ToString(), ["seconds_ago"] = (int)(DateTime.UtcNow - slim.LastHeard).TotalSeconds } : null,
             ["dac_json"] = DacJson(),
         };
@@ -76,16 +79,6 @@ internal sealed partial class Bridge
         "dop" => $"DSD{n.Dsd} as DoP",
         _ => $"{n.Rate / 1000:0.#} kHz",
     };
-
-    // The home network joined (in the background: the page was reached over the setup network, which closes as it does).
-    private Http.Response Join(Http.Request r)
-    {
-        if (JsonNode.Parse(r.Text is { Length: > 0 } t ? t : "{}") is not JsonObject o || o["ssid"] is not JsonValue sv || !sv.TryGetValue<string>(out var ssid) || ssid.Length == 0)
-            return Http.Response.Text(400, "{\"error\":\"which network?\"}", Json);
-        var password = o["password"] is JsonValue pv && pv.TryGetValue<string>(out var pw) ? pw : "";
-        _ = Task.Run(() => wifi!.Join(ssid, password));   // Mandarin found again on the network joined (Slim.cs)
-        return Http.Response.Text(202, new JsonObject { ["joining"] = ssid }.ToJsonString(), Json);
-    }
 
     // The web page's settings: the name on the network, the DAC played to, and how DSD goes. Each change a hello again.
     private Http.Response Settings(Http.Request r)
