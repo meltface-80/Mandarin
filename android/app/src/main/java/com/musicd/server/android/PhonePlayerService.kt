@@ -171,6 +171,7 @@ class PhonePlayerService : MediaLibraryService() {
     private var localMode = false
     private var loggedKey: String? = null
     private var retries = 0
+    private val giveUp = com.musicd.server.client.TrackGiveUp()   // a track's tries spent: the server waited for once, then skipped (item 633)
     /**
      * The format each track started in (true: the server's Opus), by its
      * address: the rest of a track fetched after a change of network must be
@@ -281,7 +282,7 @@ class PhonePlayerService : MediaLibraryService() {
                 val path = p.currentMediaItem?.localConfiguration?.uri?.takeIf { it.scheme == "file" }?.path
                 if (path != playingPath) { playingPath = path; DownloadStore.sweepSoon(this@PhonePlayerService) }
             }
-            override fun onIsPlayingChanged(isPlaying: Boolean) { if (isPlaying) retries = 0; EngineUse.player(this@PhonePlayerService, isPlaying) }
+            override fun onIsPlayingChanged(isPlaying: Boolean) { if (isPlaying) { retries = 0; giveUp.played() }; EngineUse.player(this@PhonePlayerService, isPlaying) }
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) { applyGains(); fetchAheadSoon() }
             override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) { if (localMode) localRev++; nextGain(); fetchAheadSoon() }
             override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) { nextGain(); fetchAheadSoon() }
@@ -492,7 +493,7 @@ class PhonePlayerService : MediaLibraryService() {
                     if (resume != null) main.post { if (!localMode && player.mediaItemCount == 0) restore(resume) }
                     reportSoon()
                 }
-                sendOfflinePlays(client)
+                OfflinePlays.send(this, client)
                 connected = true
                 if (failures > 0 || resumeWanted) serverBack()
                 val batch = client.phoneCommands(turns.after, WAIT_MS)
@@ -558,19 +559,10 @@ class PhonePlayerService : MediaLibraryService() {
             if (!resumeWanted || player.mediaItemCount == 0 || (localMode && !serverUri(player.currentMediaItem?.localConfiguration?.uri))) return@post
             resumeWanted = false
             retries = 0
+            giveUp.resumed(player.currentMediaItem?.mediaId)
             if (player.playbackState == Player.STATE_IDLE || player.playerError != null) player.prepare()
             player.play()
             Log.i(TAG, "server back: playing on")
-        }
-    }
-
-    /** Plays made with no server, once there is one. */
-    private fun sendOfflinePlays(client: ServerClient) {
-        val plays = DownloadStore.pendingPlays(this)
-        if (plays.length() == 0) return
-        runCatching {
-            client.post("/api/phone/plays", JSONObject().put("plays", plays))
-            DownloadStore.clearPlays(this, plays.length())
         }
     }
 
@@ -962,6 +954,9 @@ class PhonePlayerService : MediaLibraryService() {
         // phone's list (v0.7.4) is tried again like any of the server's.
         if (player.mediaItemCount == 0 || (localMode && !serverUri(player.currentMediaItem?.localConfiguration?.uri))) return
         if (retries >= 4) {
+            // Started again once the server was back, and failing again with the server answering: the track is the trouble (item 633).
+            val track = player.currentMediaItem?.mediaId
+            if (giveUp.spent(track, serverAnswers = connected) == com.musicd.server.client.TrackGiveUp.Next.SKIP) { retries = 0; resumeWanted = false; FailingTrack.skip(player, track, error); reportSoon(); return }
             // Given up for now (the server updating, say): carry on when it answers. Away, kept for the next start to say (item 34).
             if (Store.isAway(this)) CrashLog.keepNote(this, com.musicd.server.client.ExitReport.playerText(error.errorCodeName, error.cause?.message, Store.viaEngine(this), TailscaleEngine.alive(), ExitNote.time(System.currentTimeMillis())))
             resumeWanted = resumeWanted || player.playWhenReady
