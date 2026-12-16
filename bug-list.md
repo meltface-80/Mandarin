@@ -24,7 +24,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 | 636 | Devices let in while "Use without an account" was on are signed out when the sign-in is switched on or the account made; devices signed in with the password are untouched | `636-open-devices-signed-out` | Open |
 | 635 | A backup that failed left an empty file behind, and a scheduled backup that failed was tried again every minute | `635-backup-failed-cleanup` | Open |
 | 634 | CI: release signing kept apart from npm ci, checkouts without kept credentials, mkosi from a fixed commit | `634-ci-signing-apart` | Open |
-| 633 | The phone skips a track that fails again and again (four tries, the server answering) and says why in the log, rather than trying it for ever; it still waits while the server can't be reached | `633-phone-skip-failing-track` | Open |
+| 633 | The phone skips a track that fails again and again (four tries, the server answering) and says why in the log, rather than trying it for ever; it still waits while the server can't be reached | `633-phone-skip-failing-track` | In progress |
 | 632 | The phone sends its token only where it may go: not before the VPN is up away from home, nor to a server not yet confirmed (the player, downloads, the app's backup, the offline site) | `632-phone-token-guarded` | In progress |
 | 631 | Mandarin OS's Install Mandarin Bridge, and the Bridge's Linux install, check what they download before running it | `631-bridge-install-checked` | In progress |
 | 630 | Mandarin OS's firewall opens Mandarin's ports to the home network only: IPv4's private ranges, IPv6's link-local, ULA and the box's own home prefixes, kept up to date as the network changes | `630-firewall-home-only` | In progress |

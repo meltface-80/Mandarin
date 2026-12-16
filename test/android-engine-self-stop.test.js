@@ -69,7 +69,7 @@ test("once it stopped itself only a use brings it back: a request while in use, 
 
 test("at home the engine is looked at when the app goes off screen and when the phone's player stops", () => {
   assert.match(read("MainActivity.kt"), /NativeShell\.onScreen\.value = false\s+AppLog\.line\("APP", "off screen"\); Away\.lookAtEngine\(this\); EngineUse\.lease\(\)/);
-  assert.match(read("PhonePlayerService.kt"), /override fun onIsPlayingChanged\(isPlaying: Boolean\) \{ if \(isPlaying\) retries = 0; EngineUse\.player\(this@PhonePlayerService, isPlaying\) \}/);
+  assert.match(read("PhonePlayerService.kt"), /override fun onIsPlayingChanged\(isPlaying: Boolean\) \{ if \(isPlaying\) \{ retries = 0; giveUp\.played\(\) \}; EngineUse\.player\(this@PhonePlayerService, isPlaying\) \}/);
   assert.match(read("EngineUse.kt"), /playing = isPlaying\s+lease\(\)\s+if \(!isPlaying\) Away\.lookAtEngine\(c\)/);
   const away = read("Away.kt");
   assert.match(away, /fun lookAtEngine\(c: Context\) \{[\s\S]*?engineAtHome\(a, /);
