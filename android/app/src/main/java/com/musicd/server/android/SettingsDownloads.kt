@@ -83,7 +83,8 @@ internal fun SettingsDownloads(client: () -> ServerClient?, onBack: () -> Unit, 
     }
     LaunchedEffect(info) { val t = info ?: return@LaunchedEffect; delay(minOf(25_000L, 4_000L + t.split(Regex("\\s+")).size * 220L)); info = null }
     // Shown with the change at once (item 200), then read back from the bridge.
-    fun set(key: String, value: String) { settings = settings?.with(key, value); bridge.set(key, value); reads++ }
+    // Made off the main thread, in turn (item 640), read back once made.
+    fun set(key: String, value: String) { settings = settings?.with(key, value); bridge.inTurn({ it.set(key, value) }) { reads++ } }
     if (showAlbums) {
         // Opened on them (an album's ⋯ → Downloading…), Back closes Downloads; else it comes back to Downloads.
         val back = { if (albums) onBack() else { showAlbums = false } }
@@ -135,7 +136,7 @@ internal fun SettingsDownloads(client: () -> ServerClient?, onBack: () -> Unit, 
                     Spaced {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                             Text(cache, Modifier.parity("settings-downloads.cache-status").weight(1f).padding(end = 10.dp), color = paletteColor(Palette.TEXT_DIM), fontSize = 13.sp, lineHeight = 17.55.sp)
-                            SetupButton("Clear cache", false, Modifier.parity("settings-downloads.clear-cache", Contract.label("settings-downloads.clear-cache")).clickable { bridge.clearCache(); reads++ })
+                            SetupButton("Clear cache", false, Modifier.parity("settings-downloads.clear-cache", Contract.label("settings-downloads.clear-cache")).clickable { bridge.inTurn({ it.clearCache() }) { reads++ } })
                         }
                     }
                 }

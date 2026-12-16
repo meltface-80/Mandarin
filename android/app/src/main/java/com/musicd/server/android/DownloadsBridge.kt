@@ -3,11 +3,13 @@ package com.musicd.server.android
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
+import android.util.Log
 import android.webkit.JavascriptInterface
 import android.widget.Toast
 import com.musicd.server.client.CachePlan
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.concurrent.Executors
 
 /**
  * What the server's page can ask of the app about downloads — only inside
@@ -48,7 +50,10 @@ import org.json.JSONObject
  */
 class DownloadsBridge(private val activity: Activity) {
 
-    companion object { const val NAME = "MusicdDownloads" }
+    companion object {
+        const val NAME = "MusicdDownloads"
+        private val SETTINGS = Executors.newSingleThreadExecutor { r -> Thread(r, "downloads-settings").apply { isDaemon = true } }
+    }
 
     @JavascriptInterface
     fun status(albumId: Int): String = DownloadStore.status(activity, albumId).toString()
@@ -134,6 +139,16 @@ class DownloadsBridge(private val activity: Activity) {
         return JSONObject().put("used", StreamCache.usedBytes(activity))
             .put("ahead", a.cached).put("wanted", a.wanted).put("metered", a.metered)
             .toString()
+    }
+
+    /**
+     * [work] done off the main thread, after every change asked before it, then [after] on the main thread (item 640):
+     * Clear cache deletes up to gigabytes, Wi-Fi only reads every album's file and a smaller cache trims it, and the
+     * app stood still while they did. One thread for them all, so two changes made quickly end as the last one asked.
+     */
+    fun inTurn(work: (DownloadsBridge) -> Unit, after: () -> Unit) = SETTINGS.execute {
+        runCatching { work(this) }.onFailure { Log.w("Downloads", "a change to Downloads' settings failed: ${it.message}") }
+        activity.runOnUiThread(after)
     }
 
     @JavascriptInterface
