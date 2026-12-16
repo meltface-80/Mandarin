@@ -92,7 +92,7 @@ test("a newer build's test APK is never overwritten by an older run; main's are 
 
 // The release's test step, run as GitHub runs it (bash -e) with each command it calls stood in for.
 function releaseTests(npmTest, retry) {
-  const step = steps(read("release.yml"), "release").find(s => /npm test/.test(s.run));
+  const step = steps(read("release.yml"), "test").find(s => /npm test/.test(s.run));   // the tests, apart from the signing (item 634)
   assert.ok(step, "the release runs the Node suite");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "musicd-reltest-"));
   const log = path.join(dir, "calls");

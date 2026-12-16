@@ -38,17 +38,26 @@ jobs:
     timeout-minutes: 70
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          persist-credentials: false
       - name: Wait for CI to pass
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: .github/wait-for-ci.sh "$GITHUB_SHA"
 
-  release:
+  # The tests, on a runner of their own with none of the release's secrets (item 634): npm ci runs the install scripts
+  # of every package the tests use, and a job that went on to sign the release ran them on the same runner as the
+  # signing key. Nothing made or changed here reaches the release job, which starts from a fresh checkout.
+  test:
     needs: ci
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7
         with:
@@ -114,6 +123,23 @@ jobs:
             .github/retry-failed.sh "$RUNNER_TEMP/tests.log"
           fi
           .github/csharp-tests.sh
+
+  # The release itself (item 634): built, signed and published from a fresh checkout, no npm install run on its
+  # runner. Only once the tests above have passed.
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7
+        with:
+          node-version: 22
+      # The C# server, built for each platform by .github/server-assets.sh.
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73  # v6
+        with:
+          dotnet-version: "10.0.x"
 
       - name: Is this version released yet?
         id: v
