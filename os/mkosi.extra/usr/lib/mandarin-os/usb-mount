@@ -17,7 +17,9 @@ case "$what" in
     root_disk="$(lsblk -no PKNAME "$(findmnt -no SOURCE /)" 2>/dev/null | head -n 1)"
     [ -n "$root_disk" ] && [ "$(lsblk -no PKNAME "$dev" 2>/dev/null | head -n 1)" = "$root_disk" ] && exit 0
     case "$(lsblk -no PARTLABEL "$dev" 2>/dev/null)" in mandarin-*|_empty|esp|ESP) exit 0 ;; esac
-    eval "$(blkid -o export "$dev" 2>/dev/null)" || { oslog WARN "[usb] $dev: no filesystem read"; exit 0; }
+    # Each value read on its own, never run (item 629): the label is the drive maker's to choose, and blkid's export
+    # form, once run here with eval, leaves ; { , | & ( as they are, so a label could run a command as root.
+    for k in TYPE LABEL UUID; do printf -v "$k" '%s' "$(blkid -o value -s "$k" "$dev" 2>/dev/null)"; done
     label="${LABEL:-}"
     [ -n "$label" ] || label="$(udevadm info -q property -n "$dev" | sed -n 's/^ID_MODEL=//p' | tr '_' ' ') ${UUID:0:4}"
     name="$(printf '%s' "$label" | tr -c '[:alnum:] ._()-' '_' | sed 's/^[ .]*//;s/[ .]*$//')"
