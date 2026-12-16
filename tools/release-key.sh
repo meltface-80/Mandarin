@@ -5,7 +5,8 @@
 # The private half signs each release (.github/sign.sh): it goes into the repository's RELEASE_SIGNING_KEY secret and a
 # safe place of your own, never the repository or a chat. The public half goes into both programs
 # (server/Mandarin.Server/Admin/ReleaseKey.cs, bridge/linux/Mandarin.Bridge/ReleaseKey.cs), which then refuse an
-# update not signed with it. Lose the private half and the next update must be installed by hand (Mandarin OS's
+# update not signed with it, and into the scripts that check a download with it (KEY= in Mandarin OS's os-update and
+# linux-install.sh, and the Bridge's bridge/linux/install.sh). Lose the private half and the next update must be installed by hand (Mandarin OS's
 # Reinstall, the Bridge's install.sh), carrying a new public half.
 set -e
 key=${1:-mandarin-release-key.pem}
