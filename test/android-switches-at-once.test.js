@@ -54,7 +54,7 @@ test("Built-in Tailscale moves as it is tapped; back if refused", () => {
 });
 
 test("Downloads' switches and lists show the change at once, then read back from the bridge", () => {
-  assert.match(read("SettingsDownloads.kt"), /fun set\(key: String, value: String\) \{ settings = settings\?\.with\(key, value\); bridge\.set\(key, value\); reads\+\+ \}/);
+  assert.match(read("SettingsDownloads.kt"), /fun set\(key: String, value: String\) \{ settings = settings\?\.with\(key, value\); bridge\.inTurn\(\{ it\.set\(key, value\) \}\) \{ reads\+\+ \} \}/);
 });
 
 test("DSP's switch goes through the device page's patch, so it moves at once too", () => {
