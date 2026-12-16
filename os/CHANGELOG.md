@@ -1,5 +1,9 @@
 # Mandarin OS changelog
 
+## v0.1.24
+
+- Changed - Install Mandarin Bridge checks what it downloads before running anything in it (item 631). It ran the Bridge's install.sh straight from GitHub, as root, unchecked; now it downloads the Bridge's package for this computer and the checksum published beside it, checks the package's SHA-256 and its signature by Mandarin's release key (the one Mandarin's and the Bridge's updates are checked with, carried by this system), and only then runs the install.sh inside the package, with it. A package that isn't the one published, or isn't signed, is said in the log and nothing in it is run
+
 ## v0.1.23
 
 - Changed - Mandarin's ports answer the home network only (item 630): the system page (80), Mandarin (3500), the share (445), Windows' discovery of it (5357) and the Bridges' and players' (3483) are let in from IPv4's private ranges, IPv6's link-local and ULA, and the IPv6 prefix the router hands the home network, no longer from any address. A box given an open port on the router, or a public IPv6 address the router lets through, no longer shows them to the internet. The home network's IPv6 prefix changes with the provider, so mandarin-os-home6.service reads it from the box's own routes and keeps the firewall up to date as they change. Away from home, the built-in Tailscale reaches Mandarin on the box itself, as before

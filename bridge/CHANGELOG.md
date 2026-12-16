@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.3.27
+
+- Changed - The Linux install (install.sh) checks the package it downloads before installing it (Mandarin's item 631): its SHA-256 against the checksum published beside it, and its signature by Mandarin's release key, the one the Bridge's own updates are checked with. A download that isn't the one published, or isn't signed, stops the install with nothing installed. openssl is installed with apt where it isn't there
+- Improved - Mandarin Bridge is 0.3.27
+
 ## v0.3.26
 
 - Changed - The USB driver Mandarin Bridge for Android shares with Mandarin's app counts the samples it holds at full scale (a gain up past it), and gives an Opus file's header gain back by the DAC's volume rather than on the samples (Mandarin's item 585)

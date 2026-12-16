@@ -1,20 +1,42 @@
 #!/bin/bash
-# /usr/lib/mandarin-os/install-bridge — Mandarin Bridge beside Mandarin, where it was chosen at install (item 389): its
-# install.sh (bridge/linux/install.sh), which checks what it fetches. From the same as Mandarin (bridge-from, written by
-# os/build.sh): a test image's dev Bridge (test-bridge) beside dev's Mandarin, which otherwise offered it an update the
-# moment it was installed; the newest Bridge release beside a released Mandarin.
+# /usr/lib/mandarin-os/install-bridge — Mandarin Bridge beside Mandarin, where it was chosen at install (item 389). From
+# the same as Mandarin (bridge-from, written by os/build.sh): a test image's dev Bridge (test-bridge) beside dev's
+# Mandarin, which otherwise offered it an update the moment it was installed; the newest Bridge release beside a
+# released Mandarin. Its package for this computer is checked before anything in it is run (item 631): its SHA-256
+# against the checksum published beside it, and its signature against Mandarin's release key, which this system
+# carries (linux-install.sh's, the same the Bridge's own updates are checked with). Only then is the install.sh inside
+# it run, with the package it came in, so nothing fetched is run unchecked.
 set -uo pipefail
 . "$(dirname "$0")/log.sh"
+REPO="https://github.com/meltface-80/Mandarin"
+KEY="${MANDARIN_RELEASE_KEY:-$(sed -n 's/^KEY="\${MANDARIN_RELEASE_KEY:-\(.*\)}"$/\1/p' "$(dirname "$0")/linux-install.sh")}"
 from="$(cat "$(dirname "$0")/bridge-from" 2>/dev/null || echo release)"
+case "$(uname -m)" in x86_64) arch=x64 ;; aarch64|arm64) arch=arm64 ;; *) oslog ERROR "[bridge] no Mandarin Bridge for $(uname -m)"; exit 1 ;; esac
 if [ "$from" = test-bridge ]; then
-  url="https://github.com/meltface-80/Mandarin/releases/download/test-bridge/install.sh"
+  tag=test-bridge
 else
-  url="$(curl -fsSL --retry 5 https://api.github.com/repos/meltface-80/Mandarin/releases \
-    | jq -r '[.[] | select(.tag_name | startswith("mandarin-bridge-v"))][0].assets[] | select(.name == "install.sh") | .browser_download_url')"
+  tag="$(curl -fsSL --retry 5 https://api.github.com/repos/meltface-80/Mandarin/releases \
+    | jq -r '[.[] | select(.tag_name | startswith("mandarin-bridge-v"))][0].tag_name // empty')"
 fi
-[ -n "$url" ] || { oslog ERROR "[bridge] no Mandarin Bridge release found"; exit 1; }
+[ -n "$tag" ] || { oslog ERROR "[bridge] no Mandarin Bridge release found"; exit 1; }
+pkg="mandarin-bridge-linux-$arch.tar.gz"
+url="$REPO/releases/download/$tag/$pkg"
+T="$(mktemp -d)"
+trap 'rm -rf "$T"' EXIT
+curl -fsSL --retry 5 -o "$T/$pkg" "$url" && curl -fsSL --retry 5 -o "$T/$pkg.json" "$url.json" \
+  || { oslog ERROR "[bridge] Mandarin Bridge couldn't be downloaded ($url)"; exit 1; }
+# Checked: its checksum, then its signature by the release key. Either wrong, nothing in it is run.
+want="$(jq -r '.sha256 // empty' "$T/$pkg.json" 2>/dev/null)"
+[ -n "$want" ] && [ "$(sha256sum "$T/$pkg" | cut -d' ' -f1)" = "$want" ] \
+  || { oslog ERROR "[bridge] Mandarin Bridge's package isn't the one published ($url: its checksum doesn't match), not installed"; exit 1; }
+{ echo "-----BEGIN PUBLIC KEY-----"; printf '%s\n' "$KEY" | fold -w 64; echo "-----END PUBLIC KEY-----"; } > "$T/key.pem"
+jq -r '.sig // empty' "$T/$pkg.json" | base64 -d > "$T/$pkg.sig" 2>/dev/null
+[ -s "$T/$pkg.sig" ] && openssl dgst -sha256 -verify "$T/key.pem" -signature "$T/$pkg.sig" "$T/$pkg" >/dev/null 2>&1 \
+  || { oslog ERROR "[bridge] Mandarin Bridge's package isn't signed with Mandarin's release key ($url), not installed"; exit 1; }
+tar -xzf "$T/$pkg" -C "$T" mandarin-bridge/install.sh \
+  || { oslog ERROR "[bridge] Mandarin Bridge's package has no install.sh ($url)"; exit 1; }
 # What its install.sh says, each line into the one log (item 425).
-if curl -fsSL --retry 5 "$url" | sh 2>&1 | oslog_lines INFO "[bridge] install:"; then
+if sh "$T/mandarin-bridge/install.sh" "$T/$pkg" 2>&1 | oslog_lines INFO "[bridge] install:"; then
   oslog INFO "[bridge] Mandarin Bridge installed ($url)"
   # Its Now Playing on this computer's screen (item 547), from now rather than the next start.
   systemctl --no-block start mandarin-now.service 2>/dev/null || true
