@@ -21,7 +21,7 @@ a few questions, and the computer is a Mandarin server with nothing else to look
 * **Updates itself in place** (0.1.4, `os-update`): below.
 * **The screen:** says where to find Mandarin. Type `networkreset` there to put the network back to DHCP (a static address
   that lost the box), or `passwordreset` for Mandarin's forgotten password. Nothing else is taken there.
-* **Firewall:** everything in is refused but what Mandarin and the system answer (`etc/nftables.conf`).
+* **Firewall:** everything in is refused but what Mandarin and the system answer (`etc/nftables.conf`), and that from the home network only: IPv4's private ranges, IPv6's link-local and ULA, and the IPv6 prefix the router hands the home network, kept up to date from the box's routes (`home-prefixes`, `mandarin-os-home6.service`). Away from home, the built-in Tailscale reaches Mandarin on the box itself.
 
 ## Writing the USB stick
 

@@ -2,10 +2,13 @@
 # os/test/firewall-test.sh [nftables.conf] — Mandarin OS's firewall (etc/nftables.conf) between two network namespaces,
 # the box and a speaker on the home network (item 389): a speaker answers Mandarin's search for it (M-SEARCH) from a
 # port of its own, as Sonos does, and the answer must reach the box (it didn't, and Sonos was never found); Mandarin's
-# port answers; a port the system hands out answers (Spotify Connect, item 502); nothing answers on SSH's. Needs root, ip, nft, python3.
+# port answers; a port the system hands out answers (Spotify Connect, item 502); nothing answers on SSH's. Mandarin's
+# ports answer the home network only (item 630): not an address outside it, nor an IPv6 prefix the box isn't on, and
+# the home network's own IPv6 prefix once home-prefixes has put it in the firewall. Needs root, ip, nft, python3.
 set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 CONF="${1:-$here/../mkosi.extra/etc/nftables.conf}"
+PREFIXES="$here/../mkosi.extra/usr/lib/mandarin-os/home-prefixes"
 T="$(mktemp -d)"
 cleanup() { ip netns del fw-box 2>/dev/null; ip netns del fw-lan 2>/dev/null; rm -rf "$T"; }
 trap cleanup EXIT
@@ -42,6 +45,15 @@ try:
 except socket.timeout:
     pass
 PY
+cat > "$T/from.py" <<'PY'
+import socket, sys
+src, dst, port = sys.argv[1], sys.argv[2], int(sys.argv[3])
+s = socket.socket(socket.AF_INET6 if ":" in dst else socket.AF_INET); s.settimeout(3)
+try:
+    s.bind((src, 0)); s.connect((dst, port)); s.recv(5); print("open")
+except Exception:
+    print("closed")
+PY
 cat > "$T/connect.py" <<'PY'
 import socket, sys
 try:
@@ -65,4 +77,32 @@ wait; echo "ok: a port the system hands out reachable from home (Spotify Connect
 ip netns exec fw-box python3 "$T/listen.py" 22 & sleep 0.5
 [ "$(ip netns exec fw-lan python3 "$T/connect.py" 22)" = closed ] || fail "SSH's port is reachable, even with something listening on it"
 kill %1 2>/dev/null; wait 2>/dev/null; echo "ok: SSH's port closed, even with something listening on it"
+# Item 630: from outside the home network, Mandarin's ports are closed. The box with a public address beside its home
+# one (as on a router's open port, or a box straight on the internet), and a sender from a public address.
+ip -n fw-box addr add 203.0.113.2/24 dev fw-a && ip -n fw-lan addr add 203.0.113.9/24 dev fw-b || fail "the public addresses couldn't be added"
+for p in 80 445 3483 3500 5357; do
+  ip netns exec fw-box python3 "$T/listen.py" "$p" & sleep 0.5
+  [ "$(ip netns exec fw-lan python3 "$T/from.py" 203.0.113.9 203.0.113.2 "$p")" = closed ] || fail "port $p is reachable from outside the home network (IPv4)"
+  [ "$(ip netns exec fw-lan python3 "$T/from.py" 192.168.77.3 192.168.77.2 "$p")" = open ] || fail "port $p isn't reachable from home (IPv4)"
+  wait; echo "ok: port $p from home only (IPv4)"
+done
+# IPv6: the home network's prefix (2001:db8:77::/64, the router's), and a sender from another one (2001:db8:99::3,
+# reached through the router, as from the internet).
+ip -n fw-box -6 addr add 2001:db8:77::2/64 dev fw-a nodad && ip -n fw-lan -6 addr add 2001:db8:77::3/64 dev fw-b nodad \
+  && ip -n fw-lan -6 addr add 2001:db8:99::3/128 dev fw-b nodad && ip -n fw-box -6 route add 2001:db8:99::/64 via 2001:db8:77::3 \
+  || fail "the IPv6 addresses couldn't be added"
+ip netns exec fw-box python3 "$T/listen.py" 3500 & sleep 0.5
+[ "$(ip netns exec fw-lan python3 "$T/from.py" 2001:db8:77::3 2001:db8:77::2 3500)" = closed ] || fail "before home-prefixes ran, port 3500 is reachable from a public IPv6 address"
+kill %1 2>/dev/null; wait 2>/dev/null
+ip netns exec fw-box python3 "$PREFIXES" || fail "home-prefixes failed"
+ip netns exec fw-box nft list set inet mandarin own6 | grep -q '2001:db8:77::/64' || fail "home-prefixes didn't put the home network's prefix in the firewall"
+! ip netns exec fw-box nft list set inet mandarin own6 | grep -q '2001:db8:99' || fail "home-prefixes put a prefix behind the router in the firewall"
+for p in 80 445 3483 3500 5357; do
+  ip netns exec fw-box python3 "$T/listen.py" "$p" & sleep 0.5
+  [ "$(ip netns exec fw-lan python3 "$T/from.py" 2001:db8:77::3 2001:db8:77::2 "$p")" = open ] || fail "port $p isn't reachable from the home network's own IPv6 prefix"
+  wait
+  ip netns exec fw-box python3 "$T/listen.py" "$p" & sleep 0.5
+  [ "$(ip netns exec fw-lan python3 "$T/from.py" 2001:db8:99::3 2001:db8:77::2 "$p")" = closed ] || fail "port $p is reachable from an IPv6 address outside the home network"
+  kill %1 2>/dev/null; wait 2>/dev/null; echo "ok: port $p from home only (IPv6)"
+done
 echo PASS

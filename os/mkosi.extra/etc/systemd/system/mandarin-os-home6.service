@@ -1,0 +1,17 @@
+[Unit]
+Description=Mandarin OS: the home network's own IPv6 prefixes in the firewall
+# The firewall lets Mandarin's ports be reached from the home network only (item 630); the prefix the router hands this
+# network changes with the provider, so it is read from the box's routes and kept up to date as they change. Restarted
+# or reloaded with the firewall (whose rules start with the set empty), so it is filled again at once.
+After=nftables.service
+PartOf=nftables.service
+ReloadPropagatedFrom=nftables.service
+
+[Service]
+ExecStart=/usr/bin/python3 /usr/lib/mandarin-os/home-prefixes watch
+ExecReload=/usr/bin/python3 /usr/lib/mandarin-os/home-prefixes
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target nftables.service
