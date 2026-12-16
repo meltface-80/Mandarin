@@ -37,9 +37,15 @@ try:
 except socket.timeout:
     sys.exit(1)
 PY
+# Listening on IPv4 and IPv6 both, as Mandarin's own servers do (an IPv4-only one never saw an IPv6 sender, item 630);
+# IPv4 alone where the kernel has no IPv6.
 cat > "$T/listen.py" <<'PY'
 import socket, sys
-s = socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); s.bind(("0.0.0.0", int(sys.argv[1]))); s.listen(1); s.settimeout(8)
+try:
+    s = socket.socket(socket.AF_INET6); s.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0); host = "::"
+except OSError:
+    s = socket.socket(); host = "0.0.0.0"
+s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); s.bind((host, int(sys.argv[1]))); s.listen(1); s.settimeout(8)
 try:
     c, _ = s.accept(); c.sendall(b"hello"); c.close()
 except socket.timeout:
