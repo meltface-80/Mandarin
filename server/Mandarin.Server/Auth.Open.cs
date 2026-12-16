@@ -134,6 +134,32 @@ internal static partial class Auth
 
     private static void SetOpen(SqliteConnection c, bool on) => Playback.QueueStore.SetSetting(c, OpenKey, JsonValue.Create(on));
 
+    /* The account made: a sign-in asked for again, those let in without a password signed out (item 636). */
+    private static void AskAgain(SqliteConnection c)
+    {
+        SetOpen(c, false);
+        SignOutJoined(c, "the account made");
+    }
+
+    /*
+     * The sign-in asked for again (switched on, or the account made): every device let in without a password signed
+     * out, the one asking too, each to sign in with the password (item 636). Those signed in with it are untouched.
+     */
+    private static int SignOutJoined(SqliteConnection c, string why)
+    {
+        var ids = new List<string>();
+        using (var q = c.CreateCommand())
+        {
+            q.CommandText = "SELECT id FROM devices WHERE joined = 1";
+            using var r = q.ExecuteReader();
+            while (r.Read()) ids.Add(r.GetString(0));
+        }
+        foreach (var id in ids) Drop(c, id);
+        madeFor.Clear();
+        if (ids.Count > 0) Server.Log($"[auth] {ids.Count} device(s) let in without a password signed out: {why}");
+        return ids.Count;
+    }
+
     // ------------------------------------------------------------ the routes
 
     public static void MapOpen(WebApplication app)
@@ -188,7 +214,9 @@ internal static partial class Auth
             SetOpen(c, on);
             Server.Log(on ? $"[auth] sign-in switched off from {ClientIp(ctx)}" : $"[auth] sign-in switched on from {ClientIp(ctx)}");
             if (dev == null && on) { await Joined(ctx, c, b); return; }
-            await Json(ctx, 200, new JsonObject { ["ok"] = true, ["open"] = on });
+            var o = new JsonObject { ["ok"] = true, ["open"] = on };
+            if (!on && SignOutJoined(c, "the sign-in switched on") > 0 && dev != null && !Has(c, dev.Id)) o["signed_out"] = true;
+            await Json(ctx, 200, o);
         });
     }
 

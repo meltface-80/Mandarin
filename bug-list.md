@@ -21,7 +21,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 | 639 | Android: StreamCache's two locks always taken in the same order | `639-streamcache-lock-order` | Open |
 | 638 | The engine's forward port on 127.0.0.1:34500 asks for a secret | `638-engine-forward-secret` | Open |
 | 637 | Mandarin Bridge on the Pi: a release Pi can't be put on dev builds from the network; Wi-Fi changed only from the Bridge's own page or the setup hotspot; the Wi-Fi password never on a command line | `637-pi-bridge-guards` | Open |
-| 636 | Devices let in while "Use without an account" was on are signed out when the sign-in is switched on or the account made; devices signed in with the password are untouched | `636-open-devices-signed-out` | Open |
+| 636 | Devices let in while "Use without an account" was on are signed out when the sign-in is switched on or the account made; devices signed in with the password are untouched | `636-open-devices-signed-out` | In progress |
 | 635 | A backup that failed left an empty file behind, and a scheduled backup that failed was tried again every minute | `635-backup-failed-cleanup` | In progress |
 | 634 | CI: release signing kept apart from npm ci, checkouts without kept credentials, mkosi from a fixed commit | `634-ci-signing-apart` | In progress |
 | 633 | The phone skips a track that fails again and again (four tries, the server answering) and says why in the log, rather than trying it for ever; it still waits while the server can't be reached | `633-phone-skip-failing-track` | In progress |
