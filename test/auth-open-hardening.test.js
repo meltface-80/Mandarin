@@ -176,8 +176,8 @@ test("a device made without a password works at home and over the tailnet, not f
     // A device made by signing in is good everywhere.
     const token = await signIn(B);
     assert.equal((await ask("GET", "/api/status", from(INTERNET, { Authorization: "Bearer " + token }))).status, 200);
-    // And the device made without a password stays good at home with the sign-in back on.
-    assert.equal((await ask("GET", "/api/status", from(HOME, app))).status, 200);
+    // And the device made without a password is signed out with the account made (item 636): at home too.
+    assert.equal((await ask("GET", "/api/status", from(HOME, app))).status, 401);
     assert.equal((await ask("GET", "/api/status", from(INTERNET, app))).status, 401);
   } finally {
     await srv.stop();

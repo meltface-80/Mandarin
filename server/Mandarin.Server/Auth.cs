@@ -248,8 +248,8 @@ internal static partial class Auth
             cmd.Parameters.AddWithValue("$t", Now);
             if (cmd.ExecuteNonQuery() == 0) { await Error(ctx, 409, "The account already exists — sign in instead"); return; }
             Server.Log($"[auth] account created for {new Personal(username)} from {ClientIp(ctx)}");
-            // An account made asks for a sign-in again (item 161); the device it was made on is made anew.
-            SetOpen(c, false);
+            // An account made asks for a sign-in again (item 161, 636); the device it was made on is made anew.
+            AskAgain(c);
             if (DeviceOf(ctx, c) is { } had) Drop(c, had.Id);
             var (token, device) = IssueDevice(ctx, c, b);
             if (Js.Truthy(b["want_token"])) { await Json(ctx, 200, new JsonObject { ["ok"] = true, ["token"] = token, ["device"] = device, ["username"] = username }); return; }
