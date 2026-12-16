@@ -195,7 +195,11 @@ class PhonePlayerService : MediaLibraryService() {
         val routed = ResolvingDataSource.Factory(http) { spec ->
             val key = spec.uri.toString()
             val opus = pinned.getOrPut(key) { Store.wantsOpus(this) }
-            spec.withUri(Uri.parse(EngineUse.forStream(this, Store.localize(this, key, opus))))   // over the engine: up first (item 404)
+            val url = EngineUse.forStream(this, Store.localize(this, key, opus))   // over the engine: up first (item 404)
+            // The sign-in goes with it only where the server is (item 632): away, not before Tailscale is up, as every
+            // other request to the server waits (Away.notBeforeVpn). Refused, it is a failed fetch, tried again as one.
+            if (url.startsWith("http")) Away.notBeforeVpn(this)
+            spec.withUri(Uri.parse(url))
         }
         // Through the phone's cache of tracks (StreamCache): what's there plays
         // from the phone, what isn't is fetched and kept as it plays. The tracks
@@ -1177,7 +1181,7 @@ class PhonePlayerService : MediaLibraryService() {
         override fun onGetLibraryRoot(
             session: MediaLibrarySession, browser: MediaSession.ControllerInfo, params: LibraryParams?
         ): ListenableFuture<LibraryResult<MediaItem>> =
-            Futures.immediateFuture(LibraryResult.ofItem(folder(ROOT, "Mandarin"), params)).also { shelves.warm() }   // read as the car connects (item 533)
+            Futures.immediateFuture(LibraryResult.ofItem(AutoItems.folder(ROOT, "Mandarin"), params)).also { shelves.warm() }   // read as the car connects (item 533)
 
         override fun onGetChildren(
             session: MediaLibrarySession, browser: MediaSession.ControllerInfo, parentId: String,
@@ -1256,42 +1260,15 @@ class PhonePlayerService : MediaLibraryService() {
 
     /** One level of the tree, Random albums first (item 533, core AutoShelf). Runs off the main thread (it may ask the server). */
     private fun children(parentId: String): List<MediaItem> = when (parentId) {
-        ROOT -> AutoShelf.root(Store.client(this) != null && !Store.offlineMode(this)).map { (id, title) -> folder(id, title) }
+        ROOT -> AutoShelf.root(Store.client(this) != null && !Store.offlineMode(this)).map { (id, title) -> AutoItems.folder(id, title) }
         AutoShelf.DOWNLOADS -> DownloadStore.albums(this).filter { it.first.state == "done" }.map { (a, dir) ->
-            album(LOCAL + a.id, a.title, a.artist, coverBytes(File(dir, "cover.jpg")))
+            AutoItems.album(LOCAL + a.id, a.title, a.artist, AutoItems.coverBytes(File(dir, "cover.jpg")))
         }
         AutoShelf.PICKS, AutoShelf.RANDOM -> shelves.children(parentId)   // kept, shown at once; read again behind (AutoShelves.kt)
         else -> emptyList()
     }
-    private val shelvesMade = lazy { AutoShelves(this, { a, art -> album(SERVER + a.offset, a.title, a.artist, art) }) { id -> main.post { session?.notifyChildrenChanged(id, Int.MAX_VALUE, null) } } }
+    private val shelvesMade = lazy { AutoShelves(this, { a, art -> AutoItems.album(SERVER + a.offset, a.title, a.artist, art) }) { id -> main.post { session?.notifyChildrenChanged(id, Int.MAX_VALUE, null) } } }
     private val shelves by shelvesMade
-
-    private fun folder(id: String, title: String): MediaItem = MediaItem.Builder()
-        .setMediaId(id)
-        .setMediaMetadata(MediaMetadata.Builder()
-            .setTitle(title).setIsBrowsable(true).setIsPlayable(false)
-            .setMediaType(MediaMetadata.MEDIA_TYPE_FOLDER_ALBUMS).build())
-        .build()
-
-    /** Covers go as bytes: Android Auto can't open the phone's files or the server's signed addresses. */
-    private fun album(id: String, title: String, artist: String, art: ByteArray?): MediaItem = MediaItem.Builder()
-        .setMediaId(id)
-        .setMediaMetadata(MediaMetadata.Builder()
-            .setTitle(title).setArtist(artist).setAlbumTitle(title)
-            .setIsBrowsable(false).setIsPlayable(true)
-            .setMediaType(MediaMetadata.MEDIA_TYPE_ALBUM)
-            .apply { art?.let { setArtworkData(it, MediaMetadata.PICTURE_TYPE_FRONT_COVER) } }
-            .build())
-        .build()
-
-    private fun coverBytes(f: File): ByteArray? = runCatching {
-        if (!f.exists()) return null
-        val o = android.graphics.BitmapFactory.Options().apply { inSampleSize = 4 }
-        val bmp = android.graphics.BitmapFactory.decodeFile(f.path, o) ?: return null
-        val out = java.io.ByteArrayOutputStream()
-        bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, out)
-        out.toByteArray()
-    }.getOrNull()
 
     // ------------------------------------------------------------ offline page
 

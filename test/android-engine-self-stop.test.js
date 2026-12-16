@@ -64,7 +64,7 @@ test("once it stopped itself only a use brings it back: a request while in use, 
   assert.match(away, /if \(EngineUse\.rest\.mayStart\(EngineUse\.wanted\(\)\)\) repair\(c, "\$\{awayAt\.host\}:\$\{awayAt\.port\}", wasRunning\) else looked\(away\)/);
   assert.match(away, /fun notBeforeVpn\(c: Context\) \{\s+EngineUse\.revive\(c\)/);
   assert.match(away, /internal fun revive\(c: Context, ms: Long = 15_000\) \{[\s\S]*?repair\(c, [\s\S]*?waitRepair\(ms\)/);
-  assert.match(read("PhonePlayerService.kt"), /spec\.withUri\(Uri\.parse\(EngineUse\.forStream\(this, Store\.localize\(this, key, opus\)\)\)\)/);
+  assert.match(read("PhonePlayerService.kt"), /val url = EngineUse\.forStream\(this, Store\.localize\(this, key, opus\)\)[^\n]*\n[\s\S]{0,400}?spec\.withUri\(Uri\.parse\(url\)\)/);
 });
 
 test("at home the engine is looked at when the app goes off screen and when the phone's player stops", () => {
