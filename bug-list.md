@@ -6,6 +6,29 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 651 | Repository tidiness: the empty out1.wav tracked at the root removed | `651-tidy-repo` | Open |
+| 650 | CI, the rest: a numbered release only from main; version inputs passed through env, not written into the script; ci.yml's own permissions; the dev-only npm advisories (fast-xml-parser, semver, eslint's minimatch) fixed by hand; the image's downloads pinned or checked where it is safe | `650-ci-lows` | Open |
+| 649 | Mandarin OS, the rest: Samba follows links only inside /data; the USB ownership fix never follows a link; the system page refuses a negative length, counts failed sign-ins per address, and doesn't name the share's user where the page doesn't need it | `649-os-lows` | Open |
+| 648 | Android app, dead code: the WebView bridges' methods nothing calls (the USB device chooser's kept), unused webkit annotations, serverInReach, sheetsClosed, core functions only tests use, stale comments | `648-android-dead-code` | Open |
+| 647 | Android app, the rest: backups leave out downloads; an update without its sha refused; Update tapped while the lookup runs; the USB DAC receiver not exported; warmSoon's index read fresh; the token read when it is used | `647-android-lows` | Open |
+| 646 | The page, dead code: the WebView glue the app no longer uses (android-downloads, native-home, native-notices, native-search, android-app-update, app-update-bridge, android-title-size, android.css), the native hand-offs, Pages.IsApp, unused globals | `646-page-dead-code` | Open |
+| 645 | The page, the rest: an album that failed to open while another was opened; the listening history's race; form-action 'self' and only http(s) links from services; the booklet's pages capped; one escape helper | `645-page-lows` | Open |
+| 644 | Server dead code: unused members, Diagnostics.Retire, dead assignments, the label_merges/label_lookups/label_logos/smart_picks tables, server/README.md's stale lines | `644-server-dead-code` | Open |
+| 643 | Server correctness: the transcoder's end catching more than IOException, a Range past the end, .dsf in the health count, Warm's lock held while waiting, Sonos's ordinal comparison, the watcher disposed, Backup.Tar's bad sizes | `643-server-correctness` | Open |
+| 642 | Server security, the rest: the password asked again to switch the sign-in off and to download a backup; Bridge logs capped in memory; SSDP's LOCATION only from its sender; SQ tool's page guarded and its upload capped; the updater checks the bundle's version; device rows per User-Agent capped | `642-server-security-lows` | Open |
+| 641 | The phone's media service plays only what the app offers: another app can queue its albums and tracks, never a URL of its own | `641-media-service-known-items` | Open |
+| 640 | Android: disk work off the main thread (Clear cache, Wi-Fi only, a download's file, fetch ahead, the phone's own music) | `640-android-main-thread-disk` | Open |
+| 639 | Android: StreamCache's two locks always taken in the same order | `639-streamcache-lock-order` | Open |
+| 638 | The engine's forward port on 127.0.0.1:34500 asks for a secret | `638-engine-forward-secret` | Open |
+| 637 | Mandarin Bridge on the Pi: a release Pi can't be put on dev builds from the network; Wi-Fi changed only from the Bridge's own page or the setup hotspot; the Wi-Fi password never on a command line | `637-pi-bridge-guards` | Open |
+| 636 | Devices let in while "Use without an account" was on are signed out when the sign-in is switched on or the account made; devices signed in with the password are untouched | `636-open-devices-signed-out` | Open |
+| 635 | A backup that failed left an empty file behind, and a scheduled backup that failed was tried again every minute | `635-backup-failed-cleanup` | Open |
+| 634 | CI: release signing kept apart from npm ci, checkouts without kept credentials, mkosi from a fixed commit | `634-ci-signing-apart` | Open |
+| 633 | The phone skips a track that fails again and again (four tries, the server answering) and says why in the log, rather than trying it for ever; it still waits while the server can't be reached | `633-phone-skip-failing-track` | Open |
+| 632 | The phone sends its token only where it may go: not before the VPN is up away from home, nor to a server not yet confirmed (the player, downloads, the app's backup, the offline site) | `632-phone-token-guarded` | Open |
+| 631 | Mandarin OS's Install Mandarin Bridge, and the Bridge's Linux install, check what they download before running it | `631-bridge-install-checked` | Open |
+| 630 | Mandarin OS's firewall opens Mandarin's ports to the home network only: IPv4's private ranges, IPv6's link-local, ULA and the box's own home prefixes, kept up to date as the network changes | `630-firewall-home-only` | Open |
+| 629 | A USB drive's label was run as a command, as root, as the drive was mounted: each of the drive's values is now read on its own | `629-usb-label-never-run` | In progress |
 | 628 | Once a new release was out, the Pages site's language test failed on every run (main and dev red after v1.3.16): it let the page ask GitHub for the newest versions, and the answer changed a version in the page between the test's reading of the English and its putting it back | `628-site-languages-test-offline` | In progress |
 | 627 | Away from home with Opus chosen, the tracks ahead kept the form they were given at home (the file itself), so those not yet wholly fetched came as the original over mobile data | `627-away-ahead-form` | In progress |
 | 626 | The README and the Pages site take the newest Mandarin (server and app), Mandarin OS and Mandarin Bridge versions from the releases, so no release edits them | `626-versions-from-releases` | In progress |

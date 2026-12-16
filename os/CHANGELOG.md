@@ -1,5 +1,9 @@
 # Mandarin OS changelog
 
+## v0.1.22
+
+- Fixed - A USB drive's label could run a command, as root, as the drive was mounted (item 629). The drive's type, label and id were read by running blkid's answer as shell, and a label is whatever the drive's maker or owner wrote on it: one such as `x;{touch,file}` ran what followed. Each is now read on its own as plain text; the drive's folder is named as before, with any character a folder can't have turned into _
+
 ## v0.1.21
 
 - Changed - Mandarin OS's own updates follow the box's channel (item 600): a box put on development builds (Reinstall Mandarin's dev) is offered the test-os pre-release's Mandarin OS, whatever image it was installed from; one on the latest release, Mandarin OS's releases. A box never given a channel follows its image, as before. Each check says in the log which it looked at
