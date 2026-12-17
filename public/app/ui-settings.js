@@ -13,7 +13,6 @@
 /* ------------------------------------------------------------------ */
 (function uiSettings() {
   const OPTS = {
-    // +75% and +100% are a desktop's (v0.6.6): elsewhere they read as +50%.
     text:   { key: "rra-ui-text",  def: "1",    allowed: ["1", "1.1", "1.25", "1.5"] },
     title:  { key: "rra-ui-title", def: "1",    allowed: ["1", "1.1", "1.25", "1.5"] },
     // Every other piece of text: the side menu, Home's headings, Settings, the

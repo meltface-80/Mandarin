@@ -3368,17 +3368,14 @@ input.vol-range {
   animation: menuSlideIn .24s cubic-bezier(.2,.8,.2,1);
 }
 @keyframes menuSlideIn { from { transform: translateX(-100%); } to { transform: translateX(0); } }
-/* Open again on a page put up afresh under it (the Offline switch): there already, not sliding in (v1.0.7). */
-.menu-still .menu-drawer { animation: none; }
 .menu-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 14px 10px; }
 .menu-brand { font-size: 17px; font-weight: 700; color: var(--text); display: inline-flex; align-items: center; gap: 10px; }
 .menu-brand-mark { width: 30px; height: 30px; flex: 0 0 auto; }
 [data-palette="hifi"] .menu-brand { font-family: var(--font-display); font-weight: 400; font-size: 20px; }
 /* An item is its icon and its words, no wider (v0.6.19): the rest of the
-   row is not a tap. The Offline switch's row stays full width, its switch
-   at the right. */
+   row is not a tap. */
 .menu-list { display: flex; flex-direction: column; align-items: flex-start; padding: 4px 8px 16px; gap: 2px; }
-.menu-list .menu-sep, .menu-list .menu-toggle { align-self: stretch; }
+.menu-list .menu-sep { align-self: stretch; }
 .menu-sep { height: 1px; background: var(--border); margin: 8px; }
 .menu-item {
   display: flex; align-items: center; gap: 14px;
@@ -3392,13 +3389,6 @@ input.vol-range {
 .menu-item.feature-off { display: none; }
 .menu-item:active { transform: scale(.99); }
 .menu-item.hidden { display: none; }
-/* Offline mode (v0.5.58): a switch in the menu, shown only in the app. */
-.menu-toggle.hidden + .menu-toggle-sep { display: none; }
-.menu-item .menu-switch, .menu-item .menu-switch span { flex: 0 0 auto; }
-.menu-item .menu-switch { pointer-events: none; }
-.menu-toggle.is-on .menu-switch .switch-track { background: var(--accent); border-color: transparent; }
-.menu-toggle.is-on .menu-switch .switch-thumb { transform: translateX(18px); background: #fff; }
-.menu-toggle.is-on svg { color: var(--accent); }
 .menu-item svg { width: 22px; height: 22px; flex-shrink: 0; color: var(--text-dim); }
 .menu-item span { flex: 1; }
 /* A two-line menu row: label above, live state below. The inner spans must not
@@ -3409,7 +3399,6 @@ input.vol-range {
 .menu-sub { font-size: 12px; color: var(--text-dim); line-height: 1.3; }
 .menu-sub:empty { display: none; }   /* no snapshot yet — no blank second line */
 /* Offline mode's row on one line (bug list item 98): "Offline Mode - On" or "- Off", as the other items' names. */
-.menu-offline-line { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .home-view.hidden { display: none; }
 /* Mirrors main's own padding at each breakpoint (style.css: main { padding:
@@ -4236,11 +4225,9 @@ input.vol-range {
   cursor: grab; touch-action: none;   /* the drag owns the gesture, not the scroller */
 }
 .home-row-item.is-dragging .home-row-grip { cursor: grabbing; }
-/* Two lines once a row carries a reason (a setting off, or Downloaded albums
-   held on), so the ellipsis has to go — a truncated explanation is no
-   explanation. */
-.home-row-item.is-unavailable .home-row-name,
-.home-row-item.is-held .home-row-name {
+/* Two lines once a row carries a reason (a setting off), so the ellipsis has
+   to go — a truncated explanation is no explanation. */
+.home-row-item.is-unavailable .home-row-name {
   display: flex; flex-direction: column; gap: 2px;
   overflow: visible; white-space: normal; text-overflow: clip;
 }
@@ -4841,7 +4828,7 @@ button.cap-chip:active { transform: scale(.96); }
 /* ---- Home ---------------------------------------------------------- */
 .home-greeting { display: none; }
 [data-palette="hifi"] .home-greeting { display: block; margin: 6px 0 26px; }
-/* Home's head (item 210): in the touch layout the menu at its left, where the side menu opens, then the greeting; on a desktop the menu is the top bar's. */
+/* Home's head (item 210): in the touch layout the menu at its left, where the side menu opens, then the greeting. */
 [data-palette="hifi"] .home-greeting-date {
   font-size: 12px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--accent-text);
 }
@@ -5509,7 +5496,7 @@ html .topbar .icon-btn.wall-sort-btn { width: auto; min-width: 44px; padding: 0 
    again with the field across it, and the page moves down under it. The
    scan's progress is a thin brass line along the top edge, on every
    screen. The same test as the touch-sized mini player above; a desktop
-   (a mouse) keeps its layout and never shows the row. touchnav.js puts
+   (a mouse) is sent to the Wall Display (desktop.js, item 616). touchnav.js puts
    tn-home, tn-search, tn-lib, tn-artists, tn-np and tn-offline on <html>. */
 .offline-toast { display: none; }
 .touch-nav { display: none; }
@@ -5553,7 +5540,7 @@ html .topbar .icon-btn.wall-sort-btn { width: auto; min-width: 44px; padding: 0 
   .offline-toast svg { width: 16px; height: 16px; flex: 0 0 auto; color: var(--accent-text); }
   /* Now playing keeps the row too (item 296: it had none), its cover smaller by the row's height, everything under it
      raised as much; the mini player is still hidden there. (While a field has the keyboard up, the keyboard goes over
-     the row and the mini player; in the Android app, whose page shrinks above it, android.css hides them.) */
+     the row and the mini player.) */
   .modal.np-mode.tab-album .modal-body { padding-bottom: calc(14px + var(--tnav-h) + env(safe-area-inset-bottom)); }
 
   /* The mini player and everything that keeps room for it, raised by the row. */
@@ -5664,14 +5651,6 @@ html .topbar .icon-btn.wall-sort-btn { width: auto; min-width: 44px; padding: 0 
 .t-work-play:hover { background: var(--accent-soft); }
 .t-composer { color: var(--accent-text); }
 [data-palette="hifi"] .modal-composers, [data-palette="hifi"] .t-composer { color: var(--accent); }
-
-/* The Android app, one of this page's sheets open over a native screen
-   (public/app/native-handoff.js, __musicdNativeOver): the page is put over the
-   screen with its ground clear, and shows nothing but the sheet. */
-html.native-over, html.native-over body { background: transparent !important; }
-html.native-over :is(.topbar, main, #touch-nav, #mini-transport, #album-modal, #settings-overlay, #menu-overlay) { visibility: hidden !important; }
-/* A page of Settings the app hands over (item 76) is the Settings sheet itself: seen (bug list item 82). */
-html.native-over.native-over-settings #settings-overlay:not(.hidden) { visibility: visible !important; }
 
 /* ================================================================== */
 /*  The album view in three columns (item 214, album-wide.js)         */

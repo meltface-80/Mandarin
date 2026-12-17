@@ -3,7 +3,7 @@
  * touchnav.js — the touch layout's row along the foot of the screen (v0.9.6):
  * Menu (item 296: on every screen, Now playing too; Home's top left from item 210), Home, Library, Artists (bug list
  * item 130), Shelf while it is switched on and Search (item 210) under the mini player, on a phone or a tablet in either
- * orientation. A desktop (a mouse) never shows it: the
+ * orientation (a desktop, a mouse, is sent to the Wall Display: desktop.js, item 616). The
  * layout is style.css's "touch layout" section, under the same media query
  * as the touch-sized mini player.
  *

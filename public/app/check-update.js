@@ -68,7 +68,7 @@
       whatsNew(null);
       const closer = document.querySelector("#settings-overlay [data-settings-close]");
       if (closer) closer.click();
-      if (window.__applyUpdateNow) window.__applyUpdateNow({ server: true, app: false });
+      if (window.__applyUpdateNow) window.__applyUpdateNow();
       return;
     }
     btn.disabled = true;

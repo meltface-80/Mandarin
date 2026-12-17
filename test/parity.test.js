@@ -71,20 +71,20 @@ const OPEN_CONFIRM = `(async () => {
   return document.getElementById("confirm-overlay").classList.contains("hidden") ? "not open" : "open";
 })()`;
 
-/* The Offline dialog (item 105), as the app's Offline mode has it: the server's status answered as the app answers it
-   offline, a request of the page's that finds no server so the page looks at once, then the row's Offline sign tapped. */
+/* The Offline dialog (item 105), as a browser has it: the server's status unanswered (item 646: the app's own offline
+   kinds are the app's alone), a request of the page's that finds no server so the page looks at once, three looks
+   unanswered five seconds apart, then the row's Offline sign tapped. */
 const OPEN_OFFLINE = `(async () => {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const btn = () => document.getElementById("offline-btn");
   for (let i = 0; i < 400 && !btn(); i++) await sleep(50);
-  window.MusicdDownloads = Object.assign(window.MusicdDownloads || {}, { set() {} });
   const prev = window.fetch;
   window.fetch = function (u, o) {
-    if (String((u && u.url) || u).includes("/api/status")) return Promise.resolve(new Response(JSON.stringify({ offline: true, offline_mode: true }), { headers: { "Content-Type": "application/json" } }));
+    if (String((u && u.url) || u).includes("/api/status")) return Promise.reject(new TypeError("Failed to fetch"));
     return prev.apply(this, arguments);
   };
   // Nudged again every half second: a look already under way (the page's first, slow on a busy machine) is joined, not repeated.
-  for (let i = 0; i < 400 && btn().classList.contains("hidden"); i++) {
+  for (let i = 0; i < 600 && btn().classList.contains("hidden"); i++) {
     if (i % 10 === 0) prev("/api/zones", { method: "CONNECT" }).catch(() => {});
     await sleep(50);
   }
@@ -144,26 +144,6 @@ const OPEN_SHARE_CARD = `(async () => {
 })()`;
 
 /* Settings, as the side menu's Settings opens it; a section's page by its row ([path]: the rows tapped, in turn). */
-// The Android app's bridge for its own Downloads page (item 91), there before the page's scripts as the app's WebView has it:
-// two albums (one downloaded, one on its way), two places to save to, a download folder that needs all files access, and
-// albums saved elsewhere, so every row the page can show is shown.
-const DL_APP = `window.MusicdDownloads = (() => {
-  const s = { quality: "original", location: "internal", wifiOnly: true, limitGb: 0, autoPicks: false, autoAotd: true, autoRecent: 5, awayQuality: "opus",
-    places: [{ id: "internal", label: "Phone storage", free: 21474836480 }, { id: "sd", label: "SD card", free: 64424509440 }], offlineMode: false,
-    folder: { access: "needed", name: "Music", path: "/storage/emulated/0/Music", chosen: true }, elsewhere: 2, moving: null, used: 1288490188,
-    cacheWifi: 20, cacheMobile: 10, cacheGb: 2, cacheChoices: { wifi: [5, 10, 20, 50], mobile: [0, 5, 10, 20], gb: [1, 2, 4, 8] } };
-  const albums = [{ id: 1, state: "done", done: 9, total: 9, title: "Album One", artist: "Artist A", quality: "original", bytes: 412000000, auto: false, error: "", image_key: "" },
-    { id: 2, state: "downloading", done: 3, total: 8, title: "Hi Res", artist: "Artist B", quality: "opus", bytes: 0, auto: true, error: "", image_key: "" },
-    { id: 3, state: "failed", done: 1, total: 6, title: "Gone Wrong", artist: "Artist C", quality: "original", bytes: 0, auto: false, error: "HTTP 404", image_key: "" }];
-  return { settings: () => JSON.stringify(s), all: () => JSON.stringify(albums), ids: () => "[1]", status: () => JSON.stringify({ state: "none" }),
-    set: (k, v) => { s[k] = v; }, cacheStatus: () => JSON.stringify({ used: 52428800, ahead: 4, wanted: 20, metered: false }),
-    localFolder: () => "null", localAlbums: () => "[]", clearCache() {}, chooseDownloadFolder() {}, forgetDownloadFolder() {}, allowAllFiles() {}, moveDownloads() {},
-    removeMany() {}, remove() {}, retry() {}, play() {}, playLocal() {}, download() {}, open() {}, chooseLocalFolder() {}, forgetLocalFolder() {}, rescanLocal() {} };
-})();`;
-
-// The Android app's WebView, by its name to the server: the page as the app has it, android.css and all (Pages.cs IsApp).
-const APP_UA = "Mozilla/5.0 (Linux; Android 16) MusicDAndroid/1.0.17";
-
 const OPEN_SETTINGS = (path, ready) => `(async () => {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const until = async (fn, ms = 30000) => { const t0 = Date.now(); while (!fn()) { if (Date.now() - t0 > ms) return false; await sleep(50); } return true; };
@@ -501,8 +481,6 @@ const SCREENS = {
   "power-cover": { open: `(async () => { const t0 = Date.now(); while (!window.__serverAwayScreen) { if (Date.now() - t0 > 20000) return "no power"; await new Promise(r => setTimeout(r, 50)); } window.__serverAwayScreen("Restarting Mandarin…", "This page reloads when it's back.", 3600000); return "open"; })()`, root: "#power-cover" },
   "settings-services": { open: OPEN_SETTINGS(["streaming"], `!!document.querySelector('[data-parity="settings-services.qobuz"]')`), root: '#settings-overlay .settings-view[data-pane="streaming"]' },
   "settings-service": { open: OPEN_SETTINGS(["streaming", "qobuz"], `!!document.getElementById("qobuz-status").textContent`), root: '#settings-overlay .settings-view[data-pane="qobuz"]' },
-  "settings-downloads": { open: OPEN_SETTINGS(["setup", "downloads"], `!!document.getElementById("dl-cache-status")`), root: '#settings-overlay .settings-view[data-pane="downloads"]', init: DL_APP, app: true },
-  "settings-downloads-albums": { open: OPEN_SETTINGS(["setup", "downloads"], `!!document.querySelector('[data-dl-folder]') && (document.querySelector('[data-dl-folder]').click(), true) && !!document.querySelector(".dl-row")`), root: '#settings-overlay .settings-view[data-pane="downloads"]', init: DL_APP, app: true },
   "settings-folders": { open: OPEN_SETTINGS(["folders"], `!!document.querySelector("#folders-pane-body .mf-row, #folders-pane-body .settings-note")`), root: '#settings-overlay .settings-view[data-pane="folders"]' },
   "settings-audio": { open: OPEN_SETTINGS(["playback"], `document.querySelectorAll("#devices-list .dev-row").length > 0`), root: '#settings-overlay .settings-view[data-pane="playback"]' },
   "settings-device": { open: OPEN_SETTINGS(["playback"], `(() => { const b = document.querySelector("#devices-list [data-dev]"); if (!b) return false; if (!window.__deviceOpened) { window.__deviceOpened = true; b.click(); return false; } return shown(document.querySelector('#settings-overlay .settings-view[data-pane="device"]')) && !!document.getElementById("device-pane-body").textContent; })()`), root: '#settings-overlay .settings-view[data-pane="device"]' },
@@ -530,8 +508,11 @@ const SCREENS = {
   "shelf-choices": Object.assign({ open: OPEN_SHELF_CHOICES, root: "#pick" }, SHELF)
 };
 
+// A screen whose every item is the app's alone (its Downloads, item 646) isn't on the page at all.
+const appAlone = (/** @type {string} */ s) => Object.values(contract.screens[s].items).every(it => it.only === "app");
+
 test("every screen of the contract has a way to open it on the page", () => {
-  assert.deepEqual(Object.keys(SCREENS).sort(), Object.keys(contract.screens).sort());
+  assert.deepEqual(Object.keys(SCREENS).sort(), Object.keys(contract.screens).filter(s => !appAlone(s)).sort());
 });
 
 test("the page keeps the screens contract: each native screen's controls and readouts, and nothing else", { skip, timeout: 240000 }, async (t) => {
@@ -575,7 +556,7 @@ test("the page keeps the screens contract: each native screen's controls and rea
       if (how.before) await how.before(api);
       const page = await b.page(base + (how.url || "/"), {
         cookies: [{ name: "musicd_session", value: token, url: base }], touch: true,
-        init: `localStorage.setItem("rra-zone", ${JSON.stringify(kitchen.zone_id)});` + (how.init || ""), userAgent: how.app ? APP_UA : null
+        init: `localStorage.setItem("rra-zone", ${JSON.stringify(kitchen.zone_id)});` + (how.init || "")
       });
       assert.equal(await page.eval(how.open), "open", name + " opened");
       const wrong = await page.eval(CHECK(name, contract.screens[name].items, how.root, how.shared || []));

@@ -18,7 +18,7 @@ const hideNote = document.getElementById("devices-hide-note");
 // brings one back. OK applies both ways; Cancel (no ticks) leaves it.
 let hideMode = false;
 let picks = new Set();
-const esc = (v) => String(v == null ? "" : v).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const esc = escapeHtml;
 // DSD sent as PCM (item 241): what the low-pass does.
 const DSD_LOWPASS_NOTE = (cut) => cut
   ? "DSD this device is sent as PCM has the modulator’s noise above " + (cut / 1000) + " kHz taken off; below it, as recorded. DSD it takes as DSD goes as it is."
@@ -131,9 +131,7 @@ function renderList() {
     html += '<div class="settings-note dev-hidden-count"' + ' data-parity="settings-audio.note"' + ">" + hidden.length + (hidden.length === 1 ? " device hidden" : " devices hidden") + "</div>";
   }
   if (localNote) html += '<div class="settings-note"' + ' data-parity="settings-audio.note"' + ">" + localNote + "</div>";
-  if (away) html += '<div class="settings-note"' + ' data-parity="settings-audio.note"' + ">" + (window.__musicdOffline
-    ? "No network: this phone is the player, through its speaker, headphones, Bluetooth or a USB DAC. Sonos rooms and streamers come back with the network."
-    : "Away from home, this phone is the only player. Sonos rooms and streamers are shown at home.") + "</div>";
+  if (away) html += '<div class="settings-note"' + ' data-parity="settings-audio.note"' + ">" + "Away from home, this phone is the only player. Sonos rooms and streamers are shown at home." + "</div>";
   if (err) html += '<div class="settings-note away-error"' + ' data-parity="settings-audio.note"' + ">" + esc(err) + "</div>";
   list.innerHTML = html;
   paintHideTools();
@@ -337,7 +335,6 @@ function renderDetail(keepInput) {
   }
   if (d.levelling) html += renderLevelling(d);
   if ((d.kind === "upnp" || d.kind === "local" || d.kind === "slim" || d.kind === "phone") && d.dsp) html += renderDsp(d);
-  if (d.kind === "phone" && isThisPhone(d)) html += renderUsb();
   if (!d.online) {
     html += '<div class="settings-divider"></div><div class="settings-block"><div class="settings-row"><span class="settings-label"' + ' data-parity="settings-device.name"' + '>' + (d.kind === "local" ? "Not connected" : "Not on the network") + '</span>' +
       '<button type="button" class="settings-update-btn"' + ' data-parity="settings-device.forget"' + ' data-dev-forget' + (busy ? " disabled" : "") + ">Forget this device</button></div>" +

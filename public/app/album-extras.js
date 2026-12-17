@@ -53,8 +53,8 @@ function renderExtras(extras, album) {
     text.textContent = extras.album.description || "";
     text.style.display = extras.album.description ? "" : "none";
 
-    if (extras.album.url && extras.album.source) {
-      srcLink.href = extras.album.url;
+    // A web address only (item 645): any other kind of link isn't offered.
+    if (extras.album.source && setWebLink(srcLink, extras.album.url)) {
       // Pitchfork review text is never shown (UK-law compliance) — the
       // link is the way to read it, so say so explicitly.
       srcLink.textContent = extras.album.source === "Pitchfork"
@@ -78,7 +78,7 @@ function renderExtras(extras, album) {
       if (show && extras.album.description_url) {
         textSrc.innerHTML = "";
         const a = document.createElement("a");
-        a.href = extras.album.description_url;
+        setWebLink(a, extras.album.description_url);
         a.target = "_blank";
         a.rel = "noopener noreferrer";
         a.textContent = "From " + ds;
@@ -119,18 +119,8 @@ function setupBioToggle(textEl, toggleEl) {
 // IIFEs) — same clamp/expand behavior everywhere a bio renders.
 window.__setupBioToggle = setupBioToggle;
 
-// The phone's own music plays on the phone, through the app, whatever
-// zone is picked: the server never has these files.
-function invokePhone(album, index, kind) {
-  const dl = window.MusicdDownloads;
-  if (!dl || typeof dl.playLocal !== "function") { showToast("Only the Mandarin app plays music on this phone", "error"); return false; }
-  try { dl.playLocal(phoneKey(album), index, kind); } catch (e) { showToast(e.message, "error"); return false; }
-  showToast((kind === "queue" ? "Queued" : kind === "play_next" || kind === "add_next" ? "Next" : "Playing") + " → This phone");
-  return true;
-}
 async function invoke(kind, btn) {
   if (!currentAlbum) return;
-  if (isPhoneAlbum(currentAlbum)) { invokePhone(currentAlbum, -1, kind); return; }
   if (!selectedZoneId) { showToast("Pick a zone first", "error"); return; }
   const orig = btn.textContent;
   btn.disabled = true; btn.textContent = "…";
@@ -168,23 +158,3 @@ function zoneName(id) {
   const z = zones.find(z => z.zone_id === id);
   return z ? z.display_name : "zone";
 }
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, c => ({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-  })[c]);
-}
-
-// While a text field has the focus (the keyboard is up), the page says so
-// on <html>. The Android app's stylesheet hides the mini transport bar
-// then: its WebView shrinks the page to fit above the keyboard, so the bar
-// rode up with it and sat on top of the keys. Browsers ignore the class.
-(function watchTyping() {
-  const typing = el => !!el && (el.tagName === "TEXTAREA" ||
-    (el.tagName === "INPUT" && !/^(checkbox|radio|range|button|submit|file|color)$/i.test(el.type || "text")));
-  document.addEventListener("focusin", (e) => { if (typing(e.target)) document.documentElement.classList.add("is-typing"); });
-  document.addEventListener("focusout", (e) => {
-    if (!typing(e.target)) return;
-    // The focus may be moving to another field: decide once it has settled.
-    setTimeout(() => { if (!typing(document.activeElement)) document.documentElement.classList.remove("is-typing"); }, 50);
-  });
-})();

@@ -154,7 +154,7 @@ function setModalSource(album) {
 // the album page, one under another (the Node server never had them).
 const bookletBtn = document.getElementById("modal-booklet");
 let booklets = [];
-let bookletViewer = null, bookletBack;
+let bookletViewer = null;
 function resetBooklets() {
   booklets = [];
   if (bookletBtn) bookletBtn.classList.add("hidden");
@@ -244,14 +244,8 @@ function openBooklet(album, b) {
   }
   bookletViewer.__seen = seen;
   count.textContent = `1 / ${b.pages}`;
-  // The phone's Back closes the booklet first, then the album as before.
-  if (bookletBack === undefined) {
-    bookletBack = window.__musicdBack || null;
-    window.__musicdBack = () => { closeBooklet(); return true; };
-  }
 }
 function closeBooklet() {
-  if (bookletBack !== undefined) { window.__musicdBack = bookletBack || undefined; bookletBack = undefined; }
   if (!bookletViewer || bookletViewer.classList.contains("hidden")) return;
   if (bookletViewer.__seen) { bookletViewer.__seen.disconnect(); bookletViewer.__seen = null; }
   bookletViewer.classList.add("hidden");

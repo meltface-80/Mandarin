@@ -28,7 +28,7 @@
   const fmtBytes = n => n >= 1e9 ? (n / 1e9).toFixed(1) + " GB" : n >= 1e6 ? Math.round(n / 1e6) + " MB" : Math.max(1, Math.round(n / 1e3)) + " KB";
   const fmtDate = t => new Date(t).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
   const fmtWhen = t => new Date(t).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const esc = escapeHtml;
 
   function pageSettings() {
     const out = {};
@@ -41,8 +41,6 @@
       try { if (Object.prototype.hasOwnProperty.call(page, k)) localStorage.setItem(k, String(page[k])); else localStorage.removeItem(k); } catch (e) { /* storage refused */ }
     }
   }
-  window.__backupPageSettings = pageSettings;
-  window.__backupApplyPage = applyPage;
 
   /* The schedule as the server has it: the switch, and while it is on, its time and folder. */
   function drawSchedule(s) {

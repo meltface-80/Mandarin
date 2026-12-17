@@ -29,10 +29,7 @@
   const currentView = () => viewStack[viewStack.length - 1];
   const setStatus   = (m) => { if (statusEl) statusEl.textContent = m || ""; };
 
-  function esc(s) {
-    return String(s == null ? "" : s).replace(/[&<>"']/g,
-      c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  }
+  const esc = escapeHtml;
   function fmtScore(n) { return Number(n).toFixed(1); }   // toFixed already rounds to 1 dp
 
   function hideOverlay() {
@@ -308,7 +305,7 @@
     // Reading happens on pitchfork.com now — make that the first action.
     const link = document.createElement("a");
     link.className = "pf-action pf-action-link"; link.dataset.parity = "pitchfork-review.read";
-    link.href = it.url;
+    setWebLink(link, it.url);
     link.target = "_blank";
     link.rel = "noopener noreferrer";
     link.textContent = "Read on Pitchfork ↗";

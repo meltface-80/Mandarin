@@ -173,11 +173,9 @@ test("which server answers: sign-in, the gate, the page and the library in C#", 
     const page = await by("/", { headers: H });
     const again = await by("/", { headers: Object.assign({ "If-None-Match": page.r.headers.get("etag") }, H) });
     assert.equal(again.status, 304, "a copy still current: not modified");
-    const app = { "User-Agent": "Mozilla/5.0 (Linux; Android 15; wv) MusicDAndroid/0.8.3", Authorization: H.Authorization };
-    x = await by("/style.css", { headers: app });
-    assert.deepEqual([x.status, x.by], [200, "C#"], "the app's stylesheet");
+    x = await by("/style.css", { headers: H });
     const tag = x.r.headers.get("etag");
-    assert.equal((await by("/style.css", { headers: Object.assign({ "If-None-Match": tag }, app) })).status, 304, "the app's offline copy, still current");
+    assert.equal((await by("/style.css", { headers: Object.assign({ "If-None-Match": tag }, H) })).status, 304, "the stylesheet, a copy still current");
     // Shelf (v0.8.28): its page, the file as it is; and its list, with the version.
     for (const p of ["/shelf", "/shelf/"]) {
       x = await by(p, { headers: H });

@@ -8,7 +8,7 @@
   // Who is signed in: asked for again by Change password (the line that said it is gone, item 101).
   let username = "";
   const toast = (m, k) => { if (window.__showToast) window.__showToast(m, k); };
-  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const esc = escapeHtml;
   function ago(ms) {
     const m = Math.round((Date.now() - ms) / 60000);
     if (m < 2) return "active now";

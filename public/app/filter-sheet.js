@@ -36,7 +36,6 @@ refreshBtn.addEventListener("click", () => loadRandom({ refresh: true }));
     if (window.__exitArtists) window.__exitArtists();
     markActive();
     close();
-    if (!f && nativeWallOpened("random")) return;   // the Android app's own random wall (item 52)
     if (window.__showWall) window.__showWall();   // reveal the album grid (leave Home)
     updateCountReadout(null);
     loadRandom();

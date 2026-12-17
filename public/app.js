@@ -48,8 +48,8 @@ async function bootstrap() {
           const m = sessionStorage.getItem("rra-modal");
           if (m) {
             const parsed = JSON.parse(m);
-            // Offline, a server album left open isn't reopened (it isn't on the phone); nor over one opened since the page loaded (v0.9.5).
-            if (parsed && parsed.album && !window.__musicdOffline && !currentAlbum) {
+            // Not over an album opened since the page loaded (v0.9.5).
+            if (parsed && parsed.album && !currentAlbum) {
               openAlbum(parsed.album, { source: parsed.source, zoneId: parsed.zoneId,
                                        filter: parsed.filter });
             }

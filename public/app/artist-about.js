@@ -83,13 +83,11 @@
    * Discography's albums. [pin] is one of their own album titles, for the biography's lookup; [shown] the albums
    * already on the page (offsets); [alive] false once the page has been left or another artist's opened.
    * [onCount] is told how many albums of their bands came, for the heading's count. [ownAlbums] and [featured] their
-   * albums and those they appear on, for Play and Shuffle (item 138) and Overview's row; [phone] this phone's albums of
-   * theirs, Overview's too (the server can't play them).
+   * albums and those they appear on, for Play and Shuffle (item 138) and Overview's row.
    * @param {string} name @param {string} pin @param {HTMLElement} grid @param {() => boolean} alive @param {Set<number>} shown
    * @param {((n: number) => void)=} onCount @param {any[]=} ownAlbums @param {any[]=} featured @param {(number|string|null)=} actId
-   * @param {any[]=} phone
    */
-  function renderArtistHead(name, pin, grid, alive, shown, onCount, ownAlbums, featured, actId, phone) {
+  function renderArtistHead(name, pin, grid, alive, shown, onCount, ownAlbums, featured, actId) {
     const head = document.createElement("div");
     head.className = "artist-bio-head";
     const top = document.createElement("div");
@@ -98,7 +96,7 @@
     // Play and Shuffle (item 138): their own albums and their bands', else those they appear on; under the genres.
     /** @type {any[]} */ const bandAlbums = [];
     const playable = () => { const a = (ownAlbums || []).concat(bandAlbums); return a.length ? a : (featured || []); };
-    const overviewRow = () => { const a = (ownAlbums || []).concat(bandAlbums, phone || []); return a.length ? a : (featured || []); };
+    const overviewRow = playable;
     const plays = document.createElement("div");
     plays.className = "artist-play hidden";
     plays.innerHTML =

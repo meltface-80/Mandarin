@@ -186,7 +186,7 @@ function paintTidal(j) {
   if (tidalSignin) tidalSignin.hidden = !!pending;
   if (tidalPending) tidalPending.hidden = !pending;
   if (pending) {
-    if (tidalAuthLink) { tidalAuthLink.href = pending.url; tidalAuthLink.textContent = pending.url.replace(/^https?:\/\//, ""); }
+    if (tidalAuthLink) { setWebLink(tidalAuthLink, pending.url); tidalAuthLink.textContent = pending.url.replace(/^https?:\/\//, ""); }
   }
   if (tidalSigned) tidalSigned.hidden = !on;
   if (tidalStatus) tidalStatus.textContent = on

@@ -6,8 +6,8 @@
  * here as 9.9.9); and one Update must bring the server back up as that
  * version — the whole library there at once, an album's edit kept, no scan
  * from scratch, the data directory left alone. Through the page where a
- * browser is at hand: one Update for the server and the Android app, the
- * server first and the app once the server is back.
+ * browser is at hand: the server's own update, offered and started there,
+ * and the page loaded again once the server is back.
  *
  * Since v0.9.0 (stage 7 part 6) on the C# server alone (Admin/Updater.cs:
  * the program put in place and started again in the same process,
@@ -145,42 +145,29 @@ test("Check for updates installs the newer release and restarts into it, library
   // What the page reads when Settings opens (v0.9.1, the audit's T1): what the check found, kept.
   assert.deepEqual(await api("update/status"), st);
 
-  // Through the page where a browser is at hand (v0.7.3): one Update for
-  // the server and the Android app, the server first and the app once the
-  // server is back — a stand-in for the app's bridge records when its
-  // install was asked for, and what the server answered to at that moment.
+  // Through the page where a browser is at hand (v0.7.3): the server's own update, offered, started by Update, its
+  // progress shown, and the page loaded again once the server is back on the new version. (The Android app's update
+  // rode along here until item 646: the app updates itself now.)
   if (findBrowser() || process.env.CI) {
     const b = await Browser.launch({ width: 390, height: 844 });
     try {
-      const init = `window.MusicdApp = {
-        version: () => "0.0.1", pageHandlesUpdates() {}, tailscaleTest() {},
-        appUpdateStatus: () => JSON.stringify({ current: "0.0.1", latest: "${NEXT}", available: true, installing: false }),
-        lookForAppUpdate(force) { localStorage.setItem("fake-looks", (localStorage.getItem("fake-looks") || "") + (force ? "F" : "c")); setTimeout(() => window.__musicdAppUpdateChanged && window.__musicdAppUpdateChanged(), 10); },
-        installAppUpdate() { const x = new XMLHttpRequest(); x.open("GET", "/api/health", false); x.send(); localStorage.setItem("fake-install-version", JSON.parse(x.responseText).version); },
-        checkUpdate() {}
-      };`;
-      const page = await b.page(`${srv.base}/`, { cookies: [{ name: "musicd_session", value: auth.Authorization.slice(7), url: srv.base }], init });
+      const page = await b.page(`${srv.base}/`, { cookies: [{ name: "musicd_session", value: auth.Authorization.slice(7), url: srv.base }] });
       const r = await page.eval(`(async () => {
         const sleep = ms => new Promise(r => setTimeout(r, ms));
         const until = async (f, ms = 20000) => { const t0 = Date.now(); for (;;) { const v = f(); if (v) return v; if (Date.now() - t0 > ms) return null; await sleep(50); } };
         const out = {};
         out.offered = await until(() => document.getElementById("update-toast").classList.contains("open") && document.getElementById("update-text").textContent);
-        out.looks = localStorage.getItem("fake-looks");
+        window.__beforeUpdate = true;   // gone once the page is loaded again
         document.getElementById("update-now").click();
-        // A window: the app's install must not be asked for in it (the server first).
-        await sleep(300);
-        out.installed_early = localStorage.getItem("fake-install-version");
+        out.busy = await until(() => document.getElementById("update-actions").classList.contains("busy"), 5000);
         return out;
       })()`);
-      assert.equal(r.offered, `v${NEXT} available for the server and this app (you have v${cur})`);
-      assert.equal(r.looks, "F", "the app asked afresh, not from its hour's cache, with the server on offer");
-      assert.equal(r.installed_early, null, "the app's install waits for the server");
+      assert.equal(r.offered, `v${NEXT} available (you have v${cur})`);
+      assert.equal(r.busy, true, "Update started: its progress shown");
       const h = await until(async () => { const x = await api("health"); return x.version === NEXT && x; }, 60000);
       assert.equal(h.ok, true);
-      const got = await until(() => page.eval(`localStorage.getItem("fake-install-version")`), 30000);
-      assert.equal(got, NEXT, "the app's install asked for once the server was back on the new version");
-      const looks = await until(() => page.eval(`(localStorage.getItem("fake-looks") || "").length > 1 && localStorage.getItem("fake-looks")`), 30000);
-      assert.equal(looks, "FF", "and asked afresh again after the restart: " + looks);
+      const reloaded = await until(() => page.eval(`!window.__beforeUpdate && document.readyState === "complete"`), 30000);
+      assert.equal(reloaded, true, "the page loaded again once the server was back on the new version");
     } finally { await b.close(); }
   } else {
     const applied = await api("update/apply", true);

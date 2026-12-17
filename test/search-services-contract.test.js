@@ -1,16 +1,9 @@
 "use strict";
 /*
- * The Android app's native Search (the Search group of
- * old/plan-android-native.md, bug list item 61; a preview), as the page
- * hands it over (public/app/native-search.js): with the app's Search on, the
- * glass and the row's Search open the app's (MusicdApp.openSearch, with the
- * words, the UI Settings and the room) in place of the page's field, as does a
- * search seeded elsewhere; off, offline or in a browser, the page's own. What
- * the native Search hands back (public/app/native-handoff.js): a service's
- * artist in that service's browser, a Pitchfork review in the magazine. And
- * the search's services and reviews against the screens contract, as
- * test/parity.test.js holds its library half: Qobuz and Pitchfork answering
- * from fakes on loopback. Skipped where no Chromium or Chrome is found.
+ * The search on the page: the row's Search opens the page's field, and a search seeded elsewhere (__runSearch) fills
+ * it; the search's services and reviews against the screens contract, as test/parity.test.js holds its library half:
+ * Qobuz and Pitchfork answering from fakes on loopback. (Once the Android app's native Search too, handed over from
+ * the page's: gone with its WebView, item 646.) Skipped where no Chromium or Chrome is found.
  */
 const test = require("node:test");
 const assert = require("node:assert");
@@ -33,29 +26,12 @@ const KIT = `
   await until(() => document.querySelectorAll("#home-library .album").length > 1, 20000);
   await sleep(500);`;
 
-// Before the page's scripts: the app's bridge, whether it draws the search itself ([on]), and what it was asked to open.
-const bridge = (on) => `window.MusicdApp = { on: ${on ? "true" : "false"}, opened: [],
-  nativeSearch() { return this.on; }, setNativeSearch() {}, openSearch(q, prefs, zone) { this.opened.push([q, JSON.parse(prefs).layout, zone]); },
-  nativeNowPlaying() { return false; }, setNativeNowPlaying() {}, openNowPlaying() {}, nativeAlbum() { return false; }, setNativeAlbum() {},
-  nativeLibrary() { return false; }, setNativeLibrary() {} };`;
-
-/* The row's Search, then a search seeded: what the app was asked to open, and whether the page's field opened. */
+/* The row's Search, then a search seeded: whether the page's field opened, and what it holds. */
 const OPENED = `(async () => { ${KIT}
   $("#tnav-search").click(); await sleep(400);
   const fieldOpen = $("#topbar-search").classList.contains("is-open");
   window.__runSearch("Artist A"); await sleep(300);
-  return { opened: window.MusicdApp ? window.MusicdApp.opened : null, fieldOpen, typed: $("#search-input").value };
-})()`;
-
-/* What the native Search hands back: a service's artist (the Qobuz browser), a review (the magazine). */
-const HANDOFF = `(async () => { ${KIT}
-  const out = { bad: window.__musicdNative("service-artist", "{"), none: window.__musicdNative("service-artist", JSON.stringify({ service: "nowhere", id: "1" })) };
-  out.artist = window.__musicdNative("service-artist", JSON.stringify({ service: "qobuz", id: "1", name: "Q Artist" }));
-  out.qobuz = await until(() => shown($("#qobuz-overlay")));
-  $("#qobuz-overlay-close").click(); await until(() => !shown($("#qobuz-overlay")));
-  out.review = window.__musicdNative("review", JSON.stringify({ url: "https://pitchfork.com/reviews/albums/artist-a-album-one/", album: "Album One", artist: "Artist A" }));
-  out.pitchfork = await until(() => shown($("#pitchfork-overlay")));
-  return out;
+  return { fieldOpen, typed: $("#search-input").value };
 })()`;
 
 /* The search's services and reviews: the row's Search, "artist" typed, Qobuz's and Pitchfork's sections waited for. */
@@ -68,7 +44,7 @@ const SERVICES = `(async () => { ${KIT}
   return up ? "open" : "no sections: " + [...document.querySelectorAll(".search-section-header")].map(h => h.textContent).join(", ");
 })()`;
 
-test("the app's native Search: opened in place of the page's, and what it hands back; the services' sections keep the contract", { skip, timeout: 240000 }, async (t) => {
+test("the page's search: the row's and a seeded one open its field; the services' sections keep the contract", { skip, timeout: 240000 }, async (t) => {
   const lib = require("./fixtures").makeLibrary();
   const qobuz = new FakeQobuz({ art: path.join(lib.music, "Artist A", "Album One", "cover.jpg"), albums: [
     { id: 1001, title: "Q Album", artist: "Q Artist", year: 2021, rate: 96000, bits: 24, tracks: [{ id: 5001, title: "Q Song", file: path.join(lib.music, "Artist A", "Album One", "01 Song 1.flac"), duration: 3 }] }
@@ -99,24 +75,10 @@ test("the app's native Search: opened in place of the page's, and what it hands 
     return r;
   };
 
-  await t.test("on: the row's Search and a seeded search open the app's, not the page's field", async () => {
-    const r = await run(OPENED, bridge(true));
-    assert.deepEqual(r.opened, [["", "auto", ""], ["Artist A", "auto", ""]]);
-    assert.equal(r.fieldOpen, false, "the page's field stays shut");
-  });
-
-  await t.test("off, offline, or a browser: the page's own search", async () => {
-    for (const init of [bridge(false), "window.__musicdOffline = true;" + bridge(true), ""]) {
-      const r = await run(OPENED, init);
-      assert.deepEqual(r.opened || [], [], init.slice(0, 40));
-      assert.equal(r.fieldOpen, true, "the page's field opens");
-      assert.equal(r.typed, "Artist A", "and takes the seeded words");
-    }
-  });
-
-  await t.test("handed back: a service's artist in its browser, a review in the magazine", async () => {
-    const r = await run(HANDOFF, bridge(true));
-    assert.deepEqual(r, { bad: false, none: false, artist: true, qobuz: true, review: true, pitchfork: true });
+  await t.test("the row's Search and a seeded search: the page's own field, with the seeded words", async () => {
+    const r = await run(OPENED);
+    assert.equal(r.fieldOpen, true, "the page's field opens");
+    assert.equal(r.typed, "Artist A", "and takes the seeded words");
   });
 
   await t.test("the services' and the reviews' sections keep the screens contract", async () => {

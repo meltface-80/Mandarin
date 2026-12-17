@@ -80,13 +80,10 @@ function renderHomeRowsList() {
   // Home's own rows, and the Qobuz and Tidal sections added to it (item 568, home-services.js), each by its own name.
   const titles = Object.assign({}, window.__homeRowTitles ? window.__homeRowTitles() : {},
     window.__homeServiceRows ? window.__homeServiceRows.titles(homeRowsDraft) : {});
-  const downloaded = window.__downloadedCount ? window.__downloadedCount() : 0;
   for (const row of homeRowsDraft) {
-    // Rows this device doesn't have (Downloaded albums, outside the Android
-    // app) stay in the saved order but aren't listed.
+    // Rows the page doesn't have (the Android app's own, Downloaded albums and Music on device) stay in the saved
+    // order but aren't listed.
     if (!titles[row.id]) continue;
-    // Downloaded albums can't be switched off while there are any.
-    const held = row.id === "downloads" && downloaded > 0;
     const li = document.createElement("li");
     li.className = "home-row-item";
     li.dataset.row = row.id;
@@ -104,17 +101,16 @@ function renderHomeRowsList() {
     // had rather than one this screen quietly rewrote.
     const off = row.unavailable || null;
     if (off) li.classList.add("is-unavailable");
-    if (held) li.classList.add("is-held");
 
     const name = document.createElement("span");
     name.className = "home-row-name";
     name.setAttribute("data-parity", "settings-homescreen.row-name");
     name.textContent = titles[row.id] || row.id;
-    if (off || held) {
+    if (off) {
       const why = document.createElement("span");
       why.className = "home-row-why";
       why.setAttribute("data-parity", "settings-homescreen.row-why");
-      why.textContent = off || "On while albums are downloaded to this phone";
+      why.textContent = off;
       name.appendChild(why);
     }
 
@@ -123,8 +119,8 @@ function renderHomeRowsList() {
     sw.setAttribute("data-parity", "settings-homescreen.row-on");
     const cb = document.createElement("input");
     cb.type = "checkbox";
-    cb.checked = held || (!off && row.on !== false);
-    cb.disabled = !!off || held;
+    cb.checked = !off && row.on !== false;
+    cb.disabled = !!off;
     cb.setAttribute("aria-label", (titles[row.id] || row.id) + " row");
     cb.addEventListener("change", () => {
       row.on = cb.checked;
@@ -260,15 +256,6 @@ settingsOverlay.addEventListener("click", (e) => {
     // On the left, before the title, where every page's Back is.
     head.prepend(x);
   }
-}
-// The Android app's Back steps out of Settings — a pane to the list, the
-// list to Home.
-if (window.MusicdDownloads) {
-  window.__musicdBack = () => {
-    if (settingsOverlay.classList.contains("hidden")) return window.__pageBack ? window.__pageBack() : false;
-    if (atHome()) closeSettings(); else stepBack();
-    return true;
-  };
 }
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape" || settingsOverlay.classList.contains("hidden")) return;

@@ -75,10 +75,8 @@
   }
 
   // Offline: no notice across the page, a symbol in the top bar between the
-  // menu and the search instead. A tap on it says what the matter is, one of:
-  //   "mode"        the Android app's Offline mode is on;
-  //   "app"         the app is answering for a server it can't reach;
-  //   "unreachable" this page can't reach the server at all (a browser).
+  // menu and the search instead. A tap on it says what the matter is: this
+  // page can't reach the server at all.
   const offBtn = document.getElementById("offline-btn");
   const offOv = document.getElementById("offline-overlay");
   let offState = null;   // null (online), or { kind }
@@ -86,18 +84,12 @@
     offState = state;
     if (!offBtn) return;
     offBtn.classList.toggle("hidden", !state);
-    offBtn.setAttribute("aria-label", !state ? "Offline — tap for more"
-      : state.kind === "mode" ? "Offline mode is on — tap for more" : "Mandarin can't be reached — tap for more");
+    offBtn.setAttribute("aria-label", !state ? "Offline — tap for more" : "Mandarin can't be reached — tap for more");
     if (!state) closeOffline();
   }
   // Whether the page is offline now, for the side menu (item 571): a row that needs the server says so rather than open.
   window.__mandarinOffline = () => !!offState;
   const OFFLINE_WHY = {
-    mode: ["You switched Offline mode on, so Mandarin is showing only the music on this phone: the albums you downloaded and the phone’s own music.",
-           "Switch it off to see the server’s library again."],
-    app: ["This phone can’t reach the Mandarin server, so the app is showing the music on this phone: the albums you downloaded and the phone’s own music.",
-          "It keeps trying, and the server’s library comes back by itself as soon as the server answers.",
-          "If it doesn’t: check the server is running, and that this phone is on the same network as it — or, away from home, that it can reach the server through Tailscale."],
     unreachable: ["This device can’t reach the Mandarin server. What’s on the screen stays, but nothing new can be loaded or played until the server answers.",
                   "It keeps trying every few seconds, and this goes away by itself as soon as the server answers.",
                   "If it doesn’t: check the server is running, and that this device is on the same network as it — or, away from home, that it can reach the server through Tailscale."]
@@ -106,19 +98,10 @@
     if (!offOv || !offState) return;
     const title = document.getElementById("offline-title");
     const text = document.getElementById("offline-text");
-    const sw = document.getElementById("offline-switch");
-    const lines = OFFLINE_WHY[offState.kind] || OFFLINE_WHY.unreachable;
-    title.textContent = offState.kind === "mode" ? "Offline mode is on" : "Mandarin can’t be reached";
+    const lines = OFFLINE_WHY.unreachable;
+    title.textContent = "Mandarin can’t be reached";
     text.textContent = "";
     for (const line of lines) { const p = document.createElement("p"); p.textContent = line; text.appendChild(p); }
-    // Offline mode is the app's own switch, which it alone can turn off.
-    let canSwitch = false;
-    try { canSwitch = offState.kind === "mode" && !!window.MusicdDownloads && typeof window.MusicdDownloads.set === "function"; } catch (e) { /* no app */ }
-    sw.classList.toggle("hidden", !canSwitch);
-    // The app unable to reach the server: it looks for it now, rather than at its next look (item 110).
-    let canRetry = false;
-    try { canRetry = offState.kind === "app" && !!window.MusicdApp && typeof window.MusicdApp.lookForServer === "function"; } catch (e) { /* no app */ }
-    document.getElementById("offline-retry").classList.toggle("hidden", !canRetry);
     offOv.classList.remove("hidden");
     try { document.getElementById("offline-close").focus({ preventScroll: true }); } catch (e) { /* focus is a courtesy */ }
   }
@@ -127,15 +110,6 @@
   if (offOv) {
     document.getElementById("offline-close").addEventListener("click", closeOffline);
     offOv.querySelector(".confirm-backdrop").addEventListener("click", closeOffline);
-    document.getElementById("offline-retry").addEventListener("click", () => {
-      try { window.MusicdApp.lookForServer(); } catch (e) { /* no app */ }
-      closeOffline();
-    });
-    // The app reloads the page onto the server's library when it changes.
-    document.getElementById("offline-switch").addEventListener("click", () => {
-      try { window.MusicdDownloads.set("offlineMode", "false"); } catch (e) { /* no app */ }
-      closeOffline();
-    });
     // Ahead of the page's other Escape handlers: one Escape closes this alone.
     window.addEventListener("keydown", (e) => {
       if (e.key !== "Escape" || offOv.classList.contains("hidden")) return;
@@ -216,13 +190,10 @@
       window.__libraryChanged({});
     }
     let msg = null, err = false;
-    paintOffline(j.offline ? { kind: j.offline_mode ? "mode" : "app" } : null);
+    paintOffline(null);
     // How it is installed, for the page's other words (item 389: Settings → Away from home, an update that takes a while).
     window.__mandarinInstall = j.install || "";
-    if (j.offline) {
-      // The Android app answering for the server (no connection, or offline
-      // mode): said by the top bar's offline symbol, not a notice.
-    } else if (!albums) {
+    if (!albums) {
       if (j.music_dir_exists === false || last.status === "no-music") {
         msg = "No music folder at " + dir + ". Add your library in Settings → Music folders.";
         err = true;

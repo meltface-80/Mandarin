@@ -24,8 +24,8 @@ const path = require("path");
 const ROOT = path.resolve(__dirname, "..", "..");
 const LINT = path.join(ROOT, "tools", "lint", "node_modules");
 const PARSE = { ecmaVersion: /** @type {2024} */ (2024), sourceType: /** @type {"script"} */ ("script"), range: true, loc: true };
-/** Globals the page's scripts are given beyond the browser's (the Android app's bridges; tools/lint/eslint.config.js). */
-const GIVEN = ["ShareCard", "MusicdSrp", "MusicdDownloads"];
+/** Globals the page's scripts are given beyond the browser's (tools/lint/eslint.config.js). */
+const GIVEN = ["ShareCard", "MusicdSrp"];
 
 /** The parts of the page's script, in order, as the server reads public/app/parts.txt. @param {string} [root] @returns {string[]} */
 function parts(root = ROOT) {
