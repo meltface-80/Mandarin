@@ -1,12 +1,14 @@
 "use strict";
 /*
  * CI, the rest of the audit's (item 650), read from the workflows as written and run where it is a script:
- *   - a numbered release, Mandarin's (release.yml) or Mandarin Bridge's (bridge-release.yml), is made from main only:
+ *   - a numbered release, Mandarin's (release.yml), Mandarin Bridge's (bridge-release.yml) or Mandarin OS's (os-image.yml,
+ *     its numbered release only), is made from main only:
  *     .github/from-main.sh, run here against a stand-in `gh` that answers GitHub's compare of main with the commit;
  *   - a version asked for by hand reaches a script as a variable (env:), never written into the script's text;
  *   - ci.yml asks for no more than to read the repository;
- *   - Mandarin OS's ffmpeg is built in Debian's image by its digest, not a tag that can be moved;
- *   - the development tools' npm advisories (fast-xml-parser, semver, eslint's minimatch) are out of the lockfiles.
+ *   - Mandarin OS's ffmpeg is built in Debian's image by its digest, not a tag that can be moved, refreshed by hand;
+ *   - the development tools' npm advisories (fast-xml-parser, semver, eslint's minimatch, cross-spawn) are out of the
+ *     lockfiles.
  */
 const test = require("node:test");
 const assert = require("node:assert");
@@ -77,7 +79,18 @@ test("the releases check they are on main before anything is published", () => {
   const bridge = job(read("bridge-release.yml"), "release");
   assert.ok(bridge.indexOf("run: .github/from-main.sh") > 0, "bridge-release.yml checks");
   assert.ok(bridge.indexOf("run: .github/from-main.sh") < bridge.indexOf("gh release create"), "before the release is made");
-  for (const block of [ci, bridge]) {
+  // Mandarin OS's numbered release only: a run with no version, and dev's test-os on a push, aren't checked.
+  const image = job(read("os-image.yml"), "image");
+  const guard = image.indexOf("run: .github/from-main.sh");
+  assert.ok(guard > 0, "os-image.yml checks a numbered release");
+  assert.ok(guard < image.indexOf("- name: Build\n"), "before the build");
+  assert.ok(guard < image.indexOf("gh release create \"mandarin-os-v"), "before the release is made");
+  assert.equal(image.split("run: .github/from-main.sh").length, 2, "checked once");
+  const step = image.slice(image.lastIndexOf("- name:", guard), guard);
+  assert.match(step, /^- name: From main\n {8}if: github\.event_name == 'workflow_dispatch' && inputs\.version != ''\n/, "only for a version asked for");
+  assert.match(image, /- name: Publish to the "test-os" pre-release\n.*\n {8}if: github\.ref == 'refs\/heads\/dev' && \(github\.event_name == 'push' \|\| \(github\.event_name == 'workflow_dispatch' && inputs\.version == ''\)\)\n/,
+    "dev's test-os as it was");
+  for (const block of [ci, bridge, image]) {
     const step = block.slice(block.lastIndexOf("- name:", block.indexOf("run: .github/from-main.sh")));
     assert.match(step, /GH_TOKEN: \$\{\{ github\.token \}\}/);
     assert.match(step, /GH_REPO: \$\{\{ github\.repository \}\}/);
@@ -122,6 +135,7 @@ test("Mandarin OS's ffmpeg is built in Debian's image by its digest", () => {
   const line = read("os-ffmpeg.yml").split("\n").find((l) => /docker run .*debian:/.test(l));
   assert.ok(line, "os-ffmpeg.yml builds in Debian's image");
   assert.match(line, / debian:trixie@sha256:[0-9a-f]{64} /);
+  assert.match(read("os-ffmpeg.yml"), /# [^\n]*Refreshed by hand: docker pull debian:trixie, its digest here\.\n[^\n]*debian:trixie@sha256:/, "said beside it: it is refreshed by hand");
 });
 
 /** Each version of package [name] in the lockfile at [file]. */
@@ -137,7 +151,8 @@ const atLeast = (v, min) => {
 
 test("the development tools' npm advisories are out of the lockfiles", () => {
   for (const [file, name, min] of [["package-lock.json", "fast-xml-parser", "5.12.1"], ["package-lock.json", "semver", "7.8.6"],
-    ["tools/lint/package-lock.json", "eslint", "10.17.0"], ["tools/lint/package-lock.json", "minimatch", "11.0.8"]]) {
+    ["tools/lint/package-lock.json", "eslint", "10.17.0"], ["tools/lint/package-lock.json", "minimatch", "11.0.8"],
+    ["tools/lint/package-lock.json", "cross-spawn", "7.1.2"]]) {
     const versions = locked(file, name);
     assert.ok(versions.length, `${file} has ${name}`);
     for (const v of versions) assert.ok(atLeast(v, min), `${file}: ${name} ${v}, not yet ${min}`);
