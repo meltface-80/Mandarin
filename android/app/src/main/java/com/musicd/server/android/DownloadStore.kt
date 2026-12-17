@@ -43,13 +43,13 @@ object DownloadStore {
     /** Slow work (removing, sizing, indexing) off the caller's thread — never the screen's (v0.5.57). */
     private val bg = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "downloads-store").apply { isDaemon = true } }
     @Volatile private var app: Context? = null
-    @Volatile private var warming = false
-    /** The track index rebuilt in the background after a change, so the player never builds it on the screen thread. */
+    private val warming = java.util.concurrent.atomic.AtomicBoolean(false)
+    /** The track index rebuilt in the background after a change, so the player never builds it on the screen thread;
+     *  built again until one is kept, a change having come while it was built (item 647). */
     private fun warmSoon() {
         val c = app ?: return
-        if (warming) return
-        warming = true
-        runCatching { bg.execute { try { if (index == null) index = buildIndex(c) } finally { warming = false } } }.onFailure { warming = false }
+        if (!warming.compareAndSet(false, true)) return
+        runCatching { bg.execute { try { while (!index.kept) index.get { buildIndex(c) } } finally { warming.set(false) }; if (!index.kept) warmSoon() } }.onFailure { warming.set(false) }
     }
     fun warm(c: Context) { app = c.applicationContext; warmSoon() }
 
@@ -175,7 +175,7 @@ object DownloadStore {
     fun setDownloadFolder(c: Context, uri: android.net.Uri) {
         Store.setDownloadFolder(c, uri.toString(), "")
         setLocation(c, PLACE_FOLDER)
-        index = null
+        index.drop()
         changed()
     }
 
@@ -183,7 +183,7 @@ object DownloadStore {
         Store.downloadFolder(c)?.let { u -> runCatching { c.contentResolver.releasePersistableUriPermission(android.net.Uri.parse(u), android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION) } }
         Store.setDownloadFolder(c, null)
         if (settings(c).location == PLACE_FOLDER) setLocation(c, "phone")
-        index = null
+        index.drop()
         changed()
     }
 
@@ -314,7 +314,7 @@ object DownloadStore {
                     File(from, "album.json").delete()
                     deleteWhenFree(c, from)
                     n++
-                    index = null
+                    index.drop()
                     moving = Moving(toId, n, work.size, null)
                     changed()
                 } catch (e: Exception) {
@@ -323,7 +323,7 @@ object DownloadStore {
                 }
             }
             moving = if (err != null) Moving(toId, n, work.size, err) else null
-            index = null
+            index.drop()
             changed()
             if (err != null) { Thread.sleep(8000); moving = null; changed() }
         }, "downloads-move").apply { isDaemon = true; start() }
@@ -403,16 +403,16 @@ object DownloadStore {
         val tmp = File(dir, "album.json.tmp")
         tmp.writeText(j.toString())
         tmp.renameTo(File(dir, "album.json"))
-        index = null
+        index.drop()
         changed()
     }
 
     fun remove(c: Context, id: Int) {
         DownloadWorker.cancel(c, id)
         dirOf(c, id)?.let { com.musicd.server.client.DownloadDirs.remove(it) }   // never written back by its download (item 191)
-        index = null; changed()
+        index.drop(); changed()
     }
-    fun removeWhenFree(c: Context, id: Int) { DownloadWorker.cancel(c, id); dirOf(c, id)?.let { deleteWhenFree(c, it) }; index = null; changed() }   // the automatic downloads' let-go: once nothing plays from it
+    fun removeWhenFree(c: Context, id: Int) { DownloadWorker.cancel(c, id); dirOf(c, id)?.let { deleteWhenFree(c, it) }; index.drop(); changed() }   // the automatic downloads' let-go: once nothing plays from it
 
     /**
      * Albums off the phone in the background, then [done] (on that thread).
@@ -462,13 +462,12 @@ object DownloadStore {
 
     // ------------------------------------------------------------ tracks
 
-    @Volatile private var index: Map<Long, File>? = null
+    private val index = com.musicd.server.client.FreshIndex<Map<Long, File>>()
 
     /** The downloaded file for a library track, if it's on the phone. */
     fun trackFile(c: Context, trackId: Long?): File? {
         if (trackId == null) return null
-        val idx = index ?: buildIndex(c).also { index = it }
-        return idx[trackId]?.takeIf { it.exists() }
+        return index.get { buildIndex(c) }[trackId]?.takeIf { it.exists() }
     }
 
     private fun buildIndex(c: Context): Map<Long, File> {

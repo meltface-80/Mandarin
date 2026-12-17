@@ -189,7 +189,6 @@ class PhonePlayerService : MediaLibraryService() {
             .setAllowCrossProtocolRedirects(true)
             .setConnectTimeoutMs(5_000)
             .setReadTimeoutMs(8_000)
-        Store.token(this)?.let { http.setDefaultRequestProperties(mapOf("Authorization" to "Bearer $it")) }
         // Each address is sent where the server is now — home or away — as
         // it's opened; downloaded tracks are files and go straight through. A
         // track keeps the format it started in (see [pinned]).
@@ -200,7 +199,8 @@ class PhonePlayerService : MediaLibraryService() {
             // The sign-in goes with it only where the server is (item 632): away, not before Tailscale is up, as every
             // other request to the server waits (Away.notBeforeVpn). Refused, it is a failed fetch, tried again as one.
             if (url.startsWith("http")) Away.notBeforeVpn(this)
-            spec.withUri(Uri.parse(url))
+            // Its sign-in read at each fetch (item 647).
+            spec.withUri(Uri.parse(url)).withAdditionalHeaders(Store.token(this)?.let { mapOf("Authorization" to "Bearer $it") } ?: emptyMap())
         }
         // Through the phone's cache of tracks (StreamCache): what's there plays
         // from the phone, what isn't is fetched and kept as it plays. The tracks

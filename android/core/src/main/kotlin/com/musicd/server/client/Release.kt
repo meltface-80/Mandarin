@@ -77,4 +77,7 @@ class Release(val version: String, val url: String, val sha256: String, val note
     }
 
     fun newerThan(installed: String) = compare(version, installed) > 0
+
+    /** Whether it names its APK's SHA-256 (64 hex digits): an update that doesn't is never installed (item 647). */
+    val checkable: Boolean get() = Regex("[0-9a-f]{64}").matches(sha256)
 }

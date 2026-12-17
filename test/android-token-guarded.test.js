@@ -6,7 +6,8 @@
  * this app's engine forwards it), so nothing is sent to it before Tailscale is up (items 159, 226): Away.notBeforeVpn,
  * whose decision is core's Route.notYet (RouteTest). The app's requests through its client waited (Store's
  * KeptTransport); the player's streams, the downloads, the app's backup download and the offline copy's refresh sent
- * the token without waiting. Each site is held to its shape here: the wait before the token goes.
+ * the token without waiting. Each site is held to its shape here: the wait before the token goes. The player's reads
+ * the token as each stream is opened (item 647), not once as it starts.
  */
 const test = require("node:test");
 const assert = require("node:assert");
@@ -18,9 +19,11 @@ const read = (/** @type {string} */ name) => fs.readFileSync(path.join(APP, name
 
 test("the player's streams wait for Tailscale away before the sign-in goes with them", () => {
   const s = read("PhonePlayerService.kt");
-  assert.match(s, /http\.setDefaultRequestProperties\(mapOf\("Authorization" to "Bearer \$it"\)\)/, "the token goes with each stream");
-  assert.match(s, /val routed = ResolvingDataSource\.Factory\(http\) \{ spec ->[\s\S]*?if \(url\.startsWith\("http"\)\) Away\.notBeforeVpn\(this\)\s+spec\.withUri\(Uri\.parse\(url\)\)\s+\}/,
-    "each stream's address checked before it is opened");
+  // The token read as each stream is opened, after the wait (item 647): not fixed on the player as it starts, when a
+  // sign-out and in kept sending the old one.
+  assert.doesNotMatch(s, /setDefaultRequestProperties/, "no token fixed as the player starts");
+  assert.match(s, /val routed = ResolvingDataSource\.Factory\(http\) \{ spec ->[\s\S]*?if \(url\.startsWith\("http"\)\) Away\.notBeforeVpn\(this\)\s+(?:\/\/[^\n]*\n\s+)?spec\.withUri\(Uri\.parse\(url\)\)\.withAdditionalHeaders\(Store\.token\(this\)\?\.let \{ mapOf\("Authorization" to "Bearer \$it"\) \} \?: emptyMap\(\)\)\s+\}/,
+    "each stream's address checked before it is opened, the token read then and sent with it");
 });
 
 test("downloads, the app's backup and the offline copy wait for Tailscale away before the sign-in goes", () => {
