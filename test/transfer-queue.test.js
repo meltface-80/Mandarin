@@ -15,7 +15,7 @@ const assert = require("node:assert");
 const { haveFfmpeg, makeLibrary } = require("./fixtures");
 const { FakeHousehold } = require("./fake-sonos");
 const { FakeRenderer, idFor } = require("./fake-renderer");
-const { signIn, post } = require("./auth-helper");
+const { signIn, reauth, post } = require("./auth-helper");
 const { firstScan } = require("./helpers");
 const { built, createServer } = require("./server");
 const { score } = require("./score");
@@ -248,6 +248,7 @@ test("the queue goes with the phone, home and away", { skip, timeout: 180000 }, 
       const H = { Authorization: "Bearer " + browserToken, "Content-Type": "application/json" };
       const s = await (await fetch(B + "/api/backup/save", { method: "POST", headers: H, body: JSON.stringify({ include: { settings: true } }) })).json();
       assert.equal(s.ok, true, JSON.stringify(s));
+      await reauth(B, browserToken);
       const dl = await fetch(B + "/api/backup/download/" + s.backup.id, { headers: H });
       const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "transfer-")), "b.tar.gz");
       fs.writeFileSync(file, Buffer.from(await dl.arrayBuffer()));

@@ -85,6 +85,8 @@ internal fun SettingsBackup(client: () -> ServerClient?, onBack: () -> Unit) {
     // A sealed backup's panel open (its key) and its passphrase; the question asked; the ⓘ's help.
     var open by remember { mutableStateOf<String?>(null) }
     var panelPass by remember { mutableStateOf("") }
+    // Who is signed in, for Download's password asked again (item 642): none asked with no account.
+    var who by remember { mutableStateOf<com.musicd.server.client.Account.Status?>(null) }
     var ask by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
     var tip by remember { mutableStateOf<String?>(null) }
     val dates = remember { java.text.SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(java.util.Locale.getDefault(), "yMMMdhhmm"), java.util.Locale.getDefault()) }
@@ -93,7 +95,10 @@ internal fun SettingsBackup(client: () -> ServerClient?, onBack: () -> Unit) {
         val c = client() ?: return
         withContext(Dispatchers.IO) { runCatching { c.getJson(BACKUPS) }.getOrNull() }?.let { info = it; if (!typing) dir = BackupSettings.folder(it.optJSONObject("schedule")) }
     }
-    LaunchedEffect(Unit) { load() }
+    LaunchedEffect(Unit) {
+        client()?.let { c -> who = withContext(Dispatchers.IO) { runCatching { com.musicd.server.client.Account(c).status() }.getOrNull() } }
+        load()
+    }
     LaunchedEffect(tip) { val t = tip ?: return@LaunchedEffect; delay(minOf(25_000L, 4_000L + t.split(Regex("\\s+")).size * 220L)); tip = null }
     // A restore or a delete asked first (the page's yes-or-no sheet), [yes] once answered so.
     fun askFirst(question: String, yes: () -> Unit) { ask = question to yes }
@@ -214,9 +219,13 @@ internal fun SettingsBackup(client: () -> ServerClient?, onBack: () -> Unit) {
                 val list = BackupSettings.list(info)
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (info != null && list.isEmpty()) Text(BackupSettings.EMPTY, Modifier.parity("settings-backup.empty").padding(top = 6.dp), color = paletteColor(Palette.TEXT_FAINT), fontSize = 12.sp, lineHeight = 17.4.sp)
-                    for (b in list) BackupItem(b, date, open == keyOf(b), busy,
+                    for (b in list) BackupItem(b, date, open == keyOf(b) || open == DL + keyOf(b), busy,
                         onRestore = { restore(b) },
-                        onDownload = { download(activity, context, b, scope) },
+                        // With an account, its password first, in the card's panel (item 642).
+                        onDownload = {
+                            if (who?.setupRequired == true) download(activity, context, b, scope)
+                            else { open = if (open == DL + keyOf(b)) null else DL + keyOf(b); panelPass = "" }
+                        },
                         onDelete = {
                             askFirst(BackupSettings.deleteQuestion(b, date)) {
                                 scope.launch {
@@ -225,10 +234,26 @@ internal fun SettingsBackup(client: () -> ServerClient?, onBack: () -> Unit) {
                                 }
                             }
                         }) {
-                        BasicTextField(panelPass, { panelPass = it }, Modifier.parity("settings-backup.restore-pass", Contract.label("settings-backup.restore-pass")).padding(bottom = 10.dp).fillMaxWidth(),
-                            singleLine = true, textStyle = PASS_STYLE.copy(color = paletteColor(Palette.TEXT)), cursorBrush = SolidColor(paletteColor(Palette.ACCENT)),
-                            visualTransformation = PASS_HIDDEN, keyboardOptions = PASS_KEYS, decorationBox = { inner -> FieldBox(panelPass.isEmpty(), BackupSettings.SEALED, inner) })
-                        SetupButton("Restore now", busy, Modifier.parity("settings-backup.go", Contract.label("settings-backup.go")).clickable(enabled = !busy) { restore(b) })
+                        if (open == DL + keyOf(b)) {
+                            BasicTextField(panelPass, { panelPass = it }, Modifier.parity("settings-backup.download-pass", Contract.label("settings-backup.download-pass")).padding(bottom = 10.dp).fillMaxWidth(),
+                                singleLine = true, textStyle = PASS_STYLE.copy(color = paletteColor(Palette.TEXT)), cursorBrush = SolidColor(paletteColor(Palette.ACCENT)),
+                                visualTransformation = PASS_HIDDEN, keyboardOptions = PASS_KEYS, decorationBox = { inner -> FieldBox(panelPass.isEmpty(), "Your password", inner) })
+                            SetupButton("Download now", busy, Modifier.parity("settings-backup.download-go", Contract.label("settings-backup.download-go")).clickable(enabled = !busy) {
+                                val c = client() ?: return@clickable
+                                busy = true
+                                scope.launch {
+                                    val r = withContext(Dispatchers.IO) { runCatching { com.musicd.server.client.Account(c).reauth(who?.username.orEmpty(), panelPass) } }
+                                    busy = false
+                                    r.onSuccess { open = null; panelPass = ""; download(activity, context, b, scope) }
+                                        .onFailure { setupToast(context, com.musicd.server.client.Failure.said(it, "Couldn't check the password")) }
+                                }
+                            })
+                        } else {
+                            BasicTextField(panelPass, { panelPass = it }, Modifier.parity("settings-backup.restore-pass", Contract.label("settings-backup.restore-pass")).padding(bottom = 10.dp).fillMaxWidth(),
+                                singleLine = true, textStyle = PASS_STYLE.copy(color = paletteColor(Palette.TEXT)), cursorBrush = SolidColor(paletteColor(Palette.ACCENT)),
+                                visualTransformation = PASS_HIDDEN, keyboardOptions = PASS_KEYS, decorationBox = { inner -> FieldBox(panelPass.isEmpty(), BackupSettings.SEALED, inner) })
+                            SetupButton("Restore now", busy, Modifier.parity("settings-backup.go", Contract.label("settings-backup.go")).clickable(enabled = !busy) { restore(b) })
+                        }
                     }
                 }
             }
@@ -239,6 +264,9 @@ internal fun SettingsBackup(client: () -> ServerClient?, onBack: () -> Unit) {
 }
 
 private fun keyOf(b: BackupEntry) = b.where + ":" + b.id
+
+/** A card's panel open for Download's password (item 642), beside its key. */
+private const val DL = "download:"
 
 /**
  * One backup's card: what, when and the rest, Restore… (a sealed one's passphrase and Restore now under it while open),

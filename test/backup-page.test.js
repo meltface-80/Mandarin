@@ -13,7 +13,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { haveFfmpeg, makeLibrary } = require("./fixtures");
-const { signIn } = require("./auth-helper");
+const { signIn, reauth } = require("./auth-helper");
 const { scanned } = require("./scanned");
 const { Browser, findBrowser } = require("./browser-harness");
 
@@ -146,6 +146,7 @@ test("a sealed backup made before item 553: its restore asks for its passphrase"
     const H = { Authorization: "Bearer " + token, "Content-Type": "application/json" };
     await scanned(U, H, s => s.index_count >= 3 && !s.library_importing, "3 albums in, no import under way");
     // A sealed backup as one made before item 553 was kept on the server: the file, and its record beside it.
+    await reauth(U, token);
     const f = await fetch(U + "/api/backup/file", { method: "POST", headers: H, body: JSON.stringify({ include: ["keys"], passphrase: "a page's passphrase" }) });
     assert.equal(f.status, 200);
     const said = JSON.parse(f.headers.get("x-mandarin-backup"));

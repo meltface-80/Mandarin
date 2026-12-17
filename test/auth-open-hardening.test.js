@@ -23,7 +23,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const http = require("http");
-const { signIn } = require("./auth-helper");
+const { signIn, reauth } = require("./auth-helper");
 const { built } = require("./server");
 
 const PORT = ports.port();
@@ -80,6 +80,7 @@ test("the sign-in off: what another site or another name can't do", { skip, time
   try {
     const token = await signIn(B);
     const bearer = { Authorization: "Bearer " + token };
+    await reauth(B, token);   // the password given again first (item 642)
     assert.equal((await ask("POST", "/api/auth/open", json(HOME, bearer), JSON.stringify({ open: true }))).status, 200);
 
     await t.test("a page on another site posts to the server from a home browser: refused, nothing changed", async () => {

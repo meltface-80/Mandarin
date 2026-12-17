@@ -94,7 +94,7 @@
         '<div class="backup-item-head"><b data-parity="settings-backup.item-title">' + esc(title) + '</b><span data-parity="settings-backup.item-meta">' + esc(meta.filter(Boolean).join(" · ")) + '</span></div>' +
         '<div class="backup-item-actions">' +
           '<button data-parity="settings-backup.restore" class="settings-update-btn" type="button" data-act="restore">Restore…</button>' +
-          '<a data-parity="settings-backup.download" class="settings-update-btn" href="/api/backup/download/' + encodeURIComponent(b.id) + '" download>Download</a>' +
+          '<button data-parity="settings-backup.download" class="settings-update-btn" type="button" data-act="download">Download</button>' +
           '<button data-parity="settings-backup.delete" class="settings-update-btn" type="button" data-act="delete">Delete</button>' +
         '</div>' +
         '<div class="backup-restore hidden"></div>' +
@@ -111,8 +111,8 @@
 
   /* Restore: all it holds, asked first; a sealed one (made before item 553) with its passphrase. */
   async function restore(b, panel) {
-    if (b.sealed && panel.classList.contains("hidden")) {
-      panel.classList.remove("hidden");
+    if (b.sealed && panel.dataset.open !== "restore") {
+      panel.classList.remove("hidden"); panel.dataset.open = "restore";
       panel.innerHTML = '<input type="password" data-parity="settings-backup.restore-pass" aria-label="Passphrase" class="settings-token-input backup-pass-in" autocomplete="off" placeholder="' + esc(SEALED) + '">' +
         '<button data-parity="settings-backup.go" class="settings-update-btn" type="button" data-act="go">Restore now</button>';
       return;
@@ -124,6 +124,32 @@
         headers: { "Content-Type": "application/json" }, body: JSON.stringify({ passphrase: pass || undefined }) });
       finishRestore(await r.json());
     } catch (err) { toast("Couldn't reach the server", "error"); }
+  }
+
+  /* Download (item 642): the password asked for first where there is one, in the card's panel; then the browser saves it. */
+  async function download(b, panel) {
+    if (await window.__passwordAsked()) {
+      if (panel.dataset.open === "download") { panel.classList.add("hidden"); panel.innerHTML = ""; delete panel.dataset.open; return; }
+      panel.classList.remove("hidden"); panel.dataset.open = "download";
+      panel.innerHTML = '<input type="password" data-parity="settings-backup.download-pass" aria-label="Your password" class="settings-token-input backup-again-in" autocomplete="current-password" placeholder="Your password">' +
+        '<button data-parity="settings-backup.download-go" class="settings-update-btn" type="button" data-act="download-go">Download now</button>';
+      panel.querySelector("input").focus();
+      return;
+    }
+    save(b);
+  }
+  async function downloadNow(b, panel, btn) {
+    btn.disabled = true;
+    try { await window.__passwordAgain(panel.querySelector(".backup-again-in").value); }
+    catch (err) { toast(err.message, "error"); return; }
+    finally { btn.disabled = false; }
+    panel.classList.add("hidden"); panel.innerHTML = ""; delete panel.dataset.open;
+    save(b);
+  }
+  function save(b) {
+    const a = document.createElement("a");
+    a.href = "/api/backup/download/" + encodeURIComponent(b.id); a.download = "";
+    document.body.appendChild(a); a.click(); a.remove();
   }
 
   listEl.addEventListener("click", async (e) => {
@@ -139,6 +165,8 @@
       load();
       return;
     }
+    if (btn.dataset.act === "download") { download(b, item.querySelector(".backup-restore")); return; }
+    if (btn.dataset.act === "download-go") { downloadNow(b, item.querySelector(".backup-restore"), btn); return; }
     if (btn.dataset.act === "restore" || btn.dataset.act === "go") {
       if (b.where === "copy") {
         if (!(await ask(backupCopyRestoreQuestion(b, fmtDate)))) return;

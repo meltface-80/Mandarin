@@ -91,6 +91,19 @@ public sealed class Session : IAsyncDisposable
         return token;
     }
 
+    /// <summary>The password proved again by this session's device (item 642): for five minutes it may download a backup.</summary>
+    public Task Reauth() => Reauth(Base, H);
+
+    /// <summary>The password proved again at <paramref name="baseUrl"/> by the device of <paramref name="h"/> (item 642).</summary>
+    public static async Task Reauth(string baseUrl, Dictionary<string, string> h)
+    {
+        var ch = (await Again(() => Http.Post(baseUrl + "/api/auth/challenge", new { username = User }))).Json!;
+        var start = Srp.ClientStart();
+        var proof = Srp.ClientProof(User, Pass, (string)ch["salt"]!, ch["iterations"]!.GetValue<int>(), start, (string)ch["B"]!);
+        var v = (await Http.Post(baseUrl + "/api/auth/verify", new { id = (string?)ch["id"], A = start.A, M1 = proof.M1, purpose = "reauth" }, h)).Json;
+        if ((string?)v?["M2"] != proof.ExpectM2) throw new InvalidOperationException("the password not proved again: " + v?.ToJsonString());
+    }
+
     /// <summary>
     /// Until <paramref name="fn"/> answers true. A throw or false is "not yet"; past <paramref name="ms"/>
     /// it fails, saying what it waited for and, when it threw, the last error.

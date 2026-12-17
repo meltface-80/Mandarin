@@ -14,6 +14,7 @@ internal static class SqTool
 {
     private static readonly HttpClient Http = new(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false }) { Timeout = Timeout.InfiniteTimeSpan };
     private static readonly SemaphoreSlim starting = new(1, 1);
+    private const long MostBody = 1 << 20;
     private static Process? proc;
     private static int port;
     private static string appDir = "", dataDir = "";
@@ -34,6 +35,12 @@ internal static class SqTool
         app.Use(async (ctx, next) =>
         {
             if (!ctx.Request.Path.StartsWithSegments("/sq-tool", out var rest)) { await next(); return; }
+            // Guarded as Mandarin's own pages are (Pages.cs, item 642): framed only by Mandarin, only its own files' scripts.
+            var res = ctx.Response;
+            res.OnStarting(() => { Pages.Guarded(res, res.ContentType?.StartsWith("text/html", StringComparison.OrdinalIgnoreCase) == true ? "sq-tool.html" : "sq-tool"); return Task.CompletedTask; });
+            // A browser sends it a little JSON (a recording comes from Mandarin itself, SqToolRecord.cs): never more than a megabyte.
+            if (ctx.Request.ContentLength > MostBody) { res.StatusCode = 413; return; }
+            if (ctx.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } most) most.MaxRequestBodySize = MostBody;
             // Its page reads its files and API relative to /sq-tool/: the bare address is sent there.
             if (!rest.HasValue) { ctx.Response.Redirect("/sq-tool/" + ctx.Request.QueryString); return; }
             if (!await Started())

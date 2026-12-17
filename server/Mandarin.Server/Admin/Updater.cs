@@ -347,11 +347,7 @@ internal sealed partial class Updater
             if (!Extract(dlFile, exRoot)) throw new UpdateError("extraction failed (is `tar` installed and on PATH?)");
             var top = TopLevelDir(exRoot);
             var staged = top != null ? Path.Combine(exRoot, top) : exRoot;
-            if (!File.Exists(Path.Combine(staged, "package.json"))) throw new UpdateError("downloaded build is missing package.json");
-            string? stagedName = null;
-            try { stagedName = (JsonNode.Parse(File.ReadAllText(Path.Combine(staged, "package.json"))) as JsonObject)?["name"] is JsonValue nv && nv.TryGetValue<string>(out var sn) ? sn : null; }
-            catch (Exception e) when (e is System.Text.Json.JsonException or IOException) { /* not a package */ }
-            if (stagedName != PackageName) throw new UpdateError("downloaded build is " + (stagedName ?? "something else") + ", not " + PackageName);
+            Unpacked(staged, target);   // the server's, of this version (Updater.Bundle.cs)
 
             // What has to come with it, ready before anything is staged (v0.8.29):
             // this program of the new version. It throws if it can't be had, and

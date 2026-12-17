@@ -42,4 +42,13 @@ async function signIn(base, { username = USER, password = PASS, iterations = ITE
   return r.token;
 }
 
-module.exports = { signIn, post, fetchAgain, USER, PASS, ITER };
+/* The password proved again by [token]'s device (item 642): for five minutes it may switch the sign-in off and
+   download a backup. The server's answer to the proof. */
+async function reauth(base, token, { username = USER, password = PASS } = {}) {
+  const ch = await post(base, "/api/auth/challenge", { username });
+  const start = SRP.clientStart();
+  const proof = SRP.clientProof(username, password, ch.salt, ch.iterations, start, ch.B);
+  return post(base, "/api/auth/verify", { id: ch.id, A: start.A, M1: proof.M1, purpose: "reauth" }, token);
+}
+
+module.exports = { signIn, reauth, post, fetchAgain, USER, PASS, ITER };

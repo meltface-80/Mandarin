@@ -281,6 +281,8 @@ internal object ContractLabels1 {
         "settings-account.new" to listOf("New password (8 or more characters)"),
         "settings-account.again" to listOf("New password again"),
         "settings-account.change" to listOf("Change password"),
+        "settings-account.off-pass" to listOf("Your password"),
+        "settings-account.off-go" to listOf("Switch it off"),
         "settings-picks.back" to listOf("Back to settings"),
         "settings-picks.info" to listOf("About {setting}"),
         "settings-picks.enabled" to listOf("Smart Picks"),
