@@ -7,7 +7,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
 | 651 | Repository tidiness: the empty out1.wav tracked at the root removed | `651-tidy-repo` | In progress |
-| 650 | CI, the rest: a numbered release only from main; version inputs passed through env, not written into the script; ci.yml's own permissions; the dev-only npm advisories (fast-xml-parser, semver, eslint's minimatch) fixed by hand; the image's downloads pinned or checked where it is safe | `650-ci-lows` | Open |
+| 650 | CI, the rest: a numbered release only from main; version inputs passed through env, not written into the script; ci.yml's own permissions; the dev-only npm advisories (fast-xml-parser, semver, eslint's minimatch) fixed by hand; the image's downloads pinned or checked where it is safe | `650-ci-lows` | In progress |
 | 649 | Mandarin OS, the rest: Samba follows links only inside /data; the USB ownership fix never follows a link; the system page refuses a negative length, counts failed sign-ins per address, and doesn't name the share's user where the page doesn't need it | `649-os-lows` | Open |
 | 648 | Android app, dead code: the WebView bridges' methods nothing calls (the USB device chooser's kept), unused webkit annotations, serverInReach, sheetsClosed, core functions only tests use, stale comments | `648-android-dead-code` | Open |
 | 647 | Android app, the rest: backups leave out downloads; an update without its sha refused; Update tapped while the lookup runs; the USB DAC receiver not exported; warmSoon's index read fresh; the token read when it is used | `647-android-lows` | Open |

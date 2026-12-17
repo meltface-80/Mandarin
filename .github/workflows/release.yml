@@ -1,6 +1,6 @@
 # A version becomes a GitHub release when asked for, never by itself (from
 # v0.8.45, CLAUDE.md section 2): a tag vX.Y.Z pushed by hand on main's commit,
-# or Run workflow on main. A tag must be the commit's own version
+# or Run workflow on main (from item 650 refused anywhere else, .github/from-main.sh). A tag must be the commit's own version
 # (package.json). The release is what the
 # in-app updater (Settings → Check for updates) looks for. The release carries
 # musicd-server-<version>.tar.gz: the page and package.json (with v0.9.0 the
@@ -40,6 +40,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
         with:
           persist-credentials: false
+      # Released from main only (item 650): Run workflow on main, or a tag on a commit main has.
+      - name: From main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: .github/from-main.sh
       - name: Wait for CI to pass
         env:
           GH_TOKEN: ${{ github.token }}

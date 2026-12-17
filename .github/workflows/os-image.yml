@@ -97,10 +97,12 @@ jobs:
       - name: The Bridge and its next, for the Bridge's update
         run: ./os/test/next-bridge.sh "$RUNNER_TEMP/next-bridge"
       - name: Build
+        env:
+          ASKED_VERSION: ${{ inputs.version }}   # given to the script as a variable, never written into it (item 650)
         run: |
           set -e
           # A numbered Mandarin OS release carries Mandarin's latest release; every other build, Mandarin as this commit is.
-          if [ "${{ github.event_name }}" = workflow_dispatch ] && [ -n "${{ inputs.version }}" ]; then export MANDARIN_FROM=release; fi
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ -n "$ASKED_VERSION" ]; then export MANDARIN_FROM=release; fi
           # Not the runner's XDG_RUNTIME_DIR (/run/user/1001): .NET, run as root, refuses a runtime folder root doesn't own.
           sudo -E env -u XDG_RUNTIME_DIR "PATH=$PATH" ./os/build.sh
           ls -la os/*.raw
