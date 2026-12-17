@@ -152,4 +152,3 @@ async function playTimeMachine(id, btn) {
   }
 }
 window.__loadTimeMachine = loadTimeMachine;
-window.__renderTmTiles = renderTmTiles;

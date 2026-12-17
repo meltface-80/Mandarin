@@ -2117,8 +2117,8 @@
 
   <!-- The touch layout's row along the foot of the screen (v0.9.6,
        touchnav.js): the menu (item 296: on every screen, Now playing too), Home, the Library, Artists, Shelf while it
-       is switched on, and Search, under the mini player, on a phone or a tablet. A desktop never shows it
-       (style.css). Each button works the page's own control; the five or six evenly across. -->
+       is switched on, and Search, under the mini player, on a phone or a tablet (a desktop is sent to the Wall
+       Display, desktop.js). Each button works the page's own control; the five or six evenly across. -->
   <nav id="touch-nav" class="touch-nav" aria-label="Main">
     <button id="tnav-menu" class="tnav-btn" type="button" data-parity="nav.menu" aria-label="Menu">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -2160,8 +2160,7 @@
 
   <!-- Offline (bug list item 134): a pill at the top of the screen, over
        everything, for as long as the page is offline; a tap says why (the top
-       bar's own sign's dialog). The touch layout's (style.css); a desktop
-       keeps the sign in its top bar. -->
+       bar's own sign's dialog). The touch layout's (style.css). -->
   <div id="offline-sign" class="offline-sign">
     <button id="offline-toast" class="offline-toast" type="button" data-parity="offline-sign.sign" aria-label="Offline — tap for more" aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

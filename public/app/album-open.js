@@ -1,22 +1,6 @@
 /* The page's core (app.js until v1.0.5), 21 of 31: an album opened, and the queue's history. */
 function openAlbum(album, opts) {
   opts = opts || {};
-  // The Android app's own album page (always, since item 47; an older app says no): one of the library's, not this phone's.
-  const app = window.MusicdApp;
-  if (opts.source !== "now-playing" && album && typeof album.offset === "number" && app && typeof app.nativeAlbum === "function" && app.nativeAlbum()) {
-    // Which of the row's buttons is lit under it (touchnav.js's classes on <html>): Home, or the Library wall. An older app takes two arguments.
-    const html = document.documentElement.classList;
-    const lit = html.contains("tn-home") && !html.contains("tn-search") ? "home" : html.contains("tn-lib") ? "library" : "";
-    // The list it was opened from (the tile's row or wall), for the app's previous and next; taken, as the page's own view would take it.
-    const nav = albumNav.take();
-    if (typeof app.openAlbumIn === "function") {
-      const list = nav ? JSON.stringify({ items: nav.items.map(i => ({ offset: i.album.offset, title: i.album.title || "" })), index: nav.index }) : "";
-      app.openAlbumIn(album.offset, selectedZoneId || "", lit, list);
-      return;
-    }
-    try { app.openAlbum(album.offset, selectedZoneId || "", lit); } catch (e) { app.openAlbum(album.offset, selectedZoneId || ""); }
-    return;
-  }
   if (opts.source === "now-playing") {
     const albumOpen = !modal.classList.contains("hidden") && !modal.classList.contains("np-mode");
     // Re-opened while already on Now playing: keep what it is to go back to.

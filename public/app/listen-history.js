@@ -28,7 +28,6 @@ function historySub(e) {
 }
 
 async function showListenHistory() {
-  if (nativeWallOpened("listen-history")) return;   // the Android app's own screen
   enterFullWall("History", false);
   grid.dataset.wall = "listen-history";
   setBanner(null);

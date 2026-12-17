@@ -41,8 +41,6 @@
       try { if (Object.prototype.hasOwnProperty.call(page, k)) localStorage.setItem(k, String(page[k])); else localStorage.removeItem(k); } catch (e) { /* storage refused */ }
     }
   }
-  window.__backupPageSettings = pageSettings;
-  window.__backupApplyPage = applyPage;
 
   /* The schedule as the server has it: the switch, and while it is on, its time and folder. */
   function drawSchedule(s) {

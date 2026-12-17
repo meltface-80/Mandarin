@@ -4841,7 +4841,7 @@ button.cap-chip:active { transform: scale(.96); }
 /* ---- Home ---------------------------------------------------------- */
 .home-greeting { display: none; }
 [data-palette="hifi"] .home-greeting { display: block; margin: 6px 0 26px; }
-/* Home's head (item 210): in the touch layout the menu at its left, where the side menu opens, then the greeting; on a desktop the menu is the top bar's. */
+/* Home's head (item 210): in the touch layout the menu at its left, where the side menu opens, then the greeting. */
 [data-palette="hifi"] .home-greeting-date {
   font-size: 12px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--accent-text);
 }
@@ -5509,7 +5509,7 @@ html .topbar .icon-btn.wall-sort-btn { width: auto; min-width: 44px; padding: 0 
    again with the field across it, and the page moves down under it. The
    scan's progress is a thin brass line along the top edge, on every
    screen. The same test as the touch-sized mini player above; a desktop
-   (a mouse) keeps its layout and never shows the row. touchnav.js puts
+   (a mouse) is sent to the Wall Display (desktop.js, item 616). touchnav.js puts
    tn-home, tn-search, tn-lib, tn-artists, tn-np and tn-offline on <html>. */
 .offline-toast { display: none; }
 .touch-nav { display: none; }
@@ -5664,14 +5664,6 @@ html .topbar .icon-btn.wall-sort-btn { width: auto; min-width: 44px; padding: 0 
 .t-work-play:hover { background: var(--accent-soft); }
 .t-composer { color: var(--accent-text); }
 [data-palette="hifi"] .modal-composers, [data-palette="hifi"] .t-composer { color: var(--accent); }
-
-/* The Android app, one of this page's sheets open over a native screen
-   (public/app/native-handoff.js, __musicdNativeOver): the page is put over the
-   screen with its ground clear, and shows nothing but the sheet. */
-html.native-over, html.native-over body { background: transparent !important; }
-html.native-over :is(.topbar, main, #touch-nav, #mini-transport, #album-modal, #settings-overlay, #menu-overlay) { visibility: hidden !important; }
-/* A page of Settings the app hands over (item 76) is the Settings sheet itself: seen (bug list item 82). */
-html.native-over.native-over-settings #settings-overlay:not(.hidden) { visibility: visible !important; }
 
 /* ================================================================== */
 /*  The album view in three columns (item 214, album-wide.js)         */

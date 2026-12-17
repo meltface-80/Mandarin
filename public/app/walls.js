@@ -3,7 +3,6 @@
 // header. Fills the main grid with a larger unplayed list (tiles open
 // unfiltered, like the Home row) and shows a Back button to Home.
 async function showLaterWall() {
-  if (nativeWallOpened("later")) return;   // the Android app's own wall (item 52)
   enterFullWall("Listen later", true);
   laterWallActive = true;
   try {
@@ -28,7 +27,6 @@ let laterWallActive = false;
 window.__showListenLater = showLaterWall;
 
 async function showFavouritesWall() {
-  if (nativeWallOpened("favourites")) return;
   enterFullWall("Favourites", true);
   favouritesWallActive = true;
   try {
@@ -53,7 +51,6 @@ let favouritesWallActive = false;
 
 // Recently played, whole (v1.0.7): the row's title opens it, as the other rows' do.
 async function showHistoryWall() {
-  if (nativeWallOpened("history")) return;
   enterFullWall("Recently played", true);
   historyWallActive = true;
   try {
@@ -77,7 +74,6 @@ async function showHistoryWall() {
 let historyWallActive = false;
 
 async function showUnplayedWall() {
-  if (nativeWallOpened("unplayed")) return;
   enterFullWall("Not played in 6 months", true);
   unplayedWallActive = true;
   try {

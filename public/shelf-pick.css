@@ -97,8 +97,6 @@
 .t-order { min-height: 4.6rem; display: flex; flex-direction: column; justify-content: flex-end; padding-right: 2.4rem; }
 .t-order .ic { position: absolute; top: .8rem; right: .8rem; width: 1.3rem; height: 1.3rem; color: var(--accent-hi); }
 .t-order[aria-pressed="true"] .ic { display: none; }
-.t-rand { min-height: 6rem; display: flex; flex-direction: column; justify-content: flex-end; padding-top: 2.6rem; }
-.t-rand .ic { position: absolute; top: .8rem; left: .8rem; width: 1.4rem; height: 1.4rem; color: var(--accent-hi); }
 .rand-acts { display: flex; flex-wrap: wrap; gap: .6rem; }
 .spin-big { display: flex; align-items: center; gap: .9rem; padding: .85rem 1rem; border-radius: .85rem; border: 1px solid var(--accent-dim); background: linear-gradient(115deg, var(--accent-soft), transparent 72%); text-align: left; }
 .spin-big .disc-rot { width: 2.6rem; height: 2.6rem; color: var(--accent); flex: 0 0 auto; }
