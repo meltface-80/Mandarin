@@ -4,7 +4,7 @@
 
 - Fixed - Making a USB drive's files the shared folder's (Storage, the drive's row) never follows a link (item 649). It changed the drive's top-level entries with chown -R and chmod -R, and chmod follows a link it is given: a link on the drive to a folder elsewhere had that folder made the shared folder's too. Now every entry on the drive is walked by find, which never follows one; a link is changed itself, never what it points at, and nothing off the drive's own filesystem is touched. A link put in Storage/USB as if it were a drive is refused
 - Fixed - The system page refuses a request whose length is below nothing (item 649): it was read to its end, however long, before the password was checked
-- Changed - The system page counts wrong passwords for each address (item 649): five in five minutes keep that device out for five minutes, no longer every device, so another at home can't keep you out by guessing. The log's line for a USB drive's files being made the shared folder's no longer names the shared folder's user; the page's Network & Access tab still shows it, for signing in to the share
+- Changed - The system page counts wrong passwords for each address (item 649): five in five minutes keep that device out for five minutes, no longer every device, so another at home can't keep you out by guessing. The log's line for a USB drive's files being made the shared folder's no longer names the shared folder's user, and nor does the page until its password has been given: the Network & Access tab's Shared folder card names the user, for signing in to the share, once you've given the password there (for ten minutes, on that device), and shows the rest until then
 
 ## v0.1.24
 

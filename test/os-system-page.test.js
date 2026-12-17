@@ -7,6 +7,7 @@
  *   - only under a home name (an address, mandarin, .local), and a change only from its own page (Origin);
  *   - every change asks for the shared folder's password, checked as Samba keeps it (its NT hash), and five wrong in five
  *     minutes from one address stop it trying more from there (item 649), a length below nothing refused;
+ *   - the share's user named in the state only to an address that has given the password (item 649);
  *   - an action done (Restart Mandarin: systemctl restart), a static address with a gateway outside it refused;
  *   - no log read through it (item 425): Support says where the one log is, the shared folder's Logs.
  */
@@ -45,7 +46,10 @@ test("Mandarin OS's system page: its state, its guards, its password, its action
     assert.deepEqual(st.internal.disks.map(d => d.disk), ["/dev/sdb"], "only the disk that isn't the system's");
     assert.equal(st.network.address, "192.168.0.57/24");
     assert.equal(st.network.dns, "8.8.8.8", "the server's address alone, not resolvectl's link name beside it");
-    assert.equal(st.share.user, "music");
+    // The share's user named only once the password has been given here (item 649): half of its sign-in otherwise.
+    assert.equal(st.share.user, undefined, "no user named before the password");
+    assert.match(st.share.uid, /^\d+$/, "its number still given");
+    assert.equal(st.share.path, "smb://mandarin/data");
 
     // A home name only; a change only from its own page.
     // (fetch won't send a Host of its own choosing: http.get does.)
@@ -55,6 +59,7 @@ test("Mandarin OS's system page: its state, its guards, its password, its action
     assert.equal((await post("/api/check", { password: PASSWORD }, { Origin: "http://evil.example.com" })).status, 403);
     // The password, as Samba keeps it.
     assert.equal((await post("/api/check", { password: PASSWORD })).status, 200);
+    assert.equal((await (await fetch(B + "/api/state")).json()).share.user, "music", "named once the password is given");
     // An action: Mandarin started again.
     assert.equal((await post("/api/power", { password: PASSWORD, action: "restart-mandarin" })).status, 200);
     assert.match(box.calls(), /^systemctl restart mandarin\.service$/m);
@@ -76,9 +81,14 @@ test("Mandarin OS's system page: its state, its guards, its password, its action
     assert.equal((await post("/api/check", { password: PASSWORD })).status, 429);
     // Counted for each address (item 649): another device at home isn't kept out by them.
     // (From 127.0.0.2: http.request can choose the address it sends from.)
-    const other = await new Promise((res, rej) => http.request({ host: "127.0.0.1", port: PORT, path: "/api/check", method: "POST", localAddress: "127.0.0.2",
-      headers: { "Content-Type": "application/json" } }, r => { r.resume(); res(r.statusCode); }).on("error", rej).end(JSON.stringify({ password: PASSWORD })));
-    assert.equal(other, 200, "another address signs in");
+    const from2 = (method, path, body) => new Promise((res, rej) => http.request({ host: "127.0.0.1", port: PORT, path, method, localAddress: "127.0.0.2",
+      headers: { "Content-Type": "application/json" } }, r => { let t = ""; r.on("data", d => { t += d; }); r.on("end", () => res({ status: r.statusCode, text: t })); }).on("error", rej).end(body ? JSON.stringify(body) : undefined));
+    const user2 = async () => JSON.parse((await from2("GET", "/api/state")).text).share.user;
+    assert.equal(await user2(), undefined, "another device isn't told it by the first's password");
+    assert.equal((await from2("POST", "/api/check", { password: "wrong" })).status, 401);
+    assert.equal(await user2(), undefined, "nor by a wrong one");
+    assert.equal((await from2("POST", "/api/check", { password: PASSWORD })).status, 200, "another address signs in");
+    assert.equal(await user2(), "music", "and is told it then");
     assert.equal((await post("/api/check", { password: PASSWORD })).status, 429, "the first still waits");
   } finally {
     await box.stop();

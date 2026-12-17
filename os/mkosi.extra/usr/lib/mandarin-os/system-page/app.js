@@ -81,7 +81,8 @@
       row("Network", esc(n.address) + (n.link ? " · " + esc(n.link) : "") + " · " + esc((n.mode || "").toUpperCase()), n.address ? '<span class="state ok">✓ Connected</span>' : '<span class="state bad">No address</span>');
     $("services").innerHTML = st.services.map((s) => row(esc(s.name), esc(s.unit), state(s.state, s.unit))).join("");
     $("share-link").textContent = st.share.path;
-    $("share-user").textContent = st.share.user ? "User " + st.share.user + ", with the password chosen at install" : "";
+    // Its user named once the password has been given here (item 649); the rest before that.
+    $("share-user").textContent = st.share.user ? "User " + st.share.user + ", with the password chosen at install" : "With the password chosen at install";
     // Storage.
     $("data-row").innerHTML = st.data ? row("Mandarin's data", esc(st.data.free) + " free of " + esc(st.data.size) + bar(st.data.used_pct), "") : row("Mandarin's data", "No data partition", "");
     // A Linux drive from another computer keeps that computer's owners: copied from, not changed, until made ours (item 399).

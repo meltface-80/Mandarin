@@ -5,7 +5,8 @@ password (smb://mandarin/data's, chosen at install), checked against Samba's own
 under a name a home uses (an address, mandarin, .local, .lan), and a change only from this page (its Origin): a web page
 elsewhere can't reach it under its own site's name, nor make changes in your browser.
 
-  GET  /api/state                     everything the Overview, Storage and Network tabs show
+  GET  /api/state                     everything the Overview, Storage and Network tabs show; the share's user only to
+                                      an address that gave the password in the last ten minutes
   GET  /api/diagnostics               the network, layer by layer: link, address, gateway, DNS, internet, GitHub
   POST /api/check                     { password }: whether it is the share's
   POST /api/power                     { password, action: restart-mandarin | reboot | shutdown }
@@ -33,6 +34,7 @@ SERVICES = [("mandarin.service", "Mandarin"), ("smbd.service", "Shared folder (S
             ("wsdd2.service", "Windows discovery"), ("nftables.service", "Firewall"), ("NetworkManager.service", "Network"),
             ("mandarin-os-maintain.timer", "Weekly upkeep"), ("mandarin-bridge.service", "Mandarin Bridge")]
 wrong = {}          # address: times of its wrong passwords; five in five minutes, and no more from it for five minutes
+shown = {}          # address: when it last gave the password; /api/state names the share's user to it for ten minutes
 pending = {}        # a network change waiting to be kept: { "undo": [...], "timer": Timer }
 lock = threading.Lock()
 
@@ -374,7 +376,13 @@ class Page(http.server.BaseHTTPRequestHandler):
             return
         p = self.path.split("?")[0]
         if p == "/api/state":
-            return self.send(200, state())
+            st = state()
+            # The share's user named only to an address that has given the password (item 649): with it, anyone at home
+            # had half of the share's sign-in.
+            with lock:
+                if time.time() - shown.get(self.client_address[0], 0) >= 600:
+                    del st["share"]["user"]
+            return self.send(200, st)
         if p == "/api/diagnostics":
             return self.send(200, diagnostics())
         files = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "application/javascript"), "/style.css": ("style.css", "text/css")}
@@ -415,6 +423,10 @@ class Page(http.server.BaseHTTPRequestHandler):
                 wrong.setdefault(addr, []).append(now)
             log("WARN", f"a wrong password from {addr}")
             return self.send(401, {"error": "That isn't the shared folder's password"})
+        with lock:
+            for a in [a for a, t in shown.items() if now - t >= 600]:
+                del shown[a]
+            shown[addr] = now
         p, action = self.path.split("?")[0], body.get("action")
         routes = {"/api/check": lambda: (200, {"ok": True}), "/api/power": lambda: power(action), "/api/mandarin": lambda: mandarin_action(action),
                   "/api/network": lambda: change_network(body, self.client_address[0]), "/api/network/keep": keep_network,
