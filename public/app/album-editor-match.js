@@ -300,20 +300,3 @@ function laterMenuItem(album, page) {
   const on = !!((page && page.album && page.album.later) || album.later);
   return [{ label: on ? "Remove from Listen later" : "Listen later", key: "album.later", onClick: async () => { if (await setListenLater(album.offset, !on)) album.later = !on; } }];
 }
-
-// Inside the Android app only (its MusicdDownloads bridge): keep this album
-// on the phone, or take it off. Browsers and the iPhone app never see it.
-function downloadMenuItem(album) {
-  const dl = window.MusicdDownloads;
-  if (!dl || !album || typeof album.offset !== "number") return [];
-  // A streamed album (Qobuz, Tidal) is never kept on the phone (v0.6.23).
-  if (album.source && album.source !== "local") return [];
-  let st = {};
-  try { st = JSON.parse(dl.status(album.offset)) || {}; } catch (e) { /* treat as not downloaded */ }
-  if (st.state === "done") return [{ label: "Remove from this phone", key: "album.download", onClick: () => dl.remove(album.offset) }];
-  if (st.state === "downloading" || st.state === "queued" || st.state === "waiting") {
-    return [{ label: `Downloading… ${st.done || 0}/${st.total || "?"}`, key: "album.download", onClick: () => dl.open() }];
-  }
-  if (isPhoneAlbum(album)) return [];
-  return [{ label: "Download to this phone", key: "album.download", onClick: () => dl.download(album.offset, album.title || "", album.subtitle || "") }];
-}

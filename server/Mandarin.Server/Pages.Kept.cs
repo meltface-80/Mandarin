@@ -1,9 +1,8 @@
-// Pages.Kept.cs — the Android app's two files kept once made (v0.9.3, the
-// audit's P2, old/audit-b4-main.md): its page and its stylesheet were
-// read from public/, changed (Pages.cs) and hashed for their tag every time the
-// app asked, and it asks each time it opens. Each is now kept with its tag
-// while the files it is made from are as they were (their size and write
-// time): an update that puts new ones in place is made afresh, once.
+// Pages.Kept.cs — a file made from others kept once made (v0.9.3, the audit's
+// P2, old/audit-b4-main.md; the Android app's page and stylesheet then, the
+// page's script from its parts since v1.0.5): kept with its tag while the
+// files it is made from are as they were (their size and write time): an
+// update that puts new ones in place is made afresh, once.
 using System.Collections.Concurrent;
 using System.Text;
 

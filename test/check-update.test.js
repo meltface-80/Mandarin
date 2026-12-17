@@ -41,7 +41,7 @@ function page(answers) {
   closer.addEventListener("click", () => { closed++; });
   const asked = [], applied = [];
   const statuses = answers.slice();
-  const window = { __applyUpdateNow: what => applied.push(what) };
+  const window = { __applyUpdateNow: (...what) => applied.push(what) };
   const ids = { "check-update-btn": btn, "update-server-name": name, "settings-whats-new": box };
   const sandbox = {
     EMBED: false,   // as the page's first part (embed-flag.js) sets it: not the Shelf's album frame
@@ -91,7 +91,7 @@ test("Check for update finds one: Update available, its notes; tapped, the serve
   assert.equal(p.btn.textContent, "Update available");
   assert.equal(p.notes()[0][1], "What's new in v1.1.14");
   await p.tap();
-  assert.deepEqual(p.applied.map(w => ({ ...w })), [{ server: true, app: false }]);
+  assert.deepEqual(p.applied.map(w => [...w]), [[]], "the banner asked once to install, the server's being the only update it installs (item 646)");
   assert.equal(p.closed(), 1);
   assert.equal(p.btn.textContent, "Check for update");
   assert.deepEqual(p.notes(), []);

@@ -69,7 +69,6 @@ app/settings-info.js
 app/share-card.js
 app/share-card-actions.js
 app/album-wide.js
-app/app-update-bridge.js
 app/native-handoff.js
 app/album-embed.js
 app/updater.js
@@ -99,8 +98,6 @@ app/menu-drawer.js
 app/server-notice.js
 app/password-again.js
 app/settings-account.js
-app/android-downloads.js
-app/android-app-update.js
 app/settings-folders.js
 app/device-filters.js
 app/device-modulators.js

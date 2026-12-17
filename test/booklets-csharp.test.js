@@ -13,8 +13,8 @@
  *     the end, an id made up, all 404; signed in only;
  *   - in a browser at a phone's size: the book bottom right of the cover,
  *     only on the album with one; the service's mark at the top right (item
- *     565), clear of it; two booklets chosen from a sheet; the pages shown; Escape and the
- *     phone's Back close the booklet, not the album.
+ *     565), clear of it; two booklets chosen from a sheet; the pages shown; Escape
+ *     closes the booklet, not the album.
  *
  * The C# server's alone: the Node server never had booklets.
  */
@@ -81,16 +81,6 @@ const DRIVER = `(async () => {
   document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
   await until(() => !shown($("booklet-viewer")));
   out.after_escape = { viewer: shown($("booklet-viewer")), album: !$("album-modal").classList.contains("hidden") };
-  // The phone's Back (the Android app calls window.__musicdBack): the booklet first.
-  out.back_before = typeof window.__musicdBack;
-  $("modal-booklet").click();
-  await until(() => document.querySelectorAll(".sheet-row").length >= 2);
-  [...document.querySelectorAll(".sheet-row")].find(b => b.textContent.startsWith("Inlay ·")).click();
-  await until(() => shown($("booklet-viewer")));
-  out.back_open = typeof window.__musicdBack;
-  out.back_answer = window.__musicdBack ? window.__musicdBack() : null;
-  await until(() => !shown($("booklet-viewer")));
-  out.after_back = { viewer: shown($("booklet-viewer")), album: !$("album-modal").classList.contains("hidden"), back: typeof window.__musicdBack };
   return out;
 })()`;
 
@@ -173,7 +163,7 @@ test("an album's booklets: found, their pages drawn by the C# server, nothing el
     assert.equal((await fetch(`${B}/api/booklet/page?offset=${albumOne.offset}&id=${booklet.id}&page=1&w=480`)).status, 401, "signed in only");
   });
 
-  await t.test("in a browser at a phone's size: the book on the cover, its pages, Escape and Back", { skip: !findBrowser() && !process.env.CI && "no Chromium or Chrome (set CHROME_PATH)" }, async () => {
+  await t.test("in a browser at a phone's size: the book on the cover, its pages, Escape", { skip: !findBrowser() && !process.env.CI && "no Chromium or Chrome (set CHROME_PATH)" }, async () => {
     const b = await Browser.launch({ width: 390, height: 844 });
     let r;
     try {
@@ -198,9 +188,6 @@ test("an album's booklets: found, their pages drawn by the C# server, nothing el
     assert.deepEqual(r.viewer && { ...r.viewer, first_drawn: r.viewer.first_drawn > 0 },
       { title: "Booklet", count: "1 / 2", pages: 2, first_drawn: true, asks_width: true, covers_album: true });
     assert.deepEqual(r.after_escape, { viewer: false, album: true }, "Escape closes the booklet, not the album");
-    assert.equal(r.back_open, "function");
-    assert.equal(r.back_answer, true);
-    assert.deepEqual(r.after_back, { viewer: false, album: true, back: r.back_before }, "Back closes the booklet, and is given back");
   });
 
   await t.test("a booklet changed on disk has a new id, so its pages are drawn afresh", async () => {

@@ -44,7 +44,7 @@
   // with nothing moved, asked again in ten seconds rather than in a loop.
   async function follow() {
     for (;;) {
-      if (document.hidden || window.__musicdOffline) { await wait(2000); continue; }
+      if (document.hidden) { await wait(2000); continue; }
       const had = mark, t0 = Date.now();
       let ok = false;
       try { ok = (await window.fetch("/api/library/mark?wait_for=" + encodeURIComponent(had), { cache: "no-store" })).ok; }

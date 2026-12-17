@@ -1,10 +1,10 @@
 package com.musicd.server.client
 
 /*
- * Offline, in the page's words (server-notice.js, OFFLINE_WHY and openOffline; bug list item 105, the first of O1 in
- * old/plan-android-native.md): why the app is showing only the music on this phone, said when the row's Offline
- * sign is tapped. The page's "unreachable" is a browser's; the app is either offline by choice or answering for a server
- * it can't reach.
+ * Offline, in the words the page had for it (bug list item 105, the first of O1 in old/plan-android-native.md; the app's
+ * alone since item 646): why the app is showing only the music on this phone, said when the row's Offline sign is
+ * tapped. The page's "unreachable" is a browser's; the app is either offline by choice or answering for a server it
+ * can't reach.
  */
 
 /** Why the app shows only the phone's music: [MODE], Offline mode switched on; [APP], the server can't be reached. */

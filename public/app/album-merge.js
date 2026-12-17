@@ -10,7 +10,7 @@ const MERGE_ITEMS = {
 };
 function mergeMenuShown(kind, n) {
   if (!selMenu) return;
-  const server = kind === "albums" ? albumSelected.filter(a => !isPhoneAlbum(a)) : [];
+  const server = kind === "albums" ? albumSelected : [];
   // Your own files' albums alone: a streamed album isn't merged.
   const own = server.every(a => !a.source || a.source === "local");
   const want = { merge: kind === "albums" && n >= 2 && server.length === n && own,

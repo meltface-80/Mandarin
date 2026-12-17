@@ -31,7 +31,7 @@
       tile.classList.add("artist-disc");
       frag.appendChild(tile);
     }
-    // Right after the library's own albums: before what they appear on (or the phone's), else before the page's foot.
+    // Right after the library's own albums: before what they appear on, else before the page's foot.
     const heads = [...grid.querySelectorAll(":scope > .artist-section-header")];
     const own = heads.findIndex(h => h.textContent === "Albums");
     const next = own >= 0 ? heads[own + 1] : heads[0];

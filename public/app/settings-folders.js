@@ -55,10 +55,6 @@
     html += '<div class="settings-note" data-parity="settings-folders.note">' +
       "Any folder on the machine the server runs on. A folder that’s missing for a while (a drive asleep, a share that dropped) keeps its albums." + "</div>";
     if (err) html += '<div class="settings-note away-error" data-parity="settings-folders.error">' + esc(err) + "</div>";
-    // Music on this phone (the app): its folder is a watched folder too, so it lives here (v0.5.41).
-    if (window.MusicdDownloads && typeof window.MusicdDownloads.localFolder === "function" && window.__localFolderBlock) {
-      html += '<div class="settings-divider" data-parity="settings-folders.divider"></div>' + window.__localFolderBlock();
-    }
     body.innerHTML = html;
   }
   window.__renderMusicFoldersPane = () => { if (!pane.classList.contains("hidden") && !browsing) render(); };
@@ -95,14 +91,6 @@
   body.addEventListener("click", async (e) => {
     const t = e.target.closest("button");
     if (!t || busy) return;
-    const dl = window.MusicdDownloads;
-    if (t.hasAttribute("data-local-choose")) { try { dl.chooseLocalFolder(); } catch (x) { /* an app without this call (older than the page): nothing to do */ } return; }
-    if (t.hasAttribute("data-local-rescan")) { try { dl.rescanLocal(); } catch (x) { /* an app without this call (older than the page): nothing to do */ } render(); return; }
-    if (t.hasAttribute("data-local-forget")) {
-      if (!(await ask("Forget this folder?\n\nMandarin stops reading it. Nothing in it is deleted."))) return;
-      try { dl.forgetLocalFolder(); } catch (x) { /* an app without this call (older than the page): nothing to do */ }
-      render(); return;
-    }
     if (t.hasAttribute("data-mf-add")) { err = ""; return browse("/"); }
     if (t.hasAttribute("data-mf-cancel")) { browsing = null; err = ""; return render(); }
     if (t.hasAttribute("data-mf-go")) { err = ""; return browse(t.getAttribute("data-mf-go")); }

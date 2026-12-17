@@ -17,7 +17,6 @@ window.__leaveSmartPicks = leaveSmartPicks;
 function hideLibraryControls() {
   const c = document.getElementById("library-controls");
   if (c) c.classList.add("hidden");
-  hideLocalControls();   // the Music on device wall's row goes the same way (v0.7.4)
   const f = document.getElementById("library-filter");
   if (f) f.classList.add("hidden");
   if (libFilterOpen || libView.prefix) {

@@ -2,10 +2,8 @@
 /*
  * The side menu (v0.6.19), in a real browser, phone-sized: an item is its
  * icon and its words, no wider; a tap on a blank part of the menu does
- * nothing; the Offline switch (the app's) toggles without closing it —
- * the app reloads the page, and the menu is open again on the page that
- * follows (v0.6.20); choosing an item closes it; so does a tap on the page
- * beside it.
+ * nothing; no Offline switch (the app's own, item 646); choosing an item
+ * closes it; so does a tap on the page beside it.
  * Skipped where no Chromium or Chrome is found (test/browser-harness.js).
  */
 const ports = require("./ports");
@@ -26,9 +24,6 @@ const DRIVER = `(async () => {
   const until = async (f, ms = 5000) => { const t0 = Date.now(); while (!f()) { if (Date.now() - t0 > ms) return false; await sleep(25); } return true; };
   const $ = id => document.getElementById(id);
   const out = {};
-  // The app's Offline switch, as the Android app provides it.
-  const settings = { offlineMode: false };
-  window.MusicdDownloads = { settings: () => JSON.stringify(settings), set: (k, v) => { settings[k] = v; } };
   const overlay = $("menu-overlay"), drawer = overlay.querySelector(".menu-drawer");
   const open = () => !overlay.classList.contains("hidden");
   // The menu open and its drawer done sliding in (style.css menuSlideIn), then a frame: on a
@@ -51,17 +46,8 @@ const DRIVER = `(async () => {
   const beside = tapAt(d.right - 10, h.top + h.height / 2);
   out.beside_was = beside === drawer || beside.classList.contains("menu-list") ? "blank" : beside.className;
   out.open_after_blank = open();
-  // The Offline switch: toggled, the menu still open.
-  const off = $("menu-item-offline");
-  out.offline_shown = !off.classList.contains("hidden");
-  const o = off.getBoundingClientRect();
-  tapAt(o.right - 20, o.top + o.height / 2);
-  await until(() => settings.offlineMode === "true");
-  // A window: the menu must stay open through it.
-  await sleep(100);
-  out.offline_set = settings.offlineMode;
-  out.open_after_offline = open();
-  out.reopen_flagged = !!localStorage.getItem("rra-menu-reopen");
+  // No Offline switch: Offline mode is the app's own (item 646).
+  out.offline_switch = !!overlay.querySelector('[data-parity="menu.offline"]');
   // An item: chosen, and the menu closes.
   home.click(); await until(() => !open());
   out.open_after_item = open();
@@ -72,7 +58,7 @@ const DRIVER = `(async () => {
   return out;
 })()`;
 
-test("the side menu: items hug their words, Offline keeps it open, an item or the page beside it closes it", { skip, timeout: 120000 }, async () => {
+test("the side menu: items hug their words, no Offline switch, an item or the page beside it closes it", { skip, timeout: 120000 }, async () => {
   const lib = makeLibrary();
   const { createServer } = require("./server");
   const srv = createServer({ port: PORT, musicDir: lib.music, dataDir: lib.data, serverIp: "127.0.0.1", sonosHosts: [], upnpMulticast: false, identify: false });
@@ -85,27 +71,13 @@ test("the side menu: items hug their words, Offline keeps it open, an item or th
       const page = await b.page(B + "/", { cookies: [{ name: "musicd_session", value: token, url: B }] });
       r = await page.eval(DRIVER);
       assert.deepEqual(page.errors, []);
-      // The reload the app does on the switch: the menu is open on the page that follows, once.
-      const next = await b.page(B + "/", { cookies: [{ name: "musicd_session", value: token, url: B }] });
-      const menuOpen = `!document.getElementById("menu-overlay").classList.contains("hidden")`;
-      r.open_after_reload = await next.eval(`(async () => { for (let i = 0; i < 200 && !(${menuOpen}); i++) await new Promise(r => setTimeout(r, 25)); return ${menuOpen}; })()`);
-      r.flag_cleared = await next.eval(`!localStorage.getItem("rra-menu-reopen")`);
-      const later = await b.page(B + "/", { cookies: [{ name: "musicd_session", value: token, url: B }] });
-      // A window: on this visit the menu must not open by itself.
-      r.open_on_next_visit = await later.eval(`(async () => { await new Promise(r => setTimeout(r, 300)); return ${menuOpen}; })()`);
     } finally { await b.close(); }
     assert.equal(r.opened, true);
     assert.equal(r.item_text, "Listen later");
     assert.equal(r.item_hugs, true, "an item is no wider than its icon and words");
     assert.equal(r.beside_was, "blank", "beside the words is nothing");
     assert.equal(r.open_after_blank, true, "a blank part of the menu doesn't close it");
-    assert.equal(r.offline_shown, true);
-    assert.equal(r.offline_set, "true", "the Offline switch toggled");
-    assert.equal(r.open_after_offline, true, "and the menu stayed open");
-    assert.equal(r.reopen_flagged, true, "the page that follows the app's reload is told to open it");
-    assert.equal(r.open_after_reload, true, "and does");
-    assert.equal(r.flag_cleared, true);
-    assert.equal(r.open_on_next_visit, false, "once only");
+    assert.equal(r.offline_switch, false, "no Offline switch: the app's own");
     assert.equal(r.open_after_item, false, "an item closes it");
     assert.equal(r.open_after_outside, false, "so does the page beside it");
   } finally { await srv.stop(); }

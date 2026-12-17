@@ -76,8 +76,6 @@
       }
       if (window.__unparkLabels) window.__unparkLabels(saved.labels);
       if (window.__unparkArtists) window.__unparkArtists(saved.artists);
-      // The Music on device wall's Focus / Sort row, if that is what came back (v0.7.4).
-      if (window.__restoreLocalControls) window.__restoreLocalControls();
       // Land back where the user was, not at the top of the wall.
       const mainEl = document.querySelector("main");
       if (mainEl && typeof saved.scrollTop === "number") mainEl.scrollTop = saved.scrollTop;
@@ -184,11 +182,7 @@
     if (countBar) { countBar.innerHTML = ""; countBar.classList.add("hidden"); }
     grid.innerHTML = "";
 
-    // Everything of theirs in your library (v0.7.4): the server's albums —
-    // your files and the Qobuz and Tidal ones — and the music on this phone,
-    // which the server never sees, under its own heading. The phone's part
-    // stands even when the server can't be asked.
-    const mine = window.__phoneAlbumsByArtist ? window.__phoneAlbumsByArtist(artistName) : [];
+    // Everything of theirs in your library (v0.7.4): your files and the Qobuz and Tidal ones.
     let j = { primary: [], featured: [] }, failed = null;
     try {
       // As last answered when that was recent (artist-foot.js, item 140): a page opened again is drawn at once.
@@ -199,7 +193,7 @@
     } catch (e) { failed = e; }
     if (!artistViewActive || opening !== openSeq) return;
     try {
-      const total = j.primary.length + j.featured.length + mine.length;
+      const total = j.primary.length + j.featured.length;
 
       const note = (how && how.note) || j.note;
       setTitle(total + " album" + (total !== 1 ? "s" : "") + " · " + artistName + (note ? " (" + note + ")" : ""));
@@ -212,7 +206,7 @@
         none.textContent = `No albums found for "${artistName}"`;
         grid.replaceChildren(none);
         // Who they are all the same: a band's member opened from its page may have nothing of their own here.
-        renderHead(artistName, "", new Set(), 0, [], [], how && how.artistId != null ? how.artistId : null, []);
+        renderHead(artistName, "", new Set(), 0, [], [], how && how.artistId != null ? how.artistId : null);
         return;
       }
 
@@ -232,11 +226,6 @@
         }
       }
 
-      if (mine.length) {
-        if (j.primary.length || j.featured.length) header("On this phone");
-        for (const a of mine) frag.appendChild(disc(window.__keyArtistTile(window.__buildAlbumTile(a))));
-      }
-
       if (j.featured.length) {
         const hdr = document.createElement("div");
         hdr.className = "artist-section-header artist-disc"; hdr.dataset.parity = "artist.section";
@@ -253,9 +242,9 @@
       // grid is never blocked on external services. One of the artist's own
       // album titles pins their identity for the lookup (see /api/artist-bio).
       const bioAlbum = (j.primary[0] && j.primary[0].title) ||
-                       (j.featured[0] && j.featured[0].title) || (mine[0] && mine[0].title) || "";
-      renderHead(artistName, bioAlbum, new Set(j.primary.concat(j.featured).map(a => a.offset)), total, j.primary, j.featured, how && how.artistId != null ? how.artistId : null, mine);
-      if (failed) throw failed;   // the phone's albums are up; the server's absence is still said
+                       (j.featured[0] && j.featured[0].title) || "";
+      renderHead(artistName, bioAlbum, new Set(j.primary.concat(j.featured).map(a => a.offset)), total, j.primary, j.featured, how && how.artistId != null ? how.artistId : null);
+      if (failed) throw failed;
     } catch (e) {
       if (countBar) {
         countBar.classList.remove("hidden");
@@ -274,12 +263,12 @@
   // after the albums, so the grid is never held up by other services; a
   // view or artist switched before the answers come draws nothing.
   let bioSeq = 0;
-  function renderHead(artistName, pin, shown, total, own, featured, actId, phone) {
+  function renderHead(artistName, pin, shown, total, own, featured, actId) {
     const seq = bioSeq;   // generation is bumped by showArtistAlbums/exitArtistView, not here
     const alive = () => seq === bioSeq && artistViewActive;
     // Their bands' albums count with their own in the heading (item 133).
     const onCount = (more) => { if (!alive()) return; const n = total + more; setTitle(n + " album" + (n !== 1 ? "s" : "") + " · " + artistName); };
-    if (window.__renderArtistHead) window.__renderArtistHead(artistName, pin, grid, alive, shown, onCount, own, featured, actId, phone);
+    if (window.__renderArtistHead) window.__renderArtistHead(artistName, pin, grid, alive, shown, onCount, own, featured, actId);
     // The default service's albums of theirs the library doesn't have, after (item 522, artist-discography.js).
     if (window.__artistDiscography) window.__artistDiscography(artistName, actId, grid, alive);
   }

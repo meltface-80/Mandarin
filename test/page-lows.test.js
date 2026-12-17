@@ -51,7 +51,7 @@ test("an album that fails after another was opened leaves the other's Play / Que
     setModalArtist() {}, resetMoreSections() {}, setModalSource() {}, resetBooklets() {}, setModalAmbient() {},
     fetchAlbumDetail: (album) => { const l = later(); asked.push({ album, ...l }); return l.p; },
     fetchAlbumExtras: () => Promise.resolve(),
-    escapeHtml: safe.escapeHtml, isPhoneAlbum: () => false, showToast() {}, closeModal() {}, loadQueue() {},
+    escapeHtml: safe.escapeHtml, showToast() {}, closeModal() {}, loadQueue() {},
     albumSelectMode: false, exitAlbumSelectMode() {}, exitTrackSelectMode() {},
     currentAlbum: null, currentSource: null, currentSourceZoneId: null, currentDetailFilter: null, activeFilter: null,
     npReturn: null, selectedZoneId: null

@@ -10,20 +10,12 @@ window.__exitBrowse = exitBrowse;
 // Refresh always returns to the random wall.
 if (refreshBtn) refreshBtn.addEventListener("click", exitBrowse);
 
-// A selection of albums from anywhere (v0.7.4): the server's — your files,
-// Qobuz, Tidal — go to the zone in one ask; the phone's own go to the
-// phone's player when that is the zone (one queue of everything), and are
-// left out, with a word, when a room or a device is. Before, the phone's
-// were sent to the server with the rest, which knows nothing of them and
-// refused the lot ("offsets required").
-// The zone chosen is this phone's own player ("This phone", as the server
-// names it to the app that owns it).
-const playingOnThisPhone = () => { const z = zones.find(z => z.zone_id === selectedZoneId); return !!(z && z.is_phone && z.display_name === "This phone"); };
+// A selection of albums from anywhere (v0.7.4): your files, Qobuz, Tidal, all
+// go to the zone in one ask.
 async function invokeAlbumMulti(kind) {
   if (!albumSelected.length) return;
-  const phone = albumSelected.filter(isPhoneAlbum);
-  let server = albumSelected.filter(a => !isPhoneAlbum(a));
-  if (server.length && !selectedZoneId) { showToast("Pick a zone first", "error"); return; }
+  let server = albumSelected;
+  if (!selectedZoneId) { showToast("Pick a zone first", "error"); return; }
   const verb = kind === "play_now" ? "Playing" : kind === "play_next" ? "Playing next:" : "Queued";
   const said = [];
   try {
@@ -51,25 +43,6 @@ async function invokeAlbumMulti(kind) {
       // count reported has to come from the response, not from what was asked.
       // `total` is omitted — a hand-picked selection is never capped.
       said.push(multiOutcome(verb, j, server.length, null) + " → " + zoneName(selectedZoneId));
-    }
-    if (phone.length && server.length && !playingOnThisPhone()) {
-      // A room or a device is the zone: the server's albums went there, and
-      // the phone's can't follow (the server has no copy of them). Said, and
-      // left out, rather than played on the phone beside the room.
-      said.push("Unable to add music on this phone to queue");
-    } else if (phone.length) {
-      const dl = window.MusicdDownloads;
-      if (!dl || typeof dl.playLocal !== "function") throw new Error("Only the Mandarin app plays music on this phone");
-      // Play now: the first plays now and the rest follow it; Queue: at the
-      // end, in order; Play next: the app puts each one straight after the
-      // playing track, so they are sent last to first and land in order.
-      const want = kind === "play_next" || kind === "add_next" ? "play_next" : kind === "play_now" ? "play_now" : "queue";
-      const order = want === "play_next" ? phone.slice().reverse() : phone;
-      order.forEach((a, i) => {
-        const k = want === "play_now" ? (i === 0 && !server.length ? "play_now" : "queue") : want;
-        dl.playLocal(phoneKey(a), -1, k);
-      });
-      said.push(`${server.length ? "Queued" : verb} ${phone.length} album${phone.length === 1 ? "" : "s"} on this phone → This phone`);
     }
     showToast(said.join(" · "));
     exitAlbumSelectMode();
@@ -129,7 +102,6 @@ window.__openAlbum = openAlbum;
 // The Home Screen settings page renders its list from these, so the row
 // vocabulary has exactly one definition (HOME_ROWS) and the settings list
 // cannot describe a row that does not exist.
-window.__downloadedCount = () => downloadList().length;
 window.__homeRowTitles = () => {
   const out = {};
   for (const r of HOME_ROWS) out[r.id] = r.title;
@@ -193,7 +165,7 @@ window.__libraryChanged = (opts) => {
 // wall by the time it is looked at. Not more than once a half-minute.
 let servicesWatchedAt = 0;
 window.__watchServices = async () => {
-  if (EMBED || window.__musicdOffline || Date.now() - servicesWatchedAt < 30000) return;   // EMBED: the Shelf's frame
+  if (EMBED || Date.now() - servicesWatchedAt < 30000) return;   // EMBED: the Shelf's frame
   servicesWatchedAt = Date.now();
   try {
     const r = await fetch("/api/services/watch", { method: "POST" });

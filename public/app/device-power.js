@@ -321,9 +321,6 @@ async function loadHomeGenres() {
 // an old cache while random refreshed) forces a silent revalidation instead
 // of riding the fresh row's freshness.
 function hydrateHomeFromCache() {
-  // Offline the saved Home is the server's: its albums aren't on the phone.
-  // Only what the app answers (the phone's music and downloads) is shown.
-  if (window.__musicdOffline) return false;
   const c = readHomeCache();
   if (!c) return false;
   // Order and enablement first: painting into the default order and then

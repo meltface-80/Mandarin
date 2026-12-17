@@ -6,8 +6,8 @@
  * empty, or asking the server for what it can't give. Online, the rows open as ever. The Android app's menu does the
  * same (core Menu.offlineStops, MenuTest; test/android-offline-like-mallard.test.js).
  *
- * Offline is stood in for as test/offline-indicator.test.js does it: /api/status as the app answers it while the
- * server can't be reached. Skipped where no Chromium or Chrome is found.
+ * Offline is stood in for as a browser has it: /api/status unanswered, three looks in a row (item 646: the app's own
+ * offline answers are the app's alone). Skipped where no Chromium or Chrome is found.
  */
 const ports = require("./ports");
 const test = require("node:test");
@@ -19,7 +19,7 @@ const { Browser, findBrowser } = require("./browser-harness");
 
 const PORT = ports.port(), B = "http://127.0.0.1:" + PORT;
 
-// Before the page's scripts: /api/status said offline (or not), and every request the page makes written down.
+// Before the page's scripts: /api/status unanswered (or answered), and every request the page makes written down.
 const init = (offline) => `(() => {
   const real = window.fetch.bind(window);
   window.__asked = [];
@@ -27,12 +27,9 @@ const init = (offline) => `(() => {
   window.fetch = async (input, init) => {
     const url = new URL(typeof input === "string" ? input : input.url, location.href);
     window.__asked.push(((init && init.method) || "GET") + " " + url.pathname);
-    let r = await real(input, init);
+    if (${offline} && url.pathname === "/api/status") throw new TypeError("Failed to fetch");
+    const r = await real(input, init);
     if (url.pathname !== "/api/status") return r;
-    if (${offline}) {
-      const j = Object.assign(await r.json(), { offline: true, offline_mode: false });
-      r = new Response(JSON.stringify(j), { status: 200, headers: { "Content-Type": "application/json" } });
-    }
     if (init && init.signal) {
       const json = r.json.bind(r);
       r.json = () => json().then((j) => { setTimeout(() => { window.__statusRead++; }, 0); return j; });
@@ -48,7 +45,7 @@ const TAP = `(async () => {
   const $ = id => document.getElementById(id);
   const shown = el => !!el && !el.classList.contains("hidden") && getComputedStyle(el).display !== "none";
   await until(() => document.querySelector("#home-view .album"));
-  await until(() => window.__statusRead > 0);
+  await until(() => window.__statusRead > 0 || shown($("offline-btn")), 30000);
   await sleep(100);
   const out = { sign: shown($("offline-toast")) || shown($("offline-btn")), rows: {} };
   for (const key of ["pitchfork", "history", "rescan", "export"]) {

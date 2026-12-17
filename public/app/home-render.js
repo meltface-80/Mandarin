@@ -153,9 +153,6 @@ const HOME_CACHE_KEY = "rra-home-cache-v1";
 // Album of the day's day: it turns over at 00:01, as on the server.
 const todayKey = () => { const d = new Date(Date.now() - 60 * 1000); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
 function saveHomeCache(patch) {
-  // The app's own copy, offline (v0.5.58): what it shows is the phone's music,
-  // which mustn't become the server's Home the next time it opens.
-  if (window.__musicdOffline) return;
   try {
     const cur = JSON.parse(localStorage.getItem(HOME_CACHE_KEY) || "{}") || {};
     localStorage.setItem(HOME_CACHE_KEY, JSON.stringify(Object.assign(cur, patch)));

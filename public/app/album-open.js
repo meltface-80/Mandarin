@@ -91,16 +91,6 @@ function openAlbum(album, opts) {
     if (typeof window.__refreshTransport === "function") window.__refreshTransport();
   } else {
     fetchAlbumDetail(album).catch(err => {
-      // An album of the phone's own music that has left the folder since
-      // its tile was drawn (moved to the server, say): say so, take the
-      // tile off Home and the wall, and go back to where you were.
-      if (err.gone && isPhoneAlbum(album)) {
-        showToast(err.message, "error");
-        if (window.__musicdLocalChanged) window.__musicdLocalChanged();
-        const back = modal.querySelector(".modal-close[data-close]");
-        if (album === currentAlbum) { if (back) back.click(); else closeModal(); }
-        return;
-      }
       // Another album opened since (item 645): its row stays as it is.
       if (album === currentAlbum) modalActs.innerHTML = `<div class="modal-error" data-parity="album.notice">${escapeHtml(err.message)}</div>`;
     });
