@@ -16,6 +16,7 @@ public sealed class ShareCardGenresTests
     public async Task The_switch_is_on_until_switched_off_the_card_s_answer_says_it_with_the_album_s_genres_and_a_backup_carries_it()
     {
         await using var s = await Session.Started();
+        await s.Reauth();   // a backup downloaded: the password proved again (item 642)
         async Task<JsonNode> Extras() => (await s.Api("album/extras?fast=1&title=" + Uri.EscapeDataString("Album One") + "&artist=" + Uri.EscapeDataString("Artist A"))).Json!;
 
         // On until switched off (item 584): a server that was never asked carries them.

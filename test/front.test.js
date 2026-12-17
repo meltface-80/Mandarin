@@ -113,7 +113,7 @@ const assert = require("node:assert");
 const fs = require("fs");
 const path = require("path");
 const { makeLibrary } = require("./fixtures");
-const { signIn } = require("./auth-helper");
+const { signIn, reauth } = require("./auth-helper");
 const { scanned } = require("./scanned");
 const { createServer, built } = require("./server");
 
@@ -298,6 +298,7 @@ test("v0.8.22: backups, built-in Tailscale, the tag filter, the album editor and
     let r = await post("/api/backup/save", { include: { settings: true } });
     assert.deepEqual([r.status, by(r)], [200, "C#"], "a backup kept here");
     const kept = (await r.json()).backup;
+    await reauth(B, token);
     r = await fetch(B + "/api/backup/download/" + kept.id, { headers: H });
     assert.deepEqual([r.status, by(r), r.headers.get("content-type")], [200, "C#", "application/gzip"], "and downloaded");
     await r.arrayBuffer();

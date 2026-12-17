@@ -14,7 +14,7 @@
 const fs = require("fs");
 const path = require("path");
 const { makeLibrary } = require("./fixtures");
-const { signIn } = require("./auth-helper");
+const { signIn, reauth } = require("./auth-helper");
 const { start } = require("./server");
 const ports = require("./ports");
 
@@ -47,6 +47,7 @@ async function make(bin) {
     const token = await signIn(base);
     await scanned(base, token);
     const H = { Authorization: "Bearer " + token, "Content-Type": "application/json" };
+    await reauth(base, token);
     const db = new (require("better-sqlite3"))(path.join(lib.data, "musicd.db"));
     const albums = db.prepare("SELECT id, title FROM albums ORDER BY id").all();
     // A favourite and an album to listen to later, as the page marks them (each kept by the album's own identity).

@@ -20,7 +20,7 @@ const path = require("path");
 const fs = require("fs");
 const zlib = require("zlib");
 const { haveFfmpeg, makeLibrary, gen } = require("./fixtures");
-const { signIn } = require("./auth-helper");
+const { signIn, reauth } = require("./auth-helper");
 const { FakeMusicBrainz, release } = require("./fake-musicbrainz");
 const { FakeAcoustId } = require("./fake-acoustid");
 const { FakeITunes } = require("./fake-itunes");
@@ -256,6 +256,7 @@ test("no API Keys page, on the web or in the app (item 494); a key saved kept th
     const boot = async () => { try { return (await (await fetch(base + "/server-info")).json()).boot; } catch (e) { return null; } };
     const boot0 = await boot();
     const pass = "a long enough passphrase";
+    await reauth(base, token);
     const r = await fetch(base + "/api/backup/file", { method: "POST", headers: H, body: JSON.stringify({ include: ["settings", "keys"], passphrase: pass }) });
     assert.equal(r.status, 200);
     const file = Buffer.from(await r.arrayBuffer());

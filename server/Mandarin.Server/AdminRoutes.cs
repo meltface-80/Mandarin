@@ -134,6 +134,7 @@ internal static partial class Library
 
     private static async Task<bool> BackupFile(HttpContext ctx, Admin.Tailscale ts)
     {
+        if (!await ProvedAgain(ctx)) return true;
         var (b, answered) = await JsBody(ctx);
         if (answered) return true;
         var include = Backup.PartsOf(Prop(b, "include"));
@@ -196,6 +197,7 @@ internal static partial class Library
     private static async Task<bool> BackupDownload(HttpContext ctx, string id)
     {
         if (Backups.File(id) is not { } f) return await JsError(ctx, 404, "No such backup");
+        if (!await ProvedAgain(ctx)) return true;
         var info = new FileInfo(f);
         var h = ctx.Response.Headers;
         h["X-Mandarin-Answered"] = "C#";
@@ -208,5 +210,13 @@ internal static partial class Library
         ctx.Response.ContentLength = info.Length;
         await ctx.Response.SendFileAsync(f);
         return true;
+    }
+
+    // A backup downloaded: the password proved again first, where there is one (Auth.Again.cs, item 642); answered where not.
+    private static async Task<bool> ProvedAgain(HttpContext ctx)
+    {
+        using (var c = Db.Open()) if (Auth.ProvedAgain(ctx, c)) return true;
+        await Auth.PasswordFirst(ctx);
+        return false;
     }
 }

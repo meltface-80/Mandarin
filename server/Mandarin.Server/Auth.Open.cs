@@ -215,6 +215,8 @@ internal static partial class Auth
             // No account yet: from the home network, as the account itself would be made.
             if (acct == null && !IsLocal(ClientIp(ctx)) && !OpenHere(ctx, c)) { await Error(ctx, 403, "Set up Mandarin from a device on your home network"); return; }
             if (acct != null && dev == null && !OpenHere(ctx, c)) { await Json(ctx, 401, new JsonObject { ["error"] = "Sign in to Mandarin", ["sign_in_required"] = true }); return; }
+            // Switched off by a device: the password proved again first (Auth.Again.cs, item 642).
+            if (on && dev != null && !OpenMode(c) && !ProvedAgain(ctx, c)) { await PasswordFirst(ctx); return; }
             SetOpen(c, on);
             Server.Log(on ? $"[auth] sign-in switched off from {ClientIp(ctx)}" : $"[auth] sign-in switched on from {ClientIp(ctx)}");
             if (dev == null && on) { await Joined(ctx, c, b); return; }
