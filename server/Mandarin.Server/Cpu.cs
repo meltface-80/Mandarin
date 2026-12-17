@@ -228,9 +228,6 @@ internal static partial class Cpu
     private static bool decidedDsp;        // whether DSP was in use when the split was last decided
     private static readonly Lazy<bool> Raise = new(() => Tools.Value.Nice && MayRaise());
 
-    /* The split is decided (the job "cpu" is this server's, Jobs.cs). */
-    public static bool Deciding => deciding;
-
     /* The cores to share out: as this server started (Startup), else every core the machine has. */
     private static int[] AllCores()
     {

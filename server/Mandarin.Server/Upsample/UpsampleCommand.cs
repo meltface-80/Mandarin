@@ -61,7 +61,6 @@ internal static class UpsampleCommand
     {
         public static readonly Around None = new(null, 0, null, 0);
         public long Lead => Before?[0].Length ?? 0;
-        public long Lag => After?[0].Length ?? 0;
         /* The frames the file holds of a track of [frames]. */
         public long Kept(long frames) => Carry + frames - Cut;
     }
@@ -186,7 +185,6 @@ internal static class UpsampleCommand
     private static Result Make(JsonObject job)
     {
         var ffmpeg = (string?)job["ffmpeg"] ?? "ffmpeg";
-        var rate = (int)job["rate"]!;
         var factor = (int)job["factor"]!;
         var kind = Shape.Of((string?)job["shape"]);
         var history = Joins.History(kind);

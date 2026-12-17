@@ -100,7 +100,7 @@ internal sealed class ZoneState
 
     /*
      * When [next] began loading: [prev]'s start where it was loading the same track already, else now (its At); 0 where
-     * it isn't loading. Hub.PlayingNow counts a room loading for so long, not one that says TRANSITIONING at every read
+     * it isn't loading. Hub.Holding counts a room loading for so long, not one that says TRANSITIONING at every read
      * (item 417): its At is the read's, never old.
      */
     public static double LoadingFrom(ZoneState prev, ZoneState next) => next.State != "loading" ? 0

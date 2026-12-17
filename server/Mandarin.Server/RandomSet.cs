@@ -3,7 +3,7 @@
 // Home's Random albums row and the Random albums wall each asked for a random handful of their own, the row again on
 // every visit to Home, so the row the owner saw was never the wall it opened. The server now keeps one set: a seed
 // and when it was picked (the setting random_albums). /api/random-albums without a filter answers that set, the
-// library in the seed's order (Library.Seeded), so a shorter reading (Home's row) is the head of a longer (the wall),
+// library in the seed's order (Library.SeededRank), so a shorter reading (Home's row) is the head of a longer (the wall),
 // on the page, in the app and in Android Auto alike. A new seed is picked when asked (?refresh=1: the wall's Refresh,
 // and Android Auto every ten minutes while in use) or once the set is 24 hours old. Kept through restarts.
 using System.Text.Json.Nodes;

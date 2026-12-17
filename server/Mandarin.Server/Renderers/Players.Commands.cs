@@ -27,7 +27,7 @@ internal sealed partial class Players
         lock (zm.Gate) st = zm.State.GetValueOrDefault(p.Id);
         if ((st?.Position ?? 0) < 2) return;
         lock (gate) p.Verifying = key;
-        JsObj? meta = null;
+        JsObj? meta;
         try { meta = await LinkPlay.Command(Jv.Str(lp["base"]), "getMetaInfo"); }
         catch (Exception e) when (e is HttpRequestException or OperationCanceledException or UriFormatException) { meta = null; if (e is not UriFormatException) Unanswered(p); }
         var m = meta?["metaData"] as JsObj;
