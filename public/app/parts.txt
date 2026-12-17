@@ -5,6 +5,7 @@
 # docs/specs/page-modules.md says how the page is carved.
 app/embed-flag.js
 app/page-errors.js
+app/safe-text.js
 app/sign-out-guard.js
 app/request-limits.js
 app/library-mark.js

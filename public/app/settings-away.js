@@ -8,7 +8,7 @@
   const pane = document.querySelector('.settings-pane[data-pane="away"]');
   const navItem = document.querySelector('.settings-nav-item[data-pane="away"]');
   if (!body || !pane || !navItem) return;
-  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const esc = escapeHtml;
   let st = null, busy = false, err = "";
 
   async function load() {

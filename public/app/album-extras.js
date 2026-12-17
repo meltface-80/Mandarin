@@ -53,8 +53,8 @@ function renderExtras(extras, album) {
     text.textContent = extras.album.description || "";
     text.style.display = extras.album.description ? "" : "none";
 
-    if (extras.album.url && extras.album.source) {
-      srcLink.href = extras.album.url;
+    // A web address only (item 645): any other kind of link isn't offered.
+    if (extras.album.source && setWebLink(srcLink, extras.album.url)) {
       // Pitchfork review text is never shown (UK-law compliance) — the
       // link is the way to read it, so say so explicitly.
       srcLink.textContent = extras.album.source === "Pitchfork"
@@ -78,7 +78,7 @@ function renderExtras(extras, album) {
       if (show && extras.album.description_url) {
         textSrc.innerHTML = "";
         const a = document.createElement("a");
-        a.href = extras.album.description_url;
+        setWebLink(a, extras.album.description_url);
         a.target = "_blank";
         a.rel = "noopener noreferrer";
         a.textContent = "From " + ds;
@@ -167,11 +167,6 @@ async function invoke(kind, btn) {
 function zoneName(id) {
   const z = zones.find(z => z.zone_id === id);
   return z ? z.display_name : "zone";
-}
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, c => ({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-  })[c]);
 }
 
 // While a text field has the focus (the keyboard is up), the page says so

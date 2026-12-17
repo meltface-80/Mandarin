@@ -117,7 +117,8 @@ function openAlbum(album, opts) {
         if (album === currentAlbum) { if (back) back.click(); else closeModal(); }
         return;
       }
-      modalActs.innerHTML = `<div class="modal-error" data-parity="album.notice">${escapeHtml(err.message)}</div>`;
+      // Another album opened since (item 645): its row stays as it is.
+      if (album === currentAlbum) modalActs.innerHTML = `<div class="modal-error" data-parity="album.notice">${escapeHtml(err.message)}</div>`;
     });
     fetchAlbumExtras(album).catch(() => { /* extras are non-critical — modal still opens */ });
   }

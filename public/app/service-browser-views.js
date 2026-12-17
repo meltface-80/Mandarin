@@ -119,7 +119,7 @@ function serviceBrowserViews(sb) {
       if (alb && alb.url && alb.source) {
         const link = document.createElement("a");
         link.className = "qobuz-nr-review-src";
-        link.href = alb.url; link.target = "_blank"; link.rel = "noopener";
+        setWebLink(link, alb.url); link.target = "_blank"; link.rel = "noopener";
         link.textContent = alb.source === "Pitchfork"
           ? "Read the review on Pitchfork"
           : "View on " + alb.source;

@@ -34,8 +34,8 @@ public sealed class SecurityTests
             var r = await Http.Get(s.Base + p, h);
             return (r.Status, r.Header("content-security-policy"), r.Header("x-frame-options"), r.Header("x-content-type-options"), r.Header("referrer-policy"));
         }
-        // Scripts the server's own files alone (item 366): script-src 'self', no plugins, no other base.
-        const string scripts = "script-src 'self'; object-src 'none'; base-uri 'self'";
+        // Scripts the server's own files alone (item 366): script-src 'self', no plugins, no other base; forms sent only here (item 645).
+        const string scripts = "script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'";
         var framedHere = (200, "frame-ancestors 'self'; " + scripts, "SAMEORIGIN", "nosniff", "same-origin");
         // The page and the pages that act: at their routes, as files, as a deep link, and the app's own form.
         foreach (var (p, h) in new (string, IDictionary<string, string>?)[] { ("/", s.H), ("/index.html", s.H), ("/library", s.H), ("/album/12", s.H), ("/library", app),

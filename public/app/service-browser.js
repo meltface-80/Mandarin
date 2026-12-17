@@ -46,8 +46,7 @@ function initServiceBrowser(cfg) {
   const PAGE_SIZE = 50;
 
   const toast = (msg, kind) => { if (window.__showToast) window.__showToast(msg, kind); };
-  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g,
-    c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const esc = escapeHtml;
 
   const overlayVisible = () => !overlay.classList.contains("hidden");
 

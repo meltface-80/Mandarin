@@ -111,8 +111,9 @@ internal static partial class Pages
         h["Referrer-Policy"] = "same-origin";
         if (!name.EndsWith(".html", StringComparison.OrdinalIgnoreCase)) return;
         // Scripts only the server's own files (item 366, the security audit's thirteenth finding): a title or a tag that
-        // ever slipped past the page's escaping as markup couldn't run as script; no plugins, no other base for addresses.
-        const string scripts = "script-src 'self'; object-src 'none'; base-uri 'self'";
+        // ever slipped past the page's escaping as markup couldn't run as script; no plugins, no other base for addresses;
+        // and a form sent only here (item 645). Pictures and services' links still come from elsewhere: no default-src.
+        const string scripts = "script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'";
         if (!name.StartsWith("display", StringComparison.OrdinalIgnoreCase))
         {
             h["Content-Security-Policy"] = "frame-ancestors 'self'; " + scripts;

@@ -31,6 +31,9 @@ internal static partial class Booklets
     // The widths a page is drawn at: a phone's, a tablet's, a desktop's.
     private static readonly int[] Widths = [480, 720, 960, 1280, 1600, 2048];
     private const int Most = 20;
+    // A booklet's pages, at most (item 645): the album page makes a picture for each, so a PDF that says it has a
+    // hundred thousand (a catalogue, a broken count) shows its first five hundred.
+    private const int MostPages = 500;
     // Past this many folders inside one, it's no album's folder: not looked through.
     private const int MostFolders = 50;
     private const long KeepBytes = 512L << 20, PruneTo = 384L << 20;
@@ -182,7 +185,7 @@ internal static partial class Booklets
         if (PageCounts.TryGetValue(key, out var n)) return n;
         var (code, output, _) = await Covers.Run(Tools!.Value.Info, [f.FullName], null, 1 << 20, TimeSpan.FromSeconds(20));
         n = code == 0 && PagesLine().Match(Encoding.UTF8.GetString(output)) is { Success: true } m
-            && int.TryParse(m.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var p) ? p : 0;
+            && int.TryParse(m.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var p) ? Math.Min(p, MostPages) : 0;
         // A PDF poppler can't read counts as none (0), and is asked again only once it changes.
         PageCounts[key] = n;
         return n;

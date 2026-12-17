@@ -5,8 +5,7 @@
  * every longer explanation behind one, as Smart Picks and the rest had). */
 // [key]: its screens-contract key, where its page has one.
 function settingsInfo(text, key) {
-  const t = String(text == null ? "" : text).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  return ' <button class="settings-info-btn" type="button" data-info="' + t + '"' + (key ? ' data-parity="' + key + '"' : "") + ' aria-label="Info">ⓘ</button>';
+  return ' <button class="settings-info-btn" type="button" data-info="' + escapeHtml(text) + '"' + (key ? ' data-parity="' + key + '"' : "") + ' aria-label="Info">ⓘ</button>';
 }
 
 (() => {
