@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed - Another app on the phone could hand the phone's player an address of its own to play, and the player sent the phone's sign-in with it (item 641). The player's media service is open to every controller (the lock screen, Bluetooth, Android Auto, a watch, widgets); now it plays only the albums the app itself offers them, and refuses anything else. Every controller works as before.
 - Fixed - On the phone, Settings → Downloads' Clear cache, Wi-Fi only and Cache size did their disk work on the app's main thread, so the app stood still while gigabytes were deleted or every downloaded album was read, and Android could say it wasn't answering (item 640). Now they run on a thread of their own, one after another in the order chosen, and the page shows the result once done.
 - Fixed - On the phone, choosing a smaller space for tracks kept ahead (Settings → Downloads) while a track was loading could freeze the app (item 639). The cache and the part that clears its oldest tracks each have a lock, and the two were taken in opposite orders, so each could wait for the other. Now they are always taken in the same order.
 - Changed - Mandarin Bridge 0.3.28: Mandarin Bridge on a Raspberry Pi works on an Ethernet cable only (item 637). Its Wi-Fi setup is gone: the "Mandarin Bridge Setup" network it opened where it had none, the Wi-Fi section of its page and what set it, which any device on the home network could use to move the Pi to another network. The Pi image leaves Wi-Fi off. A Pi flashed before goes on starting as ever.
