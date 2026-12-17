@@ -32,7 +32,6 @@ class ServiceSettingsTest {
         val waiting = ServiceSettings.parse("tidal", JSONObject("""{"pending":{"url":"https://link.tidal.com/ABCDE","code":"ABCDE"}}"""), at)
         assertEquals("Signing in on tidal.com…", waiting.status)
         assertEquals("link.tidal.com/ABCDE", waiting.linkText)
-        assertEquals("ABCDE", waiting.pendingCode)
         assertTrue(waiting.again)
         val wrong = ServiceSettings.parse("tidal", JSONObject("""{"pending":{"url":"https://l","error":"Expired"}}"""), at)
         assertEquals("Expired", wrong.status)

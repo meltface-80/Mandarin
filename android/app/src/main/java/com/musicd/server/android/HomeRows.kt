@@ -251,7 +251,7 @@ internal object HomeKept {
     }
 }
 
-/** The phone's downloads as the page's bridge lists them (DownloadsBridge.all): each album, and those away on a card that is out. */
+/** The phone's downloads as DownloadsBridge.all lists them: each album, and those away on a card that is out. */
 internal object DownloadTiles {
     fun list(c: Context): List<DownloadTile> {
         val out = ArrayList<DownloadTile>()

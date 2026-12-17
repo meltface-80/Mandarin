@@ -57,4 +57,14 @@ class ReleaseTest {
         assertNull(Release.parse(JSONObject("""{"version": "1.1.14", "url": "https://x/a.apk", "notes": null}"""))!!.notes)
         assertNull(Release.parse(JSONObject("""{"version": "1.1.14", "url": "https://x/a.apk", "notes": ""}"""))!!.notes)
     }
+
+    /** Item 647: an update is installed only with its APK's SHA-256 beside it, as .github/publish-apk.sh writes it. */
+    @Test fun checkableOnlyWithItsSha256() {
+        val sum = "060F2F25C0255E0906712D90A90405C6FAF827C0501313C10579A957BBE87F5E"
+        assertTrue(Release.parse(JSONObject("""{"version": "1.3.16", "url": "https://x/a.apk", "sha256": "$sum"}"""))!!.checkable)
+        assertFalse("none", Release.parse(JSONObject("""{"version": "1.3.16", "url": "https://x/a.apk"}"""))!!.checkable)
+        assertFalse("empty", Release.parse(JSONObject("""{"version": "1.3.16", "url": "https://x/a.apk", "sha256": ""}"""))!!.checkable)
+        assertFalse("too short", Release.parse(JSONObject("""{"version": "1.3.16", "url": "https://x/a.apk", "sha256": "abcdef"}"""))!!.checkable)
+        assertFalse("not hex", Release("1.3.16", "https://x/a.apk", "z".repeat(64)).checkable)
+    }
 }

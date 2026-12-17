@@ -1,5 +1,11 @@
 # Mandarin OS changelog
 
+## v0.1.25
+
+- Fixed - Making a USB drive's files the shared folder's (Storage, the drive's row) never follows a link (item 649). It changed the drive's top-level entries with chown -R and chmod -R, and chmod follows a link it is given: a link on the drive to a folder elsewhere had that folder made the shared folder's too. Now every entry on the drive is walked by find, which never follows one; a link is changed itself, never what it points at, and nothing off the drive's own filesystem is touched. A link put in Storage/USB as if it were a drive is refused
+- Fixed - The system page refuses a request whose length is below nothing (item 649): it was read to its end, however long, before the password was checked
+- Changed - The system page counts wrong passwords for each address (item 649): five in five minutes keep that device out for five minutes, no longer every device, so another at home can't keep you out by guessing. The log's line for a USB drive's files being made the shared folder's no longer names the shared folder's user, and nor does the page until its password has been given: the Network & Access tab's Shared folder card shows the rest, and its Show asks for the password: once it's right, the card names the user, for signing in to the share, for ten minutes on that device (as it does after the password is given for any change there). A wrong one counts toward that device's five, as any other
+
 ## v0.1.24
 
 - Changed - Install Mandarin Bridge checks what it downloads before running anything in it (item 631). It ran the Bridge's install.sh straight from GitHub, as root, unchecked; now it downloads the Bridge's package for this computer and the checksum published beside it, checks the package's SHA-256 and its signature by Mandarin's release key (the one Mandarin's and the Bridge's updates are checked with, carried by this system), and only then runs the install.sh inside the package, with it. A package that isn't the one published, or isn't signed, is said in the log and nothing in it is run

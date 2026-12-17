@@ -82,17 +82,6 @@ data class TmSettings(
     /** The birthdays marked with [age] marked or not; none when it was the last (Turning needs one). */
     fun marksWith(age: Int): List<Int>? = if (age in marks) (marks - age).ifEmpty { null } else marks + age
 
-    /** The tiles with [id] switched to [on]. */
-    fun tilesWith(id: String, on: Boolean): List<Pair<String, Boolean>> = tiles.map { if (it.first == id) it.first to on else it }
-
-    /** The tiles with [id] moved [step] places (−1 up, 1 down); as they were at either end. */
-    fun tilesMoved(id: String, step: Int): List<Pair<String, Boolean>> {
-        val at = tiles.indexOfFirst { it.first == id }
-        val to = at + step
-        if (at < 0 || to < 0 || to >= tiles.size) return tiles
-        return tiles.toMutableList().also { val t = it.removeAt(at); it.add(to, t) }
-    }
-
     companion object {
         const val NAME = "time-machine"
         val MARKS = listOf(5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 75)

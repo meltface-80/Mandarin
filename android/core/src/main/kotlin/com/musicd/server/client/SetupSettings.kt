@@ -34,10 +34,6 @@ object SetupSettings {
         "text" -> num(prefs.text); "title" -> num(prefs.title); "menu" -> num(prefs.menu); "layout" -> prefs.layout; else -> num(prefs.tile)
     }
 
-    /** The page's prefs as JSON ([json]: as it last handed them, or none) with [name] now [value], for the native screens to draw to. */
-    fun prefsWith(json: String?, name: String, value: String): String =
-        (runCatching { JSONObject(json ?: "{}") }.getOrNull() ?: JSONObject()).put(name, value).toString()
-
     /** What Smart Picks' switch says once saved. */
     /** The share card's genres switched (item 566; the page's share-card-prefs.js says the same). */
     fun shareGenresSaid(on: Boolean): String = if (on) "The share card carries the genres" else "The share card leaves the genres out"

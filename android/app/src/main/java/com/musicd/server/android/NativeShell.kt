@@ -59,8 +59,6 @@ internal object NativeShell {
     /** Where they are kept (set by [attach]). */
     private var store: Context? = null
 
-    /** How many of the app's sheets have saved something over a screen: a screen whose list a sheet can change reads it again. */
-    val sheetsClosed = mutableStateOf(0)
     /**
      * The app on screen (between MainActivity's onResume and onPause; item 120): what the screens ask the server for
      * again and again (a room followed, today's album, the notices, the Tailscale status) is asked only while it is, not

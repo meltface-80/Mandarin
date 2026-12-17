@@ -4,7 +4,6 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.util.Log
-import android.webkit.JavascriptInterface
 import android.widget.Toast
 import com.musicd.server.client.CachePlan
 import org.json.JSONArray
@@ -12,60 +11,24 @@ import org.json.JSONObject
 import java.util.concurrent.Executors
 
 /**
- * What the server's page can ask of the app about downloads — only inside
- * this app; the page offers nothing when the bridge isn't there, so browsers
- * and the iPhone home-screen app are unchanged.
+ * The app's own screens' way to the phone's downloads (Settings → Downloads and its albums, an album's ⋯, Home's
+ * Downloaded albums): read off the screen thread, each answer as JSON (core's DownloadSettings reads it). It began as
+ * the page's bridge in the WebView (window.MusicdDownloads), which is gone (item 111); what only the page asked is gone
+ * with it (item 648).
  *
- *   MusicdDownloads.status(albumId)   → {"state": none|queued|downloading|waiting|done|failed, …}
- *   MusicdDownloads.download(albumId, title, artist)   asks Original / Opus 256, then queues it
- *   MusicdDownloads.remove(albumId)   asks, then deletes it from the phone
- *   MusicdDownloads.removeMany(ids)   deletes these (a JSON array) — the page has asked
- *   MusicdDownloads.open()            Settings → Downloads' albums
- *   MusicdDownloads.retry(id)         a download that failed, tried again
- *   MusicdDownloads.ids()             albums fully on the phone, as a JSON array
- *   MusicdDownloads.all()             every album on the phone or on its way, newest first:
- *                                     [{"id", "state", "done", "total", "title", "artist",
- *                                       "quality", "bytes", "auto", "error", "image_key"}, …]
- *   MusicdDownloads.settings()        the download settings, the places to save to, space used
- *   MusicdDownloads.set(key, value)   change one setting (quality, location, wifiOnly, limitGb,
- *                                     autoPicks, autoAotd, autoRecent, awayQuality)
- *   MusicdDownloads.chooseDownloadFolder()  the download folder, picked on its own (v0.5.41)
- *   MusicdDownloads.forgetDownloadFolder()
- *   MusicdDownloads.play(albumId)     play a downloaded album on this phone (through the
- *                                     server when it's in reach, so the page shows it)
- *
- * Music files on the phone (LocalMusic, Stage 5):
- *   MusicdDownloads.localFolder()     {"name", "albums", "tracks", "scanning", "scanned_at", "available", "error"} or null
- *   MusicdDownloads.chooseLocalFolder()   Android's folder picker
- *   MusicdDownloads.forgetLocalFolder()
- *   MusicdDownloads.rescanLocal()
- *   MusicdDownloads.localAlbums()     [{"key", "offset": "phone:<key>", "title", "subtitle", "image_key", "tracks", "year"}, …]
- *   MusicdDownloads.playLocal(key, index, kind)   play an album on this phone: index −1 for the whole
- *                                     album, else that track; kind play_now | queue | add_next | shuffle
- *
- * And the other way: whenever a download starts, moves on, finishes or is
- * removed, the app calls window.__musicdDownloadsChanged() on the page
- * (MainActivity), so what it shows follows along without a reload; the
- * phone's own music likewise, window.__musicdLocalChanged().
+ *   all()                     every album on the phone or on its way, newest first, and those away on a card that is out
+ *   settings(), set(k, v)     the download settings, the places to save to, the space used; one changed
+ *   cacheStatus(), clearCache()   the cache of tracks played on the phone
+ *   chooseDownloadFolder(), forgetDownloadFolder(), allowAllFiles(), moveDownloads()   the download folder
+ *   play(id), playLocal(key, index, kind)   a downloaded album, or the phone's own music, played on this phone
+ *   download(id, title, artist), remove(id), retry(id), open()   from an album's ⋯ and the albums' list
  */
 class DownloadsBridge(private val activity: Activity) {
 
     companion object {
-        const val NAME = "MusicdDownloads"
         private val SETTINGS = Executors.newSingleThreadExecutor { r -> Thread(r, "downloads-settings").apply { isDaemon = true } }
     }
 
-    @JavascriptInterface
-    fun status(albumId: Int): String = DownloadStore.status(activity, albumId).toString()
-
-    @JavascriptInterface
-    fun ids(): String {
-        val a = JSONArray()
-        for ((album, _) in DownloadAlbums.forPage(activity)) if (album.state == "done") a.put(album.id)
-        return a.toString()
-    }
-
-    @JavascriptInterface
     fun all(): String {
         val a = JSONArray()
         for ((album, _) in DownloadAlbums.forPage(activity)) {
@@ -87,21 +50,16 @@ class DownloadsBridge(private val activity: Activity) {
     }
 
     /** Android's "all files" access: the system page where it is granted. */
-    @JavascriptInterface
     fun allowAllFiles() { activity.runOnUiThread { (activity as? MainActivity)?.openAllFilesAccess() } }
 
     /** The download folder (v0.5.41): Android's folder picker, on its own; and forgotten. */
-    @JavascriptInterface
     fun chooseDownloadFolder() { activity.runOnUiThread { (activity as? MainActivity)?.pickDownloadFolder() } }
 
-    @JavascriptInterface
     fun forgetDownloadFolder() { DownloadStore.forgetDownloadFolder(activity) }
 
     /** Every downloaded album moved to the place chosen under Save to. */
-    @JavascriptInterface
     fun moveDownloads() { DownloadStore.moveAll(activity, DownloadStore.settings(activity).location) }
 
-    @JavascriptInterface
     fun settings(): String {
         val s = DownloadStore.settings(activity)
         val places = JSONArray()
@@ -133,7 +91,6 @@ class DownloadsBridge(private val activity: Activity) {
     }
 
     /** The cache of tracks played on the phone: {"used", "ahead", "wanted", "metered"}. */
-    @JavascriptInterface
     fun cacheStatus(): String {
         val a = PhonePlayerService.ahead
         return JSONObject().put("used", StreamCache.usedBytes(activity))
@@ -151,13 +108,11 @@ class DownloadsBridge(private val activity: Activity) {
         activity.runOnUiThread(after)
     }
 
-    @JavascriptInterface
     fun clearCache() {
         StreamCache.clear(activity)
         PhonePlayerService.current?.fetchAheadSoon()
     }
 
-    @JavascriptInterface
     fun set(key: String, value: String) {
         val c = activity
         when (key) {
@@ -189,7 +144,6 @@ class DownloadsBridge(private val activity: Activity) {
         }
     }
 
-    @JavascriptInterface
     fun play(albumId: Int) {
         activity.startService(Intent(activity, PhonePlayerService::class.java)
             .setAction(PhonePlayerService.ACTION_PLAY_LOCAL)
@@ -197,36 +151,7 @@ class DownloadsBridge(private val activity: Activity) {
             .putExtra(PhonePlayerService.EXTRA_INDEX, 0))
     }
 
-    // ------------------------------------------------------------ music on the phone
-
-    @JavascriptInterface
-    fun localFolder(): String {
-        LocalMusic.load(activity)
-        if (Store.localFolder(activity) == null) return "null"
-        return JSONObject().put("name", LocalMusic.folderName(activity) ?: "Folder")
-            .put("albums", LocalMusic.albums.size).put("tracks", LocalMusic.albums.sumOf { it.tracks.size })
-            .put("scanning", LocalMusic.scanning).put("scanned_at", LocalMusic.scannedAt)
-            .put("available", LocalMusic.available(activity)).put("error", LocalMusic.lastError ?: "").toString()
-    }
-
-    @JavascriptInterface
-    fun chooseLocalFolder() { activity.runOnUiThread { (activity as? MainActivity)?.pickLocalFolder() } }
-
-    @JavascriptInterface
-    fun forgetLocalFolder() { LocalMusic.forget(activity) }
-
-    @JavascriptInterface
-    fun rescanLocal() { LocalMusic.rescan(activity, force = true) }   // Rescan: files whose tags couldn't be read are tried again
-
-    @JavascriptInterface
-    fun localAlbums(): String {
-        LocalMusic.load(activity)
-        val a = JSONArray()
-        for (al in LocalMusic.albums) a.put(LocalMusic.albumJson(al))
-        return a.toString()
-    }
-
-    @JavascriptInterface
+    /** The phone's own music (LocalMusic): an album, index −1 for the whole of it, else that track; kind play_now | queue | add_next | shuffle. */
     fun playLocal(key: String, index: Int, kind: String) {
         activity.startService(Intent(activity, PhonePlayerService::class.java)
             .setAction(PhonePlayerService.ACTION_PLAY_PHONE)
@@ -235,12 +160,10 @@ class DownloadsBridge(private val activity: Activity) {
             .putExtra(PhonePlayerService.EXTRA_KIND, kind))
     }
 
-    @JavascriptInterface
     fun download(albumId: Int, title: String, artist: String) {
         activity.runOnUiThread { askQuality(albumId, title, artist) }
     }
 
-    @JavascriptInterface
     fun remove(albumId: Int) {
         activity.runOnUiThread {
             val a = DownloadStore.album(activity, albumId) ?: return@runOnUiThread
@@ -257,35 +180,12 @@ class DownloadsBridge(private val activity: Activity) {
         }
     }
 
-    /**
-     * Several albums off the phone at once, without asking again: the page's
-     * Downloads list has just asked (one, the ones selected, or all). [idsJson]:
-     * a JSON array of album ids. Downloads under way are stopped first.
-     */
-    @JavascriptInterface
-    fun removeMany(idsJson: String) {
-        val ids = runCatching { JSONArray(idsJson) }.getOrNull() ?: return
-        val list = (0 until ids.length()).map { ids.optInt(it) }.filter { it > 0 }
-        if (list.isEmpty()) return
-        // Deleted in the background (stopping each one's download too): gigabytes
-        // of files deleted on the screen thread froze the app.
-        DownloadStore.removeInBackground(activity, list) {
-            activity.runOnUiThread {
-                Toast.makeText(activity,
-                    if (list.size == 1) "Removed from this phone" else "${list.size} albums removed from this phone",
-                    Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
     /** Settings → Downloads' albums, the app's own (item 110; the app's old Downloads screen before). */
-    @JavascriptInterface
     fun open() {
         activity.runOnUiThread { NativeShell.nav?.navigate(com.musicd.server.client.ShellRoute.settings("downloads-albums")) }
     }
 
     /** A download that failed, tried again as it was asked for (item 110; the app's old Downloads screen had it). */
-    @JavascriptInterface
     fun retry(albumId: Int) {
         val a = DownloadStore.album(activity, albumId) ?: return
         DownloadWorker.enqueue(activity, a.id, a.quality, a.title, a.artist, a.auto)

@@ -34,10 +34,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
         with:
           persist-credentials: false
+      # Released from main only (item 650), as Mandarin's own releases are.
+      - name: From main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: .github/from-main.sh
+      # The version asked for given to the script as a variable, never written into it (item 650).
       - name: Check the version matches the build
+        env:
+          VERSION: ${{ github.event.inputs.version }}
         run: |
           v=$(grep -oP 'versionName = "\K[^"]+' bridge/android/app/build.gradle.kts)
-          [ "$v" = "${{ github.event.inputs.version }}" ] || { echo "::error::app/build.gradle.kts says $v, not ${{ github.event.inputs.version }}"; exit 1; }
+          [ "$v" = "$VERSION" ] || { echo "::error::app/build.gradle.kts says $v, not $VERSION"; exit 1; }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8
         with:
           path: out

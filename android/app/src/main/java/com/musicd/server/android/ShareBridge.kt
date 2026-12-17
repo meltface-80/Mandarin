@@ -5,14 +5,13 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.util.Log
-import android.webkit.JavascriptInterface
 import androidx.core.content.FileProvider
 import java.io.File
 
 /**
- * Where a share card, a saved file or a copied link goes from the app's own share sheet (ShareSheet) and
- * the app's log: the clipboard (the card as a picture, item 224), Pictures/Mandarin or Download/Mandarin. Once the page's way to them too,
- * from its WebView (window.MusicDShare), until that went (bug list item 111).
+ * Where a share card goes from the app's own share sheet (ShareSheet): the clipboard as a picture (item 224), or the
+ * phone's Pictures/Mandarin. Once the page's way to them too, from its WebView (window.MusicDShare), until that went
+ * (bug list item 111); what only the page asked (a link copied, a file saved to Download) went with it (item 648).
  */
 class ShareBridge(private val activity: Activity) {
 
@@ -21,16 +20,6 @@ class ShareBridge(private val activity: Activity) {
 
         /** Cleared on every share so the cache cannot grow without bound. */
         private const val SHARE_DIR = "shared"
-    }
-
-    @JavascriptInterface
-    fun copyText(text: String): Boolean = try {
-        val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.setPrimaryClip(ClipData.newPlainText("Mandarin", text))
-        true
-    } catch (e: Exception) {
-        Log.w(TAG, "copy text failed", e)
-        false
     }
 
     /**
@@ -63,38 +52,6 @@ class ShareBridge(private val activity: Activity) {
             true
         } catch (e: Exception) {
             Log.w(TAG, "save failed", e)
-            false
-        }
-    }
-
-    /**
-     * [bytes] saved to the phone's Download/Mandarin as [fileName] (the app's log saved; item 94):
-     * where the phone's Files app and every other app's file picker find it.
-     */
-    fun saveDownload(bytes: ByteArray, fileName: String, mime: String): Boolean {
-        val name = safeName(fileName)
-        return try {
-            if (android.os.Build.VERSION.SDK_INT >= 29) {
-                val values = android.content.ContentValues().apply {
-                    put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name)
-                    put(android.provider.MediaStore.MediaColumns.MIME_TYPE, mime)
-                    put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/Mandarin")
-                    put(android.provider.MediaStore.MediaColumns.IS_PENDING, 1)
-                }
-                val r = activity.contentResolver
-                val uri = r.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return false
-                try {
-                    r.openOutputStream(uri)?.use { it.write(bytes) } ?: throw java.io.IOException("no stream")
-                    r.update(uri, android.content.ContentValues().apply { put(android.provider.MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
-                } catch (e: Exception) { r.delete(uri, null, null); throw e }
-            } else {
-                @Suppress("DEPRECATION")
-                val dir = File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "Mandarin").apply { mkdirs() }
-                File(dir, name).writeBytes(bytes)
-            }
-            true
-        } catch (e: Exception) {
-            Log.w(TAG, "save to downloads failed", e)
             false
         }
     }

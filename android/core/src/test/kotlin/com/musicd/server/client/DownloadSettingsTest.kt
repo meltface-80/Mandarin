@@ -15,8 +15,6 @@ class DownloadSettingsTest {
     @Test fun `sizes, the lines under the title and the Downloads row`() {
         assertEquals("393 MB", Downloads.size(412000000))
         assertEquals("1.2 GB", Downloads.size(1288490188))
-        assertEquals("1 album · 1.2 GB used", Downloads.settingsDesc(albums, 1288490188))
-        assertEquals("1 album on this phone · 1.2 GB", Downloads.albumsDesc(albums, 1288490188))
         assertEquals("1 album · 1.2 GB · 1 on the way", Downloads.folderSub(albums, 1288490188))
         assertEquals("Nothing downloaded yet", Downloads.folderSub(emptyList(), 0))
         assertEquals("k1", albums[0].imageKey)

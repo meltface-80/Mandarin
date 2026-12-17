@@ -46,6 +46,8 @@ object AppUpdate {
     @Volatile private var known: Release? = null
     @Volatile private var lookedAt = 0L
     @Volatile private var looking = false
+    /** Told when the lookup under way ends: Update tapped while the start-up lookup ran waits for it (item 647). */
+    private val waiting = ArrayList<() -> Unit>()
 
     /** For the banner and Settings → Updates: {"current", "latest", "available", "installing", "notes"}. */
     fun statusJson(): String {
@@ -61,13 +63,18 @@ object AppUpdate {
     /** Look for a newer app (at most once an hour unless [force]), then [done] on the main thread. */
     fun lookup(force: Boolean, done: () -> Unit) {
         val now = System.currentTimeMillis()
-        if (looking || (!force && known != null && now - lookedAt < CHECK_EVERY_MS)) { main.post(done); return }
-        looking = true
+        synchronized(waiting) {
+            // One under way answers this ask too, rather than "couldn't reach GitHub" before it has (item 647).
+            if (looking) { waiting += done; return }
+            if (!force && known != null && now - lookedAt < CHECK_EVERY_MS) { main.post(done); return }
+            looking = true
+            waiting += done
+        }
         work.execute {
             val r = runCatching { latest() }.onFailure { Log.i(TAG, "couldn't look for an update: ${it.message}") }.getOrNull()
             if (r != null) { known = r; lookedAt = System.currentTimeMillis() }
-            looking = false
-            main.post(done)
+            val told = synchronized(waiting) { looking = false; waiting.toList().also { waiting.clear() } }
+            main.post { told.forEach { it() } }
         }
     }
 
@@ -96,7 +103,7 @@ object AppUpdate {
         if (dest.exists() && !busy) {
             busy = true
             work.execute {
-                val ok = runCatching { r.sha256.isEmpty() || sha256(dest) == r.sha256 }.getOrDefault(false)
+                val ok = runCatching { r.checkable && sha256(dest) == r.sha256 }.getOrDefault(false)
                 if (!ok) dest.delete()
                 main.post {
                     busy = false
@@ -115,10 +122,12 @@ object AppUpdate {
         busy = true
         work.execute {
             val result = runCatching {
+                // Never one whose checksum isn't published beside it (item 647): what was fetched couldn't be checked.
+                if (!r.checkable) throw IOException("it has no checksum to check it by")
                 // Only the newest one is kept.
                 dest.parentFile?.listFiles()?.forEach { if (it != dest) it.delete() }
                 fetch(r.url, dest) { pct -> main.post { progress.setMessage("Downloading version ${r.version}… $pct%") } }
-                if (r.sha256.isNotEmpty() && sha256(dest) != r.sha256) {
+                if (sha256(dest) != r.sha256) {
                     dest.delete()
                     throw IOException("the download was damaged — try again")
                 }

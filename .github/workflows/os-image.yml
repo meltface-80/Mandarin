@@ -3,7 +3,7 @@ name: Mandarin OS
 # Mandarin OS's image (os/, item 389): Debian 13 with Mandarin installed natively, its share, its upkeep and its firewall,
 # built with mkosi, then installed and started in a virtual machine (os/test/boot-test.sh) before anything is published.
 # A push to dev puts it on the rolling "test-os" pre-release, never "latest"; a numbered release (mandarin-os-vX.Y.Z)
-# is made only by hand (workflow_dispatch with a version). Nothing here makes a tag otherwise.
+# is made only by hand (workflow_dispatch with a version, on main). Nothing here makes a tag otherwise.
 on:
   push:
     branches: ["**", "!dependabot/**"]
@@ -68,6 +68,14 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0   # dev's test version counts the commits since the last release (tools/test-version.js)
+      # A numbered release from main only (item 650), as Mandarin's and the Bridge's are: run on any other branch, it stops
+      # here, before the build. A run with no version, and dev's test-os on a push, are as they were.
+      - name: From main
+        if: github.event_name == 'workflow_dispatch' && inputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: .github/from-main.sh
       # Mandarin is built from this commit into a test image (os/mandarin-from-source.sh); a numbered release takes Mandarin's.
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73  # v6
         with:
@@ -97,10 +105,12 @@ jobs:
       - name: The Bridge and its next, for the Bridge's update
         run: ./os/test/next-bridge.sh "$RUNNER_TEMP/next-bridge"
       - name: Build
+        env:
+          ASKED_VERSION: ${{ inputs.version }}   # given to the script as a variable, never written into it (item 650)
         run: |
           set -e
           # A numbered Mandarin OS release carries Mandarin's latest release; every other build, Mandarin as this commit is.
-          if [ "${{ github.event_name }}" = workflow_dispatch ] && [ -n "${{ inputs.version }}" ]; then export MANDARIN_FROM=release; fi
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ -n "$ASKED_VERSION" ]; then export MANDARIN_FROM=release; fi
           # Not the runner's XDG_RUNTIME_DIR (/run/user/1001): .NET, run as root, refuses a runtime folder root doesn't own.
           sudo -E env -u XDG_RUNTIME_DIR "PATH=$PATH" ./os/build.sh
           ls -la os/*.raw
