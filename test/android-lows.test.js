@@ -3,7 +3,8 @@
 /*
  * The Android app, the rest of the audit's (item 647), held to its shape here (the app isn't built in these tests;
  * core's parts are tested in core: ReleaseTest.checkableOnlyWithItsSha256, FreshIndexTest):
- *   - Android's cloud backup leaves the downloaded albums out (gigabytes, over its 25 MB, when it makes none at all);
+ *   - Android's cloud backup leaves the downloaded albums out (gigabytes, over its 25 MB, when it makes none at all), and
+ *     so does a move to a new phone, device to device;
  *   - an app update is installed only with its APK's SHA-256 beside it, and checked against it;
  *   - Update tapped while the start-up lookup runs waits for that lookup, rather than "Couldn't reach GitHub";
  *   - the USB DAC's permission answer comes to a receiver no other app can send to;
@@ -19,11 +20,12 @@ const MAIN = path.join(__dirname, "..", "android", "app", "src", "main");
 const APP = path.join(MAIN, "java", "com", "musicd", "server", "android");
 const read = (/** @type {string} */ name) => fs.readFileSync(path.join(APP, name), "utf8");
 
-test("the cloud backup leaves the downloaded albums out", () => {
+test("the cloud backup and a move to a new phone leave the downloaded albums out", () => {
   const rules = fs.readFileSync(path.join(MAIN, "res", "xml", "data_extraction_rules.xml"), "utf8");
   const cloud = rules.slice(rules.indexOf("<cloud-backup>"), rules.indexOf("</cloud-backup>"));
+  const transfer = rules.slice(rules.indexOf("<device-transfer>"), rules.indexOf("</device-transfer>"));
   const old = fs.readFileSync(path.join(MAIN, "res", "xml", "backup_rules.xml"), "utf8");
-  for (const [what, text] of [["Android 12 and later", cloud], ["Android 11 and earlier", old]]) {
+  for (const [what, text] of [["Android 12 and later", cloud], ["a move to a new phone (Android 12 and later)", transfer], ["Android 11 and earlier", old]]) {
     assert.match(text, /<exclude domain="external" path="music\/" \/>/, what + ": the downloads on the phone's storage (getExternalFilesDirs(\"music\"))");
     assert.match(text, /<exclude domain="file" path="music\/" \/>/, what + ": where there is none, the app's own");
   }
