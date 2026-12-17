@@ -250,8 +250,6 @@ class DevicePage(val j: JSONObject) {
 
     companion object {
         val MARK = mapOf("verified" to "✓", "user" to "✎", "profile" to "◆", "advertised" to "◆")
-        val SOURCE = mapOf("verified" to "Confirmed by the device", "user" to "You set it", "profile" to "Known for this model", "advertised" to "The device advertises it",
-            "floor" to "Every renderer takes this", "sonos" to "Sonos plays this", "phone" to "The phone plays this", "later" to "Not sent as DSD", "off" to "Not offered")
         const val SHARED_INFO = "At home, your other devices list this phone as a player while the Mandarin app is running on it, and can play to it and change its volume. Away from home it plays for itself only."
         const val TARGET_INFO = "How loud every track is brought to. −14 LUFS is about the level streaming services play at; lower numbers play quieter and leave more room for loud peaks."
         const val UNKNOWN_INFO = "For a track with no ReplayGain tags that hasn’t been measured: a fixed change instead, so it doesn’t jump out louder than the levelled tracks around it."

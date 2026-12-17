@@ -157,8 +157,6 @@ class PhonePlayerService : MediaLibraryService() {
     @Volatile private var zoneId: String? = null
     /** The server answered the last time it was asked (its long poll is running). */
     @Volatile internal var connected = false
-    /** For the Downloads screen: a downloaded album played now goes through the server. */
-    val serverInReach: Boolean get() = connected && zoneId != null
     /** Android Auto asked for a server album: the server's "load" answers it. */
     private var pendingLoad: SettableFuture<MediaSession.MediaItemsWithStartPosition>? = null
     private lateinit var player: ExoPlayer

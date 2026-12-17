@@ -26,7 +26,6 @@ object SettingsLists {
         SettingsRow("ui", "UI Settings"), SettingsRow("display", "Wall Display and Shelf"),
         SettingsRow("downloads", "Downloads"), SettingsRow("away", "Away from home"))
 
-    const val SETUP_DESC = "Smart Picks, the Home screen, the look, the wall display and Shelf, away from home"
     const val REPO = "https://github.com/meltface-80/Mandarin"
 
     /** The version at the list's foot, from /api/update/status: "Mandarin v1.0 (Build 17)"; null when there is none to say. */

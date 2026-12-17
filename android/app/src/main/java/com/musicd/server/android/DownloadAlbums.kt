@@ -8,13 +8,13 @@ import java.util.concurrent.Executors
  * The albums on the phone as one list ([DownloadStore.albums]), read from
  * their album.json files.
  *
- * The page asks for it through the app's bridge ([DownloadsBridge]), and the
- * page's script waits there until the answer comes. Each change used to drop
- * the list, and the page, told of the change, read every album.json again
- * while it waited, after every track a download finished too (v1.0.7). Now a
- * change is read here, on this thread, before anyone is told of it
- * ([changed]), and the page is given the list as last read at once, a newer
- * one read behind it when that one is old ([forPage]).
+ * The app's screens ask for it through [DownloadsBridge] (the page's, in the
+ * WebView, did until it went). Each change used to drop the list, and the
+ * page, told of the change, read every album.json again while it waited,
+ * after every track a download finished too (v1.0.7). Now a change is read
+ * here, on this thread, before anyone is told of it ([changed]), and the list
+ * as last read is given at once, a newer one read behind it when that one is
+ * old ([forPage]).
  */
 internal object DownloadAlbums {
     private const val FRESH_MS = 10_000L
