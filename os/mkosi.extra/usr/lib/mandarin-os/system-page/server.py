@@ -32,7 +32,7 @@ P = lambda p: ROOT + p
 SERVICES = [("mandarin.service", "Mandarin"), ("smbd.service", "Shared folder (SMB)"), ("avahi-daemon.service", "mandarin.local (Bonjour)"),
             ("wsdd2.service", "Windows discovery"), ("nftables.service", "Firewall"), ("NetworkManager.service", "Network"),
             ("mandarin-os-maintain.timer", "Weekly upkeep"), ("mandarin-bridge.service", "Mandarin Bridge")]
-wrong = []          # times of wrong passwords: five in five minutes, and no more are tried for five minutes
+wrong = {}          # address: times of its wrong passwords; five in five minutes, and no more from it for five minutes
 pending = {}        # a network change waiting to be kept: { "undo": [...], "timer": Timer }
 lock = threading.Lock()
 
@@ -393,18 +393,27 @@ class Page(http.server.BaseHTTPRequestHandler):
         if (self.headers.get("Content-Type") or "").split(";")[0].strip() != "application/json":
             return self.send(415, {"error": "JSON only"})
         try:
-            body = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 65536)) or b"{}")
+            length = int(self.headers.get("Content-Length") or 0)
+            # A length below nothing read the request to its end, unbounded, before the password (item 649).
+            if length < 0:
+                raise ValueError
+            body = json.loads(self.rfile.read(min(length, 65536)) or b"{}")
         except ValueError:
             return self.send(400, {"error": "Not JSON"})
-        now = time.time()
+        # Wrong passwords counted for each address (item 649): one counted for all let any device at home keep the owner
+        # out. (The share's own sign-in, over SMB, is Samba's.)
+        now, addr = time.time(), self.client_address[0]
         with lock:
-            wrong[:] = [t for t in wrong if now - t < 300]
-            if len(wrong) >= 5:
+            for a in list(wrong):
+                wrong[a] = [t for t in wrong[a] if now - t < 300]
+                if not wrong[a]:
+                    del wrong[a]
+            if len(wrong.get(addr, ())) >= 5:
                 return self.send(429, {"error": "Too many wrong passwords: try again in five minutes"})
         if not password_ok(body.get("password")):
             with lock:
-                wrong.append(now)
-            log("WARN", f"a wrong password from {self.client_address[0]}")
+                wrong.setdefault(addr, []).append(now)
+            log("WARN", f"a wrong password from {addr}")
             return self.send(401, {"error": "That isn't the shared folder's password"})
         p, action = self.path.split("?")[0], body.get("action")
         routes = {"/api/check": lambda: (200, {"ok": True}), "/api/power": lambda: power(action), "/api/mandarin": lambda: mandarin_action(action),
