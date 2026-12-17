@@ -477,7 +477,7 @@ class PhonePlayerService : MediaLibraryService() {
                 if (!hello) {
                     // A DSP setting changed offline goes with the hello, and the server keeps it.
                     val mine = if (Store.dspPending(this)) Store.dsp(this)?.let { runCatching { JSONObject(it) }.getOrNull() } else null
-                    val h = client.phoneHello(deviceName(), mine)
+                    val h = client.phoneHello(phoneName(), mine)
                     if (mine != null) Store.setDspPending(this, false)
                     if (!turns.onHello(gen, h.seq)) continue   // dormant and woken meanwhile: this loop's turn is over
                     zoneId = h.zoneId
@@ -1166,8 +1166,6 @@ class PhonePlayerService : MediaLibraryService() {
         }
     }
 
-    private fun deviceName(): String = phoneName()
-
     // ------------------------------------------------------------ Android Auto
 
     /** What Android Auto (and any other media browser) sees and plays. */
@@ -1218,9 +1216,10 @@ class PhonePlayerService : MediaLibraryService() {
                     }
                     return serverLoad(album, zone, client, null)
                 }
-                else -> return super.onSetMediaItems(mediaSession, controller, mediaItems, startIndex, startPositionMs)
+                else -> return KnownItems.refused()   // another app's item, its own address: never played (item 641)
             }
         }
+        override fun onAddMediaItems(mediaSession: MediaSession, controller: MediaSession.ControllerInfo, mediaItems: MutableList<MediaItem>): ListenableFuture<MutableList<MediaItem>> = KnownItems.refused()
 
         /**
          * An album played on this phone through the server; its "load" command
