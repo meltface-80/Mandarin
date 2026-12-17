@@ -13,7 +13,7 @@ const assert = require("node:assert");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { signIn } = require("./auth-helper");
+const { signIn, reauth } = require("./auth-helper");
 
 const PORT = ports.port();
 const B = "http://127.0.0.1:" + PORT;
@@ -133,6 +133,7 @@ test("an install with an account: the sign-in stays on until it is switched off"
     });
 
     await t.test("switched off by a signed-in device: home and tailnet in, the internet still signs in", async () => {
+      await reauth(B, token);   // the password given again first (item 642)
       const r = await postFrom(HOME, "/api/auth/open", { open: true }, bearer);
       assert.equal(r.status, 200);
       assert.equal(r.device, undefined, "a device already signed in isn't made again");
