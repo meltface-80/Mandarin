@@ -21,6 +21,7 @@ class AccountTest {
     private var lastAuth: String? = null
     private var open = false
     private var joined: JSONObject? = null
+    private var verified: JSONObject? = null
 
     @Before fun start() {
         http = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
@@ -41,6 +42,7 @@ class AccountTest {
                     JSONObject().put("id", "c1").put("salt", salt).put("iterations", iterations).put("B", s.B)
                 }
                 "/api/auth/verify" -> {
+                    verified = body
                     val r = Srp.serverVerify(pending!!, body.getString("A"), body.getString("M1"))
                     if (!r.ok) {
                         val b = """{"error":"Wrong username or password"}""".toByteArray()
@@ -103,6 +105,25 @@ class AccountTest {
         assertTrue(joined!!.getBoolean("want_token"))
         acct.setOpen(false)
         assertEquals(false, acct.status().open)
+    }
+
+    @Test fun `the password proved again for this phone, its token with it, and a wrong one refused`() {
+        Account(client()).create("Lewis", "long password", "Pixel", iterations = 1000)
+        Account(client("tok-setup")).reauth("lewis", "long password")
+        assertEquals("reauth", verified!!.getString("purpose"))
+        assertEquals("Bearer tok-setup", lastAuth)
+        try {
+            Account(client("tok-setup")).reauth("lewis", "nope")
+            fail("proved with the wrong password")
+        } catch (e: Account.AuthException) {
+            assertEquals("Wrong username or password", e.message)
+        }
+        try {
+            Account(client("tok-setup")).reauth("lewis", "")
+            fail("asked the server with no password")
+        } catch (e: Account.AuthException) {
+            assertEquals("Enter your password", e.message)
+        }
     }
 
     @Test fun `the token goes with every request`() {

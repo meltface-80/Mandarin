@@ -89,6 +89,8 @@ internal fun SettingsAccount(client: () -> ServerClient?, onBack: () -> Unit) {
     var new by remember { mutableStateOf("") }
     var again by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
+    var offAsk by remember { mutableStateOf(false) }   // switched off with an account: its password asked under the switch
+    var offPass by remember { mutableStateOf("") }
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
     LaunchedEffect(Unit) {
         val c = client() ?: return@LaunchedEffect
@@ -107,6 +109,8 @@ internal fun SettingsAccount(client: () -> ServerClient?, onBack: () -> Unit) {
                 if (!known) Spacer(Modifier.size(46.dp, 28.dp)) else Toggle(!open, Modifier.parity("settings-account.ask", Contract.label("settings-account.ask")).clickable(enabled = ask != null && busy == null) {
                     val want = !open
                     if (!want && !hasAccount) { context.startActivity(Intent(context, SignInActivity::class.java).putExtra(SignInActivity.EXTRA_CREATE, true)); return@clickable }
+                    // Switched off with an account: its password first, under the switch (item 642), the switch on until it is proved.
+                    if (want && hasAccount) { offAsk = !offAsk; return@clickable }
                     val c = client() ?: return@clickable
                     // Moved as it is tapped (item 200), the server's answer taking its place; back where it was if refused.
                     val before = ask
@@ -121,6 +125,23 @@ internal fun SettingsAccount(client: () -> ServerClient?, onBack: () -> Unit) {
                 })
             }
             if (known) SetupNote(AccountDevices.askNote(open, hasAccount), Modifier.parity("settings-account.ask-note"))
+            if (known && offAsk && !open) {
+                val offFocus = remember { MutableInteractionSource() }
+                BasicTextField(offPass, { offPass = it }, Modifier.parity("settings-account.off-pass", Contract.label("settings-account.off-pass")).fillMaxWidth().padding(top = 10.dp, bottom = 8.dp),
+                    singleLine = true, interactionSource = offFocus, textStyle = PASSWORD, cursorBrush = SolidColor(paletteColor(Palette.ACCENT)), visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false), decorationBox = { PasswordBox(offPass, "Your password", offFocus, it) })
+                UpdateButton("Switch it off", busy == "off", Modifier.parity("settings-account.off-go", Contract.label("settings-account.off-go")).clickable(enabled = busy == null) {
+                    val c = client() ?: return@clickable
+                    val username = account?.username.orEmpty()
+                    busy = "off"
+                    scope.launch {
+                        val r = withContext(Dispatchers.IO) { runCatching { Account(c).reauth(username, offPass); Account(c).setOpen(true); Account(c).status() } }
+                        busy = null
+                        r.onSuccess { ask = it; offAsk = false; offPass = ""; toast("Sign-in off at home and on your tailnet") }
+                            .onFailure { toast(com.musicd.server.client.Failure.said(it, "Couldn't change it")) }
+                    }
+                })
+            }
         }
         SettingsDivider()
         BlockTitle("Signed-in devices", Modifier.parity("settings-account.title"))

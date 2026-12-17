@@ -718,7 +718,7 @@
       }
     },
     "settings-account": {
-      "page": "Settings' Account: Back, Account; Ask for a sign-in on or off and what that means (item 161); the devices signed in, each but this one with its Sign out; Sign out of this device; the current password and the new one twice, Change password and what came of it; the notes",
+      "page": "Settings' Account: Back, Account; Ask for a sign-in on or off and what that means (item 161), switched off with an account only once the password is given again under it (item 642); the devices signed in, each but this one with its Sign out; Sign out of this device; the current password and the new one twice, Change password and what came of it; the notes",
       "native": ["android/app/src/main/java/com/musicd/server/android/SettingsPanes.kt"],
       "preview": false,
       "items": {
@@ -736,7 +736,9 @@
         "new": { "kind": "action", "label": "New password (8 or more characters)", "when": "there is an account" },
         "again": { "kind": "action", "label": "New password again", "when": "there is an account" },
         "change": { "kind": "action", "label": "Change password", "when": "there is an account" },
-        "status": { "kind": "shows", "when": "a change tried" }
+        "status": { "kind": "shows", "when": "a change tried" },
+        "off-pass": { "kind": "action", "label": "Your password", "when": "switched off, with an account: the password asked first (item 642)" },
+        "off-go": { "kind": "action", "label": "Switch it off", "when": "switched off, with an account: the password asked first (item 642)" }
       }
     },
     "settings-picks": {
@@ -1117,7 +1119,9 @@
         "download": { "kind": "action", "label": "Download", "each": true, "when": "a backup kept, not a copy of the database" },
         "delete": { "kind": "action", "label": "Delete", "each": true, "when": "a backup kept" },
         "restore-pass": { "kind": "action", "label": "Passphrase", "when": "a sealed backup's Restore… tapped" },
-        "go": { "kind": "action", "label": "Restore now", "when": "a sealed backup's Restore… tapped" }
+        "go": { "kind": "action", "label": "Restore now", "when": "a sealed backup's Restore… tapped" },
+        "download-pass": { "kind": "action", "label": "Your password", "when": "Download tapped, with an account: the password asked first (item 642)" },
+        "download-go": { "kind": "action", "label": "Download now", "when": "Download tapped, with an account: the password asked first (item 642)" }
       }
     },
     "settings-audio": {
