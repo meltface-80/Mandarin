@@ -3,7 +3,8 @@
 /*
  * The Android app's dead code from the audit (item 648), held gone. The WebView went with item 111, and the bridges
  * it called (window.MusicdDownloads, MusicdUsb, MusicDShare) became the native screens' own classes; what only the
- * page asked of them, the WebView's annotations, and fields and core functions nothing reads went with this item.
+ * page asked of them, the WebView's annotations, and fields and core functions nothing reads went with this item, and
+ * (the owner's choice) core functions only one line of a broader test used, with that line.
  * Kept by the owner's choice: the USB device chooser's leftovers (UsbBridge.setDevice, Store.setUsbDevice,
  * UsbView.chosenDevice), the way to choose between several USB audio devices.
  */
@@ -57,4 +58,15 @@ test("fields and core values nothing reads are gone", () => {
   assert.doesNotMatch(read(CORE, "Shell.kt"), /MT_EDGE/);
   assert.doesNotMatch(read(CORE, "DevicePage.kt"), /val SOURCE = /);
   assert.doesNotMatch(read(CORE, "Settings.kt"), /SETUP_DESC/);
+});
+
+test("core functions only a test's one line used are gone, with that line (the owner's choice)", () => {
+  const gone = { "ShelfPlaying.kt": ["sendOrder", "tracksSaid"], "DownloadSettings.kt": ["settingsDesc", "albumsDesc"], "SetupSettings.kt": ["prefsWith"],
+    "AlbumVersions.kt": ["MAKE_MAIN", "addWords", "removeWords"], "TimeMachine.kt": ["tilesWith", "tilesMoved"], "ServiceSettings.kt": ["pendingCode"] };
+  const tests = path.join(ANDROID, "core", "src", "test", "kotlin", "com", "musicd", "server", "client");
+  const everything = [APP, CORE, tests].flatMap((d) => fs.readdirSync(d).filter((n) => n.endsWith(".kt")).map((n) => read(d, n))).join("\n");
+  for (const [f, names] of Object.entries(gone)) for (const n of names) {
+    assert.doesNotMatch(read(CORE, f), new RegExp(`\\b${n}\\b`), `${f}: ${n}`);
+    assert.doesNotMatch(everything, new RegExp(`\\b${n}\\b`), `${n} used nowhere`);
+  }
 });

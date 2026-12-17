@@ -67,8 +67,7 @@ data class AlbumVersion(val album: AlbumSummary, val label: String, val main: Bo
         const val MAIN_TAG = "Main"
         const val VIEWING_TAG = "Viewing"
 
-        /** Make main's words, as the page says them: to do, under way, done, and when it couldn't be saved. */
-        const val MAKE_MAIN = "Make this the main version"
+        /** Make main's words, as the page says them: under way, done, and when it couldn't be saved. */
         const val SAVING = "Saving…"
         const val IS_MAIN = "The main version"
         const val FAILED = "Couldn't save that — try again"
@@ -98,9 +97,7 @@ data class CatalogueVersion(val service: String, val from: String, val id: Strin
             j.optBoolean("favourite", false))
         fun list(j: JSONObject): List<CatalogueVersion> = j.optJSONArray("versions").let { a -> (0 until (a?.length() ?: 0)).mapNotNull { a?.optJSONObject(it) }.map(::parse) }
 
-        /** ⊕'s and ⊖'s words ([from]: "Qobuz"), aloud; and what is said once done. */
-        fun addWords(from: String) = "Add to $from favourites"
-        fun removeWords(from: String) = "Remove from $from favourites"
+        /** What is said once ⊕ or ⊖ is done ([from]: "Qobuz"). */
         fun added(from: String) = "Added to your $from favourites"
         fun removed(from: String) = "Taken off your $from favourites"
         /** Where a library version is from, as its row says it. */

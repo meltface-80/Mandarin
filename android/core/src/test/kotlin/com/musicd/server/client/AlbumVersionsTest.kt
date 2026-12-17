@@ -25,7 +25,6 @@ class AlbumVersionsTest {
         assertTrue(a.versions[1].current)
         assertEquals("2 versions", AlbumVersion.head(a.versions.size))
         assertTrue(Album.parse(JSONObject("""{"album":{"offset":1,"title":"x"}}""")).versions.isEmpty())
-        assertEquals("Make this the main version", AlbumVersion.MAKE_MAIN)
     }
 
     @Test fun `a version's row says its edition, its rate, its tracks, length and year, and the page keeps its title (item 349)`() {

@@ -20,9 +20,8 @@ data class ServiceAccount(
     val importing: Boolean,
     /** What the library holds of the service, under its buttons. */
     val importStatus: String,
-    /** A Tidal sign-in under way: the address to open (as the page shows it, [linkText]) and the code; none otherwise. */
+    /** A Tidal sign-in under way: the address to open (as the page shows it, [linkText]); none otherwise. */
     val pendingUrl: String?,
-    val pendingCode: String,
     /** A Tidal sign-in that went wrong (the sign-in is no longer waited for). */
     val pendingError: Boolean,
 ) {
@@ -80,7 +79,7 @@ object ServiceSettings {
             else -> "The library is brought up to date shortly after signing in."
         }
         return ServiceAccount(service, on, status, j.optString("quality").ifEmpty { if (tidal) "hires" else "hires192" }, import, importing, importStatus,
-            pending?.optString("url")?.takeIf { it.isNotEmpty() }, pending?.optString("code").orEmpty(), pending?.optString("error").orEmpty().isNotEmpty())
+            pending?.optString("url")?.takeIf { it.isNotEmpty() }, pending?.optString("error").orEmpty().isNotEmpty())
     }
 
     /** What is said once Update library now has finished ([j]: the server's answer). */
