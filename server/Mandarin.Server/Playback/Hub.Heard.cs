@@ -25,9 +25,6 @@ internal sealed partial class Hub
     private const long HeardKeptMs = 1000;
     private (long At, List<Heard> List)? heardKept;
 
-    /* How many rooms and phones play Mandarin's music now (Holding). */
-    public int PlayingNow() => Holding().Count;
-
     /*
      * The rooms and phones playing now: playing and heard from lately, or loading a track, begun lately. A phone told to
      * play that never answers (its app closed), or one gone quiet mid-track, isn't held to be playing for ever, as a

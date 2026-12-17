@@ -23,3 +23,6 @@ dotnet_diagnostic.CA5350.severity = warning
 dotnet_diagnostic.CA5351.severity = warning
 # A string compared in the machine's culture, where a name or an address is meant (item 643).
 dotnet_diagnostic.CA1310.severity = warning
+# A value given that nothing reads, and a bool compared with true or false (item 644).
+dotnet_diagnostic.IDE0059.severity = warning
+dotnet_diagnostic.IDE0100.severity = warning

@@ -148,15 +148,4 @@ internal static class Tracks
 
     public static HashSet<long> PlayedAlbumIdsSince(SqliteConnection c, double ts) =>
         Library.Rows(c, "SELECT DISTINCT album_id FROM plays WHERE ts >= $1 AND album_id IS NOT NULL", (long)ts).Select(r => (long)r[0]!).ToHashSet();
-
-    public static (Dictionary<long, long> Count, Dictionary<long, long> Last) PlayStats(SqliteConnection c)
-    {
-        Dictionary<long, long> count = [], last = [];
-        foreach (var r in Library.Rows(c, "SELECT album_id, COUNT(*) AS n, MAX(ts) AS t FROM plays WHERE album_id IS NOT NULL GROUP BY album_id"))
-        {
-            count[(long)r[0]!] = (long)r[1]!;
-            last[(long)r[0]!] = (long)r[2]!;
-        }
-        return (count, last);
-    }
 }

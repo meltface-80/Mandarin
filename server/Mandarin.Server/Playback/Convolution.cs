@@ -76,7 +76,7 @@ internal static class Convolution
      */
     public static Wave Parse(byte[] b)
     {
-        if (b.Length < 44 || b.AsSpan(0, 4).SequenceEqual("RIFF"u8) == false || b.AsSpan(8, 4).SequenceEqual("WAVE"u8) == false)
+        if (b.Length < 44 || !b.AsSpan(0, 4).SequenceEqual("RIFF"u8) || !b.AsSpan(8, 4).SequenceEqual("WAVE"u8))
             throw new ConvolutionError("not a WAV file");
         int format = 0, channels = 0, rate = 0, bits = 0, at = 12;
         ReadOnlySpan<byte> data = default;
