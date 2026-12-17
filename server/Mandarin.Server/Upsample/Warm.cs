@@ -27,33 +27,52 @@ internal static class Warm
     /* The making kept for the track of [key], taken; null where none is (or it has ended). */
     public static (Process, Task<string>)? Take(string key)
     {
+        Kept? ended;
         lock (Gate)
         {
             if (!Kepts.TryGetValue(key, out var k)) return null;
-            if (k.Proc.HasExited) { Drop(key); return null; }
             Forget(key, k);
-            return (k.Proc, k.Trace);
+            if (!k.Proc.HasExited) return (k.Proc, k.Trace);
+            ended = k;
         }
+        End(ended);
+        return null;
     }
 
     /* [proc] kept for the track of [key], what it says wrong read in [trace]; any kept before it for that track stopped. */
     public static void Keep(Process proc, string key, Task<string> trace)
     {
+        var gone = new List<Kept>();
         lock (Gate)
         {
-            Drop(key);
-            while (Order.Count >= Most) Drop(Order[0]);
-            var timer = new Timer(_ => { lock (Gate) { if (Kepts.TryGetValue(key, out var k) && k.Proc == proc) Drop(key); } }, null, Timeout.Infinite, Timeout.Infinite);
+            Drop(key, gone);
+            while (Order.Count >= Most) Drop(Order[0], gone);
+            var timer = new Timer(_ => Stop(key, proc), null, Timeout.Infinite, Timeout.Infinite);
             Kepts[key] = new Kept(proc, trace, timer);
             Order.Add(key);
             timer.Change(Hold, Timeout.Infinite);
         }
+        foreach (var k in gone) End(k);
     }
 
     /* Those kept stopped unless kept for one of [keys] (another play: item 246). */
     public static void Unless(IReadOnlySet<string> keys)
     {
-        lock (Gate) foreach (var key in Order.Where(k => !keys.Contains(k)).ToList()) Drop(key);
+        var gone = new List<Kept>();
+        lock (Gate) foreach (var key in Order.Where(k => !keys.Contains(k)).ToList()) Drop(key, gone);
+        foreach (var k in gone) End(k);
+    }
+
+    // [proc], kept for [key], stopped once its time is up, unless taken or replaced by then.
+    private static void Stop(string key, Process proc)
+    {
+        Kept? k;
+        lock (Gate)
+        {
+            if (!Kepts.TryGetValue(key, out k) || k.Proc != proc) return;
+            Forget(key, k);
+        }
+        End(k);
     }
 
     // The one kept for [key] no longer kept, its timer stopped; still running.
@@ -64,13 +83,21 @@ internal static class Warm
         Order.Remove(key);
     }
 
-    // The one kept for [key] stopped: told there is nothing more, and ended.
-    private static void Drop(string key)
+    // The one kept for [key] no longer kept, added to [gone] to be ended once the lock is let go.
+    private static void Drop(string key, List<Kept> gone)
     {
         if (!Kepts.TryGetValue(key, out var k)) return;
         Forget(key, k);
-        try { k.Proc.StandardInput.Close(); } catch (IOException) { /* gone */ }
-        try { if (!k.Proc.WaitForExit(2000)) k.Proc.Kill(true); } catch (InvalidOperationException) { /* ended */ }
+        gone.Add(k);
+    }
+
+    // [k] told there is nothing more, and ended: outside the lock, its wait of up to two seconds holding no other
+    // making up (item 643); on a timer's thread too, so whatever it meets is caught.
+    private static void End(Kept k)
+    {
+        try { k.Proc.StandardInput.Close(); } catch (Exception e) when (e is IOException or ObjectDisposedException) { /* gone */ }
+        try { if (!k.Proc.WaitForExit(2000)) k.Proc.Kill(true); }
+        catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or AggregateException) { /* ended */ }
         Cpu.Forget(k.Proc);
         k.Proc.Dispose();
     }

@@ -21,3 +21,5 @@ dotnet_diagnostic.CA1862.severity = warning
 # SHA-1 and MD5: each use says what it is for (none protects anything).
 dotnet_diagnostic.CA5350.severity = warning
 dotnet_diagnostic.CA5351.severity = warning
+# A string compared in the machine's culture, where a name or an address is meant (item 643).
+dotnet_diagnostic.CA1310.severity = warning

@@ -235,18 +235,19 @@ internal static partial class Transcoder
         if (code == 0 && File.Exists(job.Part) && job.Resume?.Whole == false)
         {
             // Begun again part way (a device's seek: item 272), a gap left in it: not kept; the next play makes it whole.
-            try { File.Delete(job.Part); } catch (IOException) { /* gone */ }
+            try { File.Delete(job.Part); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* gone */ }
         }
         else if (code == 0 && File.Exists(job.Part))
         {
             // A WAV's sizes, left open while it was written, put right now it is whole (item 270).
             try { if (dest.EndsWith(".wav", StringComparison.Ordinal)) Upsample.WavHeader.Patch(job.Part); File.Move(job.Part, dest, overwrite: true); }
-            catch (IOException e) { job.Failed = true; err.Append(e.Message); }
+            // Its folder's permissions changed, say: a failure said, never the server ended (item 643: this runs on Exited's thread).
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { job.Failed = true; err.Append(e.Message); }
         }
         else
         {
             job.Failed = true;
-            try { File.Delete(job.Part); } catch (IOException) { /* never made */ }
+            try { File.Delete(job.Part); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* never made */ }
         }
         job.Done = true;
         before?.Invoke();
@@ -316,15 +317,19 @@ internal static partial class Transcoder
     {
         try
         {
-            var files = new DirectoryInfo(dir).GetFiles().Where(f => f.Name.EndsWith(".flac", StringComparison.Ordinal) || f.Name.EndsWith(".wav", StringComparison.Ordinal) || f.Name.EndsWith(".dsf", StringComparison.Ordinal)).OrderBy(f => f.LastWriteTimeUtc).ToList();
+            var files = Cached().OrderBy(f => f.LastWriteTimeUtc).ToList();
             long total = files.Sum(f => f.Length);
             while (total > maxBytes && files.Count > 1)
             {
                 var f = files[0];
                 files.RemoveAt(0);
-                try { var n = f.Length; f.Delete(); total -= n; } catch (IOException) { /* in use or gone */ }
+                try { var n = f.Length; f.Delete(); total -= n; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* in use or gone */ }
             }
         }
-        catch (IOException) { /* no cache yet */ }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* no cache yet */ }
     }
+
+    /* The files the cache holds, made whole: FLACs, WAVs and DSFs (counted and pruned alike: item 643). */
+    private static IEnumerable<FileInfo> Cached() => new DirectoryInfo(dir).GetFiles().Where(f =>
+        f.Name.EndsWith(".flac", StringComparison.Ordinal) || f.Name.EndsWith(".wav", StringComparison.Ordinal) || f.Name.EndsWith(".dsf", StringComparison.Ordinal));
 }

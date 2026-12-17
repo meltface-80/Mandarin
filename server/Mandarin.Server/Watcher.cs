@@ -88,7 +88,7 @@ internal sealed partial class Watcher(Func<List<string>> roots, Func<Task> onCha
 
     private void Add(string dir)
     {
-        FileSystemWatcher w;
+        FileSystemWatcher? w = null;
         try
         {
             w = new FileSystemWatcher(dir) { IncludeSubdirectories = true, InternalBufferSize = 64 * 1024 };
@@ -110,6 +110,7 @@ internal sealed partial class Watcher(Func<List<string>> roots, Func<Task> onCha
         {
             // Not offered everywhere (a file system without notifications, too many folders for the system's limit): looked at.
             log($"[watch] not hearing {dir}: {e.Message}");
+            w?.Dispose();   // made, but not started (the system's limit of watches reached): its handle let go (item 643)
             unheard.Add(dir);
             return;
         }

@@ -111,9 +111,13 @@ internal static partial class Transcoder
     {
         var m = System.Text.RegularExpressions.Regex.Match(header, @"^bytes=(\d*)-(\d*)");
         if (!m.Success || m.Groups[1].Value.Length == 0 && m.Groups[2].Value.Length == 0) return (0, length - 1);
-        if (m.Groups[1].Value.Length == 0) { var last = Math.Min(length, long.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture)); return (length - last, length - 1); }
-        var from = long.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
-        var to = m.Groups[2].Value.Length > 0 ? Math.Min(length - 1, long.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture)) : length - 1;
+        if (m.Groups[1].Value.Length == 0) { var last = Math.Min(length, Number(m.Groups[2].Value)); return (length - last, length - 1); }
+        var from = Number(m.Groups[1].Value);
+        var to = m.Groups[2].Value.Length > 0 ? Math.Min(length - 1, Number(m.Groups[2].Value)) : length - 1;
         return (from, to);
     }
+
+    // A range's number; one past what a long holds, the most it holds: past any file's end (item 643).
+    private static long Number(string digits) =>
+        long.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : long.MaxValue;
 }
