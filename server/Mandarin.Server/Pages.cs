@@ -104,7 +104,7 @@ internal static partial class Pages
      * display, which is shown and may be framed) only in a frame of its own
      * origin, so no other site can frame it and steer clicks on it.
      */
-    private static void Guarded(HttpResponse r, string name)
+    internal static void Guarded(HttpResponse r, string name)
     {
         var h = r.Headers;
         h["X-Content-Type-Options"] = "nosniff";

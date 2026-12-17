@@ -61,6 +61,8 @@ internal sealed class SsdpListen : IDisposable
             catch (ObjectDisposedException) { return; }
             catch (SocketException) { continue; }
             var loc = Alive(Topology.ParseHeaders(r.Buffer));
+            // Its own description only: a place on another address is never fetched for it (item 642).
+            if (loc != null && !Its(loc, r.RemoteEndPoint.Address)) continue;
             try { if (loc != null && wanted(loc)) heard(loc); }
             catch (Exception e) when (e is Microsoft.Data.Sqlite.SqliteException or IOException) { /* the next round finds it */ }
         }
@@ -76,6 +78,15 @@ internal sealed class SsdpListen : IDisposable
         var loc = S(h["location"]);
         if (loc.Length == 0 || Ssdp.IsSonos(new SsdpAnswer(loc, S(h["usn"]), S(h["nt"]), S(h["server"]), ""))) return null;
         return loc;
+    }
+
+    /* Whether [loc] is on the address [sender] said it from: anything on the network can announce, and a place it gave
+       elsewhere (this computer itself, another device, a cloud's metadata address) would be fetched, and posted to, for it. */
+    public static bool Its(string loc, IPAddress sender)
+    {
+        if (!Uri.TryCreate(loc, UriKind.Absolute, out var u) || !IPAddress.TryParse(u.Host.Trim('[', ']'), out var at)) return false;
+        static byte[] Bare(IPAddress a) => (a.IsIPv4MappedToIPv6 ? a.MapToIPv4() : a).GetAddressBytes();
+        return Bare(at).AsSpan().SequenceEqual(Bare(sender));
     }
 
     public void Dispose()

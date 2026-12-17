@@ -4,7 +4,11 @@
 // server's code as its program. Where Mandarin's release key is built in (ReleaseKey.cs), it is the release's own file of
 // that name, signed with the key (<name>.sig beside it, .github/sign.sh), or nothing: never another tarball among the
 // release's files, nor GitHub's source tarball, which no one signs. It is checked whether or not the program is updated
-// with it (MANDARIN_SERVER_UPDATE=0). Where no key is built in, the check's download, as before.
+// with it (MANDARIN_SERVER_UPDATE=0). Where no key is built in, the check's download, as before. Unpacked, it is the
+// server's, and of the version it was fetched as: the signature covers its bytes, not its name, so an older genuine
+// bundle published as a newer one would otherwise roll the page and SQ-tool's Python back (item 642).
+using System.Text.Json.Nodes;
+
 namespace Mandarin.Server.Admin;
 
 using Js = Mandarin.Server.Tags.Js;
@@ -45,5 +49,18 @@ internal sealed partial class Updater
             throw;
         }
         return assets;
+    }
+
+    /* The bundle unpacked at [staged]: its package.json the server's, of version [v]; refused where not. */
+    private static void Unpacked(string staged, string v)
+    {
+        var file = Path.Combine(staged, "package.json");
+        if (!File.Exists(file)) throw new UpdateError("downloaded build is missing package.json");
+        JsonObject? p = null;
+        try { p = JsonNode.Parse(File.ReadAllText(file)) as JsonObject; }
+        catch (Exception e) when (e is System.Text.Json.JsonException or IOException) { /* not a package */ }
+        static string? Said(JsonNode? n) => n is JsonValue j && j.TryGetValue<string>(out var s) ? s : null;
+        if (Said(p?["name"]) is var name && name != PackageName) throw new UpdateError("downloaded build is " + (name ?? "something else") + ", not " + PackageName);
+        if (Said(p?["version"]) is var version && version != v) throw new UpdateError("downloaded build is version " + (version ?? "unknown") + ", not " + v);
     }
 }

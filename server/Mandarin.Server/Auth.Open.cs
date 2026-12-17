@@ -88,6 +88,7 @@ internal static partial class Auth
     private sealed record Made(string Token, Device Device, long At);
     private static readonly ConcurrentDictionary<string, Made> madeFor = new();
     private const long MadeForMs = 60 * 60 * 1000;
+    private const int MostJoined = 100;
 
     private static void Welcome(HttpContext ctx, SqliteConnection c)
     {
@@ -123,8 +124,11 @@ internal static partial class Auth
         var (token, device) = IssueDevice(ctx, c, b);
         using (var cmd = c.CreateCommand())
         {
-            cmd.CommandText = "UPDATE devices SET joined = 1 WHERE id = $id";
+            // No more than [MostJoined] of them: past it, the one used longest ago let go (item 642), let in again as it comes.
+            cmd.CommandText = "UPDATE devices SET joined = 1 WHERE id = $id; " +
+                "DELETE FROM devices WHERE joined = 1 AND id NOT IN (SELECT id FROM devices WHERE joined = 1 ORDER BY last_seen DESC, created_at DESC LIMIT $most)";
             cmd.Parameters.AddWithValue("$id", Js.Str(device["id"]));
+            cmd.Parameters.AddWithValue("$most", MostJoined);
             cmd.ExecuteNonQuery();
         }
         if (cookie) SetCookie(ctx, token, true);
