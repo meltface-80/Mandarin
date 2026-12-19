@@ -24,9 +24,8 @@ public sealed class LibraryKeptTests
     public async Task The_librarys_lists_kept_for_the_copy_and_the_hearts_they_were_made_from_made_afresh_when_either_moves()
     {
         await using var s = await Session.Started();
-        await s.Api("settings/shelf", new { enabled = true });   // a new install: Shelf off until switched on (v1.0.2)
         Task<Asked> Get(string p, IDictionary<string, string>? more = null) => Ask(s.Base + p, s.H, more);
-        foreach (var p in new[] { "/api/shelf/albums", "/api/library/albums?sort=album", "/api/artists?sort=az", "/api/library/facets" })
+        foreach (var p in new[] { "/api/library/albums?sort=album", "/api/artists?sort=az", "/api/library/facets" })
         {
             var first = await Get(p);
             Assert.True(first.Status == 200, p);
@@ -52,14 +51,14 @@ public sealed class LibraryKeptTests
         Assert.True((await Get("/api/library/albums?sort=album")).Kept == "1", "and kept again");
 
         // An album edited: a new copy of the library, every list made afresh.
-        Assert.True((await Get("/api/shelf/albums")).Kept == null, "made again for the heart, as every list is");
-        var shelf = await Get("/api/shelf/albums");
-        Assert.Equal("1", shelf.Kept);
+        Assert.True((await Get("/api/favourites")).Kept == null, "made again for the heart, as every list is");
+        var hearts = await Get("/api/favourites");
+        Assert.Equal("1", hearts.Kept);
         Assert.Equal(200, (await s.Api("album/edit", new { offset = one.Num("offset"), title = "Album One, Edited" })).Status);
         Asked? edited = null;
-        await Session.Until(async () => (edited = await Get("/api/shelf/albums")).Text.Contains("Album One, Edited", StringComparison.Ordinal), 15000, "the Shelf made again");
+        await Session.Until(async () => (edited = await Get("/api/favourites")).Text.Contains("Album One, Edited", StringComparison.Ordinal), 15000, "the hearts made again");
         Assert.Null(edited!.Kept);
-        Assert.NotEqual(shelf.Tag, edited.Tag);
+        Assert.NotEqual(hearts.Tag, edited.Tag);
     }
 
     [Test]

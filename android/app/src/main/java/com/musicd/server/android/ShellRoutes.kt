@@ -53,14 +53,6 @@ internal fun NavGraphBuilder.moreRoutes(nav: NavHostController, client: () -> Se
         ServiceBrowserScreen(kept, (a?.getString(ShellRoute.ARTIST_ID).orEmpty() to a?.getString("name").orEmpty()).takeIf { it.first.isNotEmpty() }, a?.getString("q").orEmpty(),
             WallPrefs.parse(NativeShell.prefs), client, onClose = { nav.popBackStack() }, onAlbum = { offset -> nav.navigate(ShellRoute.album(offset, zone, "")) })
     }
-    // The Shelf (item 207): the side menu's Shelf, natively; Back (or its pill) returns to the screen under it.
-    composable(ShellRoute.SHELF, arguments = listOf(navArgument(ShellRoute.ZONE) { type = NavType.StringType; defaultValue = "" })) { entry ->
-        // An album opened on it is the library's album page (item 218), over the shelf; what that asks for past an album, as the page's.
-        ShelfScreen(entry.arguments?.getString(ShellRoute.ZONE).orEmpty(), client, onBack = { nav.popBackStack() },
-            onPage = { what, arg -> handOver(nav, what, arg) },
-            onBooklet = { offset, b -> nav.navigate(ShellRoute.booklet(offset, b.id, b.name, b.pages)) },
-            onNowPlaying = { id -> nav.navigate(ShellRoute.nowPlaying(id)) { launchSingleTop = true } })
-    }
     // Listening History (item 552): the side menu's History; Back returns to the screen under it.
     composable(ShellRoute.HISTORY, arguments = listOf(navArgument(ShellRoute.ZONE) { type = NavType.StringType; defaultValue = "" })) { entry ->
         HistoryScreen(WallPrefs.parse(NativeShell.prefs), entry.arguments?.getString(ShellRoute.ZONE).orEmpty(), client,
@@ -140,7 +132,7 @@ internal fun toHome(nav: NavHostController) {
 /**
  * The row along the foot: Menu opens the side menu over the screen showing (item 296); the rest close every screen over
  * Home (however deep: a wall, an album from it, an artist from that; item 63), then Home goes to its top, or the Library
- * wall (in the view kept), the Artists wall (item 130), the Shelf (item 210) or the search opens over it.
+ * wall (in the view kept), the Artists wall (item 130) or the search opens over it.
  */
 internal fun navTap(nav: NavHostController, what: String) {
     AppLog.line("ROW", "button $what")
@@ -150,7 +142,6 @@ internal fun navTap(nav: NavHostController, what: String) {
         "library" -> overHome(nav, ShellRoute.library(NativeShell.libraryView, NativeShell.prefs.orEmpty(), NativeShell.zone))
         "artists" -> overHome(nav, ShellRoute.artists(NativeShell.zone))
         "search" -> { SearchKept.reset(""); overHome(nav, ShellRoute.search("", NativeShell.zone)) }
-        "shelf" -> overHome(nav, ShellRoute.shelf(NativeShell.zone))   // item 210: the row's own, as the side menu's
         "menu" -> NativeShell.menuOpen.value = true   // over the screen showing (item 296); an item chosen closes the screens over Home (menuTap)
     }
 }

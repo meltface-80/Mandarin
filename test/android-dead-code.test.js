@@ -61,7 +61,7 @@ test("fields and core values nothing reads are gone", () => {
 });
 
 test("core functions only a test's one line used are gone, with that line (the owner's choice)", () => {
-  const gone = { "ShelfPlaying.kt": ["sendOrder", "tracksSaid"], "DownloadSettings.kt": ["settingsDesc", "albumsDesc"], "SetupSettings.kt": ["prefsWith"],
+  const gone = { "DownloadSettings.kt": ["settingsDesc", "albumsDesc"], "SetupSettings.kt": ["prefsWith"],
     "AlbumVersions.kt": ["MAKE_MAIN", "addWords", "removeWords"], "TimeMachine.kt": ["tilesWith", "tilesMoved"], "ServiceSettings.kt": ["pendingCode"] };
   const tests = path.join(ANDROID, "core", "src", "test", "kotlin", "com", "musicd", "server", "client");
   const everything = [APP, CORE, tests].flatMap((d) => fs.readdirSync(d).filter((n) => n.endsWith(".kt")).map((n) => read(d, n))).join("\n");

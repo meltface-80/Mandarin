@@ -1,7 +1,7 @@
 // Written by tools/quality/parity.js from docs/specs/screens.json (npm run parity -- write); never by hand.
 package com.musicd.server.client
 
-/** The screens contract's labels, part 1 of 3 (Contract.kt joins them). */
+/** The screens contract's labels, part 1 of 2 (Contract.kt joins them). */
 internal object ContractLabels1 {
     val labels: Map<String, List<String>> = mapOf(
         "now-playing.back" to listOf("Back"),
@@ -68,7 +68,6 @@ internal object ContractLabels1 {
         "nav.home" to listOf("Home"),
         "nav.library" to listOf("Library"),
         "nav.artists" to listOf("Artists"),
-        "nav.shelf" to listOf("Shelf"),
         "nav.search" to listOf("Search"),
         "offline-sign.sign" to listOf("Offline — tap for more"),
         "library.back" to listOf("Back to Home"),
@@ -191,7 +190,6 @@ internal object ContractLabels1 {
         "menu.pitchfork" to listOf("Pitchfork"),
         "menu.qobuz" to listOf("Qobuz"),
         "menu.tidal" to listOf("Tidal"),
-        "menu.shelf" to listOf("Shelf"),
         "menu.later" to listOf("Listen later"),
         "menu.history" to listOf("History"),
         "menu.bookmarks" to listOf("Bookmarks"),
@@ -298,10 +296,11 @@ internal object ContractLabels1 {
         "settings-ui.layout" to listOf("Grid layout"),
         "settings-ui.tile" to listOf("Tile size"),
         "settings-ui.share-genres" to listOf("Genres on the share card"),
-        "settings-display.back" to listOf("Back to settings"),
-        "settings-display.info" to listOf("About {setting}"),
-        "settings-display.enabled" to listOf("Wall display"),
-        "settings-display.seconds" to listOf("Display rotation interval in seconds"),
-        "settings-display.shelf" to listOf("Shelf"),
+        "settings-away.back" to listOf("Back to settings"),
+        "settings-away.enabled" to listOf("Built-in Tailscale"),
+        "settings-away.signin" to listOf("Sign in to Tailscale"),
+        "settings-away.signout" to listOf("Sign out of Tailscale"),
+        "settings-away.info" to listOf("More information", "About {setting}"),
+        "settings-away.phone-open" to listOf("Tailscale"),
     )
 }

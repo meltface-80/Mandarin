@@ -4,11 +4,6 @@
       "count": 2
     }
   },
-  "test/housekeeping-csharp.test.js": {
-    "no-useless-assignment": {
-      "count": 1
-    }
-  },
   "test/ports.js": {
     "preserve-caught-error": {
       "count": 1

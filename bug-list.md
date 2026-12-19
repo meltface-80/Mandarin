@@ -14,7 +14,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 | 656 | The bottom bar: Home, Search and Settings only (Library and Artists move to Home's icons) | `656-bottom-bar` | Open |
 | 655 | The app finds its server by itself (no address or port to type), and the server answers only the Android app (a handshake), its players, Bridges and Mandarin OS's system page keeping their own ways in | `655-app-only` | Open |
 | 654 | Waveforms removed, and the code that makes them | `654-remove-waveforms` | Open |
-| 653 | Shelf and the wall display removed, server and app | `653-remove-shelf-wall` | Open |
+| 653 | Shelf and the wall display removed, server and app | `653-remove-shelf-wall` | In progress |
 | 652 | No page: Mandarin is used from its Android app alone. The server serves no page (a browser at its address is told to use the app); the page's files, the parts of the server that served them, and their tests and gates are gone | `652-no-web-page` | In progress |
 | 651 | Repository tidiness: the empty out1.wav tracked at the root removed | `651-tidy-repo` | In progress |
 | 650 | CI, the rest: a numbered release only from main; version inputs passed through env, not written into the script; ci.yml's own permissions; the dev-only npm advisories (fast-xml-parser, semver, eslint's minimatch) fixed by hand; the image's downloads pinned or checked where it is safe | `650-ci-lows` | In progress |

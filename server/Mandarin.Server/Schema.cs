@@ -210,7 +210,7 @@ CREATE TABLE IF NOT EXISTS account (
   created_at  INTEGER NOT NULL,
   updated_at  INTEGER NOT NULL
 );
--- Each signed-in browser, app or wall display. The token itself is never
+-- Each signed-in app or browser. The token itself is never
 -- stored, only its SHA-256, so the database can't be used to sign in.
 CREATE TABLE IF NOT EXISTS devices (
   id          TEXT PRIMARY KEY,

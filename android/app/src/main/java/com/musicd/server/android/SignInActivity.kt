@@ -219,7 +219,7 @@ class SignInActivity : Activity() {
         intro.text = if (create)
             "Choose a username and password — you'll use them on every device. The password never leaves this phone." +
                 (if (offerOpen) " Or use Mandarin without an account: anything on your home network or your Tailscale " +
-                    "network can then use it without signing in — handy for a TV showing the shelf or the wall." else "")
+                    "network can then use it without signing in." else "")
         else "Sign in to ${server().address}. The password never leaves this phone."
         pass2Label.visibility = if (create) View.VISIBLE else View.GONE
         pass2Box.visibility = if (create) View.VISIBLE else View.GONE

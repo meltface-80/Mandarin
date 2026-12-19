@@ -46,7 +46,7 @@ internal static partial class PlaybackRoutes
                 if (index >= tracks.Count) return await Fail(req.Ctx, 409, "That track is no longer on the album");
                 var t = tracks[(int)index];
                 // Play from this track, with the rest of the album after it — what tapping a track on an album page means.
-                // { only: true } (Shelf's chosen tracks): this track alone, the rest queued by the page.
+                // { only: true } (a track from the listening history): this track alone.
                 if (Items.NormaliseKind(kind) == "play_now" && !(b["only"] is JsonValue ov && ov.TryGetValue<bool>(out var only) && only))
                     await Items.PlayTracks(hub, id, tracks, "play_now", index);
                 else await Items.PlayTracks(hub, id, [t], Items.NormaliseKind(kind));

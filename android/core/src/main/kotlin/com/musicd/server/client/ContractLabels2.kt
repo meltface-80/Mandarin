@@ -1,15 +1,9 @@
 // Written by tools/quality/parity.js from docs/specs/screens.json (npm run parity -- write); never by hand.
 package com.musicd.server.client
 
-/** The screens contract's labels, part 2 of 3 (Contract.kt joins them). */
+/** The screens contract's labels, part 2 of 2 (Contract.kt joins them). */
 internal object ContractLabels2 {
     val labels: Map<String, List<String>> = mapOf(
-        "settings-away.back" to listOf("Back to settings"),
-        "settings-away.enabled" to listOf("Built-in Tailscale"),
-        "settings-away.signin" to listOf("Sign in to Tailscale"),
-        "settings-away.signout" to listOf("Sign out of Tailscale"),
-        "settings-away.info" to listOf("More information", "About {setting}"),
-        "settings-away.phone-open" to listOf("Tailscale"),
         "settings-homescreen.back" to listOf("Back to settings"),
         "settings-homescreen.greeting" to listOf("Greeting"),
         "settings-homescreen.random" to listOf("Random Album"),
@@ -279,27 +273,5 @@ internal object ContractLabels2 {
         "album.similar-artists-more" to listOf("More", "Less"),
         "album.similar-album" to listOf("{album}"),
         "album.similar-albums-more" to listOf("More", "Less"),
-        "shelf.back" to listOf("Back to Mandarin"),
-        "shelf.stage" to listOf("{album} by {artist}, {n} of {count}. Arrow keys move along the shelf, Enter turns the case over."),
-        "shelf.row" to listOf("{album} by {artist}"),
-        "shelf.undo" to listOf("Undo last choice"),
-        "shelf.note-reset" to listOf("Reset shelf"),
-        "shelf.pick-tab" to listOf("Show the choices", "Hide the choices"),
-        "shelf.queue-tab" to listOf("Show the queue", "Hide the queue"),
-        "shelf.prev" to listOf("Previous track"),
-        "shelf.playpause" to listOf("Play", "Pause"),
-        "shelf.next" to listOf("Next track"),
-        "shelf.info" to listOf("Bring the playing record to the front"),
-        "shelf.spin" to listOf("Spin the shelf"),
-        "shelf.zones" to listOf("Choose zone"),
-        "shelf.volume" to listOf("Volume"),
-        "shelf.zone-choice" to listOf("{zone}"),
-        "shelf.volume-slider" to listOf("Volume level"),
-        "shelf.volume-down" to listOf("Volume down"),
-        "shelf.volume-up" to listOf("Volume up"),
-        "shelf.queue-track" to listOf("{track}"),
-        "shelf.queue-play" to listOf("Play from here"),
-        "shelf.help-never" to listOf("Don’t show again"),
-        "shelf.help-ok" to listOf("Dismiss"),
     )
 }

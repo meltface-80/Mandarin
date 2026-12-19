@@ -34,7 +34,7 @@ data class NowPlayingView(
     val trackId: Long? = null,
     /** The phone's own album playing, its key ([NowAlbum.phoneKey]), when it is one. */
     val phoneAlbum: String? = null,
-    /** The album playing, as the server names it (its id, or "phone:…" for the phone's own; item 207: the Shelf finds it by it). */
+    /** The album playing, as the server names it (its id, or "phone:…" for the phone's own). */
     val albumId: String? = null,
     /** Every step of its way to the room (item 247): the lines under the album, the Signal path sheet. */
     val signal: Signal? = null,

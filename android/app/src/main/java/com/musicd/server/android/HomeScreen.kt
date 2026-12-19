@@ -89,8 +89,6 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
     // Read again when the app goes offline or comes back (item 109): the phone's answers, or the server's.
     val offline by OfflineNow.kind
     LaunchedEffect(offline) { HomeKept.refresh(scope, context, client(), NativeShell.libraryView) }
-    // Whether the row along the foot offers Shelf (item 210), as the server says it now.
-    LaunchedEffect(offline) { if (offline == null) readSetting(client, "shelf")?.let { NavShelf.on.value = it.optBoolean("enabled") } }
     // The Audio Time Machine's tiles as the server says them today (item 611).
     LaunchedEffect(offline) { if (offline == null) TmKept.refresh(client()) }
     // A row that failed asked again: at once when the server answers again, else in a while (item 157).

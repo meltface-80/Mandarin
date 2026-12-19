@@ -1,5 +1,5 @@
-// SettingsRoutes.cs — settings that are only kept and read (v0.8.7): the wall
-// display, Smart Picks' switch and hour, and Home's rows. From
+// SettingsRoutes.cs — settings that are only kept and read (v0.8.7): Smart
+// Picks' switch and hour, and Home's rows. From
 // lib/server/api-library.js, rule for rule. Each is a setting in the database,
 // read afresh when it is needed, so a change takes at once.
 using System.Globalization;
@@ -30,33 +30,6 @@ internal static partial class Library
         cmd.ExecuteNonQuery();
     }
     private static JsonNode? Copy(JsonNode? n) => n?.DeepClone();
-
-    // ------------------------------------------------------- wall display
-
-    private static JsonObject Display(SqliteConnection c) => new()
-    {
-        ["enabled"] = Copy(Setting(c, "displayEnabled", true)),
-        ["seconds"] = Copy(Setting(c, "displaySeconds", 20))
-    };
-    private static Task<bool> DisplaySettings(HttpContext ctx, Snapshot s, LibState st)
-    {
-        using var c = Db.Open();
-        return Send(ctx, Display(c));
-    }
-    private static async Task<bool> SaveDisplaySettings(HttpContext ctx, Snapshot s, LibState st)
-    {
-        var b = await Auth.Body(ctx);
-        if (b == null) return true;   // "Bad JSON", answered
-        using var c = Db.Open();
-        if (b["enabled"] is JsonValue ev && ev.TryGetValue<bool>(out var en)) SetSetting(c, "displayEnabled", en);
-        if (b["seconds"] is { } sec)
-        {
-            var n = Js.ParseInt(sec);
-            if (n != int.MinValue && n >= 5 && n <= 60) SetSetting(c, "displaySeconds", n);
-        }
-        var o = Display(c);
-        return await Send(ctx, new JsonObject { ["ok"] = true, ["enabled"] = o["enabled"]?.DeepClone(), ["seconds"] = o["seconds"]?.DeepClone() });
-    }
 
     // -------------------------------------------------------- Smart Picks
 

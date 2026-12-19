@@ -2,7 +2,7 @@
 // album's Split… offers to lay an album's tracks out in parts, and whether an album looks like two copies merged, for
 // Settings → Library Scanner → Library clean-up. Only what the tracks say is read here; Scanner.Split.cs makes a split.
 //   - By the version words in their titles: "Moanin' (Remastered 2013)" and "Moanin' (SACD Version)" (the words an
-//     album's title names its edition with, ShelfFacts.SplitVersion), else in their files' names.
+//     album's title names its edition with, AlbumFacts.SplitVersion), else in their files' names.
 //   - By their format: 24/192 FLAC beside 24/88.2 FLAC.
 //   - By a repeated track number, where nothing above tells them apart: the first track 1 of a disc is the first
 //     copy's, the second the second's, by name.
@@ -24,12 +24,12 @@ internal static partial class MergedCopies
 
     /* A track's version words: its title's, else its file name's; "" where neither has any. */
     private static string Words(Track t) =>
-        ShelfFacts.SplitVersion(t.Title)?.Version ?? ShelfFacts.SplitVersion(Numbered().Replace(NodePath.Basename(t.Path, NodePath.Extname(t.Path)), ""))?.Version ?? "";
+        AlbumFacts.SplitVersion(t.Title)?.Version ?? AlbumFacts.SplitVersion(Numbered().Replace(NodePath.Basename(t.Path, NodePath.Extname(t.Path)), ""))?.Version ?? "";
 
     /* A track's format: "24/192 FLAC", "16/44.1 MP3". */
     private static string Format(Track t)
     {
-        var rate = t.Rate is double r && r > 0 ? ShelfFacts.RateShort((long)r) : "?";
+        var rate = t.Rate is double r && r > 0 ? AlbumFacts.RateShort((long)r) : "?";
         var q = t.Bits is double b && b > 0 ? b.ToString("0", CultureInfo.InvariantCulture) + "/" + rate : rate + " kHz";
         return string.IsNullOrEmpty(t.Codec) ? q : q + " " + t.Codec!.ToUpperInvariant();
     }

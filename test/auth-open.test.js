@@ -1,11 +1,10 @@
 "use strict";
 /*
- * Mandarin without an account (bug list item 161): a TV showing the shelf or
- * the wall shouldn't need a username and a password typed. A new install can
- * be used without an account; an install with one keeps asking for a sign-in
- * until it is switched off in Settings → Account. With it off, the home
- * network and the tailnet are let in, each browser and app still a device of
- * its own; anywhere else still needs a sign-in.
+ * Mandarin without an account (bug list item 161): asking for a sign-in is a
+ * choice. A new install can be used without an account; an install with one
+ * keeps asking for a sign-in until it is switched off in Settings → Account.
+ * With it off, the home network and the tailnet are let in, each app still a
+ * device of its own; anywhere else still needs a sign-in.
  */
 const ports = require("./ports");
 const test = require("node:test");

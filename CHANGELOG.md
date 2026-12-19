@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Changed - Mandarin has no page any more (item 652): it is used from its Android app alone, on phones and tablets. A browser at Mandarin's address is told so in a line, with where to get the app; the page, its sign-in page, the links into it, and Shelf's and the wall display's pages are gone. The Android app has drawn every screen itself since v1.1.0, and creates the account on a new install. Mandarin OS's own system page, on port 80, stays as it was. Mandarin OS 0.1.26: installing or reinstalling Mandarin takes away the page an earlier version left in its folder
+- Changed - Shelf and the wall display are gone (item 653), from the server and the app: the side menu's and the row's Shelf, Settings → Setup → Wall Display and Shelf, and what the server kept for them (its albums list, the display's content and both switches). Mandarin's backups no longer carry those three settings
 
 ## v1.3.17
 
