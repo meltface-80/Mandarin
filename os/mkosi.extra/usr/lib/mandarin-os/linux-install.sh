@@ -3,7 +3,7 @@
 # /usr/lib/mandarin-os/linux-install.sh — Mandarin installed on Mandarin OS, its only way to be installed (item 426):
 # by the image's build (mkosi.postinst.chroot) and by Reinstall Mandarin (reinstall-mandarin). Not run by hand.
 #
-# Installs what Mandarin needs from apt (ffmpeg, poppler, Python with numpy for SQ-tool, ICU), keeps a user of its own
+# Installs what Mandarin needs from apt (ffmpeg, poppler, ICU), keeps a user of its own
 # (mandarin, in the audio group, so a DAC plugged into the box plays), downloads the release's page and this machine's
 # server, each checked against Mandarin's release key, into /opt/mandarin, keeps its data in the data folder, and runs it
 # as a systemd service (mandarin.service). Run again, it puts Mandarin back: the library, the account and the settings
@@ -70,7 +70,7 @@ if [ "$APT" = 1 ]; then
   export DEBIAN_FRONTEND=noninteractive
   apt-get update -q
   ICU="$(apt-cache pkgnames libicu 2>/dev/null | grep -E '^libicu[0-9]+$' | sort -V | tail -n 1 || true)"
-  apt-get install -y -q --no-install-recommends ffmpeg poppler-utils python3 python3-numpy curl ca-certificates openssl ${ICU:+"$ICU"}
+  apt-get install -y -q --no-install-recommends ffmpeg poppler-utils python3 curl ca-certificates openssl ${ICU:+"$ICU"}
 fi
 
 # 2. The latest release (or, on dev's channel, dev's newest build: the test-server pre-release), checked.
@@ -111,8 +111,8 @@ if ! id "$USER_NAME" >/dev/null 2>&1; then
 fi
 systemctl stop mandarin.service 2>/dev/null || true
 mkdir -p "$APP_DIR/server/bin" "$DATA_DIR"
-# The page an install from before item 652 carried: Mandarin has none now, so it goes.
-rm -rf "$APP_DIR/public"
+# The page an install from before item 652 carried, and SQ-tool before item 661: Mandarin has neither now, so they go.
+rm -rf "$APP_DIR/public" "$APP_DIR/sq-tool"
 cp -R "$TMP/musicd-server/." "$APP_DIR/"
 mv -f "$TMP/mandarin-server" "$APP_DIR/server/bin/mandarin-server"
 echo "$VERSION" > "$APP_DIR/server/bin/mandarin-server.version"

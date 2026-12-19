@@ -1,6 +1,6 @@
 "use strict";
 /*
- * Mandarin Bridge for Linux records what it feeds the DAC (item 412), so SQ-tool's bit-perfect check works with it:
+ * Mandarin Bridge for Linux records what it feeds the DAC (item 412), so the bit-perfect check works with it:
  * the Bridge started on a computer whose one USB DAC is an SMSL SU-1 (its /proc/asound written here), the audio
  * engine under it writing to a file in place of the DAC, played to by Mandarin's own server over SlimProto.
  *
@@ -55,7 +55,7 @@ function asound(root) {
     "    Rates: 44100, 48000, 88200, 96000, 176400, 192000, 352800, 384000, 705600, 768000", "    Bits: 32", ""].join("\n"));
 }
 
-test("Mandarin Bridge for Linux records what it feeds the DAC: SQ-tool's check says bit-perfect, and not when the engine alters it", { skip, timeout: 240000 }, async (t) => {
+test("Mandarin Bridge for Linux records what it feeds the DAC: the check says bit-perfect, and not when the engine alters it", { skip, timeout: 240000 }, async (t) => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "musicd-test-bridge-capture-"));
   t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
   asound(path.join(tmp, "asound"));
@@ -121,7 +121,7 @@ test("Mandarin Bridge for Linux records what it feeds the DAC: SQ-tool's check s
       return until(async () => { const c = await api("bitperfect?zone=" + ID); return c.state === "done" || c.state === "failed" ? c : null; }, 90000);
     };
 
-    // The check, as SQ-tool's page asks it: the whole track recorded from its restart, compared sample by sample.
+    // The check: the whole track recorded from its restart, compared sample by sample.
     await playing();
     let c = await checked();
     assert.equal(c.state, "done", JSON.stringify(c));

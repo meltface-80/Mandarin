@@ -11,7 +11,7 @@
 // (the setting userPlaylists), the dynamic playlists (smartPlaylists), and the marks that kept a service's album in
 // the library because one of its playlists named it (the cache, ns <service>-held). Taken away at every start, so a
 // whole database put back from an older backup loses them too; once done, it finds nothing. What Shelf, the wall
-// display and the waveforms kept goes the same way (items 653 and 654).
+// display, the waveforms and SQ-tool kept goes the same way (items 653, 654 and 661).
 using Microsoft.Data.Sqlite;
 
 namespace Mandarin.Server.Services;
@@ -68,13 +68,24 @@ internal static class Leftovers
     /* The playlists' settings and the services' held marks deleted; a database that can't be read or written is left as it is, and said. */
     public static void RemovePlaylists(Action<string> log) => Sweep("playlists", GoneSettings, GoneMarks, log);
 
-    // What the features taken out kept: Shelf's and the wall display's switches (item 653), and the waveform's switch
-    // and every track's waveform kept in the cache (item 654).
+    // What the features taken out kept: Shelf's and the wall display's switches (item 653), the waveform's switch
+    // and every track's waveform kept in the cache (item 654), and SQ-tool's folders in the data folder, its tests and
+    // the recording it was handed (item 661).
     private static readonly string[] GoneFeatureSettings = ["shelfEnabled", "displayEnabled", "displaySeconds", "waveformEnabled"];
     private static readonly string[] GoneFeatureMarks = ["waveform"];
+    private static readonly string[] GoneFeatureFolders = ["sq-tool", "sq-tool-recording"];
 
-    /* Shelf's, the wall display's and the waveforms' settings and kept waveforms deleted, as the playlists' are. */
-    public static void RemoveFeatures(Action<string> log) => Sweep("features", GoneFeatureSettings, GoneFeatureMarks, log);
+    /* Shelf's, the wall display's and the waveforms' settings and kept waveforms deleted, as the playlists' are, and SQ-tool's folders in [dataDir]. */
+    public static void RemoveFeatures(string dataDir, Action<string> log)
+    {
+        Sweep("features", GoneFeatureSettings, GoneFeatureMarks, log);
+        foreach (var name in GoneFeatureFolders)
+        {
+            var dir = Path.Combine(dataDir, name);
+            try { if (Directory.Exists(dir)) { Directory.Delete(dir, recursive: true); log($"[leftovers] {name}: its folder removed"); } }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { log($"[leftovers] {name}: its folder: {e.Message}"); }
+        }
+    }
 
     private static void Sweep(string what, string[] gone, string[] marked, Action<string> log)
     {

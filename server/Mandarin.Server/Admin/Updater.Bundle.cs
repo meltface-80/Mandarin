@@ -1,12 +1,12 @@
 // Updater.Bundle.cs — the release's bundle checked before it is unpacked (the security audit's I-H3). Out of Updater.cs.
 //
-// The bundle (musicd-server-<v>.tar.gz) is the page, package.json and SQ-tool's Python the server runs: as much the
+// The bundle (musicd-server-<v>.tar.gz) is package.json and the files the server reads beside its program: as much the
 // server's code as its program. Where Mandarin's release key is built in (ReleaseKey.cs), it is the release's own file of
 // that name, signed with the key (<name>.sig beside it, .github/sign.sh), or nothing: never another tarball among the
 // release's files, nor GitHub's source tarball, which no one signs. It is checked whether or not the program is updated
 // with it (MANDARIN_SERVER_UPDATE=0). Where no key is built in, the check's download, as before. Unpacked, it is the
 // server's, and of the version it was fetched as: the signature covers its bytes, not its name, so an older genuine
-// bundle published as a newer one would otherwise roll the page and SQ-tool's Python back (item 642).
+// bundle published as a newer one would otherwise roll them back (item 642).
 using System.Text.Json.Nodes;
 
 namespace Mandarin.Server.Admin;

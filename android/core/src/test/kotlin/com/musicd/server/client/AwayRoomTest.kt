@@ -83,9 +83,9 @@ class AwayRoomTest {
         assertEquals("/api/zone-state?zone=PHONE+a%2Fb", AwayRooms.path("/api/zone-state?zone=PHONE+a%2Fb", "PHONE a/b"))
     }
 
-    /** What the server keeps for home, a speaker's own switches, SQ-tool's rooms, and everything that isn't a room's at all. */
+    /** What the server keeps for home, a speaker's own switches, and everything that isn't a room's at all. */
     @Test fun `what isn't a room's to follow is left to the server to answer`() {
-        for (p in listOf("/api/transfer-zone", "/api/group-outputs", "/api/pause-all", "/api/output/standby", "/api/sq-tool/record", "/api/settings/home-rows", "/api/library/albums")) {
+        for (p in listOf("/api/transfer-zone", "/api/group-outputs", "/api/pause-all", "/api/output/standby", "/api/settings/home-rows", "/api/library/albums")) {
             val b = JSONObject().put("zone_or_output_id", "SLIM_1").put("output_id", "SLIM_1").put("zone", "SLIM_1")
             assertSame(p, b, AwayRooms.body(p, b, "PHONE_1"))
             assertEquals(p, "$p?zone=SLIM_1", AwayRooms.path("$p?zone=SLIM_1", "PHONE_1"))

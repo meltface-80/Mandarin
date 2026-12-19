@@ -1,5 +1,9 @@
 # Mandarin OS changelog
 
+## v0.1.27
+
+- Changed - SQ-tool is gone from Mandarin (item 661), and with it Python's numpy from the image, which only SQ-tool used. Installing or reinstalling Mandarin takes away the SQ-tool folder an earlier version left in Mandarin's own folder; Mandarin clears what SQ-tool kept in the data folder as it starts
+
 ## v0.1.26
 
 - Changed - Mandarin has no page (item 652): it is used from its Android app, and a browser at port 3500 is told so in a line. Mandarin OS's own system page, on port 80, is as it was. Installing or reinstalling Mandarin takes away the page an earlier version left in its folder

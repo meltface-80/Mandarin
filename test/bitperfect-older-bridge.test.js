@@ -2,8 +2,8 @@
 /*
  * What a Mandarin Bridge that can't record what it feeds the DAC is told (item 412): one for Linux before 0.3.11 (its
  * /dac.json says "platform": "linux", and no "capture") is told it records from 0.3.11 and is updated in Settings →
- * Updates, where it used to be told to update an app no update could help; an Android one keeps its words. Asked for
- * the check (POST /api/bitperfect) and in SQ-tool's list of rooms (/api/sq-tool/zones), the same.
+ * Updates, where it used to be told to update an app no update could help; an Android one keeps its words, when
+ * asked for the check (POST /api/bitperfect).
  */
 const ports = require("./ports");
 const test = require("node:test");
@@ -63,9 +63,6 @@ test("a Mandarin Bridge for Linux older than 0.3.11 is told it records from 0.3.
       assert.equal(r.status, 409, JSON.stringify(r));
       assert.equal(r.error, words);
     }
-    // SQ-tool's rooms: each said as it can't be recorded, and why.
-    const zones = (await api("sq-tool/zones")).zones;
-    assert.deepEqual([LIN, AND].map(id => { const z = zones.find(x => x.zone_id === id); return z && [z.can, z.why]; }), [[false, LINUX], [false, ANDROID]], JSON.stringify(zones));
   } finally {
     await srv.stop();
     await linux.stop(); await android.stop();

@@ -51,7 +51,7 @@ test("Mandarin installed on Mandarin OS as a systemd service, only what is signe
       assert.ok(unit.split("\n").includes(l), l + " in:\n" + unit);
     }
     const calls = fs.readFileSync(log, "utf8");
-    assert.match(calls, /^apt-get install -y -q --no-install-recommends ffmpeg poppler-utils python3 python3-numpy curl ca-certificates openssl libicu74$/m);
+    assert.match(calls, /^apt-get install -y -q --no-install-recommends ffmpeg poppler-utils python3 curl ca-certificates openssl libicu74$/m);
     assert.match(calls, /^useradd --system .*--groups audio mandarin$/m);
     assert.match(calls, /^systemctl daemon-reload$/m);
     assert.match(calls, /^systemctl enable --now mandarin\.service$/m);

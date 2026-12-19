@@ -2,7 +2,7 @@
 "use strict";
 /*
  * ESLint (docs/quality-plan.md): the recommended rules over the tools, the
- * tests and the browser pages left (SQ-tool's, Mandarin OS's system page), run from the repository root (npm run lint).
+ * tests and the browser page left (Mandarin OS's system page), run from the repository root (npm run lint).
  * What they found on the day the gate came is recorded in
  * tools/lint/eslint-suppressions.json (ESLint's own suppressions file) and may
  * only go down: a new finding anywhere fails, and a suppressed one that is
@@ -15,11 +15,6 @@ const globals = require("globals");
 const node = {
   files: ["tools/**/*.js", "test/**/*.js", "os/test/**/*.js"],
   languageOptions: { ecmaVersion: 2024, sourceType: "commonjs", globals: { ...globals.node, ...globals.es2024 } }
-};
-// SQ-tool's page (sq-tool/, item 288): a page of its own in the browser, one script, served at /sq-tool/.
-const sqTool = {
-  files: ["sq-tool/sqtool/web/**/*.js"],
-  languageOptions: { ecmaVersion: 2024, sourceType: "script", globals: { ...globals.browser, ...globals.es2024 } }
 };
 // Mandarin OS's system page (os/…/system-page/, item 389): a page of its own in the browser, one script, served at /.
 const osPage = {
@@ -49,7 +44,7 @@ const rules = {
 // mishandles one in a top-level block that reads the block's let or const: "Cannot access uninitialized variable",
 // thrown as the page started, and nothing after it ran. A const holding the function says the same everywhere.
 const browserPages = {
-  files: ["sq-tool/sqtool/web/**/*.js", "os/mkosi.extra/usr/lib/mandarin-os/system-page/*.js"],
+  files: ["os/mkosi.extra/usr/lib/mandarin-os/system-page/*.js"],
   rules: { "no-inner-declarations": ["error", "functions", { blockScopedFunctions: "disallow" }] }
 };
 
@@ -59,7 +54,6 @@ module.exports = [
   js.configs.recommended,
   node,
   bothSides,
-  sqTool,
   osPage,
   rules,
   browserPages

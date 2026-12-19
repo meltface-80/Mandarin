@@ -16,7 +16,7 @@ commit that removed them, #214).
 It takes Mandarin's port (`PORT`, 3500) and answers everything itself, set up from the environment
 (`Config.cs`; `mandarin-server config` prints what it would be set up with). It serves no page (item 652):
 Mandarin is used from its Android app, and a browser at its address gets one line saying so. Its install's
-files (`package.json`, SQ-tool) are found beside the program or up to six folders up (`MANDARIN_APP_DIR` to say).
+files (`package.json`) are found beside the program or up to six folders up (`MANDARIN_APP_DIR` to say).
 
 - **Who is asking:** home is told from away by the caller's address, believing `X-Forwarded-For`
   only from this machine (the built-in Tailscale speaks for the device behind it), as the Node
