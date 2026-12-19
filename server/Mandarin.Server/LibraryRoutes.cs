@@ -55,8 +55,6 @@ internal static partial class Library
         ["/api/loudness"] = LoudnessState,
         ["/api/covers/auto"] = AutoCoversState,
         ["/api/album-scanner"] = AlbumScannerState,
-        ["/api/waveform"] = Waveform,
-        ["/api/settings/waveform"] = WaveformSettings,
         ["/api/settings/share-card"] = ShareCardSettings,   // the share card's genres (item 566, ShareCardSettings.cs)
         ["/api/settings/acoustid-key"] = AcoustIdKeyState,
         ["/api/smart-picks"] = SmartPicks,
@@ -113,7 +111,6 @@ internal static partial class Library
         ["/api/loudness"] = SaveLoudness,
         ["/api/covers/auto"] = SaveAutoCovers,
         ["/api/album-scanner"] = SaveAlbumScanner,
-        ["/api/settings/waveform"] = SaveWaveformSettings,
         ["/api/settings/share-card"] = SaveShareCardSettings,
         ["/api/settings/time-machine"] = SaveTimeMachineSettings,   // item 610, TimeMachineRoutes.cs
         ["/api/time-machine/look-up"] = TimeMachineLookUp,

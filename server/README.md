@@ -49,7 +49,7 @@ files (`package.json`, SQ-tool) are found beside the program or up to six folder
   page's Reinstall Mandarin puts them back. Linux, x64 or arm64.
 - **Subcommands:** `--version`, `--health` (a health check), `config`,
   `reset-password` (the account removed and every device signed out), `db <data folder>`, `scan`,
-  `tags <file>…`, `waveform <file>`, `score` (the rules asked directly, for the tests),
+  `tags <file>…`, `score` (the rules asked directly, for the tests),
   `--srp-vector <file>`.
 
 ## How each part moved (v0.8.1 to v0.9.0)
@@ -70,7 +70,7 @@ it stood in front of until v0.9.0.
 | Making conversions with ffmpeg, sent as they're made; the next tracks made ahead, handed over by the Node server; the cache kept under its size (`Transcoder.cs`) | C# (v0.8.11); DSP, ReplayGain and 32-bit (where ffmpeg writes 32-bit FLAC) C#'s since v0.8.40, named and made as `lib/stream.js` names and makes them; Qobuz's and Tidal's tracks C#'s since v0.8.47 (below) |
 | The phone's downloads (Original or Opus 256) and its Opus stream away from home, the album's next tracks made ready (`Downloads.cs`) | C# (v0.8.12); the album's download list (with ReplayGain), automatic downloads, the phone's albums refreshed and its offline plays C#'s since v0.8.26 (`DownloadListRoutes.cs`), the covers' addresses signed as the Node server signs them, at the address it gives speakers; whole since v0.8.48 (a streamed album's list, a file gone from the disk, and what Express refused with its own error page) |
 | Library changes: hearts, Listen later (`LibraryChanges.cs`), the Node server told (`/internal/library/changed`) | C# (v0.8.16); album edits C#'s since v0.8.22 |
-| Settings only kept and read: Smart Picks' switch and hour, Home's rows (`SettingsRoutes.cs`) | C# (v0.8.7); the waveform switch C#'s since v0.8.19, the share links' since v0.8.21; the tag filter since v0.8.22 |
+| Settings only kept and read: Smart Picks' switch and hour, Home's rows (`SettingsRoutes.cs`) | C# (v0.8.7); the share links' since v0.8.21; the tag filter since v0.8.22 |
 | Home's rows: Album of the day, Recently played, Not played lately (`HomeRoutes.cs`) | C# (v0.8.6); the day and week are the Node server's clock's, told with the library's state; Smart Picks C#'s since v0.8.20 |
 | Covers already drawn, to signed-in devices and signed addresses (`Images.cs`) | C# (v0.8.5); drawing a cover the first time C#'s since v0.8.22 (below); a speaker asking by its own address still Node's |
 | Drawing a cover the first time, from the album's own picture (a found cover, its folder's, or its tracks' front cover), with ffmpeg as sharp draws it (`Covers.cs`) | C# (v0.8.22); an album with no cover (its drawn one) and a picture from elsewhere (a station's, a Sonos queue's, Last.fm's: "u-" keys) C#'s since v0.8.34 (`CoversDrawn.cs`); a speaker asking by its own address let through here since v0.8.48 (their addresses with the Node server's state, `Images.cs`); a picture only sharp reads well (CMYK, a colour profile other than sRGB, cut short) still Node's — how to draw those here (lcms2, ffmpeg's colours, or a .NET imaging library) is the owner's to choose (`old/csharp-migration.md`, stage 5 part 5) |
@@ -82,7 +82,6 @@ it stood in front of until v0.9.0.
 | The identification scan: what the files carry, MusicBrainz and iTunes asked, the releases scored, names applied, proposed or undone; Settings → Identify albums and the album editor's Find match (`Identify/`, `IdentifyRoutes.cs`) | C# (v0.8.19), handed over by the Node server when it starts, and again whenever it starts again (`Jobs.cs`, `/internal/front/runs`); the scorer held to the Node server's (`mandarin-server score`) |
 | The MusicBrainz pack: what's published, downloaded and checked, moved to another folder, kept up to date (`Identify/Pack.cs`) | C# (v0.8.19) |
 | Measuring loudness for files without ReplayGain tags (`Identify/Loudness.cs`) | C# (v0.8.19), on the cores playback doesn't keep, in the identification scan's hours and after it, album by album (v0.8.24); the gain each device gets still Node's |
-| Waveforms for the progress bar: decoded, kept, sent (`Waveforms.cs`) | C# (v0.8.19) |
 | MusicBrainz's one request a second, for both servers (`Identify/Lookups.cs`, `/internal/mb/slot`) | C# (v0.8.19); the write-ups and an album page's own release day asked by this server too since v0.8.21 |
 | Release days: the day of albums tagged only to the year, from MusicBrainz after each library scan (`Extras/ReleaseDays.cs`) | C# (v0.8.20); the Node server says when a scan ends (`/internal/jobs/after-scan`); an album page's day at once C#'s since v0.8.21 |
 | Smart Picks, the map of acts near what you play, the share card's suggestions from Deezer with their links (`Extras/Taste.cs`, `Extras/Similar.cs`, `Extras/ShareLinks.cs`, `TasteRoutes.cs`) | C# (v0.8.20), held to the Node server's (`mandarin-server score`); the plays still written by the Node server, which plays |

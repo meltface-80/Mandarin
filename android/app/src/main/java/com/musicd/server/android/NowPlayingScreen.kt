@@ -174,7 +174,7 @@ internal fun NowPlayingScreen(zoneId: String, client: () -> ServerClient?, onBac
                         if (m.untouched) Text(Mqa.UNTOUCHED, Modifier.parity("now-playing.mqa-untouched").padding(top = 4.dp), color = dim, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.W500)
                     }
                     }
-                    RoomSeekBar(room, v, client) { to -> act { it.seek(zoneId, to) } }
+                    RoomSeekBar(room, v) { to -> act { it.seek(zoneId, to) } }
                     // The transport: shuffle and repeat smaller and dimmer until on, previous and next in brass, play/pause a brass disc.
                     Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
                         val lit = MaterialTheme.colorScheme.secondary

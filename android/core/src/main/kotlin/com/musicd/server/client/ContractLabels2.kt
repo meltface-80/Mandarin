@@ -152,7 +152,6 @@ internal object ContractLabels2 {
         "settings-audio.transfer-stop" to listOf("Stop Transfer Zone Playing"),
         "settings-audio.transfer-in" to listOf("Away from Home Transfer Queue"),
         "settings-audio.transfer-home" to listOf("Default Home Zone"),
-        "settings-audio.waveform" to listOf("Waveform"),
         "settings-device.back" to listOf("Back to Audio Devices"),
         "settings-device.info" to listOf("About {setting}"),
         "settings-device.enabled" to listOf("On"),
