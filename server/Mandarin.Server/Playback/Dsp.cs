@@ -1,5 +1,5 @@
 // Dsp.cs — a zone's DSP setting turned into ffmpeg's filter graph (v0.8.38),
-// from lib/dsp.js, rule for rule. The maths is Biquad.cs (public/biquad.js);
+// from lib/dsp.js, rule for rule. The maths is Biquad.cs (test/biquad.js);
 // this is what ffmpeg runs, in the owner's order (item 263; before, the DSP ran after the resample, at the rate sent):
 //
 //   decode → 64-bit float → volume levelling → headroom → DSP, at the track's own rate → [resample] → dither → 24/32-bit

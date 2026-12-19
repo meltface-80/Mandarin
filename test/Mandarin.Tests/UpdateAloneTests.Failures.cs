@@ -53,7 +53,7 @@ public sealed partial class UpdateAloneTests
         var app = Path.Combine(dir, "app");
         Directory.CreateDirectory(app);
         File.Copy(Path.Combine(ServerProcess.Root, "package.json"), Path.Combine(app, "package.json"));
-        CopyTree(Path.Combine(ServerProcess.Root, "public"), Path.Combine(app, "public"));
+        Directory.CreateDirectory(Path.Combine(app, "extra")); File.WriteAllText(Path.Combine(app, "extra", "kept.txt"), "kept\n");
         var bin = Path.Combine(app, "server", "bin", "mandarin-server");
         Directory.CreateDirectory(Path.GetDirectoryName(bin)!);
         File.Copy(ServerProcess.Bin, bin);
@@ -149,27 +149,27 @@ public sealed partial class UpdateAloneTests
         Bundle(fake, i.Tmp);
         Program(fake, i.Marker);
         var was = await File.ReadAllBytesAsync(i.Bin);
-        // The install's pages read only (the staging folder can still be made beside them); the program's folder still writable.
-        var pages = Path.Combine(i.App, "public");
-        File.SetUnixFileMode(pages, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+        // The install's folder of files read only (the staging folder can still be made beside them); the program's folder still writable.
+        var files = Path.Combine(i.App, "extra");
+        File.SetUnixFileMode(files, UnixFileMode.UserRead | UnixFileMode.UserExecute);
         try
         {
             var r = await i.Api("apply", true);
             Assert.True(r.Status == 409, r.Status + " " + r.Body.ToJsonString());
-            Assert.Equal($"{pages} can't be written to; install the new version by hand instead", r.Body.Str("error"));
+            Assert.Equal($"{files} can't be written to; install the new version by hand instead", r.Body.Str("error"));
             Assert.True((await File.ReadAllBytesAsync(i.Bin)).AsSpan().SequenceEqual(was), "the program as it was");
             Assert.True((string?)JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(i.App, "package.json")))!["version"] != "9.9.9", "nothing of the bundle laid in");
             Assert.False(File.Exists(Path.Combine(i.App, "README.md")));
             Assert.Equal(["mandarin-server"], Beside(i.Bin));
             Assert.True(i.Srv.Exited == null, "still running");
         }
-        finally { File.SetUnixFileMode(pages, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute); }
+        finally { File.SetUnixFileMode(files, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute); }
     }
 
     [Test]
     public async Task An_install_whose_own_folder_is_root_s_is_updated_its_papers_left_out()
     {
-        // Item 378: the Docker image's /app is root's, the server's not (item 354); its pages, package.json and program
+        // Item 378: the Docker image's /app is root's, the server's not (item 354); its files, package.json and program
         // are the server's. The update is unpacked elsewhere, laid in where the server's files are, and its README left
         // out; before, "Access to the path '/app/.update' is denied" and nothing.
         Needs.Server(); Needs.Ffmpeg();
@@ -193,7 +193,7 @@ public sealed partial class UpdateAloneTests
             await i.Srv.Proc.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(30));
             Assert.True((await File.ReadAllBytesAsync(i.Bin)).AsSpan().SequenceEqual(prog), "the new program in place");
             Assert.True((string?)JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(i.App, "package.json")))!["version"] == "9.9.9", "its package.json laid in");
-            Assert.True(File.Exists(Path.Combine(i.App, "public", "new.js")), "its pages laid in");
+            Assert.True(File.Exists(Path.Combine(i.App, "extra", "new.txt")), "its files laid in");
             Assert.False(File.Exists(Path.Combine(i.App, "README.md")), "its README left out: the folder can't take it");
             Assert.False(Directory.Exists(Path.Combine(i.App, ".update")), "nothing unpacked in the install");
         }
@@ -204,7 +204,7 @@ public sealed partial class UpdateAloneTests
     public async Task With_its_program_left_alone_a_bundle_the_release_key_did_not_sign_is_refused_all_the_same()
     {
         // The audit's I-H3: MANDARIN_SERVER_UPDATE=0 leaves the program as it is, so no program is fetched or checked; the
-        // bundle (the page, package.json, SQ-tool's Python the server runs) is checked for itself, before it is unpacked.
+        // bundle (package.json, SQ-tool's Python the server runs) is checked for itself, before it is unpacked.
         Needs.Server(); Needs.Ffmpeg();
         if (Build == null) Assert.Skip("no C# server is built for this machine");
         var fake = new Fake();
@@ -219,7 +219,7 @@ public sealed partial class UpdateAloneTests
             Assert.True(r.Status == 409, sig + ": " + r.Status + " " + r.Body.ToJsonString());
             Assert.Equal(said, r.Body.Str("error"));
             Assert.True((string?)JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(i.App, "package.json")))!["version"] != "9.9.9", sig + ": nothing of the bundle laid in");
-            Assert.False(File.Exists(Path.Combine(i.App, "public", "new.js")), sig + ": its pages not laid in");
+            Assert.False(File.Exists(Path.Combine(i.App, "extra", "new.txt")), sig + ": its files not laid in");
             Assert.False(Directory.Exists(Path.Combine(i.App, ".update", "extract")), sig + ": nothing unpacked");
             Assert.True((await File.ReadAllBytesAsync(i.Bin)).AsSpan().SequenceEqual(was), sig + ": the program as it was");
             Assert.True(i.Srv.Exited == null, sig + ": still running");

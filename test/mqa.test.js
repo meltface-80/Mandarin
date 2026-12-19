@@ -5,9 +5,7 @@
  * playing; a near miss and a plain album are not. A room whose Output has This DAC decodes MQA on is sent an MQA track
  * as the file itself (.orig, ?mqa=1, no gain, no DSP, no upsampling) although it is set to upsample with DSP, and Now
  * playing says "MQA: sent untouched to the DAC"; the same room plays any other track with its processing, and with
- * the setting off plays the MQA track processed too. On the page at a phone's size (412×800): the badges, the Versions
- * tab's rate line, Now playing's lines and the Audio Devices switch. A file changed is looked at again. MQA_SHOTS=dir
- * writes the page's screenshots there.
+ * the setting off plays the MQA track processed too. A file changed is looked at again.
  */
 const ports = require("./ports");
 const test = require("node:test");
@@ -18,11 +16,9 @@ const path = require("path");
 const { haveFfmpeg } = require("./fixtures");
 const { FakeRenderer, idFor } = require("./fake-renderer");
 const { signIn } = require("./auth-helper");
-const { Browser, findBrowser } = require("./browser-harness");
 const { mqaFlac } = require("./mqa-signals");
 
 const skip = !haveFfmpeg() && "ffmpeg is not installed";
-const noBrowser = !findBrowser() && !process.env.CI;
 const PORT = ports.port(), B = "http://127.0.0.1:" + PORT;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function until(fn, ms = 30000, what = "") {
@@ -36,7 +32,6 @@ async function until(fn, ms = 30000, what = "") {
 }
 
 const STUDIO = { studio: true, original_rate: 352800, bits: 24 };
-const LABEL = "MQA Studio · 24/352.8 original";
 
 test("MQA: found in the samples, shown, filtered, played untouched to an MQA DAC, looked at again when changed", { skip, timeout: 300000 }, async (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "musicd-test-mqa-"));
@@ -109,66 +104,6 @@ test("MQA: found in the samples, shown, filtered, played untouched to an MQA DAC
   p = await play(albums.find(a => a.title === "Near Miss"), /\.88200-24\.flac/, "the near miss upsampled");
   assert.match(p.uri, /[?&]o=/, "with its DSP");
   assert.equal(p.np.mqa, undefined);
-
-  // On the page at a phone's size: the album's badges and its versions' rate line, Now playing's lines, the switch.
-  if (!noBrowser) {
-    await play(kb, /\.orig\.flac/, "the MQA track again");
-    const b = await Browser.launch({ width: 412, height: 800 });
-    try {
-      const tab = await b.page(B + "/", { cookies: [{ name: "musicd_session", value: token, url: B }] });
-      const shot = async (name) => { if (process.env.MQA_SHOTS) await tab.screenshot(path.join(process.env.MQA_SHOTS, name)); };
-      const seen = await tab.eval(`(async () => {
-        const sleep = ms => new Promise(r => setTimeout(r, ms));
-        const until = async (f, ms = 15000) => { const t0 = Date.now(); for (;;) { const v = f(); if (v) return v; if (Date.now() - t0 > ms) return null; await sleep(50); } };
-        await until(() => window.__openAlbum && document.querySelector("#home-view .album"));
-        window.__openAlbum(${JSON.stringify(kb)}, { source: "home" });
-        await until(() => document.querySelectorAll("#modal-tracks .mqa-badge").length === 2);
-        const badges = [...document.querySelectorAll("#modal-tracks .mqa-badge")].map(e => [e.textContent, e.dataset.parity, e.getClientRects().length > 0]);
-        document.querySelector('#album-tabs [data-album-tab="versions"]').click();
-        await until(() => document.querySelectorAll("#album-versions-pane .album-version-row").length === 2);
-        const rates = [...document.querySelectorAll("#album-versions-pane .album-version-format")].map(e => e.textContent);
-        return { badges, rates };
-      })()`);
-      assert.deepEqual(tab.errors, []);
-      assert.deepEqual(seen.badges, [[LABEL, "album.track-mqa", true], [LABEL, "album.track-mqa", true]]);
-      assert.deepEqual(seen.rates, ["24-bit / 44.1 kHz · " + LABEL, "16-bit / 44.1 kHz"]);
-      await tab.eval(`document.querySelector("#album-versions-pane .album-version-row").scrollIntoView({ block: "center" })`);
-      await shot("album-versions.png");
-      await tab.eval(`document.querySelector('#album-tabs [data-album-tab="tracks"]').click()`);
-      await shot("album-page.png");
-      const np = await tab.eval(`(async () => {
-        const sleep = ms => new Promise(r => setTimeout(r, ms));
-        const until = async (f, ms = 15000) => { const t0 = Date.now(); for (;;) { const v = f(); if (v) return v; if (Date.now() - t0 > ms) return null; await sleep(50); } };
-        if (window.__closeModal) window.__closeModal();
-        const sel = document.getElementById("zone-select");
-        const o = await until(() => [...sel.options].find(x => x.value === ${JSON.stringify(W)}));
-        sel.value = o.value; sel.dispatchEvent(new Event("change"));
-        const cur = await until(() => window.__getCurrentNp && window.__getCurrentNp() && window.__getCurrentNp().mqa && window.__getCurrentNp());
-        window.__openAlbum({ title: cur.line3, subtitle: cur.line2, image_key: cur.image_key }, { source: "now-playing" });
-        await until(() => !document.getElementById("np-mqa").classList.contains("hidden"));
-        const el = id => document.getElementById(id);
-        return { badge: el("np-mqa").textContent, note: el("np-mqa-untouched").textContent, shown: el("np-mqa-untouched").getClientRects().length > 0 };
-      })()`);
-      assert.deepEqual(np, { badge: LABEL, note: "MQA: sent untouched to the DAC", shown: true });
-      await shot("now-playing.png");
-      const dev = await tab.eval(`(async () => {
-        const sleep = ms => new Promise(r => setTimeout(r, ms));
-        if (window.__closeModal) window.__closeModal();
-        for (let i = 0; i < 200 && typeof openDevice !== "function"; i++) await sleep(50);
-        document.getElementById("settings-overlay").classList.remove("hidden");
-        await openDevice(${JSON.stringify(W)});
-        for (let i = 0; i < 100 && !document.querySelector("[data-dev-mqa]"); i++) await sleep(50);
-        const sw = document.querySelector("[data-dev-mqa]");
-        const group = sw.closest(".cap-group");
-        group.scrollIntoView({ block: "center" });
-        return { on: sw.checked, label: sw.getAttribute("aria-label"), note: group.querySelector(".settings-note").textContent, key: sw.closest("label").dataset.parity };
-      })()`);
-      assert.deepEqual([dev.on, dev.label, dev.key], [true, "This DAC decodes MQA", "settings-device.mqa-dac"]);
-      assert.match(dev.note, /^An MQA track goes to this DAC untouched/);
-      await sleep(300);
-      await shot("audio-devices.png");
-    } finally { await b.close(); }
-  }
 
   // The setting off: the MQA track to that room is upsampled with its DSP like any other, undecoded.
   await set({ mode: "x2", bits: 24, mqa_dac: false });

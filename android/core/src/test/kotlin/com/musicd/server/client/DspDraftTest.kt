@@ -6,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The DSP block's draft against the page's own numbers (public/biquad.js, item 89). */
+/** The DSP block's draft against the page's own numbers (test/biquad.js, item 89). */
 class DspDraftTest {
     private val setting = JSONObject("""{"enabled":true,"headroom":"auto",
         "headphone":{"name":"HD 650","source":"autoeq","preamp":-6.1,"bands":[{"type":"low_shelf","freq":105,"gain":6.4,"q":0.7},{"type":"peak","freq":8800,"gain":5.1,"q":1.42}]},

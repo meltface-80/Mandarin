@@ -57,14 +57,14 @@ public sealed partial class UpdateAloneTests
         Assert.True(p.ExitCode == 0, file + ": " + err);
     }
 
-    // The release's bundle (musicd-server/ at the top), without a Node server in it: package.json, a page, a file of its own;
+    // The release's bundle (musicd-server/ at the top), without a Node server in it: package.json, a folder of files, a file of its own;
     // signed with Key, with Other (sig "other"), or not at all (sig "none"; the audit's I-H3); its package.json saying [version].
     private static void Bundle(Fake fake, string tmp, string name = "musicd-server", bool withPackage = true, string sig = "key", string version = "9.9.9")
     {
         var dir = Directory.CreateDirectory(Path.Combine(tmp, "bundle-" + Guid.NewGuid().ToString("N")[..8])).FullName;
         var top = Path.Combine(dir, "musicd-server");
-        Directory.CreateDirectory(Path.Combine(top, "public"));
-        File.WriteAllText(Path.Combine(top, "public", "new.js"), "// new in 9.9.9\n");
+        Directory.CreateDirectory(Path.Combine(top, "extra"));
+        File.WriteAllText(Path.Combine(top, "extra", "new.txt"), "new in 9.9.9\n");
         File.WriteAllText(Path.Combine(top, "README.md"), "# 9.9.9\n");
         var p = JsonNode.Parse(File.ReadAllText(Path.Combine(ServerProcess.Root, "package.json")))!.AsObject();
         p["name"] = name; p["version"] = version;
@@ -134,12 +134,12 @@ public sealed partial class UpdateAloneTests
         var realBin = new FileInfo(ServerProcess.Bin);
         var (realSize, realTime) = (realBin.Length, realBin.LastWriteTimeUtc);
 
-        // An install apart from this checkout: the pages, package.json, and a copy of the program, which the server runs from.
+        // An install apart from this checkout: a folder of files, package.json, and a copy of the program, which the server runs from.
         var dir = Directory.CreateTempSubdirectory("musicd-upd-alone-").FullName;
         var app = Path.Combine(dir, "app");
         Directory.CreateDirectory(app);
         File.Copy(Path.Combine(ServerProcess.Root, "package.json"), Path.Combine(app, "package.json"));
-        CopyTree(Path.Combine(ServerProcess.Root, "public"), Path.Combine(app, "public"));
+        Directory.CreateDirectory(Path.Combine(app, "extra")); File.WriteAllText(Path.Combine(app, "extra", "kept.txt"), "kept\n");
         var bin = Path.Combine(app, "server", "bin", "mandarin-server");
         Directory.CreateDirectory(Path.GetDirectoryName(bin)!);
         File.Copy(ServerProcess.Bin, bin);
@@ -219,7 +219,7 @@ public sealed partial class UpdateAloneTests
             Refused(await Api("apply", true), "downloaded build is missing package.json");
             Bundle(fake, tmp, name: "other");
             Refused(await Api("apply", true), "downloaded build is other, not musicd-server");
-            // Item 642: a genuine bundle of another version, published as this one (an older one, signed, rolling the page back).
+            // Item 642: a genuine bundle of another version, published as this one (an older one, signed, rolling the server back).
             Bundle(fake, tmp, version: "1.0.0");
             Refused(await Api("apply", true), "downloaded build is version 1.0.0, not 9.9.9");
             // The bundle right, no program in the release: nothing changed.
@@ -286,8 +286,8 @@ public sealed partial class UpdateAloneTests
             Assert.True((await File.ReadAllBytesAsync(bin)).AsSpan().SequenceEqual(prog), "the new program in place");
             Assert.Equal("9.9.9\n", await File.ReadAllTextAsync(bin + ".version"));
             Assert.True((string?)JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(app, "package.json")))!["version"] == "9.9.9", "the install's files are the new version's");
-            Assert.True(await File.ReadAllTextAsync(Path.Combine(app, "public", "new.js")) == "// new in 9.9.9\n", "a file new in it");
-            Assert.True(File.Exists(Path.Combine(app, "public", "index.html")), "what the bundle doesn't carry left as it was");
+            Assert.True(await File.ReadAllTextAsync(Path.Combine(app, "extra", "new.txt")) == "new in 9.9.9\n", "a file new in it");
+            Assert.True(File.Exists(Path.Combine(app, "extra", "kept.txt")), "what the bundle doesn't carry left as it was");
             Assert.True(!Directory.Exists(Path.Combine(app, ".update")), "the staging folder cleaned up");
             Assert.True(!Directory.Exists(Path.Combine(app, "node_modules")) && !File.Exists(Path.Combine(app, "index.js")), "nothing of Node brought in");
             Assert.True(await File.ReadAllTextAsync(Path.Combine(lib.Data, "keep.txt")) == "mine", "the data left alone");

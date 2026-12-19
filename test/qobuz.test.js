@@ -24,7 +24,6 @@ const { haveFfmpeg, makeLibrary, probe } = require("./fixtures");
 const { FakeHousehold } = require("./fake-sonos");
 const { FakeQobuz } = require("./fake-qobuz");
 const { signIn } = require("./auth-helper");
-const { Browser, findBrowser } = require("./browser-harness");
 
 const skip = !haveFfmpeg() && "ffmpeg is not installed";
 const PORT = ports.port(), B = "http://127.0.0.1:" + PORT;
@@ -256,177 +255,11 @@ test("Qobuz: sign in, the library, playing with reports, transient albums", { sk
 
     // Removed from the favourites on the album's page (v0.7.3): the page
     // closes and the tile is off the Library wall at once.
-    await t.test("the page: Remove from Qobuz favourites closes the album and takes its tile off the wall", { skip: !findBrowser() && !process.env.CI && "no Chromium or Chrome (set CHROME_PATH)" }, async () => {
-      await api("qobuz/favorite", { album_id: "1003" });
-      const b = await Browser.launch({ width: 390, height: 844 });
-      let r, held, after;
-      // Qobuz's answer to the removal held back: the page is seen before it,
-      // then timed from it (a busy machine's round trip isn't the page's).
-      const release = qobuz.hold("favorite/delete");
-      try {
-        const page = await b.page(B + "/", { cookies: [{ name: "musicd_session", value: token, url: B }] });
-        r = await page.eval(`(async () => {
-          const sleep = ms => new Promise(r => setTimeout(r, ms));
-          const $ = id => document.getElementById(id);
-          const until = async (f, ms = 8000) => { const t0 = Date.now(); for (;;) { const v = f(); if (v) return v; if (Date.now() - t0 > ms) return null; await sleep(50); } };
-          const out = {};
-          await until(() => document.querySelector("#home-view .album"));
-          window.__showLibraryWall();
-          const tile = await until(() => [...document.querySelectorAll("#album-grid .album")].find(t => t.querySelector(".album-title").textContent === "Q Other"));
-          out.on_wall = !!tile;
-          tile.click();
-          const modal = $("album-modal");
-          await until(() => !modal.classList.contains("hidden") && $("modal-title").textContent === "Q Other");
-          const item = await until(() => [...modal.querySelectorAll(".overflow-menu .sel-menu-item")].find(x => x.textContent === "Remove from Qobuz favourites"));
-          out.why = await until(() => $("modal-why-note") && $("modal-why-note").textContent);
-          // When the page closed and the tile went, noted as they happen.
-          const seen = window.__removed = {};
-          (async () => {
-            await until(() => modal.classList.contains("hidden"), 60000); seen.closed = Date.now();
-            await until(() => ![...document.querySelectorAll("#album-grid .album")].some(t => t.querySelector(".album-title").textContent === "Q Other"), 60000); seen.gone = Date.now();
-            seen.wall_shown = !$("album-grid").classList.contains("hidden");
-          })();
-          item.click();
-          return out;
-        })()`);
-        // The removal at Qobuz, waiting: the page is still open.
-        await until(() => qobuz.parked["favorite/delete"] >= 1);
-        // A window: while Qobuz hasn't answered, the page must stay as it is.
-        await sleep(300);
-        held = await page.eval(`({ open: !document.getElementById("album-modal").classList.contains("hidden"), closed: !!window.__removed.closed })`);
-        const t0 = Date.now();
-        release();
-        after = await page.eval(`(async () => { const t0 = Date.now(); while (!window.__removed.gone && Date.now() - t0 < 30000) await new Promise(r => setTimeout(r, 50)); return window.__removed; })()`);
-        after.closed_in_ms = after.closed ? after.closed - t0 : null;
-        after.gone_in_ms = after.gone ? after.gone - t0 : null;
-        assert.deepEqual(page.errors, []);
-      } finally { release(); await b.close(); }
-      assert.equal(r.on_wall, true, "a favourite is on the Library wall");
-      assert.match(r.why, /^In your library as a Qobuz favourite/, r.why);
-      assert.deepEqual(held, { open: true, closed: false }, "open until Qobuz has answered");
-      assert.ok(after.closed_in_ms != null && after.closed_in_ms < 2000, "the page closed " + after.closed_in_ms + " ms after Qobuz answered");
-      assert.ok(after.gone_in_ms != null && after.gone_in_ms < 2000, "the tile was gone " + after.gone_in_ms + " ms after Qobuz answered");
-      assert.equal(after.wall_shown, true);
-      assert.equal(qobuz.favourites.has("1003"), false, "and it is gone from Qobuz itself");
-    });
 
-    await t.test("the browser on the page: an album grid, + / ✓ on the covers, a tap opens the album's page", { skip: !findBrowser() && !process.env.CI && "no Chromium or Chrome (set CHROME_PATH)" }, async () => {
-      const b = await Browser.launch({ width: 390, height: 844 });
-      let r;
-      try {
-        const page = await b.page(B + "/", { cookies: [{ name: "musicd_session", value: token, url: B }] });
-        r = await page.eval(`(async () => {
-          const sleep = ms => new Promise(r => setTimeout(r, ms));
-          const $ = id => document.getElementById(id);
-          const until = async (f, ms = 8000) => { const t0 = Date.now(); for (;;) { const v = f(); if (v) return v; if (Date.now() - t0 > ms) return null; await sleep(50); } };
-          const out = {};
-          await until(() => !$("qobuz-toggle").classList.contains("hidden"));
-          $("qobuz-toggle").click();
-          await until(() => !$("qobuz-overlay").classList.contains("hidden"));
-          document.querySelector('#qobuz-tabs [data-qtab="best-sellers"]').click();
-          const list = $("qobuz-nr-list");
-          await until(() => list.querySelectorAll(".album.qobuz-tile").length >= 3);
-          out.grid = list.classList.contains("album-grid");
-          const tiles = [...list.querySelectorAll(".album.qobuz-tile")];
-          out.tiles = tiles.map(t => t.querySelector(".album-title").textContent + " | " + t.querySelector(".album-artist").textContent + " | " + t.querySelector(".qobuz-tile-fav").textContent);
-          out.art = tiles.every(t => t.querySelector(".album-art-wrap img"));
-          out.columns = getComputedStyle(list).gridTemplateColumns.split(" ").length;
-          const other = tiles.find(t => t.querySelector(".album-title").textContent === "Q Other");
-          other.click();
-          const modal = $("album-modal");
-          await until(() => !modal.classList.contains("hidden") && $("modal-title").textContent === "Q Other");
-          out.page_title = $("modal-title").textContent;
-          out.under = $("qobuz-overlay").classList.contains("is-under");
-          out.page_above = parseInt(getComputedStyle(modal).zIndex) > parseInt(getComputedStyle($("qobuz-overlay")).zIndex);
-          await until(() => modal.querySelectorAll(".overflow-menu .sel-menu-item").length);
-          out.page_menu = [...modal.querySelectorAll(".overflow-menu .sel-menu-item")].map(b => b.textContent);
-          modal.querySelector("[data-close]").click();
-          await until(() => modal.classList.contains("hidden"));
-          await until(() => !$("qobuz-overlay").classList.contains("is-under") && !$("qobuz-overlay").classList.contains("hidden"));
-          out.back_on_top = !$("qobuz-overlay").classList.contains("is-under") && !$("qobuz-overlay").classList.contains("hidden");
-          out.tiles_kept = list.querySelectorAll(".album.qobuz-tile").length;
-          return out;
-        })()`);
-        assert.deepEqual(page.errors, []);
-      } finally { await b.close(); }
-      assert.equal(r.grid, true, "the album grid the rest of the UI draws");
-      assert.equal(r.columns, 3, "three columns on a phone");
-      assert.deepEqual(r.tiles.sort(), ["Q Album | Q Artist | ✓", "Q Hi-Res | Q Artist | +", "Q Other | Someone Else | +", "Whitney | Whitney Houston | +"]);
-      assert.equal(r.art, true);
-      assert.equal(r.page_title, "Q Other", "a tap opens the album's own page");
-      assert.equal(r.under, true); assert.equal(r.page_above, true, "over the browser");
-      assert.ok(r.page_menu.includes("Add to Qobuz favourites"), "the ⋯ menu offers the Qobuz favourite: " + r.page_menu.join(", "));
-      assert.equal(r.back_on_top, true, "closed, the browser is back where it was");
-      assert.equal(r.tiles_kept, 4);
-    });
 
     // The search from Home (v0.6.24): Qobuz's albums as tiles of the results,
     // its artists as chips, an album's page from a tile, the artist's albums
     // in the Qobuz browser from a chip.
-    await t.test("the search from Home asks Qobuz: tiles, artist chips, the album's page", { skip: !findBrowser() && !process.env.CI && "no Chromium or Chrome (set CHROME_PATH)" }, async () => {
-      const b = await Browser.launch({ width: 390, height: 844 });
-      let r;
-      try {
-        const page = await b.page(B + "/", { cookies: [{ name: "musicd_session", value: token, url: B }] });
-        r = await page.eval(`(async () => {
-          const sleep = ms => new Promise(r => setTimeout(r, ms));
-          const $ = id => document.getElementById(id);
-          const until = async (f, ms = 10000) => { const t0 = Date.now(); for (;;) { const v = f(); if (v) return v; if (Date.now() - t0 > ms) return null; await sleep(50); } };
-          const out = {};
-          await until(() => typeof window.__runSearch === "function" && window.__serviceBrowsers && window.__serviceBrowsers.qobuz);
-          await until(() => document.querySelector("#home-random .album, #home-today .album"));   // Home painted, as a person finds it
-          // First an artist nowhere in the library: Qobuz alone answers, under no "No matches" banner.
-          window.__runSearch("Whitney");
-          const w0 = await until(() => document.querySelector(".ext-search-wrap"));
-          out.catalogue_only = w0 ? [...w0.querySelectorAll(".album.qobuz-tile .album-title")].map(t => t.textContent) : null;
-          out.catalogue_banner = !$("banner") || $("banner").classList.contains("hidden") ? "" : $("banner").textContent;
-          out.catalogue_grid_shown = !!(w0 && w0.querySelector(".album.qobuz-tile") && w0.querySelector(".album.qobuz-tile").offsetParent);   // on screen
-          { const tile = w0 && w0.querySelector(".album.qobuz-tile"); const g = w0 && w0.parentElement;
-            out.dbg = tile ? { gridId: g.id, gridClass: g.className, gridDisp: getComputedStyle(g).display, tileDisp: getComputedStyle(tile).display, tileRect: tile.getBoundingClientRect().height, hiddenAncestor: (() => { let e = tile; while (e) { if (getComputedStyle(e).display === "none") return e.id || e.className; e = e.parentElement; } return null; })() } : null; }
-          window.__runSearch("Someone Else");
-          const wrap = await until(() => document.querySelector(".ext-search-wrap") && document.querySelector(".ext-search-wrap .qobuz-artist-chip") && [...document.querySelectorAll(".ext-search-wrap .qobuz-artist-chip")].some(c => c.textContent === "Someone Else") && document.querySelector(".ext-search-wrap"));
-          if (!wrap) return { no_wrap: true };
-          out.headers = [...wrap.querySelectorAll(".search-section-header")].map(h => h.textContent);
-          out.tiles = [...wrap.querySelectorAll(".album.qobuz-tile")].map(t => t.querySelector(".album-title").textContent + " | " + t.querySelector(".qobuz-tile-fav").textContent);
-          out.chips = [...wrap.querySelectorAll(".ext-search-artists .qobuz-artist-chip")].map(c => c.textContent);
-          wrap.querySelector(".album.qobuz-tile").click();
-          const modal = $("album-modal");
-          await until(() => !modal.classList.contains("hidden") && $("modal-title").textContent === "Q Other");
-          out.page_title = $("modal-title").textContent;
-          out.overlay_hidden = $("qobuz-overlay").classList.contains("hidden");
-          modal.querySelector("[data-close]").click();
-          await until(() => modal.classList.contains("hidden"));
-          out.results_kept = !!document.querySelector(".ext-search-wrap .album.qobuz-tile");
-          out.kept_dbg = { wraps: document.querySelectorAll(".ext-search-wrap").length, grid_kids: document.getElementById("album-grid").children.length, grid_hidden: document.getElementById("album-grid").classList.contains("hidden"), active: window.__searchActive && window.__searchActive(), home: !document.getElementById("home-view").classList.contains("hidden"), input: document.getElementById("search-input").value };
-          wrap.querySelector(".ext-search-artists .qobuz-artist-chip").click();
-          await until(() => !$("qobuz-overlay").classList.contains("hidden") && !$("qobuz-artist-head").classList.contains("hidden"));
-          out.artist_head = ($("qobuz-artist-head").textContent || "").includes("Artist A");   // the fake's artist page
-          // The Library wall's filter asks the services too: letters no album here starts with.
-          $("qobuz-overlay-close").click(); await until(() => $("qobuz-overlay").classList.contains("hidden"));
-          $("topbar-back").click(); await until(() => !$("home-view").classList.contains("hidden"));
-          $("home-library-title").click(); await until(() => document.querySelector(".topbar #library-controls:not(.hidden) .lib-filter-btn"));
-          document.querySelector(".topbar .lib-filter-btn").click(); await until(() => document.querySelector(".topbar .lib-filter-input"));
-          const lf = document.querySelector(".topbar .lib-filter-input");
-          lf.value = "Whit"; lf.dispatchEvent(new Event("input", { bubbles: true }));
-          const lw = await until(() => document.querySelector("#album-grid .ext-search-wrap .album.qobuz-tile"));
-          out.library_filter = lw ? { title: lw.querySelector(".album-title").textContent, library_rows: document.querySelectorAll("#album-grid > .album").length } : null;
-          return out;
-        })()`);
-        assert.deepEqual(page.errors, []);
-      } finally { await b.close(); }
-      assert.deepEqual(r.catalogue_only, ["Whitney"], "an album only the catalogue has is found from Home");
-      assert.equal(r.catalogue_banner, "", "and no 'No matches' banner stays");
-      assert.equal(r.catalogue_grid_shown, true, JSON.stringify(r.dbg));
-      assert.ok(!r.no_wrap, "Qobuz answered the search");
-      assert.ok(r.headers.includes("Qobuz"), r.headers.join(", "));
-      assert.deepEqual(r.tiles, ["Q Other | +"], "its album as a tile, the favourite as +");
-      assert.deepEqual(r.chips, ["Someone Else"], "its artist as a chip");
-      assert.equal(r.page_title, "Q Other", "a tap opens the album's own page");
-      assert.equal(r.overlay_hidden, true, "over the results, not the Qobuz browser");
-      assert.equal(r.results_kept, true, "closed, the results are still there: " + JSON.stringify(r.kept_dbg));
-      assert.equal(r.artist_head, true, "the chip opens the artist's albums in the Qobuz browser");
-      assert.deepEqual(r.library_filter, { title: "Whitney", library_rows: 0 }, "the Library wall's filter brings the services' albums too");
-    });
 
     // Rescan library (v0.6.24): the folder, then the services signed in with
     // the import on — a favourite added on Qobuz is in the library afterwards.

@@ -8,7 +8,7 @@ namespace Mandarin.Tests;
 /// DSP (Stage 3): the shared biquad maths, the headroom rule, what a setting becomes as ffmpeg filters
 /// and in a renderer's plan — and, with ffmpeg, a tone through the chain measured: a −6 dB band at its
 /// frequency takes 6 dB off, and the preamp is what the bands need. The biquad maths is the page's own
-/// (public/biquad.js, run here in Chromium, the browser it is written for); the filters and plans the
+/// (test/biquad.js, run here in Chromium, the browser it is written for); the filters and plans the
 /// server's (Playback/Dsp.cs, StreamPlans.cs), asked through `mandarin-server score`
 /// (test/dsp.test.js, in C#).
 /// </summary>
@@ -24,7 +24,7 @@ public sealed partial class DspTests
             Browser.Need();
             var o = new PageBiquad { b = await Browser.Launch() };
             o.p = await o.b.Page("about:blank");
-            await o.p.Eval(await File.ReadAllTextAsync(Path.Combine(ServerProcess.Root, "public", "biquad.js")));
+            await o.p.Eval(await File.ReadAllTextAsync(Path.Combine(ServerProcess.Root, "test", "biquad.js")));
             return o;
         }
         // An expression with Biquad in scope: its value.

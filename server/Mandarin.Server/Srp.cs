@@ -1,4 +1,4 @@
-// Srp.cs — the server's half of SRP-6a, as public/srp.js does it (RFC 5054's
+// Srp.cs — the server's half of SRP-6a, as test/srp.js does it (RFC 5054's
 // 2048-bit group, SHA-256). The page, the Android app (Srp.kt) and this must
 // agree to the byte: test/Mandarin.Tests/SrpTests.cs checks this one against
 // test/srp-vector.json through `mandarin-server --srp-vector`.

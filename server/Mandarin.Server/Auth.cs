@@ -4,7 +4,7 @@
 // No cloud: the account lives in the server's database, made on first run from
 // a device on the home network; until it exists the server serves nothing but
 // the page that makes it, unless it is used without one (Auth.Open.cs).
-// Signing in is SRP (Srp.cs, public/srp.js): the password never crosses the
+// Signing in is SRP (Srp.cs, test/srp.js): the password never crosses the
 // network. Each signed-in browser, app or wall
 // display is a device with its own random token, only its hash stored;
 // browsers carry it in an HttpOnly cookie, the Android app as a bearer token.
@@ -16,7 +16,6 @@ using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
-using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Data.Sqlite;
 
 namespace Mandarin.Server;
@@ -31,9 +30,9 @@ internal static partial class Auth
     private const long ReauthMs = 5 * 60 * 1000;
     private const int MinIterations = 1000;
 
-    private static readonly HashSet<string> Open = ["/api/health", "/login", "/login.html", "/login.js", "/login-theme.js", "/srp.js", "/manifest.json",
-        "/favicon.ico", "/apple-touch-icon.png", "/server-info"];
-    private static bool IsOpen(string p) => Open.Contains(p) || p.StartsWith("/api/auth/", StringComparison.Ordinal) || p.StartsWith("/icons/", StringComparison.Ordinal);
+    // No page (item 652): its sign-in page and files are gone; / says to use the app (Pages.NotThere.cs).
+    private static readonly HashSet<string> Open = ["/", "/api/health", "/server-info"];
+    private static bool IsOpen(string p) => Open.Contains(p) || p.StartsWith("/api/auth/", StringComparison.Ordinal);
     private static bool IsMedia(string p) => p.StartsWith("/stream/", StringComparison.Ordinal) || p.StartsWith("/api/image/", StringComparison.Ordinal);
 
     private static long Now => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -192,31 +191,9 @@ internal static partial class Auth
         // A browser's change with its cookie from anything but the server's own page (item 363): turned away.
         if (dev != null && CookieFromElsewhere(ctx) is { } elsewhere) { await Error(ctx, 403, elsewhere); return; }
         if (dev != null || open) { ctx.Items[SignedIn] = true; await next(); return; }
-        bool page = ctx.Request.Method == "GET" && !p.StartsWith("/api/", StringComparison.Ordinal) && !IsMedia(p)
-            && !System.Text.RegularExpressions.Regex.IsMatch(p, @"\.(js|css|png|jpe?g|svg|ico|woff2?|json|map)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-        if (page)
-        {
-            ctx.Response.StatusCode = 302;
-            ctx.Response.Headers["X-Mandarin-Answered"] = "C#";
-            ctx.Response.Headers.Location = "/login?next=" + Js.EncodeURIComponent(OriginalUrl(ctx));
-            return;
-        }
         await (ctx.Items[OpenRefused] is string why ? Error(ctx, 403, why) : Json(ctx, 401, acct != null
             ? new JsonObject { ["error"] = "Sign in to Mandarin", ["sign_in_required"] = true }
             : new JsonObject { ["error"] = "Create the Mandarin account first", ["setup_required"] = true }));
-    }
-
-    // The address as asked for: the path and query as they came, a proxy's
-    // whole-address form ("GET http://host:3500/…", the Android app's relay)
-    // made the usual path.
-    private static string OriginalUrl(HttpContext ctx)
-    {
-        var raw = ctx.Features.Get<IHttpRequestFeature>()?.RawTarget ?? (ctx.Request.Path + ctx.Request.QueryString).ToString();
-        if (raw.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || raw.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
-        {
-            if (Uri.TryCreate(raw, UriKind.Absolute, out var u)) raw = u.PathAndQuery;
-        }
-        return raw;
     }
 
     // ------------------------------------------------------------ the routes

@@ -27,62 +27,12 @@ const { spawnSync } = require("child_process");
 const { makeLibrary, haveFfmpeg, gen, pdf } = require("./fixtures");
 const { signIn } = require("./auth-helper");
 const { scanned } = require("./scanned");
-const { Browser, findBrowser } = require("./browser-harness");
 
 const FFMPEG = process.env.FFMPEG_PATH || "ffmpeg";
 const havePoppler = () => spawnSync("pdftoppm", ["-v"]).status === 0;
 const skip = require("./server").built()
   || (!haveFfmpeg() && "ffmpeg is not installed") || (!havePoppler() && !process.env.CI && "poppler (pdftoppm) is not installed");
 const PORT = ports.port(), B = "http://127.0.0.1:" + PORT;
-
-const DRIVER = `(async () => {
-  const sleep = ms => new Promise(r => setTimeout(r, ms));
-  const $ = id => document.getElementById(id);
-  const until = async (f, ms = 15000) => { const t0 = Date.now(); for (;;) { const v = f(); if (v) return v; if (Date.now() - t0 > ms) return null; await sleep(30); } };
-  const shown = el => !!el && !el.classList.contains("hidden") && getComputedStyle(el).display !== "none";
-  const box = el => { const b = el.getBoundingClientRect(); return { l: Math.round(b.left), t: Math.round(b.top), r: Math.round(b.right), b: Math.round(b.bottom) }; };
-  const out = {};
-  await until(() => document.querySelector("#home-view .album"));
-  const albums = (await (await fetch("/api/library/albums?sort=album")).json()).albums;
-  window.__openAlbum(albums.find(a => a.title === "Hi Res"), {});
-  // The album's details in (a booklet would be offered with them), then a frame.
-  await until(() => document.querySelector("#modal-actions .overflow-wrap .overflow-btn") && $("modal-total").textContent);
-  await new Promise(r => requestAnimationFrame(r));
-  out.hires_book = shown($("modal-booklet"));
-  window.__openAlbum(albums.find(a => a.title === "Album One"), {});
-  out.book_shown = !!(await until(() => shown($("modal-booklet"))));
-  out.art = box(document.querySelector("#album-modal .modal-art"));
-  out.book = box($("modal-booklet"));
-  // The source badge shows only with a streaming service connected, and the rate only for some
-  // files: both shown here to see where the source badge sits, with the rate and without it.
-  const src = $("modal-source"), q = $("modal-quality"), qWas = [q.className, q.textContent];
-  src.className = "album-source qobuz";
-  q.className = "album-quality"; q.textContent = "24/96";
-  out.source = box(src);
-  out.quality = box(q);
-  q.className = "album-quality hidden";
-  out.source_alone = box(src);
-  [q.className, q.textContent] = qWas;
-  out.book_label = $("modal-booklet").getAttribute("aria-label");
-  $("modal-booklet").click();
-  await until(() => document.querySelectorAll(".sheet-row").length >= 2);
-  out.rows = [...document.querySelectorAll(".sheet-row")].map(b => b.textContent);
-  [...document.querySelectorAll(".sheet-row")].find(b => b.textContent.startsWith("Booklet ·")).click();
-  const viewer = await until(() => shown($("booklet-viewer")) && $("booklet-viewer"));
-  const first = await until(() => { const i = viewer && viewer.querySelector(".booklet-page"); return i && i.complete && i.naturalWidth > 0 && i; });
-  out.viewer = viewer ? {
-    title: viewer.querySelector(".booklet-title").textContent,
-    count: viewer.querySelector(".booklet-count").textContent,
-    pages: viewer.querySelectorAll(".booklet-page").length,
-    first_drawn: first ? first.naturalWidth : 0,
-    asks_width: first ? /[?&]w=\\d+/.test(first.src) : false,
-    covers_album: box(viewer).t <= out.art.t && box(viewer).b >= out.art.b
-  } : null;
-  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-  await until(() => !shown($("booklet-viewer")));
-  out.after_escape = { viewer: shown($("booklet-viewer")), album: !$("album-modal").classList.contains("hidden") };
-  return out;
-})()`;
 
 /* A JPEG's width and height, and its average colour in the middle. */
 function look(jpg) {
@@ -161,33 +111,6 @@ test("an album's booklets: found, their pages drawn by the C# server, nothing el
     assert.equal((await page(albumOne.offset, "0123456789abcdef", 1, 480)).status, 404, "an id made up");
     assert.equal((await page(albumOne.offset, "../../etc/passwd", 1, 480)).status, 404, "a path for an id");
     assert.equal((await fetch(`${B}/api/booklet/page?offset=${albumOne.offset}&id=${booklet.id}&page=1&w=480`)).status, 401, "signed in only");
-  });
-
-  await t.test("in a browser at a phone's size: the book on the cover, its pages, Escape", { skip: !findBrowser() && !process.env.CI && "no Chromium or Chrome (set CHROME_PATH)" }, async () => {
-    const b = await Browser.launch({ width: 390, height: 844 });
-    let r;
-    try {
-      const pg = await b.page(B + "/", { cookies: [{ name: "musicd_session", value: token, url: B }], touch: true });
-      r = await pg.eval(DRIVER);
-      assert.deepEqual(pg.errors, []);
-    } finally { await b.close(); }
-    assert.equal(r.hires_book, false, "no booklet, no book");
-    assert.equal(r.book_shown, true, "Album One's book");
-    assert.equal(r.book_label, "2 booklets");
-    assert.ok(Math.abs(r.book.r - (r.art.r - 8)) <= 2 && Math.abs(r.book.b - (r.art.b - 8)) <= 2, "bottom right of the cover: " + JSON.stringify(r));
-    // The service's mark at the cover's top right, the page's proportion (item 565: 28 of a 275 sleeve, 8 in; it was
-    // bottom left), with a rate or without. The rate is a line of the album's head (item 28), centred under the cover (item 349).
-    const side = r.art.r - r.art.l, inset = side * 8 / 275, chip = side * 28 / 275;
-    assert.ok(r.quality.t >= r.art.b, "the rate off the cover, under it: " + JSON.stringify(r));
-    for (const m of [r.source, r.source_alone]) {
-      assert.ok(Math.abs(m.r - (r.art.r - inset)) <= 1.5 && Math.abs(m.t - (r.art.t + inset)) <= 1.5, "the service's mark at the top right: " + JSON.stringify(r));
-      assert.ok(Math.abs(m.r - m.l - chip) <= 1.5, "in the page's proportion: " + JSON.stringify(r));
-    }
-    assert.ok(r.source.b < r.book.t, "clear of the book: " + JSON.stringify(r));
-    assert.deepEqual(r.rows, ["Booklet · 2 pages", "Inlay · 1 page"]);
-    assert.deepEqual(r.viewer && { ...r.viewer, first_drawn: r.viewer.first_drawn > 0 },
-      { title: "Booklet", count: "1 / 2", pages: 2, first_drawn: true, asks_width: true, covers_album: true });
-    assert.deepEqual(r.after_escape, { viewer: false, album: true }, "Escape closes the booklet, not the album");
   });
 
   await t.test("a booklet changed on disk has a new id, so its pages are drawn afresh", async () => {

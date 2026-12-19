@@ -11,7 +11,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { execFileSync } = require("child_process");
-const SRP = require("../public/srp");
+const SRP = require("./srp");
 const { built, BIN } = require("./server");
 const { score } = require("./score");
 const { signIn, post, USER, PASS } = require("./auth-helper");
@@ -187,27 +187,3 @@ test("a speaker unsigned: a cover it was never handed is turned away, as from an
   }
 });
 
-test("every browser gets the page and its stylesheet as they are on disk, an Android app older than v1.1.0 too", { timeout: 30000 }, async () => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "musicd-ua-"));
-  const { srv } = await startServer(path.join(tmp, "data"));
-  try {
-    const token = await signIn(B);
-    const page = async (ua) => (await fetch(B + "/", { headers: { Authorization: "Bearer " + token, "User-Agent": ua } })).text();
-    const css = async (ua) => (await fetch(B + "/style.css", { headers: { Authorization: "Bearer " + token, "User-Agent": ua } })).text();
-
-    // Desktop browsers, Chrome on Android, the iPhone home-screen app, and the Android app's old WebView (its own page
-    // and stylesheet went with item 646) get the files exactly as they are on disk.
-    const pub = path.join(__dirname, "..", "public");
-    for (const ua of [
-      "Mozilla/5.0 (Linux; Android 15; wv) Chrome/130 Mobile Safari/537.36 MusicDAndroid/0.2.1",
-      "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15",
-      "Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36",
-      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148"
-    ]) {
-      assert.equal(await page(ua), fs.readFileSync(path.join(pub, "index.html"), "utf8"), "index.html unchanged for " + ua);
-      assert.equal(await css(ua), fs.readFileSync(path.join(pub, "style.css"), "utf8"), "style.css unchanged for " + ua);
-    }
-  } finally {
-    await srv.stop();
-  }
-});

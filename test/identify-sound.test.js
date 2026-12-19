@@ -235,12 +235,10 @@ test("no key, a key refused, AcoustID busy or not reached: skipped quietly, the 
   }
 });
 
-test("no API Keys page, on the web or in the app (item 494); a key saved kept through a sealed backup", { skip: rules, timeout: 120000 }, async () => {
+test("no API Keys page in the app (item 494); a key saved kept through a sealed backup", { skip: rules, timeout: 120000 }, async () => {
   // AcoustID's and FanArt.tv's keys Mandarin's own since item 491, Discogs gone with the labels (item 492), Last.fm's
   // shared secret with scrobbling (item 493) and its key with the similar lists (item 494): nothing left to ask for.
   const root = path.join(__dirname, "..");
-  const html = fs.readFileSync(path.join(root, "public", "index.html"), "utf8");
-  for (const gone of ['data-pane="metadata"', "settings-keys", "lastfm-key", "API Keys"]) assert.ok(!html.includes(gone), gone);
   const kt = fs.readFileSync(path.join(root, "android", "core", "src", "main", "kotlin", "com", "musicd", "server", "client", "Settings.kt"), "utf8");
   assert.doesNotMatch(kt, /ApiKeySpec|API Keys/);
 

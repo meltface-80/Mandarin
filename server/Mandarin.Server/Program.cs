@@ -7,7 +7,7 @@
 // environment (Config.cs). See server/README.md.
 //
 //   PORT                 the port Mandarin is reached on (3500)
-//   MANDARIN_APP_DIR     where the page is (public/; found by itself)
+//   MANDARIN_APP_DIR     where the install's files are (package.json, sq-tool/; found by itself)
 using System.Net;
 using Mandarin.Server;
 
@@ -211,8 +211,6 @@ app.Use((ctx, next) => Auth.Gate(ctx, () => next(ctx)));
 // SQ-tool (SqTool.cs, item 288): its own page and server, at /sq-tool/, behind the gate.
 SqTool.Use(app, appDir, dataDir);
 
-// The page and its files (Pages.cs), behind the gate as before.
-Pages.Use(app, Path.Combine(appDir, "public"));
 // The library (Library.cs): read from the copy held here (Library.State.cs).
 Library.Use(app);
 // Covers (Images.cs).
@@ -228,15 +226,13 @@ Downloads.Use(app);
 // Routes are chosen only after that: the static files step aside for any
 // request a route has already matched, and the catch-all below matches all.
 app.UseRouting();
-// A deep link, the page for any address it opens, once no route here took it (v0.8.48, Pages.cs).
-Pages.UseDeepLinks(app);
 
 // Which server answered (Server.cs), and the account's routes (Auth.cs).
 Routes.Map(app, version);
 Auth.Map(app);
 
-// What no route took is not there, as Express said it (Pages.NotThere.cs).
-// Under a catch-all pattern, so a deep link still takes the page first (Pages.cs Unclaimed).
+// What no route took is not there, as Express said it (Pages.NotThere.cs). Mandarin has no page (item 652): it is used
+// from its Android app, and a browser at its address is told so.
 app.MapFallback("/{**catch-all}", Pages.NotThere);
 
 // Restart and Shut down from Settings (PowerRoutes.cs).

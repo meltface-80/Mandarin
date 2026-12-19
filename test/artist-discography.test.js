@@ -18,7 +18,6 @@ const path = require("path");
 const { haveFfmpeg, makeLibrary } = require("./fixtures");
 const { FakeQobuz } = require("./fake-qobuz");
 const { signIn } = require("./auth-helper");
-const { Browser, findBrowser } = require("./browser-harness");
 
 const skip = !haveFfmpeg() && "ffmpeg is not installed";
 const PORT = ports.port(), B = "http://127.0.0.1:" + PORT;
@@ -84,30 +83,6 @@ test("item 522: the default service's albums of an artist, after the library's",
     assert.equal((await discography()).albums.length, 3);
     assert.equal(qobuz.calls["artist/get"], asked, "kept: Qobuz not asked again");
 
-    if (findBrowser()) {
-      const b = await Browser.launch({ width: 390, height: 844 });
-      try {
-        const page = await b.page(B + "/", { cookies: [{ name: "musicd_session", value: token, url: B }], touch: true });
-        const seen = await page.eval(`(async () => {
-          const sleep = ms => new Promise(r => setTimeout(r, ms));
-          const until = async (fn, ms = 15000) => { const t0 = Date.now(); while (!fn()) { if (Date.now() - t0 > ms) throw new Error("timed out"); await sleep(50); } };
-          await until(() => document.querySelector("#home-view .album"));
-          const grid = document.getElementById("album-grid");
-          window.__showArtistAlbums("Artist A");
-          const heads = () => [...grid.querySelectorAll(":scope > .artist-section-header")];
-          await until(() => heads().some(h => h.textContent === "More on Qobuz"));
-          const more = heads().find(h => h.textContent === "More on Qobuz");
-          const tiles = [];
-          for (let el = more.nextElementSibling; el && !el.classList.contains("artist-section-header") && !el.classList.contains("artist-tail"); el = el.nextElementSibling) tiles.push(el.textContent);
-          return { heads: heads().map(h => h.textContent), tiles, disc: more.classList.contains("artist-disc") };
-        })()`);
-        assert.deepEqual(page.errors, []);
-        assert.deepEqual(seen.heads.slice(0, 2), ["Albums", "More on Qobuz"], JSON.stringify(seen.heads));
-        assert.equal(seen.tiles.length, 3);
-        ["Second Wind", "Album One (Live)", "Third Way"].forEach((t, i) => assert.ok(seen.tiles[i].includes(t), seen.tiles[i]));
-        assert.ok(seen.disc, "on the Discography tab");
-      } finally { await b.close(); }
-    }
 
     assert.equal((await api("settings/default-service", { service: "" })).service, "");
     assert.deepEqual((await discography()).albums, []);

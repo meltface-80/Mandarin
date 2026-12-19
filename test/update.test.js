@@ -5,9 +5,7 @@
  * offers a newer release (its bundle, and the program of that version, built
  * here as 9.9.9); and one Update must bring the server back up as that
  * version — the whole library there at once, an album's edit kept, no scan
- * from scratch, the data directory left alone. Through the page where a
- * browser is at hand: the server's own update, offered and started there,
- * and the page loaded again once the server is back.
+ * from scratch, the data directory left alone.
  *
  * Since v0.9.0 (stage 7 part 6) on the C# server alone (Admin/Updater.cs:
  * the program put in place and started again in the same process,
@@ -28,7 +26,6 @@ const crypto = require("crypto");
 const { execFileSync, spawnSync } = require("child_process");
 const { haveFfmpeg, makeLibrary, stopServer } = require("./fixtures");
 const { signIn } = require("./auth-helper");
-const { Browser, findBrowser } = require("./browser-harness");
 const { start, built, BIN } = require("./server");
 
 const ROOT = path.join(__dirname, "..");
@@ -61,12 +58,11 @@ function nextProgram(tmp) {
   return path.join(out, "mandarin-server");
 }
 
-/* An install apart from this checkout: the pages, package.json, and a copy of the program, which the server runs from. */
+/* An install apart from this checkout: package.json and a copy of the program, which the server runs from. */
 function install(tmp) {
   const app = path.join(tmp, "app");
   fs.mkdirSync(app);
   fs.copyFileSync(path.join(ROOT, "package.json"), path.join(app, "package.json"));
-  fs.cpSync(path.join(ROOT, "public"), path.join(app, "public"), { recursive: true });
   const bin = path.join(app, "server", "bin", "mandarin-server");
   fs.mkdirSync(path.dirname(bin), { recursive: true });
   fs.copyFileSync(BIN, bin);
@@ -87,7 +83,7 @@ test("Check for updates installs the newer release and restarts into it, library
   // The release, as release.yml makes one: the bundle (musicd-server/ at the top), and the program for each machine with its sums.
   const top = path.join(tmp, "bundle", "musicd-server");
   fs.mkdirSync(top, { recursive: true });
-  fs.cpSync(path.join(ROOT, "public"), path.join(top, "public"), { recursive: true });
+  fs.copyFileSync(path.join(ROOT, "README.md"), path.join(top, "README.md"));
   const cur = require("../package.json").version;
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
   fs.writeFileSync(path.join(top, "package.json"), JSON.stringify(Object.assign(pkg, { version: NEXT }), null, 2));
@@ -145,31 +141,8 @@ test("Check for updates installs the newer release and restarts into it, library
   // What the page reads when Settings opens (v0.9.1, the audit's T1): what the check found, kept.
   assert.deepEqual(await api("update/status"), st);
 
-  // Through the page where a browser is at hand (v0.7.3): the server's own update, offered, started by Update, its
-  // progress shown, and the page loaded again once the server is back on the new version. (The Android app's update
-  // rode along here until item 646: the app updates itself now.)
-  if (findBrowser() || process.env.CI) {
-    const b = await Browser.launch({ width: 390, height: 844 });
-    try {
-      const page = await b.page(`${srv.base}/`, { cookies: [{ name: "musicd_session", value: auth.Authorization.slice(7), url: srv.base }] });
-      const r = await page.eval(`(async () => {
-        const sleep = ms => new Promise(r => setTimeout(r, ms));
-        const until = async (f, ms = 20000) => { const t0 = Date.now(); for (;;) { const v = f(); if (v) return v; if (Date.now() - t0 > ms) return null; await sleep(50); } };
-        const out = {};
-        out.offered = await until(() => document.getElementById("update-toast").classList.contains("open") && document.getElementById("update-text").textContent);
-        window.__beforeUpdate = true;   // gone once the page is loaded again
-        document.getElementById("update-now").click();
-        out.busy = await until(() => document.getElementById("update-actions").classList.contains("busy"), 5000);
-        return out;
-      })()`);
-      assert.equal(r.offered, `v${NEXT} available (you have v${cur})`);
-      assert.equal(r.busy, true, "Update started: its progress shown");
-      const h = await until(async () => { const x = await api("health"); return x.version === NEXT && x; }, 60000);
-      assert.equal(h.ok, true);
-      const reloaded = await until(() => page.eval(`!window.__beforeUpdate && document.readyState === "complete"`), 30000);
-      assert.equal(reloaded, true, "the page loaded again once the server was back on the new version");
-    } finally { await b.close(); }
-  } else {
+  // Update, as the app's Settings → Updates asks it (the page that drove it here went in item 652).
+  {
     const applied = await api("update/apply", true);
     assert.equal(applied.ok, true);
   }

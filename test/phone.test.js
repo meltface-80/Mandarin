@@ -37,7 +37,7 @@ test("the phone is a zone", { skip, timeout: 60000 }, async (t) => {
   let ctx = await srv.start();
   const phoneToken = await signIn(B);                 // kind "android"
   const otherToken = await (async () => {           // a browser on another device
-    const SRP = require("../public/srp");
+    const SRP = require("./srp");
     const { post } = require("./auth-helper");
     const ch = await post(B, "/api/auth/challenge", { username: "tester" });
     const s = SRP.clientStart();

@@ -17,7 +17,6 @@ const path = require("path");
 const { haveFfmpeg, makeLibrary } = require("./fixtures");
 const { FakeQobuz } = require("./fake-qobuz");
 const { signIn } = require("./auth-helper");
-const { Browser, findBrowser } = require("./browser-harness");
 
 const skip = !haveFfmpeg() && "ffmpeg is not installed";
 const PORT = ports.port(), B = "http://127.0.0.1:" + PORT;
@@ -74,23 +73,6 @@ test("item 523: one album from several sources shows once, the others its versio
     const hiPage = await api("album?offset=" + hi.offset);
     assert.ok(hiPage.versions.some(v => v.from === "Qobuz" && /Deluxe Edition/.test(v.edition || "")), JSON.stringify(hiPage.versions.map(v => [v.from, v.edition])));
 
-    if (findBrowser()) {
-      const b = await Browser.launch({ width: 390, height: 844 });
-      try {
-        const tab = await b.page(B + "/", { cookies: [{ name: "musicd_session", value: token, url: B }] });
-        const formats = await tab.eval(`(async () => {
-          const sleep = ms => new Promise(r => setTimeout(r, ms));
-          const until = async (f, ms = 15000) => { const t0 = Date.now(); for (;;) { const v = f(); if (v) return v; if (Date.now() - t0 > ms) throw new Error("timed out"); await sleep(50); } };
-          await until(() => window.__openAlbum && document.querySelector("#home-view .album"));
-          window.__openAlbum(${JSON.stringify(one)}, { source: "home" });
-          const rows = () => [...document.querySelectorAll("#album-versions-pane .album-version-row")];
-          await until(() => rows().length === 2);
-          return rows().map(r => r.querySelector(".album-version-format").textContent);
-        })()`);
-        assert.deepEqual(tab.errors, []);
-        assert.deepEqual(formats.map(f => f.split(" · ")[0]).sort(), ["Qobuz", "Your files"], JSON.stringify(formats));
-      } finally { await b.close(); }
-    }
 
     assert.equal((await api("settings/default-service", { service: "qobuz" })).service, "qobuz");
     const main = await until(async () => { const t = (await tiles()).find(a => a.versions === 2); return t && t.source === "qobuz" && t; });

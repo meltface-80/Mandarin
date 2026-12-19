@@ -176,8 +176,6 @@ jobs:
       # (test/server.js).
       - name: Build the C# server
         run: ./server/build.sh
-      - name: Syntax check of the page
-        run: node --check public/app.js
       # SQ-tool's numpy (item 288): Mandarin starts it in its tests (test/sq-tool.test.js), as an install does.
       - name: numpy
         run: python3 -m pip install --quiet numpy

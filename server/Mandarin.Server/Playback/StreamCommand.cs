@@ -6,7 +6,7 @@
 //     held_mime, held_sonos, held_keys, held_args }   lib/stream.js, playback.js; Streams.cs, Transcoder.cs
 //   { fn: "gain", levelling, patch, ebur, combine, held_combine, album, info, gain_of, gains_for }   lib/loudness.js
 //   { fn: "dsp", coeffs, section_db, response, sweep, peak, bands_of, headroom, normalise_band, normalise, active,
-//     fingerprint, num, band_filter, filters, plan_part, levelled, held_autoeq }   public/biquad.js, lib/dsp.js; Extras/AutoEq.cs
+//     fingerprint, num, band_filter, filters, plan_part, levelled, held_autoeq }   test/biquad.js, lib/dsp.js; Extras/AutoEq.cs
 //   { fn: "sign", secret, sigs, urls, valid, targets, queries, decode }   lib/server/auth.js
 //   { fn: "radio", keys, runs: [{ saved, start, window, ops }] }   lib/radio-memory.js
 //   { fn: "math", sin, cos, log, log10, pow }   JsMath.cs itself, against this machine's Math

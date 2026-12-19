@@ -3,7 +3,7 @@
  * Signing in from the tests, the way a device does: the account made with a
  * verifier, then SRP. Iterations are kept low so the tests stay quick.
  */
-const SRP = require("../public/srp");
+const SRP = require("./srp");
 
 const USER = "tester", PASS = "correct horse battery staple", ITER = 1000;
 

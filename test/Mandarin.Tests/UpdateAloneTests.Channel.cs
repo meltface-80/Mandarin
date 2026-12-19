@@ -36,7 +36,7 @@ public sealed partial class UpdateAloneTests
         var app = Path.Combine(dir, "app");
         Directory.CreateDirectory(app);
         File.Copy(Path.Combine(ServerProcess.Root, "package.json"), Path.Combine(app, "package.json"));
-        CopyTree(Path.Combine(ServerProcess.Root, "public"), Path.Combine(app, "public"));
+        Directory.CreateDirectory(Path.Combine(app, "extra")); File.WriteAllText(Path.Combine(app, "extra", "kept.txt"), "kept\n");
         var bin = Path.Combine(app, "server", "bin", "mandarin-server");
         Directory.CreateDirectory(Path.GetDirectoryName(bin)!);
         File.Copy(ServerProcess.Bin, bin);

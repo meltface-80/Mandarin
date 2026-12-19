@@ -1,6 +1,5 @@
 {
   "include": [
-    "public/**/*.js",
     "tools/**/*.js",
     "test/**/*.js",
     "test/**/*.cs",
@@ -29,9 +28,6 @@
     "android/app/src/main/java/com/musicd/server/android/MainActivity.kt": "over the cap when the gate came (v0.8.48); shrinks only",
     "android/app/src/main/java/com/musicd/server/android/PhonePlayerService.kt": "over the cap when the gate came (v0.8.48); shrinks only",
     "engine/Mandarin.Audio/Engine.cs": "over the cap when the gate came (v0.8.48); shrinks only",
-    "public/display.js": "over the cap when the gate came (v0.8.48); shrinks only",
-    "public/sharecard.js": "over the cap when the gate came (v0.8.48); shrinks only",
-    "public/shelf.js": "over the cap when the gate came (v0.8.48); shrinks only",
     "server/Mandarin.Server/Admin/Updater.cs": "over the cap when the gate came (v0.8.48); shrinks only",
     "server/Mandarin.Server/Auth.cs": "over the cap when the gate came (v0.8.48); shrinks only",
     "server/Mandarin.Server/Covers.cs": "over the cap when the gate came (v0.8.48); shrinks only",

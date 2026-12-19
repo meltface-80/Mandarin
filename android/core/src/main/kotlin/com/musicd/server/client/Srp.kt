@@ -8,7 +8,7 @@ import javax.crypto.spec.SecretKeySpec
 
 /**
  * Signing in without the password crossing the network — the Kotlin twin of
- * the server's public/srp.js, and it must agree with it to the byte
+ * the server's test/srp.js, and it must agree with it to the byte
  * (SrpTest checks the same fixed example the server's tests use).
  *
  * SRP-6a, RFC 5054's 2048-bit group, SHA-256; the password is stretched with

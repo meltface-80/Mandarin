@@ -16,7 +16,7 @@ import kotlin.math.sqrt
  * The phone's DSP: the setting the server keeps for this phone (Audio
  * Devices → this phone), the bands as second-order sections, their combined
  * response and the headroom they need. The same maths as the server's
- * public/biquad.js — the Audio EQ Cookbook — so the curve on the page is
+ * test/biquad.js — the Audio EQ Cookbook — so the curve on the page is
  * what the phone runs. [DspEngine] in the app pushes the audio through it.
  */
 object Dsp {

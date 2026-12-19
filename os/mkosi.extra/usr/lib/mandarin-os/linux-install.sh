@@ -111,11 +111,12 @@ if ! id "$USER_NAME" >/dev/null 2>&1; then
 fi
 systemctl stop mandarin.service 2>/dev/null || true
 mkdir -p "$APP_DIR/server/bin" "$DATA_DIR"
+# The page an install from before item 652 carried: Mandarin has none now, so it goes.
 rm -rf "$APP_DIR/public"
 cp -R "$TMP/musicd-server/." "$APP_DIR/"
 mv -f "$TMP/mandarin-server" "$APP_DIR/server/bin/mandarin-server"
 echo "$VERSION" > "$APP_DIR/server/bin/mandarin-server.version"
-# Its own, so it updates itself from Settings → Updates (the program swapped in place, the page laid over it).
+# Its own, so it updates itself from Settings → Updates (the program swapped in place, its files laid over it).
 chown -R "$USER_NAME:" "$APP_DIR" "$DATA_DIR"
 
 # 4. The music folder: given, or as it was.
