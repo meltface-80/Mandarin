@@ -10,16 +10,8 @@
 //   POST /api/library/cleanup   { kind: "files" }: the missing folders' albums removed,
 //                               their edits, hearts and Listen later with them; a
 //                               service's kind stays ServiceRoutes.cs's
-//   GET  /api/display/content   the wall display's: the zone's track asked of the Node
-//                               server (POST /internal/playback/now), the artist's photos
-//                               (MusicBrainz, then FanArt.tv, kept a week), the album's
-//                               write-up, the artists' stories and more by the artist
 using System.Text.Json.Nodes;
-using Mandarin.Server.Extras;
-using Mandarin.Server.Identify;
-using Mandarin.Server.Playback;
 using Mandarin.Server.Scan;
-using Mandarin.Server.Tags;
 
 namespace Mandarin.Server;
 
@@ -29,7 +21,6 @@ internal static partial class Library
 {
     private static readonly string[] ServiceIds = ["qobuz", "tidal"];
     private static readonly string[] AlbumMarkTables = ["album_edits", "favourites", "listen_later", "track_edits"];
-    private const double SevenDays = 7.0 * 86400000;
 
     /* The housekeeping routes: true when answered here. */
     private static async Task<bool> HousekeepingRoute(HttpContext ctx)
@@ -39,7 +30,6 @@ internal static partial class Library
         bool get = HttpMethods.IsGet(m) || HttpMethods.IsHead(m), post = HttpMethods.IsPost(m);
         try
         {
-            if (get && p == "/api/display/content") return await DisplayContent(ctx);
             if (!Scans.On) return false;
             return get && p == "/api/status" ? await Status(ctx)
                 : get && p == "/api/library/cleanup" ? await CleanUpCounts(ctx)
@@ -163,97 +153,5 @@ internal static partial class Library
         if (!made) return await JsError(ctx, 409, ScanUnderWay);
         var count = await Scans.Changed(cleaned: true);
         return await Send(ctx, new JsonObject { ["ok"] = true, ["kind"] = "files", ["removed"] = removed, ["albums"] = f.Albums.Count, ["count"] = count ?? await CountNow() });
-    }
-
-    // ------------------------------------------------------------------ the wall display
-
-    /*
-     * artistPhotos(name): FanArt.tv's pictures of the act (four at most), the
-     * act found on MusicBrainz by name; kept a week, a miss too. Asked with
-     * Mandarin's own FanArt.tv key (Extras/Fanart.cs).
-     */
-    private static async Task<List<object?>> ArtistPhotos(string name)
-    {
-        var key = Fanart.Key();
-        if (key.Length == 0 || name.Length == 0) return [];
-        var ck = Names.Fold(name);
-        if (Taste.CacheGet("fanart", ck, SevenDays) is List<object?> hit) return hit;
-        var photos = new List<object?>();
-        try
-        {
-            if (Jobs.Mb is { } mb && await mb.Get("artist/", ("query", $"artist:\"{name.Replace("\"", "")}\""), ("limit", 5)) is JsObj found)
-            {
-                var act = (found["artists"] as List<object?> ?? []).OfType<JsObj>().FirstOrDefault(x => WriteUps.NamesEqualLoose(x["name"], name));
-                if (act != null && TJs.Truthy(act["id"]))
-                {
-                    var j = await Lookups.Json($"{Jobs.FanartBase}/v3/music/{Lookups.Encode(TJs.Str(act["id"]))}?api_key={Lookups.Encode(key)}", [], 15000);
-                    var all = new List<object?>();
-                    foreach (var k in new[] { "artistbackground", "artistthumb" })
-                    {
-                        var v = Jv.Get(j, k);
-                        if (v is List<object?> l) all.AddRange(l); else if (TJs.Truthy(v)) all.Add(v);
-                    }
-                    photos = all.Select(x => TJs.Truthy(x) ? Jv.Get(x, "url") : x).Where(TJs.Truthy).Take(4).ToList();
-                }
-            }
-        }
-        catch (Exception) { photos = []; }
-        Taste.CachePut("fanart", ck, photos);
-        return photos;
-    }
-
-    private static async Task<bool> DisplayContent(HttpContext ctx)
-    {
-        if (HeldWriteUps is not { } w) return false;
-        if (await Current() is not var (s, _)) return false;
-        if (!Features.On(Features.Display)) return await JsError(ctx, 403, "Wall display is turned off in Settings");
-        // The zone's track, the hub's (v0.8.49).
-        if (Playback.Hub.Current is not { } hub) return false;
-        var zs = hub.Zone(Q(ctx, "zone") ?? "")?.State;
-        var now = new JsonObject { ["state"] = zs == null ? null : new JsonObject { ["title"] = zs.Title, ["trackId"] = zs.TrackId, ["artist"] = zs.Artist, ["album"] = zs.Album } };
-        if (now["state"] is not JsonObject st || (!Js.Truthy(st["title"]) && !Js.Truthy(st["trackId"])))
-            return await SendJs(ctx, Jv.Obj(("artistPhotos", new List<object?>()), ("review", null), ("video", null)));
-        (long AlbumId, string Artist)? t = null;
-        if (st["trackId"] is JsonValue tv && tv.TryGetValue<double>(out var trackId) && Js.Truthy(st["trackId"]))
-        {
-            using var c = Db.Open();
-            if (Rows(c, "SELECT album_id, artist FROM tracks WHERE id = $1", trackId == Math.Floor(trackId) ? (long)trackId : trackId).FirstOrDefault() is { } r)
-                t = ((long)r[0]!, r[1] as string ?? "");
-        }
-        var al = t is { } tt ? s.Find(tt.AlbumId) : null;
-        var artist = al is { Artist.Length: > 0 } ? al.Artist : t is { Artist.Length: > 0 } ? t.Value.Artist : Js.Truthy(st["artist"]) ? Js.Str(st["artist"]) : "";
-        var album = al is { Title.Length: > 0 } ? al.Title : Js.Truthy(st["album"]) ? Js.Str(st["album"]) : "";
-        var primary = Names.PrimaryArtist(artist);
-        var photosTask = ArtistPhotos(primary);
-        var extrasTask = album.Length > 0 ? AlbumExtrasOf(w, album, artist) : null;
-        var photos = await photosTask;
-        JsObj? ex = null;
-        if (extrasTask != null) { try { ex = await extrasTask; } catch (Exception) { ex = null; } }
-        var bios = ex?["bios"];
-        var albumBio = TJs.Truthy(bios) ? Field(bios, "album") : null;
-        object? review = null;
-        if (TJs.Truthy(albumBio) && TJs.Truthy(Field(albumBio, "description")))
-            review = Jv.Obj(("text", Field(albumBio, "description")),
-                ("attribution", "About this album — " + TJs.Str(Jv.Or(Field(albumBio, "description_source"), Jv.Or(Field(albumBio, "source"), "")))));
-        var names = al is { Compilation: true }
-            ? (t is { Artist.Length: > 0 } ? [t.Value.Artist] : new List<string>())
-            : Names.SplitArtists(artist).Take(4).ToList();
-        var bioList = new List<object?>();
-        foreach (var n in names)
-        {
-            var bio = await ArtistBioOf(w, n, album);
-            if (!TJs.Truthy(bio) || !TJs.Truthy(Field(bio, "description"))) continue;
-            var nm = TJs.Truthy(Field(bio, "name")) ? Field(bio, "name") : n;
-            bioList.Add(Jv.Obj(("name", nm), ("text", Field(bio, "description")),
-                ("attribution", "About " + TJs.Str(nm) + " — " + TJs.Str(Jv.Or(Field(bio, "source"), "Wikipedia")))));
-        }
-        var more = ArtistAlbumsOf(s, primary).Primary.Where(a => al == null || a.Id != al.Id).Take(12).ToList();
-        var o = Jv.Obj(
-            ("artistPhotos", photos), ("review", review),
-            ("bio", bioList.Count > 0 ? bioList[0] : null), ("bios", bioList),
-            ("moreAlbums", Jv.Obj(
-                ("artist", more.Count >= 3 ? Jv.Obj(("name", primary), ("albums", more.Select(a => FromNode(AlbumJson(s, a))).ToList())) : null),
-                ("label", null))));
-        return await SendJs(ctx, o);
     }
 }

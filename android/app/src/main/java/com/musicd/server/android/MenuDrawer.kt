@@ -105,8 +105,7 @@ internal fun MenuOver(nav: NavHostController, client: () -> ServerClient?) {
 /**
  * An item of the menu chosen ([what], its key in the contract): the menu closes and, as the row's buttons do, every native
  * screen over Home with it; Listen later, History, Bookmarks, Pitchfork, Labels, Qobuz, Tidal and Settings open natively over Home;
- * Restart and Shut down ask and show the server's time away natively (PowerOver.kt, item 96); Shelf opens natively
- * too (item 207: it was the server's page in the phone's browser from item 111).
+ * Restart and Shut down ask and show the server's time away natively (PowerOver.kt, item 96).
  */
 internal fun menuTap(nav: NavHostController, what: String, context: android.content.Context) {
     AppLog.line("MENU", "item $what")
@@ -123,7 +122,6 @@ internal fun menuTap(nav: NavHostController, what: String, context: android.cont
         "pitchfork" -> overHome(nav, ShellRoute.pitchfork("", z))
         "qobuz", "tidal" -> overHome(nav, ShellRoute.serviceBrowser(what, z))
         "settings" -> overHome(nav, ShellRoute.settings())
-        "shelf" -> overHome(nav, ShellRoute.shelf(z))
     }
 }
 
@@ -152,7 +150,7 @@ private fun MenuDrawer(zoom: Double, client: () -> ServerClient?, scope: Corouti
     // min(82vw, 320px); its insides at the UI Settings' menu size (style.css: .menu-drawer > * { zoom: var(--ui-menu) }).
     val width = minOf(LocalConfiguration.current.screenWidthDp * 0.82f, 320f).dp
     val widthPx = with(density) { width.toPx() }
-    // Opened as it was last seen, then following the server (item 122: it opened as the markup has it, Labels and Shelf
+    // Opened as it was last seen, then following the server (item 122: it opened as the markup has it, Labels
     // drawn, then took them away and put the rescan line in as the server answered, at each opening).
     val kept = remember { Store.menuKept(context) }
     var sub by remember { mutableStateOf(Menu.rescanSub(Menu.keptStatus(kept), System.currentTimeMillis())) }
@@ -177,12 +175,11 @@ private fun MenuDrawer(zoom: Double, client: () -> ServerClient?, scope: Corouti
         val (status, shown) = withContext(Dispatchers.IO) {
             fun ask(path: String) = async { runCatching { c.getJson(path) }.getOrNull() }
             val st = ask("/api/status"); val q = ask("/api/settings/qobuz")
-            val t = ask("/api/settings/tidal"); val sh = ask("/api/settings/shelf")
-            st.await() to Menu.items(q.await(), t.await(), sh.await(), items)
+            val t = ask("/api/settings/tidal")
+            st.await() to Menu.items(q.await(), t.await(), items)
         }
         if (shown != items) AppLog.line("MENU", "its rows changed as the server answered: $items, then $shown", anomaly = kept != null)
         sub = Menu.rescanSub(status ?: Menu.keptStatus(kept), System.currentTimeMillis()); items = shown
-        NavShelf.on.value = shown.shelf   // the row along the foot's Shelf too (item 210)
         Store.setMenuKept(context, Menu.keep(shown, status ?: Menu.keptStatus(kept)))
     }
     LaunchedEffect(power) {
@@ -267,8 +264,6 @@ private fun MenuList(items: Menu.Items, offline: Boolean, sub: String, onOffline
         MenuItem(Modifier.parity("menu.pitchfork", Contract.label("menu.pitchfork")).clip(ITEM).clickable { onItem("pitchfork") }, R.drawable.mn_pitchfork, Contract.label("menu.pitchfork"))
         if (items.qobuz) MenuItem(Modifier.parity("menu.qobuz", Contract.label("menu.qobuz")).clip(ITEM).clickable { onItem("qobuz") }, R.drawable.mn_qobuz, Contract.label("menu.qobuz"))
         if (items.tidal) MenuItem(Modifier.parity("menu.tidal", Contract.label("menu.tidal")).clip(ITEM).clickable { onItem("tidal") }, R.drawable.src_tidal, Contract.label("menu.tidal"))
-        // Shelf is the server's whole library, a page of its own: not offline.
-        if (items.shelf && !offline) MenuItem(Modifier.parity("menu.shelf", Contract.label("menu.shelf")).clip(ITEM).clickable { onItem("shelf") }, R.drawable.mn_shelf, Contract.label("menu.shelf"))
         MenuItem(Modifier.parity("menu.later", Contract.label("menu.later")).clip(ITEM).clickable { onItem("later") }, R.drawable.mn_later, Contract.label("menu.later"))
         // Listening History (item 552): every track heard to its share, natively.
         MenuItem(Modifier.parity("menu.history", Contract.label("menu.history")).clip(ITEM).clickable { onItem("history") }, R.drawable.mn_history, Contract.label("menu.history"))

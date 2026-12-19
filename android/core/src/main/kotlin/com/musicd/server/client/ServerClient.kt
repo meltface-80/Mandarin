@@ -254,7 +254,7 @@ class ServerClient(
     fun revokeDevice(id: String) { post("/api/auth/devices/revoke", JSONObject().put("id", id)) }
 
     /**
-     * Setup's pages (item 78): one of the server's settings as it has it ([name]: "smart-picks", "display", "shelf"),
+     * Setup's pages (item 78): one of the server's settings as it has it ([name]: "smart-picks", say),
      * a change to it saved (its answer), today's picks built again.
      */
     fun setting(name: String): JSONObject = getJson("/api/settings/$name")

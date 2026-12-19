@@ -5,7 +5,7 @@ Written by `node tools/api-map.js write` from the C# sources (`server/Mandarin.S
 where the code decides it away from the address (the handler says). "…" ends an address the route takes
 the rest of; a pattern is as the code writes it. What each answers is said beside its handler.
 
-223 routes.
+216 routes.
 
 | Method | Address | Who may ask | Answered in |
 |---|---|---|---|
@@ -23,7 +23,6 @@ the rest of; a pattern is as the code writes it. What each answers is said besid
 | GET | `/api/album/extras` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/album/join` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/album/look-again` | signed in | `LibraryRoutes.cs` |
-| GET | `/api/album/more` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/album/now-playing` | signed in | `PlaybackRoutes.cs` |
 | POST | `/api/album/split` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/album/versions/catalogue` | signed in | `LibraryRoutes.cs` |
@@ -68,7 +67,6 @@ the rest of; a pattern is as the code writes it. What each answers is said besid
 | GET | `/api/credits/status` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/diagnostics/app` | signed in | `DiagnosticsRoutes.cs` |
 | POST | `/api/diagnostics/page` | signed in | `DiagnosticsRoutes.cs` |
-| GET | `/api/display/content` | signed in | `HousekeepingRoutes.cs` |
 | GET | `/api/download/album` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/download/albums` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/download/auto` | signed in | `LibraryRoutes.cs` |
@@ -166,16 +164,12 @@ the rest of; a pattern is as the code writes it. What each answers is said besid
 | POST | `/api/settings/acoustid-key` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/settings/default-service` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/settings/default-service` | signed in | `LibraryRoutes.cs` |
-| GET | `/api/settings/display` | signed in | `LibraryRoutes.cs` |
-| POST | `/api/settings/display` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/settings/history` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/settings/history` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/settings/home-rows` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/settings/home-rows` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/settings/share-card` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/settings/share-card` | signed in | `LibraryRoutes.cs` |
-| GET | `/api/settings/shelf` | signed in | `LibraryRoutes.cs` |
-| POST | `/api/settings/shelf` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/settings/smart-picks` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/settings/smart-picks` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/settings/time-machine` | signed in | `LibraryRoutes.cs` |
@@ -185,7 +179,6 @@ the rest of; a pattern is as the code writes it. What each answers is said besid
 | POST | `/api/settings/transfer` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/settings/waveform` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/settings/waveform` | signed in | `LibraryRoutes.cs` |
-| GET | `/api/shelf/albums` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/shortcut/play-random` | signed in | `PlaybackRoutes.cs` |
 | GET | `/api/shortcut/play-unheard` | signed in | `PlaybackRoutes.cs` |
 | GET | `/api/shortcut/zones` | signed in | `PlaybackRoutes.cs` |

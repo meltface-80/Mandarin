@@ -21,7 +21,6 @@ internal static partial class Library
         ["/api/library/albums"] = Albums,
         ["/api/library/mark"] = Mark,
         ["/api/library/facets"] = Facets,
-        ["/api/shelf/albums"] = ShelfAlbums,
         ["/api/random-albums"] = RandomAlbums,
         ["/api/album"] = AlbumPage,
         // Its versions on Qobuz and Tidal the library hasn't (item 555, LibraryRoutes.CatalogueVersions.cs).
@@ -47,8 +46,6 @@ internal static partial class Library
         ["/api/time-machine"] = TimeMachineTiles,   // Audio Time Machine's tiles (item 610, TimeMachineRoutes.cs)
         ["/api/time-machine/pick"] = TimeMachinePick,
         ["/api/settings/time-machine"] = TimeMachineSettingsRoute,
-        ["/api/settings/display"] = DisplaySettings,
-        ["/api/settings/shelf"] = ShelfSettings,
         ["/api/settings/smart-picks"] = SmartPicksSettings,
         ["/api/settings/home-rows"] = HomeRowsSettings,
         ["/api/identify"] = IdentifyState,
@@ -66,7 +63,6 @@ internal static partial class Library
         ["/api/smart-picks/why"] = SmartPicksWhy,     // item 550, SmartPicksRoutes.cs
         ["/api/smart-picks/tune"] = SmartPicksTune,
         ["/api/album/extras"] = AlbumExtras,
-        ["/api/album/more"] = AlbumMore,
         ["/api/album/booklets"] = AlbumBooklets,
         ["/api/booklet/page"] = BookletPage,
         ["/api/artist-bio"] = ArtistBio,
@@ -90,9 +86,7 @@ internal static partial class Library
     };
     private static readonly Dictionary<string, Handler> Posts = new()
     {
-        ["/api/settings/display"] = SaveDisplaySettings,
         ["/api/settings/default-service"] = DefaultServiceRoute,   // item 522, DiscographyRoutes.cs
-        ["/api/settings/shelf"] = SaveShelfSettings,
         ["/api/settings/smart-picks"] = SaveSmartPicksSettings,
         ["/api/settings/home-rows"] = SaveHomeRows,
         ["/api/favourites"] = SaveFavourite,
@@ -157,7 +151,7 @@ internal static partial class Library
             if (await UpdateRoute(ctx) || await DiagnosticsRoute(ctx)) return;
             // Audio Devices: the writes (v0.8.48, DeviceRoutes.cs); the list, a device's page, Look again and Forget (v0.8.49, DeviceRoutes.Read.cs) once this server holds playback.
             if (await DeviceRoute(ctx) || await ImpulseRoute(ctx) || await DeviceReadRoute(ctx)) return;
-            // /api/status, Clean up and the wall display's content (v0.8.48, HousekeepingRoutes.cs).
+            // /api/status and Clean up (v0.8.48, HousekeepingRoutes.cs).
             if (await HousekeepingRoute(ctx)) return;
             // The library's own files as a CSV for Mandarin Migration (item 436, ExportRoutes.cs).
             if (await ExportRoute(ctx)) return;
@@ -287,7 +281,7 @@ internal static partial class Library
         if (al.Box != null) o["box"] = new JsonObject { ["name"] = al.Box.Name, ["disc"] = al.Box.Disc, ["of"] = al.Box.Of };
         if (al.ActNote != null) { o["artist_id"] = al.ActId ?? 0; if (al.ActNote.Length > 0) o["artist_note"] = al.ActNote; }   // its act, where acts share its name (item 330)
         if (Mqa.MqaStore.Albums(s).TryGetValue(al.Id, out var mqa)) o["mqa"] = Mqa.MqaStore.Json(mqa.Studio, mqa.OriginalRate, mqa.Bits);   // MQA, every track of it (item 418)
-        if (al.Versions != null) { o["versions"] = al.Versions.Count; o["version"] = al.VersionLabel; o["base_title"] = ShelfFacts.SplitVersion(al.Title)?.Base ?? al.Title; }   // one of its versions (items 345, 349: its page's title, whichever is shown)
+        if (al.Versions != null) { o["versions"] = al.Versions.Count; o["version"] = al.VersionLabel; o["base_title"] = AlbumFacts.SplitVersion(al.Title)?.Base ?? al.Title; }   // one of its versions (items 345, 349: its page's title, whichever is shown)
         if (extra != null) foreach (var (k, v) in extra.ToList()) { extra.Remove(k); o[k] = v; }
         return o;
     }

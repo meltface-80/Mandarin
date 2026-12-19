@@ -108,6 +108,7 @@
  *     (test/server.js); the Node server's code went in stage 7 part 6.
  *   - item 652: no page at all (Mandarin is used from its Android app): "/" one line saying so, the
  *     page's files, Shelf's page, the sign-in page and deep links gone.
+ *   - item 653: Shelf and the wall display gone, their lists, content and switches with them.
  */
 const ports = require("./ports");
 const test = require("node:test");
@@ -146,7 +147,6 @@ test("which server answers: sign-in, the gate, no page and the library in C#", {
 
     const token = await signIn(B);   // setup and SRP, against C#
     const H = { Authorization: "Bearer " + token };
-    await fetch(B + "/api/settings/shelf", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, H), body: JSON.stringify({ enabled: true }) });   // a new install: Shelf off until switched on (v1.0.2)
     x = await by("/api/auth/devices", { headers: H });
     assert.deepEqual([x.status, x.by], [200, "C#"], "the devices");
     assert.equal((await x.r.json()).devices.length, 1);
@@ -174,8 +174,7 @@ test("which server answers: sign-in, the gate, no page and the library in C#", {
       assert.deepEqual([x.status, x.by], [404, "C#"], p + ": not there");
     }
     x = await by("/api/shelf/albums", { headers: H });
-    assert.deepEqual([x.status, x.by], [200, "C#"], "Shelf's list");
-    assert.equal((await x.r.json()).version, require("../package.json").version, "with Mandarin's version");
+    assert.deepEqual([x.status, x.by], [404, "C#"], "no Shelf (item 653)");
     // v0.8.16: hearts and Listen later made by C# (an album that isn't there, said by C#).
     const J = Object.assign({ "Content-Type": "application/json" }, H);
     for (const p of ["/api/favourites", "/api/listen-later"]) {

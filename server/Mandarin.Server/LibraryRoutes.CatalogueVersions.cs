@@ -18,7 +18,7 @@ internal static partial class Library
     private const double CatalogueVersionsKeptMs = 86400000;
 
     /** [title] without its version's words, folded, as versions are matched. */
-    private static string BaseTitle(string? title) => Names.Fold(ShelfFacts.SplitVersion(title)?.Base ?? title ?? "");
+    private static string BaseTitle(string? title) => Names.Fold(AlbumFacts.SplitVersion(title)?.Base ?? title ?? "");
 
     /** The service's albums that are [al]'s album: by its act, of its title once version words are off; kept a day. */
     private static async Task<List<JsObj>> CatalogueMatches(Catalogue svc, Album al)
@@ -27,7 +27,7 @@ internal static partial class Library
         var title = BaseTitle(al.Title);
         var key = act + "|" + title;
         if (Taste.CacheGet("catalogue-versions:" + svc.Id, key, CatalogueVersionsKeptMs) is List<object?> kept) return kept.OfType<JsObj>().ToList();
-        var found = await svc.Search((ShelfFacts.SplitVersion(al.Title)?.Base ?? al.Title) + " " + al.Artist, 0, new Ask(null), 25);
+        var found = await svc.Search((AlbumFacts.SplitVersion(al.Title)?.Base ?? al.Title) + " " + al.Artist, 0, new Ask(null), 25);
         var list = (found["albums"] as List<object?> ?? []).OfType<JsObj>()
             .Where(a => Names.ArtistKey(a["artist"] as string) == act && BaseTitle(a["title"] as string) == title).ToList();
         Taste.CachePut("catalogue-versions:" + svc.Id, key, list.Select(x => (object?)x).ToList());

@@ -339,7 +339,7 @@ internal static partial class Library
                 ["track_id"] = t.Id,
                 ["quality"] = fmt
             };
-            // A set's tracks say which disc, as a number (v0.8.27: Shelf's back of the case heads each disc).
+            // A set's tracks say which disc, as a number (v0.8.27: an album's page heads each disc).
             if (discs > 1) row["disc"] = t.Disc is long d && d != 0 ? d : 1;
             if (mqa.TryGetValue(t.Id, out var mq)) row["mqa"] = Mqa.MqaStore.Json(mq.Info.Studio, mq.Info.OriginalRate, mq.Bits);
             return (JsonNode)row;

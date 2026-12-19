@@ -23,7 +23,7 @@ object SettingsLists {
 
     /** Setup's list, the app's Downloads before Away from home, as the page puts it in the app. */
     val SETUP = listOf(SettingsRow("smartpicks", "Smart Picks"), SettingsRow("homescreen", "Home Screen"),
-        SettingsRow("ui", "UI Settings"), SettingsRow("display", "Wall Display and Shelf"),
+        SettingsRow("ui", "UI Settings"),
         SettingsRow("downloads", "Downloads"), SettingsRow("away", "Away from home"))
 
     const val REPO = "https://github.com/meltface-80/Mandarin"
@@ -69,9 +69,9 @@ data class AccountDevices(val username: String, val devices: List<SignedInDevice
 
         /** What Ask for a sign-in means, on ([open] false) or off (item 161), as the page says it (settings-account.js). */
         fun askNote(open: Boolean, hasAccount: Boolean): String = if (open)
-            "Off: anything on your home network or your Tailscale network uses Mandarin without signing in — a TV showing the shelf or the wall, say. Anywhere else still can't. " +
+            "Off: anything on your home network or your Tailscale network uses Mandarin without signing in. Anywhere else still can't. " +
                 (if (hasAccount) "Switch it on to ask for the username and password again." else "Switching it on makes the account first.")
-        else "Every device signs in with the username and password. Switch it off to use Mandarin on a TV or a wall display without typing them: anything on your home network or your Tailscale network then comes straight in."
+        else "Every device signs in with the username and password. Switch it off to use Mandarin without typing them: anything on your home network or your Tailscale network then comes straight in."
 
         /** Why a new password can't be set yet (null: it can be tried), as the page says it. */
         fun passwordProblem(current: String, new: String, again: String): String? = when {

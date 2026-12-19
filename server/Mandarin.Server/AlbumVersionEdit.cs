@@ -73,7 +73,7 @@ internal static partial class Library
         var tags = Rows(c, "SELECT label, catno, barcode, country FROM albums WHERE id = $1", al.Id).FirstOrDefault() ?? new object?[4];
         var files = new Dictionary<string, string?>(StringComparer.Ordinal)
         {
-            ["name"] = ShelfFacts.SplitVersion(al.Title)?.Version, ["label"] = Text(tags[0]), ["catno"] = Text(tags[1]), ["barcode"] = Text(tags[2]), ["country"] = Text(tags[3])
+            ["name"] = AlbumFacts.SplitVersion(al.Title)?.Version, ["label"] = Text(tags[0]), ["catno"] = Text(tags[1]), ["barcode"] = Text(tags[2]), ["country"] = Text(tags[3])
         };
         var o = new Dictionary<string, (string?, string?)>(StringComparer.Ordinal);
         foreach (var (f, k) in VersionFields)

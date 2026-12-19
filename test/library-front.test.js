@@ -60,9 +60,9 @@ function library() {
 const fileSizes = new Map();
 /*
  * What changes from one run to the next made the same: the day, a cover's
- * key (its hash the files' own, made afresh each run) and what follows from it — a speaker's signature, Shelf's
- * signature of the list — the port, a file's length, and Mandarin's version where an answer says it (Shelf's,
- * recorded as 0.8.50 and named here as the version this checkout is).
+ * key (its hash the files' own, made afresh each run) and what follows from it — a speaker's signature — the port,
+ * a file's length, and Mandarin's version where an answer says it (recorded as 0.8.50 and named here as the version
+ * this checkout is).
  */
 const VERSION = require("../package.json").version;
 const steady = (v) => JSON.parse(JSON.stringify(v === undefined ? null : v, (k, x) => {
@@ -122,7 +122,6 @@ test("the library in C# answers as the Node server did", { skip, timeout: 180000
   try {
     const token = await signIn(B);
     const H = { Authorization: "Bearer " + token };
-    await fetch(B + "/api/settings/shelf", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, H), body: JSON.stringify({ enabled: true }) });   // a new install: Shelf off until switched on (v1.0.2)
     await scanned(B, H, st => st.index_count > 0 && !st.scan.running, "an album in, the scan ended");
     const JH = Object.assign({ "Content-Type": "application/json" }, H);
     const post = async (p, body) => { const r = await fetch(B + p, { method: "POST", headers: JH, body: JSON.stringify(body) }); assert.equal(r.status, 200, p); return r.json(); };
@@ -172,40 +171,6 @@ test("the library in C# answers as the Node server did", { skip, timeout: 180000
       for (const p of ["/api/filters/genres", "/api/filters/decades", "/api/favourites", "/api/listen-later", "/api/home/genre-groups", "/api/library-stats",
         "/api/random-albums?seed=3&count=5", "/api/random-albums?seed=3&filter_type=genre&filter_value=rock", "/api/random-albums?seed=1&filter_type=decade&filter_value=1960"])
         await same(p, label);
-      // Shelf (/shelf): the whole list, and "the same" for the signature it gave. Since item 206 (Rouen's Shelf of
-      // v1.9.69-t1) Mandarin's list says more than the Node server's did: each album's catalogue number, kinds,
-      // format and version, and the kinds' names (its label too, until item 492). The recording holds what the
-      // Node server said, every key of it; what it never said is held to the library here.
-      const NODE_KEYS = ["o", "t", "a", "k", "g", "b", "y"];
-      const sameShelf = async (p, step = p) => {
-        const c = await fetch(B + p, { headers: H });
-        const cj = await c.json();
-        assert.equal(c.headers.get("x-mandarin-answered"), "C#", label + p + ": answered by C#");
-        const want = await rec.want(label + step);
-        assert.equal(c.status, want.status, label + p + ": the same status");
-        const node = Object.assign({}, cj, { albums: cj.albums.map(a => Object.fromEntries(NODE_KEYS.map(k => [k, a[k]]))) });
-        delete node.kinds; delete node.formats;
-        assert.deepStrictEqual(steady(node), want.j, label + p + ": the Node server's answer");
-        return cj;
-      };
-      const shelf = await sameShelf("/api/shelf/albums");
-      assert.equal(shelf.albums.length, ids.length, label + "the shelf holds the library");
-      assert.deepStrictEqual(await same("/api/shelf/albums?sig=" + shelf.sig, label, "/api/shelf/albums?sig=<sig>"), { same: true, sig: shelf.sig });
-      await sameShelf("/api/shelf/albums?sig=0000000000000000");
-      const named = (t) => shelf.albums.find(a => a.t === t);
-      assert.deepStrictEqual(shelf.kinds.map(k => k.id), ["album", "ep", "single", "compilation", "live", "soundtrack", "remix", "other"], label + "the kinds' names");
-      assert.deepStrictEqual(["Abbey Road", "Kind of Blue", "Now 1", "Studio"].map(t => named(t).fm), ["FLAC 16/44.1", "FLAC 24/96", "MP3", "WAV 24/44.1"], label + "each album's format");
-      // Item 208: each album's Format tile, the tiles in order with none missing or over, and the favourites (a heart reaches the shelf).
-      assert.deepStrictEqual(["Abbey Road", "Kind of Blue", "Now 1", "Studio"].map(t => named(t).q), ["16/44.1", "24/96", "MP3", "24/44.1"], label + "each album's Format tile");
-      assert.deepStrictEqual([...shelf.formats].sort(), [...new Set(shelf.albums.map(a => a.q).filter(Boolean))].sort(), label + "a tile for each format the library has");
-      assert.ok(shelf.formats.indexOf("16/44.1") < shelf.formats.indexOf("24/44.1") && shelf.formats.indexOf("24/96") < shelf.formats.indexOf("MP3"), label + "the tiles in order");
-      const hearts = (await getJ("/api/favourites")).albums.map(a => a.offset).sort((x, y) => x - y);
-      assert.deepStrictEqual(shelf.albums.filter(a => a.fv).map(a => a.o).sort((x, y) => x - y), hearts, label + "the favourites");
-      assert.deepStrictEqual(named("Now 1").ty, ["compilation"], label + "a compilation, by its flag, with no match to say");
-      assert.equal(named("Abbey Road").ty, null, label + "no kind where nothing says");
-      assert.ok(shelf.albums.every(a => a.c === null && a.v === null), label + "no catalogue numbers tagged, no versions in the titles");
-      // No record label on the shelf (item 492).
-      assert.ok(!("labels" in shelf) && shelf.albums.every(a => !("l" in a)), label + "no labels on the shelf");
       // Home's rows (v0.8.6).
       for (const p of ["/api/home/album-of-the-day", "/api/home/history", "/api/home/history?count=1"]) await same(p, label);
       for (const q of ["", "?months=1&count=3", "?months=0", "?months=99&count=500"]) {
@@ -255,21 +220,15 @@ test("the library in C# answers as the Node server did", { skip, timeout: 180000
     const after = await same("/api/home/album-of-the-day");
     assert.deepEqual([after.album, after.played], [null, true]);
     // Settings kept and read (v0.8.7).
-    await same("/api/settings/display", "as set: ");
     await sameSmartPicks("as set: ");   // in the recording's order
     await same("/api/settings/home-rows", "as set: ");
-    let r = await post("/api/settings/display", { enabled: false, seconds: "30" });
-    assert.deepEqual(r, { ok: true, enabled: false, seconds: 30 });
-    r = await post("/api/settings/display", { seconds: 99 });
-    assert.equal(r.seconds, 30, "out of range: kept");
-    r = await post("/api/settings/smart-picks", { hour: "7.9", enabled: 0 });
+    let r = await post("/api/settings/smart-picks", { hour: "7.9", enabled: 0 });
     assert.deepEqual([r.hour, r.enabled], [7, false]);
     assert.equal((await fetch(B + "/api/settings/smart-picks", { method: "POST", headers: JH, body: JSON.stringify({ hour: 24 }) })).status, 400);
     r = await post("/api/settings/home-rows", { rows: [{ id: "random" }, { id: "history", on: false }, { id: "nope" }, { id: "random" }] });
     assert.deepEqual(r.rows.slice(0, 5).map(x => x.id), ["downloads", "phone", "bookmarks", "random", "history"],
       "the app's rows at the top, then the bookmarks (item 567: the first of the owner's where the layout lacks them), then as given");
     assert.equal((await fetch(B + "/api/settings/home-rows", { method: "POST", headers: JH, body: JSON.stringify({ rows: [{ id: "x" }] }) })).status, 400);
-    await same("/api/settings/display", "after saving: ");
     await sameSmartPicks("after saving: ");   // in the recording's order
     await same("/api/settings/home-rows", "after saving: ");
     const fav = await same("/api/favourites");

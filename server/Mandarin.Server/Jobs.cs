@@ -34,8 +34,9 @@ internal static partial class Jobs
     public static Admin.Tailscale? Tailscale { get; private set; }
     // The in-app update (v0.8.48, UpdateRoutes.cs).
     public static Admin.Updater? Updater { get; private set; }
-    // The wall display's artist photos (v0.8.48, HousekeepingRoutes.cs): MusicBrainz for the act, FanArt.tv for its pictures, where each is asked.
+    // MusicBrainz for Smart Picks' candidates (item 550).
     public static MusicBrainz? Mb { get; private set; }
+    // Where FanArt.tv is asked (Credits/CreditFinder.cs, the artists' photos).
     public static string FanartBase { get; private set; } = Fanart.Base;
     // Headphone profiles (v0.8.26, DspRoutes.cs): where AutoEq is.
     public static AutoEq? AutoEq { get; private set; }

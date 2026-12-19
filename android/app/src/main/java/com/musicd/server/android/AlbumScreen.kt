@@ -310,7 +310,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                 else albumTracks(a, playingId, room.view?.playing == true, picks, onPick, onPlay, head)
             }
             val a = album
-            // The foot keeps room for the mini player and the row, as the page's does (in the Shelf its bar, under it); the head starts below the corner discs.
+            // The foot keeps room for the mini player and the row, as the page's does; the head starts below the corner discs.
             val foot = if (chrome) 176.dp else 32.dp
             val pad = PaddingValues(top = 64.dp, bottom = foot)
             val credited = { lazy: LazyListScope -> lazy.albumCredits(credits, client, onArtist = { onPage("artist", it) }) }

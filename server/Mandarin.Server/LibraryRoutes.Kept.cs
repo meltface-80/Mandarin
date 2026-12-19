@@ -1,10 +1,9 @@
 // LibraryRoutes.Kept.cs — the library's lists kept once made (v0.9.3, the
 // audit's P1, old/audit-b4-main.md). A list made from the library's
-// copy alone (the wall and its facets, the Shelf, the artists and an
-// artist's albums, genres and decades, hearts and Listen later) was made,
-// written out and hashed for its ETag every time it was asked for, even when
-// the page's copy was current and the answer a 304: the Shelf, every album in
-// the library, each time the Shelf opened. Each is now kept, its bytes and
+// copy alone (the wall and its facets, the artists and an artist's albums,
+// genres and decades, hearts and Listen later) was made, written out and
+// hashed for its ETag every time it was asked for, even when the copy asked
+// with was current and the answer a 304. Each is now kept, its bytes and
 // its tag, by its address (path and query), for the copy it was made from and
 // the hearts it shows. Asked again, it is sent as kept (a 304 for a copy still
 // current), nothing made. A new copy (a scan, an edit) or a heart changed
@@ -24,7 +23,7 @@ internal static partial class Library
     /* The routes whose answer is the copy's and the query's alone. */
     private static readonly HashSet<string> Keepable = new(StringComparer.Ordinal)
     {
-        "/api/library/albums", "/api/library/facets", "/api/shelf/albums", "/api/artists", "/api/artist-albums",
+        "/api/library/albums", "/api/library/facets", "/api/artists", "/api/artist-albums",
         "/api/filters/genres", "/api/filters/decades", "/api/home/genre-groups", "/api/favourites", "/api/listen-later",
     };
     private const int KeptMost = 64;
@@ -43,7 +42,6 @@ internal static partial class Library
     {
         if (st.Building || !Keepable.Contains(path) || !(HttpMethods.IsGet(ctx.Request.Method) || HttpMethods.IsHead(ctx.Request.Method))) return false;
         if (path == "/api/library/albums" && UsesPlays(ctx)) return false;
-        if (path == "/api/shelf/albums" && !Features.On(Features.Shelf)) return false;   // Shelf off: refused, never kept (Features.cs)
         var key = path + ctx.Request.QueryString.Value;
         var marks = s.Marks.N;
         var played = path == "/api/library/facets" && AnyPlays();

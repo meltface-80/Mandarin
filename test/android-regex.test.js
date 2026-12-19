@@ -79,16 +79,3 @@ test("every regex in the Android app's Kotlin is one Android can compile", () =>
   assert.ok(n > 5, "the app's regexes found");
   assert.deepEqual(bad, [], "escape each brace that isn't a count");
 });
-
-// Item 211: A → Z by album made three patterns for each title, twice over, on the screen's thread: a library of
-// 13,874 albums held the screen past Android's limit. The Shelf's patterns are each made once, as a value of its own.
-test("the Shelf's patterns are made once, not on each call", () => {
-  const files = kotlinFiles(ROOT).filter(f => /[\\/]Shelf[A-Za-z]*\.kt$/.test(f));
-  assert.ok(files.length >= 10, "the Shelf's sources found");
-  const made = [];
-  for (const f of files) {
-    const lines = fs.readFileSync(f, "utf8").split("\n");
-    lines.forEach((l, i) => { if (/Regex\(|\.toRegex\(/.test(l) && !/^\s*(private )?val [A-Z_]+ = Regex\(/.test(l)) made.push(path.relative(ROOT, f) + ":" + (i + 1) + ": " + l.trim()); });
-  }
-  assert.deepEqual(made, [], "made once, as a value");
-});

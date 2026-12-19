@@ -4,8 +4,7 @@ package com.musicd.server.client
  * THE STREAMING SERVICE'S MARK ON A COVER OF ANY SIZE (bug list item 565, the owner: "service logos everywhere like
  * Mallard"; Mallard's items 202, 206 and 209): Qobuz's Q or TIDAL's diamonds at the cover's top right, in PROPORTION to
  * the cover's side, wherever a Qobuz or Tidal album's cover shows; a file of the library wears none.
- *   A tile's: a 22 chip 6 in from a 120 cover's corner, a 13 glyph, 6 round (the album tiles' own, the mini player's,
- *   the Shelf bar's).
+ *   A tile's: a 22 chip 6 in from a 120 cover's corner, a 13 glyph, 6 round (the album tiles' own, the mini player's).
  *   A page's: a 28 chip 8 in from a 275 sleeve's corner, a 16 glyph, 8 round (an album page's sleeve, Now playing's
  *   cover, the share card's 464 cover).
  * The page's public/cover-mark.css and cover-mark.js hold the same numbers (test/cover-mark-numbers.test.js reads both).

@@ -5,7 +5,6 @@
 // story, Pitchfork's lists and a review's match in the library, the share
 // card's settings, the link that opens the Qobuz app, and the Pitchfork part
 // of the search. Where the sources are is the configuration's (Jobs.cs). The
-// wall display's content is HousekeepingRoutes.cs's.
 using System.Text.Json.Nodes;
 using Mandarin.Server.Extras;
 using Mandarin.Server.Tags;
@@ -108,7 +107,7 @@ internal static partial class Library
         return await SendJs(ctx, o);
     }
 
-    /* artistBio(name, album): the act's own article, kept a month (a miss too); the wall display's too (HousekeepingRoutes.cs). */
+    /* artistBio(name, album): the act's own article, kept a month (a miss too); */
     private static async Task<object?> ArtistBioOf(WriteUpSources w, string artist, string album)
     {
         var key = Fold2(artist, album);

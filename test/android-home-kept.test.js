@@ -35,9 +35,9 @@ test("the menu's items and the row's buttons go back to Home through the one ste
   assert.doesNotMatch(over, /inclusive = true|popBackStack\(/, "Home is never popped");
   const menu = read("MenuDrawer.kt");
   const tap = menu.slice(menu.indexOf("internal fun menuTap("), menu.indexOf("\n}\n", menu.indexOf("internal fun menuTap(")));
-  // The Shelf too since item 207: its own screen over Home, no longer the phone's browser.
-  assert.doesNotMatch(tap, /openShelf/);
-  for (const item of ["later", "pitchfork", "qobuz", "tidal", "settings", "shelf"])
+  // No Shelf since item 653.
+  assert.doesNotMatch(tap, /openShelf|"shelf"/);
+  for (const item of ["later", "pitchfork", "qobuz", "tidal", "settings"])
     assert.match(tap, new RegExp('"' + item + '"[^\\n]*-> overHome\\(nav, '), item);
   assert.doesNotMatch(tap, /popBackStack\(|nav\.navigate\(/, "every item goes through overHome");
   const row = routes.slice(routes.indexOf("internal fun navTap("), routes.indexOf("\n}\n", routes.indexOf("internal fun navTap(")));
@@ -45,7 +45,7 @@ test("the menu's items and the row's buttons go back to Home through the one ste
   assert.match(row, /"library" -> overHome\(nav, ShellRoute\.library\(/);
   assert.match(row, /"artists" -> overHome\(nav, ShellRoute\.artists\(/);
   assert.match(row, /"search" -> \{ SearchKept\.reset\(""\); overHome\(nav, ShellRoute\.search\(/);
-  assert.match(row, /"shelf" -> overHome\(nav, ShellRoute\.shelf\(/, "the row's Shelf, as the side menu's (item 210)");
+  assert.doesNotMatch(row, /"shelf"/, "no Shelf on the row (item 653)");
   // The row's Menu opens the side menu over the screen showing (item 296: it is on every screen now, Now playing
   // too); the item chosen then goes back to Home in the one step above (menuTap).
   assert.match(row, /"menu" -> NativeShell\.menuOpen\.value = true(?![^\n]*toHome)/);
