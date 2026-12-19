@@ -32,11 +32,17 @@ Mandarin plays to.
 Every feature and how to use it, the guides to install, set up and troubleshoot, and the downloads, in nine
 languages: **[meltface-80.github.io/Mandarin](https://meltface-80.github.io/Mandarin/)**.
 
-**New in v1.3.16**:
-* **Away from home, Opus means Opus**: with Opus chosen, the tracks after the playing one come as Opus once you
-  leave home, not as the original file over mobile data. Tracks already wholly on the phone play from it, with no data.
-* **Always the newest versions**: the README and the site show the newest Mandarin, Mandarin OS and Mandarin Bridge
-  straight from the releases.
+**New in v1.3.17**, the audit's release:
+* **Your password guards the big switches**: switching the sign-in off and downloading a backup ask for it again, and
+  devices let in while there was no account are signed out once a sign-in is asked for.
+* **A safer phone app**: no other app can play through Mandarin's player with your sign-in; away from home the app
+  waits for the VPN before sending it; an app update installs only when its checksum matches; downloaded albums stay
+  out of Android's cloud backup.
+* **Steadier**: a failed backup leaves nothing behind and is tried again an hour later; a track that keeps failing is
+  skipped rather than holding up the queue; Settings → Downloads no longer freezes the app.
+* **Mandarin OS 0.1.25** answers the home network only, never runs a USB drive's label, and shows the shared folder's
+  user only once its password is given. **Mandarin Bridge 0.3.28** checks what it installs, and on a Raspberry Pi
+  works on an Ethernet cable only.
 
 [What's new](https://meltface-80.github.io/Mandarin/whats-new.html) on the site, and every change in the [changelog](CHANGELOG.md).
 

@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
-# (id, emoji, title, new in v1.3.16, what it is, how to set it up and use it)
+# (id, emoji, title, new in v1.3.17, what it is, how to set it up and use it)
 FEATURES = [
     # ---- Home and finding music
     ("home", "🏠", "Home", False,
@@ -380,13 +380,13 @@ FEATURES = [
      "or the app. Its switch (on by default) and options are in **Settings → Setup → Wall Display and Shelf**, "
      "Shelf's switch under them; off, it is off entirely. Tap the screen for its controls; on a TV or tablet, **Shelf ›** opens Shelf."),
     # ---- The Android app
-    ("android", "📱", "The Android app", False,
+    ("android", "📱", "The Android app", True,
      "Mandarin's interface drawn natively by the app, which finds the server home or away and asks again when it's "
      "back; lock-screen controls, volume keys, a widget, Android Auto, its updates.",
      "Download it from [Downloads](#downloads) and install it (Android 8.0 or newer). Enter the port; it "
      "finds the server on your Wi-Fi. In **Android Auto**, Random albums, Smart Picks and Downloaded albums are "
      "there as soon as the car connects, at home or away: the phone keeps the last of each and reads them again "
-     "every ten minutes."),
+     "every ten minutes. An app update installs only when the checksum published beside it matches."),
     ("phone", "🎧", "This phone", False,
      "The phone is a player of its own: speaker, headphones or Bluetooth, with queue, history and "
      "radio. At home, your other devices can play to it while the app runs.",
@@ -397,7 +397,7 @@ FEATURES = [
      "Plug the DAC in. It shows on **This phone**'s page in **Settings → Audio Devices**; switch on "
      "**USB direct** there. Pull it out while playing and the phone pauses, as when headphones come out. "
      "Opus's +3 dB is given back by the DAC's volume, not on the samples, so no peak is clipped."),
-    ("bridge", "🌉", "Mandarin Bridge", False,
+    ("bridge", "🌉", "Mandarin Bridge", True,
      "A USB DAC on an Android device, a Linux computer or a Raspberry Pi, or a receiver or TV on HDMI, as a "
      "room, with Now Playing on the TV.",
      "Install it from [Downloads](#downloads): the Android app, the Linux install line, or the Raspberry Pi "
@@ -408,7 +408,8 @@ FEATURES = [
      "it off on a FiiO R7). On Linux, a Raspberry Pi 4 or 5 or Android (an Android TV box, a player with HDMI), a receiver or TV on HDMI is listed by its own name "
      "with the channels it plays: choose it under **Play to** on the Bridge's page (and **Channels** where a TV says "
      "stereo with a soundbar behind it). The Pi shows **Now Playing** on that screen by itself; any browser opens it "
-     "at the Bridge's address, `/now`. Details under [Mandarin Bridge](#mandarin-bridge)."),
+     "at the Bridge's address, `/now`. The Raspberry Pi works on an Ethernet cable. "
+     "Details under [Mandarin Bridge](#mandarin-bridge)."),
     ("output", "📈", "Upsampling and output", False,
      "For each streamer or DAC: Bit-perfect or upsampled recipes, filters in either phase, shaped dither, PCM "
      "made DSD, Headroom against clipping, and a safety net when the server falls behind.",
@@ -452,7 +453,7 @@ FEATURES = [
      "screen, it switches Offline mode on by itself. While offline, a small *Offline* pill sits at the top of "
      "the screen: tap it to see why (Offline mode, or the server can't be reached); Qobuz, Tidal, Pitchfork, "
      "History, Rescan library and Export library in the side menu say *Offline* for a moment."),
-    ("away", "🌍", "Away from home", True,
+    ("away", "🌍", "Away from home", False,
      "On mobile data the app reaches the server through its own Tailscale, by itself, with no ports opened. "
      "Away, only the phone plays: Opus 256 or original files.",
      "**Settings → Setup → Away from home** on the server: **Sign in to Tailscale**. Then in the app, the "
@@ -461,29 +462,30 @@ FEATURES = [
      "the file itself again. Details under "
      "[Away from home](#away-from-home-tailscale)."),
     # ---- Setup
-    ("mandarin-os", "📀", "Mandarin OS", False,
+    ("mandarin-os", "📀", "Mandarin OS", True,
      "How Mandarin is installed: a lightweight operating system made only for it, on a PC of its own, "
      "with its own system page to watch over everything.",
      "Write its image to a USB stick, start the PC from it and install; details under [Mandarin OS](#mandarin-os). "
      "Mandarin is then at `http://<box address>:3500` and the system page at `http://<box address>/`: storage and USB drives, "
      "the network, Mandarin Bridge, the logs, restart and shut down. It updates itself in place, and goes back by "
-     "itself to the version that worked if a new one doesn't start."),
+     "itself to the version that worked if a new one doesn't start. It answers your home network only; away from home, Mandarin is reached through its built-in Tailscale."),
     ("ui", "🎨", "UI Settings", False,
      "Text sizes (up to +50%), grid layout (Auto, 3 or 2 columns, or List) and tile size, saved on each "
      "device.",
      "Open **Settings → Setup → UI Settings** and pick from each list; it applies at once."),
-    ("account", "👤", "An account, or none", False,
+    ("account", "👤", "An account, or none", True,
      "One username and password kept on the server, or none: a TV showing the shelf or the wall needs "
      "nothing typed. The password itself is never sent.",
      "On first visit from a device at home, create the account or choose **Use without an account**. "
      "**Settings → Account → Ask for a sign-in** switches it on or off: off, the home network and your Tailscale "
-     "network come straight in, anywhere else still signs in. Details under [Your account](#your-account)."),
+     "network come straight in, anywhere else still signs in. Switching it off asks for the password; devices let in without it while it was off are signed out once it is switched on again. "
+     "Details under [Your account](#your-account)."),
     ("power", "⏻", "Restart and shut down", False,
      "Restart Mandarin, or shut it down so it stops finding and controlling your speakers until you "
      "start it again.",
      "Open the side menu (☰) and tap the **power button** in its top-right corner, then **Restart** or **Shut down**. "
      "On Mandarin OS the computer shuts down too; its power button starts it all again."),
-    ("backup", "💾", "Backup and restore", False,
+    ("backup", "💾", "Backup and restore", True,
      "One backup of everything: settings, players, collection, the Qobuz and Tidal sign-ins and the whole "
      "database, kept on the server, every day if you switch it on.",
      "Open **Settings → Backup & restore**. **Back up every day** makes one at the time you set, in the folder "
@@ -498,7 +500,7 @@ FEATURES = [
      "**Restoring on another computer.** When none of a backup's music folders is on this computer, this "
      "computer's are kept, and the next scan finds the albums' files here (the same files: the same size, "
      "date and name), with their edits, favourites and plays. The copies of the database kept before a "
-     "restore or a switch of builds are listed with the backups and restored the same way."),
+     "restore or a switch of builds are listed with the backups and restored the same way. **Download** asks for the password first. A backup that fails leaves nothing behind; a daily one that fails is tried again an hour later."),
     ("qobuz", "🎼", "Qobuz", False,
      "Sign in with your Qobuz subscription: your favourites and purchases become albums here, and "
      "the Qobuz browser plays anything in the catalogue, streamed through the server.",
