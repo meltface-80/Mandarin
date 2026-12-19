@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title data-i18n="whats-new.doc-title">What's new in v1.3.16 · Mandarin</title>
-<meta name="description" content="Mandarin v1.3.16, since v1.3.15: away from home, the tracks ahead come as Opus, no longer as the original file over mobile data; and the site and the README show the newest Mandarin, Mandarin OS and Mandarin Bridge from the releases themselves.">
+<title data-i18n="whats-new.doc-title">What's new in v1.3.17 · Mandarin</title>
+<meta name="description" content="Mandarin v1.3.17, since v1.3.16: the audit's release. The password guards switching the sign-in off and downloading a backup; a safer Android app; failed backups leave nothing behind; Mandarin OS 0.1.25 answers the home network only; Mandarin Bridge 0.3.28 checks what it installs.">
 <link rel="icon" href="mandarin-icon.png">
 <link rel="stylesheet" href="site.css">
 </head>
@@ -31,17 +31,27 @@
 </header>
 
 <main class="wrap page">
-  <h1 data-i18n="whats-new.h1">What's new in v1.3.16</h1>
-  <p class="lead" data-i18n="whats-new.lead">Mandarin v1.3.16, since v1.3.15, with Mandarin OS 0.1.21 and Mandarin Bridge v0.3.26. Away from home, the tracks ahead come as Opus, no longer as the original file over mobile data; the site and the README show the newest versions by themselves.</p>
+  <h1 data-i18n="whats-new.h1">What's new in v1.3.17</h1>
+  <p class="lead" data-i18n="whats-new.lead">Mandarin v1.3.17, since v1.3.16, with Mandarin OS 0.1.25 and Mandarin Bridge v0.3.28. The audit's release: your password guards the big switches, the phone app is safer, backups are steadier, and Mandarin OS answers your home network only.</p>
 <div class="newlist info-cards">
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-16.h31">The tracks ahead follow where you are</h3><p data-i18n="whats-new.v1-3-16.p1">With Opus chosen for away from home, the tracks after the playing one now follow where the phone is. Leave home with them not yet wholly fetched and they come as Opus over mobile data, no longer as the original file; one already wholly on the phone plays from there, with no data. The playing track, and the next once the player has begun reading it, finish in the form they started in. Back home, the tracks ahead come as the file itself again.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-16.h32">The newest versions, by themselves</h3><p data-i18n="whats-new.v1-3-16.p2">This site and the README now take the newest Mandarin (the server and the Android app), Mandarin OS and Mandarin Bridge from the releases themselves. The home page's badges, Downloads, Install, Mandarin OS and Mandarin Bridge show the newest of each as the page opens, in every language; with no answer from GitHub, a page shows the versions it was written with.</p></div>
+    <div class="info-card"><h3 data-i18n="whats-new.v1-3-17.h31">Your password guards the big switches</h3><p data-i18n="whats-new.v1-3-17.p1">Switching <b>Ask for a sign-in</b> off, and downloading a backup, now ask for the password again, on the page and in the app, so a device's sign-in alone (a lost phone, say) can't open Mandarin to everyone or carry your backups away. Devices let in while there was no account, or while the sign-in was off, are signed out once it is asked for, and sign in with the account from then on.</p></div>
+    <div class="info-card"><h3 data-i18n="whats-new.v1-3-17.h32">A safer phone app</h3><p data-i18n="whats-new.v1-3-17.p2">No other app on the phone can play through Mandarin's player with your sign-in: it plays only what the app itself offers, and the lock screen, Bluetooth, Android Auto and widgets work as before. Away from home, the app waits for the VPN before sending anything; an app update installs only when its published checksum matches; and downloaded albums stay out of Android's cloud backup.</p></div>
+    <div class="info-card"><h3 data-i18n="whats-new.v1-3-17.h33">Steadier</h3><p data-i18n="whats-new.v1-3-17.p3">A backup that fails leaves nothing behind, and a daily one that fails is tried again an hour later rather than every minute. A track that keeps failing is skipped, so the queue moves on. Clear cache and Cache size in Settings → Downloads no longer hold the app still, and a smaller cache chosen while a track loads no longer freezes it.</p></div>
+    <div class="info-card"><h3 data-i18n="whats-new.v1-3-17.h34">Mandarin OS 0.1.25</h3><p data-i18n="whats-new.v1-3-17.p4">Mandarin OS, Mandarin, the shared folder and the Bridges answer your home network only; away from home, the built-in Tailscale reaches Mandarin as before. A USB drive's label is read as plain text, never run. Wrong passwords on the system page are counted for each device, and the shared folder's user is named only once you tap <b>Show</b> and give the password. Installing Mandarin Bridge checks what it downloads first.</p></div>
+    <div class="info-card"><h3 data-i18n="whats-new.v1-3-17.h35">Mandarin Bridge 0.3.28</h3><p data-i18n="whats-new.v1-3-17.p5">The Bridge checks the package it installs against its published checksum and Mandarin's release signature. On a Raspberry Pi it works on an Ethernet cable only: its Wi-Fi setup network is gone. Only the Mandarin it plays for can move it onto test builds.</p></div>
   </div>
 
   <div class="note" style="margin-top:22px" data-i18n="whats-new.v1-3-3.note1"><b>Updating:</b> the server from <b>Settings → Updates</b>, the Android app
      beside it, each Mandarin Bridge from its own row. Mandarin OS updates itself from its system page; 0.1.3 and earlier
-     reinstall 0.1.21 once (<a href="mandarin-os.html#updating">how</a>). Every change is listed in the
+     reinstall 0.1.25 once (<a href="mandarin-os.html#updating">how</a>). Every change is listed in the
      <a href="https://github.com/meltface-80/Mandarin/blob/main/CHANGELOG.md">changelog</a>.</div>
+
+  <h2 data-i18n="whats-new.before-v1-3-16.title">Before: v1.3.16</h2>
+  <p data-i18n="whats-new.before-v1-3-16.p1">Mandarin v1.3.16, since v1.3.15, with Mandarin OS 0.1.21 and Mandarin Bridge v0.3.26. Away from home, the tracks ahead come as Opus, no longer as the original file over mobile data; the site and the README show the newest versions by themselves.</p>
+<div class="newlist info-cards">
+    <div class="info-card"><h3 data-i18n="whats-new.v1-3-16.h31">The tracks ahead follow where you are</h3><p data-i18n="whats-new.v1-3-16.p1">With Opus chosen for away from home, the tracks after the playing one now follow where the phone is. Leave home with them not yet wholly fetched and they come as Opus over mobile data, no longer as the original file; one already wholly on the phone plays from there, with no data. The playing track, and the next once the player has begun reading it, finish in the form they started in. Back home, the tracks ahead come as the file itself again.</p></div>
+    <div class="info-card"><h3 data-i18n="whats-new.v1-3-16.h32">The newest versions, by themselves</h3><p data-i18n="whats-new.v1-3-16.p2">This site and the README now take the newest Mandarin (the server and the Android app), Mandarin OS and Mandarin Bridge from the releases themselves. The home page's badges, Downloads, Install, Mandarin OS and Mandarin Bridge show the newest of each as the page opens, in every language; with no answer from GitHub, a page shows the versions it was written with.</p></div>
+  </div>
 
   <h2 data-i18n="whats-new.before-v1-3-15.title">Before: v1.3.15</h2>
   <p data-i18n="whats-new.before-v1-3-15.p1">Mandarin v1.3.15, since v1.3.14, with Mandarin OS 0.1.21 and Mandarin Bridge v0.3.26. The Audio Time Machine's tiles play on, album after album, until you stop them; Wall Display and Shelf on one Settings page; one charcoal on every screen; Qobuz's and Tidal's lists open at once.</p>
