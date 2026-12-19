@@ -60,13 +60,6 @@ if (args.Length == 2 && args[0] == "db") return Schema.Command(args[1]);
 // `mandarin-server score`: the identification scan's scorer asked directly, a
 // line of JSON in and one out (Identify/ScoreCommand.cs), for the tests.
 if (args.Length >= 1 && args[0] == "score") return Mandarin.Server.Identify.ScoreCommand.Run();
-// `mandarin-server waveform <file> [seconds]`: a file's waveform as /api/waveform keeps it (Waveforms.cs).
-if (args.Length >= 2 && args[0] == "waveform")
-{
-    var peaks = await Waveforms.Decode(args[1], args.Length > 2 && double.TryParse(args[2], System.Globalization.CultureInfo.InvariantCulture, out var secs) ? secs : 0);
-    Console.WriteLine(peaks == null ? "null" : Convert.ToBase64String(peaks));
-    return peaks == null ? 1 : 0;
-}
 int port = int.TryParse(Environment.GetEnvironmentVariable("PORT"), out var p) && p > 0 ? p : 3500;
 // `mandarin-server --health`: a health check (v0.8.50, HealthRoutes.cs):
 // GET /api/health on this port, 0 when it answers 200.
@@ -92,7 +85,7 @@ if (args.Length == 2 && args[0] == "backup") return await Mandarin.Server.Admin.
 // said so, rather than a second server started beside the one running, its jobs and Tailscale with it (item 310).
 if (args.Length > 0)
 {
-    Console.Error.WriteLine($"mandarin-server: no command \"{string.Join(' ', args)}\" in Mandarin {version}. Its commands: --version, --health, config, reset-password, backup, db, scan, tags, waveform, bitperfect");
+    Console.Error.WriteLine($"mandarin-server: no command \"{string.Join(' ', args)}\" in Mandarin {version}. Its commands: --version, --health, config, reset-password, backup, db, scan, tags, bitperfect");
     return 2;
 }
 Db.File = Path.Combine(dataDir, "musicd.db");

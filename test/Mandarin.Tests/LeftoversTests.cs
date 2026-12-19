@@ -19,7 +19,7 @@ public sealed class LeftoversTests
             INSERT INTO cache(ns, key, value, ts) VALUES('spotify-kept', 'spotify:a1', '{}', 1);
             INSERT INTO settings(key, value) VALUES('spotify', '{"token":"t"}');
             INSERT INTO settings(key, value) VALUES('spotifySettings', '{"import":true}');
-            INSERT INTO settings(key, value) VALUES('displaySeconds', '30');
+            INSERT INTO settings(key, value) VALUES('smartPicksHour', '7');
             """);
         var folder = Path.Combine(lib.Data, "spotify", "soloist");
         Directory.CreateDirectory(folder);
@@ -36,7 +36,7 @@ public sealed class LeftoversTests
         Assert.Empty(Col("SELECT key FROM favourites WHERE key LIKE 'spotify:%'"));
         Assert.Empty(Col("SELECT ns FROM cache WHERE ns LIKE 'spotify%'"));
         Assert.Empty(Col("SELECT key FROM settings WHERE key LIKE 'spotify%'"));
-        Assert.Equal(["30"], Col("SELECT value FROM settings WHERE key = 'displaySeconds'"));
+        Assert.Equal(["7"], Col("SELECT value FROM settings WHERE key = 'smartPicksHour'"));
         Assert.False(Directory.Exists(Path.Combine(lib.Data, "spotify")));
     }
 
@@ -64,7 +64,7 @@ public sealed class LeftoversTests
             INSERT INTO cache(ns, key, value, ts) VALUES('ibroadcast-sent', '/music/a.flac', '{}', 1);
             INSERT INTO settings(key, value) VALUES('ibroadcast', '{"token":{"access":"a","refresh":"r"}}');
             INSERT INTO settings(key, value) VALUES('ibroadcastUpload', '{"on":true}');
-            INSERT INTO settings(key, value) VALUES('displaySeconds', '30');
+            INSERT INTO settings(key, value) VALUES('smartPicksHour', '7');
             """);
         foreach (var kept in new[] { Path.Combine("art", "7-folder.jpg"), Path.Combine("booklets", "7", "Booklet.pdf") })
         {
@@ -86,7 +86,7 @@ public sealed class LeftoversTests
             Assert.Empty(Col($"SELECT key FROM {t} WHERE key LIKE 'ibroadcast:%'"));
         Assert.Empty(Col("SELECT ns FROM cache WHERE ns LIKE 'ibroadcast%'"));
         Assert.Empty(Col("SELECT key FROM settings WHERE key LIKE 'ibroadcast%'"));
-        Assert.Equal(["30"], Col("SELECT value FROM settings WHERE key = 'displaySeconds'"));
+        Assert.Equal(["7"], Col("SELECT value FROM settings WHERE key = 'smartPicksHour'"));
         Assert.False(Directory.Exists(Path.Combine(lib.Data, "ibroadcast")));
     }
 
@@ -99,7 +99,7 @@ public sealed class LeftoversTests
         SqliteDump.Exec(db, """
             INSERT INTO settings(key, value) VALUES('userPlaylists', '[{"id":"qobuz-pl-1","name":"Q","service":"qobuz"},{"id":"mine","name":"Mine"}]');
             INSERT INTO settings(key, value) VALUES('smartPlaylists', '[{"id":"s1","name":"Dyn","view":{}}]');
-            INSERT INTO settings(key, value) VALUES('displaySeconds', '30');
+            INSERT INTO settings(key, value) VALUES('smartPicksHour', '7');
             INSERT INTO cache(ns, key, value, ts) VALUES('qobuz-held', 'qobuz:1', '1', 1);
             INSERT INTO cache(ns, key, value, ts) VALUES('tidal-held', 'tidal:2', '1', 1);
             INSERT INTO cache(ns, key, value, ts) VALUES('qobuz-kept', 'qobuz:1', '{}', 1);
@@ -110,6 +110,31 @@ public sealed class LeftoversTests
         Assert.Empty(Col("SELECT key FROM settings WHERE key IN ('userPlaylists', 'smartPlaylists')"));
         Assert.Empty(Col("SELECT ns FROM cache WHERE ns LIKE '%-held'"));
         Assert.Equal(["qobuz-kept"], Col("SELECT ns FROM cache WHERE ns LIKE 'qobuz%' OR ns LIKE 'tidal%'"));
-        Assert.Equal(["30"], Col("SELECT value FROM settings WHERE key = 'displaySeconds'"));
+        Assert.Equal(["7"], Col("SELECT value FROM settings WHERE key = 'smartPicksHour'"));
+    }
+
+    [Test]
+    public async Task Shelf_s_the_wall_display_s_and_the_waveforms_settings_and_kept_waveforms_go_as_the_server_starts()
+    {
+        var lib = Fixtures.MakeLibrary();
+        await (await Session.Started(lib: lib)).DisposeAsync();
+        var db = Path.Combine(lib.Data, "musicd.db");
+        SqliteDump.Exec(db, """
+            INSERT INTO settings(key, value) VALUES('shelfEnabled', 'true');
+            INSERT INTO settings(key, value) VALUES('displayEnabled', 'true');
+            INSERT INTO settings(key, value) VALUES('displaySeconds', '30');
+            INSERT INTO settings(key, value) VALUES('waveformEnabled', 'true');
+            INSERT INTO settings(key, value) VALUES('smartPicksHour', '7');
+            INSERT INTO cache(ns, key, value, ts) VALUES('waveform', '12:1700000000', 'AAAA', 1);
+            INSERT INTO cache(ns, key, value, ts) VALUES('waveform', '13:1700000000', 'BBBB', 1);
+            INSERT INTO cache(ns, key, value, ts) VALUES('qobuz-kept', 'qobuz:1', '{}', 1);
+            """);
+        await (await Session.Started(lib: lib)).DisposeAsync();
+        using var c = SqliteDump.Open(db);
+        string[] Col(string sql) => SqliteDump.All(c, sql).Select(r => (string)r!.AsObject().First().Value!).ToArray();
+        Assert.Empty(Col("SELECT key FROM settings WHERE key IN ('shelfEnabled', 'displayEnabled', 'displaySeconds', 'waveformEnabled')"));
+        Assert.Empty(Col("SELECT key FROM cache WHERE ns = 'waveform'"));
+        Assert.Equal(["7"], Col("SELECT value FROM settings WHERE key = 'smartPicksHour'"));
+        Assert.Equal(["qobuz-kept"], Col("SELECT ns FROM cache WHERE ns = 'qobuz-kept'"));
     }
 }

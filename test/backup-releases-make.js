@@ -21,7 +21,7 @@ const ports = require("./ports");
 const DIR = path.join(__dirname, "golden", "backups");
 const PASSPHRASE = "a passphrase for the kept backups";
 // What every kept backup holds, set the same way by each release (the test checks these after restoring).
-const SETTINGS = { smartPicksHour: 7, waveformEnabled: true, homeRows: ["random", "recent"] };
+const SETTINGS = { smartPicksHour: 7, homeRows: ["random", "recent"] };
 const KEYS = { fanartKey: "kept-fanart-key" };
 const DEVICE = { id: "uuid:kept-wiim", name: "Lounge", settings: '{"mode":"x2"}' };
 const PAGE = { "rra-ui-text": "1.25" };

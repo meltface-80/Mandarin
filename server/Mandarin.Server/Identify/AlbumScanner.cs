@@ -11,7 +11,7 @@
 //
 // The switch is kept as the setting "albumScanner". Never set (a server from before it): on when any of the four
 // switches before it was on, each read with its own default. The old switches' requests are taken as this one's
-// (IdentifyRoutes.cs, Waveforms.cs, AutoCoverRoutes.cs): enabled, measure and on set it; itunes is no longer a
+// (IdentifyRoutes.cs, LibraryRoutes.Loudness.cs, AutoCoverRoutes.cs): enabled, measure and on set it; itunes is no longer a
 // choice (asked whenever the scanner is on) and is ignored.
 using System.Text.Json.Nodes;
 using Mandarin.Server.Extras;

@@ -87,7 +87,7 @@ test("back up, change everything, restore: as it was, with a Before-restore back
     const H = { Authorization: "Bearer " + token, "Content-Type": "application/json" };
     const db = ctx.db;
     db.setSetting("smartPicksHour", 7);
-    db.setSetting("waveformEnabled", true);
+    db.setSetting("shareCardGenres", true);
     db.setSetting("fanartKey", "secret-token");
     db.raw.prepare("INSERT INTO favourites(key, added_at) VALUES('album-a', 1)").run();
     db.raw.prepare(`INSERT INTO audio_devices(id, kind, network_name, name, settings, first_seen, last_seen)
