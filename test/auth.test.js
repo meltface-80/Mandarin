@@ -45,19 +45,18 @@ test("MusicD Server behind its account", { timeout: 60000 }, async (t) => {
   const dataDir = path.join(tmp, "data");
   let { srv, ctx } = await startServer(dataDir);
   try {
-    await t.test("until the account exists, only the sign-in page and health answer", async () => {
+    await t.test("until the account exists, only the sign-in and health answer", async () => {
       const st = await (await get("/api/auth/status")).json();
       assert.equal(st.setup_required, true);
       assert.equal(st.can_setup, true);
       assert.equal((await get("/api/health")).status, 200);
       const page = await get("/");
-      assert.equal(page.status, 302);
-      assert.match(page.headers.get("location"), /^\/login\?next=%2F$/);
+      assert.equal(page.status, 200, "no page (item 652): the line saying to use the app");
+      assert.match(await page.text(), /^Mandarin is used from its Android app/);
       const api = await get("/api/status");
       assert.equal(api.status, 401);
       assert.equal((await api.json()).setup_required, true);
-      assert.equal((await get("/login.html")).status, 200);
-      assert.equal((await get("/srp.js")).status, 200);
+      assert.equal((await get("/login.html")).status, 401, "no sign-in page: the gate");
     });
 
     let token;
@@ -83,8 +82,7 @@ test("MusicD Server behind its account", { timeout: 60000 }, async (t) => {
       assert.equal(j.token, undefined, "a browser never sees its token");
       const cookie = r.headers.get("set-cookie");
       assert.match(cookie, /musicd_session=[^;]+; Path=\/; HttpOnly; SameSite=Lax; Max-Age=31536000/);
-      const page = await fetch(B + "/", { redirect: "manual", headers: { Cookie: cookie.split(";")[0] } });
-      assert.equal(page.status, 200);
+      assert.equal((await fetch(B + "/api/status", { headers: { Cookie: cookie.split(";")[0] } })).status, 200);
     });
 
     await t.test("wrong passwords are refused, then locked out", async () => {

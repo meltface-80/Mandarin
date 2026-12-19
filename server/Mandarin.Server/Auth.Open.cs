@@ -1,25 +1,22 @@
 // Auth.Open.cs — Mandarin without an account (bug list item 161, v1.1.8).
 //
-// A TV showing the shelf or the wall has no easy way to type a username and a
-// password. So asking for a sign-in is a choice: a new install can be used
-// without an account ("Use without an account" on the setup page), and an
-// existing one can stop asking (Settings → Account, Ask for a sign-in). An
+// Asking for a sign-in is a choice: a new install can be used without an
+// account ("Use without an account" in the app), and an existing one can
+// stop asking (Settings → Account, Ask for a sign-in). An
 // install that already has an account keeps asking until it is switched off.
 //
 // With the sign-in off, anything on the home network or on the owner's own
 // Tailscale network is let in; from anywhere else (a port forwarded to the
 // internet) a sign-in is still needed, and with no account there is none to
-// give. Each browser and app is still a device of its own, made without a
-// password, so phone zones, the devices list and Sign out keep working:
-// a browser opening a page is given its cookie there and then; the Android
-// app asks for its token (/api/auth/join).
+// give. Each app is still a device of its own, made without a password, so
+// phone zones, the devices list and Sign out keep working: the Android app
+// asks for its token (/api/auth/join). There is no page for a browser to be
+// made a device by (item 652).
 //
 // Item 172 made it safe: what is let in by its address must be asked for as
 // the owner's own page or app asks (Auth.Asked.cs); a device made without a
 // password is good on the home network and the tailnet only (devices.joined,
-// read in DeviceOf); and a browser that keeps no cookies is given the same
-// device again for an hour, not a new one on every page it opens.
-using System.Collections.Concurrent;
+// read in DeviceOf).
 using System.Text.Json.Nodes;
 using Microsoft.Data.Sqlite;
 
@@ -61,54 +58,15 @@ internal static partial class Auth
     public static bool Through(HttpContext ctx, SqliteConnection c) => DeviceOf(ctx, c) != null || OpenHere(ctx, c);
 
     // The gate's word on a request with no device: let in when the sign-in is
-    // off here; a browser opening a page is made a device as it comes in. One
-    // from home not asked for as at home: why, for the gate (OpenRefused).
+    // off here. One from home not asked for as at home: why, for the gate (OpenRefused).
     private static bool OpenIn(HttpContext ctx, SqliteConnection c)
     {
         if (!HomeOrTailnet(ClientIp(ctx)) || !OpenMode(c)) return false;
         if (NotAsHome(ctx) is { } why) { ctx.Items[OpenRefused] = why; return false; }
-        if (OpensPage(ctx)) Welcome(ctx, c);
         return true;
     }
 
-    // A browser opening a page itself, not a page's script asking for HTML
-    // (Sec-Fetch-Dest, sent over https and to localhost: document, or none).
-    private static bool OpensPage(HttpContext ctx)
-    {
-        var p = ctx.Request.Path.Value ?? "/";
-        if (ctx.Request.Method != "GET" || p.StartsWith("/api/", StringComparison.Ordinal) || IsMedia(p)
-            || !ctx.Request.Headers.Accept.ToString().Contains("text/html", StringComparison.OrdinalIgnoreCase)) return false;
-        var dest = ctx.Request.Headers["Sec-Fetch-Dest"].ToString();
-        return dest.Length == 0 || dest.Equals("document", StringComparison.OrdinalIgnoreCase);
-    }
-
-    // The devices made for a page opened, by address and browser: a browser
-    // that keeps no cookies is given the same one again while it keeps coming
-    // within the hour, not a device for every page. Memory only.
-    private sealed record Made(string Token, Device Device, long At);
-    private static readonly ConcurrentDictionary<string, Made> madeFor = new();
-    private const long MadeForMs = 60 * 60 * 1000;
     private const int MostJoined = 100;
-
-    private static void Welcome(HttpContext ctx, SqliteConnection c)
-    {
-        var key = ClientIp(ctx) + "\n" + ctx.Request.Headers.UserAgent.ToString();
-        var now = Now;
-        if (madeFor.TryGetValue(key, out var m) && now - m.At < MadeForMs && Has(c, m.Device.Id))
-        {
-            SetCookie(ctx, m.Token, true);
-            ctx.Items["device"] = m.Device;
-            madeFor[key] = m with { At = now };
-            return;
-        }
-        var (token, _) = Join(ctx, c, new JsonObject(), cookie: true);
-        if (madeFor.Count >= 1000)
-        {
-            foreach (var kv in madeFor) if (now - kv.Value.At >= MadeForMs) madeFor.TryRemove(kv.Key, out _);
-            if (madeFor.Count >= 1000) madeFor.Clear();
-        }
-        madeFor[key] = new Made(token, (Device)ctx.Items["device"]!, now);
-    }
 
     private static bool Has(SqliteConnection c, string id)
     {
@@ -159,7 +117,6 @@ internal static partial class Auth
             while (r.Read()) ids.Add(r.GetString(0));
         }
         foreach (var id in ids) Drop(c, id);
-        madeFor.Clear();
         if (ids.Count > 0) Server.Log($"[auth] {ids.Count} device(s) let in without a password signed out: {why}");
         return ids.Count;
     }
