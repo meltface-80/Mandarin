@@ -146,7 +146,9 @@ os_update_test() {
   # Taken off at the start that came back (os-started boot): never started again, its kernel image's room given back.
   for i in $(seq 1 24); do e="$(os_entries)"; [[ "$e" != *"9.9.10"* ]] && break; sleep 5; done
   [[ "$e" != *"9.9.10"* ]] && [[ "$e" == *"mandarin-os_9.9.9.conf "* ]] || { os_why; fail "the EFI partition's entries after the fallback: $e"; }
-  h="$(curl -fsS --max-time 10 http://127.0.0.1:13500/api/health)" && [ "$(jq -r .version <<< "$h")" = "$m" ] || fail "Mandarin after the fallback: ${h:-not answering}"
+  # Mandarin given the time it takes to start: the system page that said 9.9.9 is up before it (item 630).
+  for i in $(seq 1 24); do h="$(curl -fsS --max-time 10 http://127.0.0.1:13500/api/health 2>/dev/null)" && break; sleep 5; done
+  [ -n "${h:-}" ] && [ "$(jq -r .version <<< "$h")" = "$m" ] || fail "Mandarin after the fallback: ${h:-not answering}"
   r="$(S -c ls)"; grep -q README.txt <<< "$r" || fail "the share after the fallback: $r"
   log_kept "after the fallback from 9.9.10"
   ok "9.9.10's entry taken off ($e), Mandarin and the share as before, the share's user's name nowhere in the log"

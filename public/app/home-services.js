@@ -79,8 +79,8 @@
 
   // ---- a service's album, as the page's tiles carry one ------------------------------------------------------------
   /**
-   * A section's album as an album of the page's: its place an id of its own ("svc:<service>:<id>", as a phone's album is
-   * "phone:…"), the service's mark, and what it is on the service ([service_album]) for opening and playing it.
+   * A section's album as an album of the page's: its place an id of its own ("svc:<service>:<id>"), the service's mark,
+   * and what it is on the service ([service_album]) for opening and playing it.
    * @param {string} service @param {any} a
    */
   const albumOf = (service, a) => ({ offset: PREFIX + service + ":" + a.id, title: a.version ? a.title + " " + a.version : a.title, subtitle: a.artist || "",

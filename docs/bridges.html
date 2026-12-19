@@ -54,7 +54,7 @@
          power on.</p>
     </div>
   </div>
-  <p style="margin-top:16px" data-latest="bridge" data-i18n="bridges.top.p4"><a class="pill solid" href="downloads.html#bridge">⬇ Get Mandarin Bridge v0.3.26</a></p>
+  <p style="margin-top:16px" data-latest="bridge" data-i18n="bridges.top.p4"><a class="pill solid" href="downloads.html#bridge">⬇ Get Mandarin Bridge v0.3.28</a></p>
 
   <p style="margin-top:16px" data-i18n="bridges.top.p5"><b>Updated: over SlimProto, Mandarin now sends Mandarin Bridge a continuous stream of PCM (DSD still goes as DSD).</b></p>
   <p data-i18n="bridges.top.p6">It finds Mandarin on the network by itself (SlimProto, port 3483; a Linux one can be pointed at it with
@@ -96,7 +96,7 @@
   <h2 data-i18n="bridges.set-up-linux.title">Set up on Linux</h2>
   <p data-i18n="bridges.set-up-linux.p1">As root, on the computer the DAC is plugged into:</p>
   <div class="codebox"><button class="copy-btn" data-copy data-copied="Copied" data-i18n-attr="data-copied:site.copied" data-i18n="site.copy">Copy</button>
-<pre>curl -fsSL https://github.com/meltface-80/Mandarin/releases/download/mandarin-bridge-v0.3.26/install.sh | sudo sh</pre>
+<pre>curl -fsSL https://github.com/meltface-80/Mandarin/releases/download/mandarin-bridge-v0.3.28/install.sh | sudo sh</pre>
 </div>
   <p data-i18n="bridges.set-up-linux.p2">It installs the Bridge and the audio engine, ffmpeg where it isn't there, and a service that starts it at boot.
      Then switch it on in Mandarin's <b>Settings → Audio Devices</b>. Its page,
@@ -119,11 +119,10 @@
   <h2 data-i18n="bridges.set-up-raspberry.title">Set up on a Raspberry Pi</h2>
   <ol class="plain">
     <li data-i18n="bridges.set-up-raspberry.li1">Download the image from <a href="downloads.html#bridge">Downloads</a>.</li>
-    <li data-i18n="bridges.set-up-raspberry.li2">Flash it with Raspberry Pi Imager: <i>Choose OS → Use custom</i>. Set your Wi-Fi there if you like.</li>
-    <li data-i18n="bridges.set-up-raspberry.li3">Plug the DAC into the Pi's USB port and power it on.</li>
-    <li data-i18n="bridges.set-up-raspberry.li4">Its page is at <b>http://mandarin-bridge.local:49494/</b>. With no network set, the Pi opens its own Wi-Fi,
-        <b>Mandarin Bridge Setup</b> (password <code>mandarin-setup</code>): join it from a phone, open
-        <b>http://10.42.0.1:49494/</b>, choose your home network and give its password.</li>
+    <li data-i18n="bridges.set-up-raspberry.li2">Flash it with Raspberry Pi Imager: <i>Choose OS → Use custom</i>.</li>
+    <li data-i18n="bridges.set-up-raspberry.li3">Connect the Pi to your router with an Ethernet cable, plug the DAC into its USB port and power it on.</li>
+    <li data-i18n="bridges.set-up-raspberry.li4">Its page is at <b>http://mandarin-bridge.local:49494/</b>. The Pi works on a cable only: Wi-Fi isn't
+        supported.</li>
     <li data-i18n="bridges.set-up-raspberry.li5">In Mandarin, <b>Settings → Audio Devices</b>: switch the Bridge on. It plays like any room.</li>
   </ol>
 

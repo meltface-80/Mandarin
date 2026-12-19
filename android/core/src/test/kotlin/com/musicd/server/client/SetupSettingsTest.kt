@@ -18,8 +18,6 @@ class SetupSettingsTest {
         assertEquals("1.5", SetupSettings.uiValue(p, "menu"))
         assertEquals("list", SetupSettings.uiValue(p, "layout"))
         assertEquals("1.25", SetupSettings.uiValue(p, "tile"))
-        assertEquals("2", WallPrefs.parse(SetupSettings.prefsWith("""{"layout":"auto"}""", "layout", "2")).layout)
-        assertEquals("1.25", SetupSettings.uiValue(WallPrefs.parse(SetupSettings.prefsWith(null, "text", "1.25")), "text"))
         assertEquals("every choice is one the prefs take", SetupSettings.TILE.map { it.value }, SetupSettings.TILE.map { SetupSettings.uiValue(WallPrefs.parse("""{"tile":"${it.value}"}"""), "tile") })
     }
 

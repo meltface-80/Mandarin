@@ -151,33 +151,7 @@ async function openDevicePowerSheet() {
 }
 window.__openDevicePowerSheet = openDevicePowerSheet;
 
-// The Android app draws the Library wall, the walls Home links to and an artist's page itself when its switch
-// is on (bug list items 51 and 52): each opened over the page, at this phone's UI Settings, with the page's
-// room; the page stays where it is for their Back. True when the app took it.
-function nativePrefsJson() {
-  const p = window.__uiPrefs;
-  return JSON.stringify(p ? { layout: p.get("layout"), tile: p.get("tile"), text: p.get("text"), title: p.get("title"), greeting: p.get("greeting"), random: p.get("random"), aotd: p.get("aotd"), menu: p.get("menu") } : {});
-}
-function nativeWallOpened(kind) {
-  const app = window.MusicdApp;
-  if (!(app && typeof app.nativeLibrary === "function" && app.nativeLibrary() && typeof app.openWall === "function")) return false;
-  app.openWall(kind, nativePrefsJson(), selectedZoneId || "");
-  return true;
-}
-function nativeArtistOpened(name) {
-  const app = window.MusicdApp;
-  if (!(app && typeof app.nativeLibrary === "function" && app.nativeLibrary() && typeof app.openArtist === "function")) return false;
-  app.openArtist(name, nativePrefsJson(), selectedZoneId || "");
-  return true;
-}
 async function showLibraryWall() {
-  // The Android app's own wall (bug list item 51, a preview): opened in this view of the library (the sort and the
-  // focus, as this wall asks for them) and at this phone's UI Settings; the page stays where it is for its Back.
-  const app = window.MusicdApp;
-  if (app && typeof app.nativeLibrary === "function" && app.nativeLibrary() && typeof app.openLibrary === "function") {
-    app.openLibrary(libViewQuery(), nativePrefsJson(), selectedZoneId || "");
-    return;
-  }
   const m = enterFullWall("Library", true);
   libraryWallActive = true;
   renderLibraryControls();
@@ -347,9 +321,6 @@ async function loadHomeGenres() {
 // an old cache while random refreshed) forces a silent revalidation instead
 // of riding the fresh row's freshness.
 function hydrateHomeFromCache() {
-  // Offline the saved Home is the server's: its albums aren't on the phone.
-  // Only what the app answers (the phone's music and downloads) is shown.
-  if (window.__musicdOffline) return false;
   const c = readHomeCache();
   if (!c) return false;
   // Order and enablement first: painting into the default order and then

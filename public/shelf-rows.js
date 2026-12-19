@@ -9,7 +9,7 @@
  *
  * Where: a phone upright (ShelfRows.on: narrower than 600 and half again as tall as wide; not a phone on its side, an
  * opened fold or a flip phone's outer screen), and a tablet upright (ShelfRows.page: 600 wide or more and a quarter
- * again as tall as wide). Landscape, an opened fold (near square) and a desktop keep the 3D shelf. The rules are the
+ * again as tall as wide). Landscape and an opened fold (near square) keep the 3D shelf. The rules are the
  * app's core ShelfRows (test/shelf-rows-rule.test.js runs ShelfRowsTest's tables on these).
  *
  * <html> is marked shelf-rows: the stage's cases step aside (its note stays, for an empty shelf) and #rows lists the

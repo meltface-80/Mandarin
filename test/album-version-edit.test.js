@@ -13,7 +13,7 @@ const assert = require("node:assert");
 const path = require("path");
 const fs = require("fs");
 const { haveFfmpeg, makeLibrary, gen } = require("./fixtures");
-const { signIn } = require("./auth-helper");
+const { signIn, reauth } = require("./auth-helper");
 const { FakeMusicBrainz } = require("./fake-musicbrainz");
 const { createServer, built } = require("./server");
 
@@ -131,6 +131,7 @@ test("item 420: a match fills the version, yours win on the Versions tab, kept t
     assert.equal((await row()).edition, "mono");
 
     // A backup of the collection, then Undo all edits: the version is the match's again, nothing of yours kept.
+    await reauth(base, token);
     const file = await fetch(base + "/api/backup/file", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, H), body: JSON.stringify({ include: ["collection"] }) });
     assert.equal(file.status, 200);
     const tar = Buffer.from(await file.arrayBuffer());

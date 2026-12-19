@@ -5,7 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The Offline dialog's words, as the page's (item 105; test/offline-words.test.js holds them to server-notice.js). */
+/** The Offline dialog's words (item 105; the page had them too until item 646). */
 class OfflineTest {
     @Test fun `offline by choice, with the switch to turn it off`() {
         assertEquals("Offline mode is on", OfflineNote.title(OfflineKind.MODE))

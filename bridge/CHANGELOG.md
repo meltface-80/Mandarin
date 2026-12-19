@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.3.28
+
+- Changed - Mandarin Bridge on a Raspberry Pi works on an Ethernet cable only (Mandarin's item 637): its Wi-Fi setup is gone (the "Mandarin Bridge Setup" network it opened where it had none, and the Wi-Fi section of its page), which any device on the home network could use to move the Pi to another network. The Pi image leaves Wi-Fi off; a Pi flashed before goes on starting as ever
+- Fixed - Any device on the home network could move a Bridge onto dev's builds (Mandarin's item 637): a Bridge now takes that only from the Mandarin it plays for, or from the computer it runs on. A test build of Mandarin's server moves its Bridges onto dev's builds as before
+- Improved - Mandarin Bridge is 0.3.28
+
+## v0.3.27
+
+- Changed - The Linux install (install.sh) checks the package it downloads before installing it (Mandarin's item 631): its SHA-256 against the checksum published beside it, and its signature by Mandarin's release key, the one the Bridge's own updates are checked with. A download that isn't the one published, or isn't signed, stops the install with nothing installed. openssl is installed with apt where it isn't there
+- Improved - Mandarin Bridge is 0.3.27
+
 ## v0.3.26
 
 - Changed - The USB driver Mandarin Bridge for Android shares with Mandarin's app counts the samples it holds at full scale (a gain up past it), and gives an Opus file's header gain back by the DAC's volume rather than on the samples (Mandarin's item 585)

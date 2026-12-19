@@ -48,42 +48,6 @@ function leaveNowPlaying() {
   }
 }
 
-// THE PHONE'S BACK BUTTON (Android app): one step back, the way the page's
-// own buttons go — a dialog, a pop-up, the menu, the share sheet, the album
-// or Now playing, then from any wall to Home (which is how the Random row
-// turns over, as the PWA's Back does). Only on Home does the app leave.
-// Overlays that keep their own history (Qobuz, Tidal, Pitchfork…) are
-// stepped back through it. Returns true when it did something.
-const visibleEl = (sel) => { const el = document.querySelector(sel); return el && !el.classList.contains("hidden") ? el : null; };
-window.__pageBack = () => {
-  const confirmOv = visibleEl("#confirm-overlay");
-  if (confirmOv) { const no = document.getElementById("confirm-no"); if (no) no.click(); return true; }
-  // The sheets with a close of their own, topmost first: the album editor, a lib sheet (Focus, Sort, Group zones,
-  // Device power). Without this, Back on Home with one open answered "nothing to close", and the Android app left the
-  // screen (bug list item 54, the sheets opened over a native screen).
-  const editor = visibleEl("#album-edit-overlay");
-  if (editor) { const c = editor.querySelector("[data-ae-close]"); if (c) c.click(); else editor.classList.add("hidden"); return true; }
-  const sheet = document.querySelector(".lib-sheet-backdrop");
-  if (sheet) { const c = sheet.querySelector(".lib-sheet-head .icon-btn"); if (c) c.click(); else sheet.remove(); return true; }
-  const st = history.state;
-  if (st && typeof st === "object" && Object.keys(st).length) { history.back(); return true; }
-  for (const sel of ["#mt-zone-popover", "#mt-vol-popover"]) {
-    const pop = visibleEl(sel);
-    if (pop) { pop.classList.add("hidden"); return true; }
-  }
-  const menu = visibleEl("#menu-overlay");
-  if (menu) { const c = menu.querySelector("[data-menu-close]"); if (c) c.click(); else menu.classList.add("hidden"); return true; }
-  const share = visibleEl("#share-overlay");
-  if (share) { const c = share.querySelector("[data-share-close]"); if (c) c.click(); return true; }
-  if (!modal.classList.contains("hidden")) {
-    if (modal.classList.contains("np-mode")) leaveNowPlaying(); else closeModal();
-    return true;
-  }
-  // The artist view: back to the album it was opened from (v0.6.0-RC11).
-  if (window.__artistViewActive && window.__artistViewActive()) { window.__exitArtistView(); return true; }
-  if ((homeView && homeView.classList.contains("hidden")) || !grid.classList.contains("hidden")) { showHome(); return true; }
-  return false;
-};
 const modalHomeBtn = document.getElementById("modal-home-btn");
 if (modalHomeBtn) modalHomeBtn.addEventListener("click", leaveNowPlaying);
 document.addEventListener("keydown", (e) => {

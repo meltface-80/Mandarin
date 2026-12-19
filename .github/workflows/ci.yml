@@ -14,6 +14,11 @@ on:
         type: string
         default: static
 
+# Read only (item 650): no job here writes to the repository. A workflow that calls this one (os-image.yml,
+# os-ffmpeg.yml) gives it no more than this either.
+permissions:
+  contents: read
+
 jobs:
   # The quality gates (docs/quality-plan.md): the file-length ratchet, lint
   # against its baseline, and the type check. A minute; red blocks the merge.
@@ -27,6 +32,7 @@ jobs:
       # against where the branch left dev (tools/quality/parity.js).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
         with:
+          persist-credentials: false
           fetch-depth: 0
           # Commits and trees, not every file's every version: the history carries each APK published,
           # gigabytes, which ran past the gates' 10 minutes (item 222). A file of an older commit is
@@ -57,6 +63,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          persist-credentials: false
       - name: numpy
         run: python3 -m pip install --quiet numpy
       # ffmpeg (item 413): comparing two songs at different sample rates resamples one with its soxr; the same
@@ -101,6 +109,8 @@ jobs:
           - { node-version: "22", shard: "3/3" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7
         with:
           node-version: ${{ matrix.node-version }}

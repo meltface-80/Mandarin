@@ -144,6 +144,8 @@ internal object ContractLabels2 {
         "settings-backup.delete" to listOf("Delete"),
         "settings-backup.restore-pass" to listOf("Passphrase"),
         "settings-backup.go" to listOf("Restore now"),
+        "settings-backup.download-pass" to listOf("Your password"),
+        "settings-backup.download-go" to listOf("Download now"),
         "settings-audio.back" to listOf("Back to settings"),
         "settings-audio.info" to listOf("About {setting}"),
         "settings-audio.zone" to listOf("Output zone"),

@@ -1,10 +1,10 @@
 # The page's script (/app.js), in the order it runs, as paths from public/.
-# Served joined (server/Mandarin.Server/Pages.Script.cs) and joined the same
-# way into the Android app's own copy (android/app/build.gradle.kts). Only the
-# parts named here are joined; a part not named here never runs.
+# Served joined (server/Mandarin.Server/Pages.Script.cs). Only the parts
+# named here are joined; a part not named here never runs.
 # docs/specs/page-modules.md says how the page is carved.
 app/embed-flag.js
 app/page-errors.js
+app/safe-text.js
 app/sign-out-guard.js
 app/request-limits.js
 app/library-mark.js
@@ -23,7 +23,6 @@ app/smart-picks-tune.js
 app/album-heart.js
 app/walls.js
 app/listen-history.js
-app/library-view-sync.js
 app/library-window.js
 app/library-wall.js
 app/library-controls.js
@@ -70,11 +69,8 @@ app/settings-info.js
 app/share-card.js
 app/share-card-actions.js
 app/album-wide.js
-app/app-update-bridge.js
 app/native-handoff.js
 app/album-embed.js
-app/native-home.js
-app/native-search.js
 app/updater.js
 app/settings.js
 app/settings-services.js
@@ -100,11 +96,8 @@ app/artists-wall.js
 app/menu-export.js
 app/menu-drawer.js
 app/server-notice.js
-app/native-notices.js
+app/password-again.js
 app/settings-account.js
-app/android-downloads.js
-app/android-app-update.js
-app/android-title-size.js
 app/settings-folders.js
 app/device-filters.js
 app/device-modulators.js

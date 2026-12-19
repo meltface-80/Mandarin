@@ -49,7 +49,7 @@ test("the release makes its runner ready for the tests as CI does, before it tes
   const ci = steps(job(read("ci.yml"), "test"));
   const before = ci.slice(0, ci.findIndex(s => s.run.some(c => /npm run test/.test(c))));
   assert.ok(before.length > 5, "CI's steps before its tests");
-  const release = job(read("release.yml"), "release");
+  const release = job(read("release.yml"), "test");   // the tests, apart from the signing (item 634)
   const tests = release.indexOf("npm test");
   assert.ok(tests > 0, "the release runs the Node suite");
   const ready = release.slice(0, tests);

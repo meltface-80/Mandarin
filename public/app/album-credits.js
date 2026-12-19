@@ -72,7 +72,7 @@
 
   /** The credits of [album], asked once its page is up. @param {any} album */
   async function show(album) {
-    if (!album || album.offset == null || isPhoneAlbum(album)) return;
+    if (!album || album.offset == null) return;
     const modal = document.getElementById("album-modal");
     const mine = () => album === currentAlbum && !!modal && !modal.classList.contains("hidden") && !modal.classList.contains("np-mode");
     let j;

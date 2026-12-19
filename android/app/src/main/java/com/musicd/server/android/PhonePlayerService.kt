@@ -157,8 +157,6 @@ class PhonePlayerService : MediaLibraryService() {
     @Volatile private var zoneId: String? = null
     /** The server answered the last time it was asked (its long poll is running). */
     @Volatile internal var connected = false
-    /** For the Downloads screen: a downloaded album played now goes through the server. */
-    val serverInReach: Boolean get() = connected && zoneId != null
     /** Android Auto asked for a server album: the server's "load" answers it. */
     private var pendingLoad: SettableFuture<MediaSession.MediaItemsWithStartPosition>? = null
     private lateinit var player: ExoPlayer
@@ -171,6 +169,7 @@ class PhonePlayerService : MediaLibraryService() {
     private var localMode = false
     private var loggedKey: String? = null
     private var retries = 0
+    private val giveUp = com.musicd.server.client.TrackGiveUp()   // a track's tries spent: the server waited for once, then skipped (item 633)
     /**
      * The format each track started in (true: the server's Opus), by its
      * address: the rest of a track fetched after a change of network must be
@@ -188,14 +187,18 @@ class PhonePlayerService : MediaLibraryService() {
             .setAllowCrossProtocolRedirects(true)
             .setConnectTimeoutMs(5_000)
             .setReadTimeoutMs(8_000)
-        Store.token(this)?.let { http.setDefaultRequestProperties(mapOf("Authorization" to "Bearer $it")) }
         // Each address is sent where the server is now — home or away — as
         // it's opened; downloaded tracks are files and go straight through. A
         // track keeps the format it started in (see [pinned]).
         val routed = ResolvingDataSource.Factory(http) { spec ->
             val key = spec.uri.toString()
             val opus = pinned.getOrPut(key) { Store.wantsOpus(this) }
-            spec.withUri(Uri.parse(EngineUse.forStream(this, Store.localize(this, key, opus))))   // over the engine: up first (item 404)
+            val url = EngineUse.forStream(this, Store.localize(this, key, opus))   // over the engine: up first (item 404)
+            // The sign-in goes with it only where the server is (item 632): away, not before Tailscale is up, as every
+            // other request to the server waits (Away.notBeforeVpn). Refused, it is a failed fetch, tried again as one.
+            if (url.startsWith("http")) Away.notBeforeVpn(this)
+            // Its sign-in read at each fetch (item 647).
+            spec.withUri(Uri.parse(url)).withAdditionalHeaders(Store.token(this)?.let { mapOf("Authorization" to "Bearer $it") } ?: emptyMap())
         }
         // Through the phone's cache of tracks (StreamCache): what's there plays
         // from the phone, what isn't is fetched and kept as it plays. The tracks
@@ -277,7 +280,7 @@ class PhonePlayerService : MediaLibraryService() {
                 val path = p.currentMediaItem?.localConfiguration?.uri?.takeIf { it.scheme == "file" }?.path
                 if (path != playingPath) { playingPath = path; DownloadStore.sweepSoon(this@PhonePlayerService) }
             }
-            override fun onIsPlayingChanged(isPlaying: Boolean) { if (isPlaying) retries = 0; EngineUse.player(this@PhonePlayerService, isPlaying) }
+            override fun onIsPlayingChanged(isPlaying: Boolean) { if (isPlaying) { retries = 0; giveUp.played() }; EngineUse.player(this@PhonePlayerService, isPlaying) }
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) { applyGains(); fetchAheadSoon() }
             override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) { if (localMode) localRev++; nextGain(); fetchAheadSoon() }
             override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) { nextGain(); fetchAheadSoon() }
@@ -472,7 +475,7 @@ class PhonePlayerService : MediaLibraryService() {
                 if (!hello) {
                     // A DSP setting changed offline goes with the hello, and the server keeps it.
                     val mine = if (Store.dspPending(this)) Store.dsp(this)?.let { runCatching { JSONObject(it) }.getOrNull() } else null
-                    val h = client.phoneHello(deviceName(), mine)
+                    val h = client.phoneHello(phoneName(), mine)
                     if (mine != null) Store.setDspPending(this, false)
                     if (!turns.onHello(gen, h.seq)) continue   // dormant and woken meanwhile: this loop's turn is over
                     zoneId = h.zoneId
@@ -488,7 +491,7 @@ class PhonePlayerService : MediaLibraryService() {
                     if (resume != null) main.post { if (!localMode && player.mediaItemCount == 0) restore(resume) }
                     reportSoon()
                 }
-                sendOfflinePlays(client)
+                OfflinePlays.send(this, client)
                 connected = true
                 if (failures > 0 || resumeWanted) serverBack()
                 val batch = client.phoneCommands(turns.after, WAIT_MS)
@@ -554,19 +557,10 @@ class PhonePlayerService : MediaLibraryService() {
             if (!resumeWanted || player.mediaItemCount == 0 || (localMode && !serverUri(player.currentMediaItem?.localConfiguration?.uri))) return@post
             resumeWanted = false
             retries = 0
+            giveUp.resumed(player.currentMediaItem?.mediaId)
             if (player.playbackState == Player.STATE_IDLE || player.playerError != null) player.prepare()
             player.play()
             Log.i(TAG, "server back: playing on")
-        }
-    }
-
-    /** Plays made with no server, once there is one. */
-    private fun sendOfflinePlays(client: ServerClient) {
-        val plays = DownloadStore.pendingPlays(this)
-        if (plays.length() == 0) return
-        runCatching {
-            client.post("/api/phone/plays", JSONObject().put("plays", plays))
-            DownloadStore.clearPlays(this, plays.length())
         }
     }
 
@@ -958,6 +952,9 @@ class PhonePlayerService : MediaLibraryService() {
         // phone's list (v0.7.4) is tried again like any of the server's.
         if (player.mediaItemCount == 0 || (localMode && !serverUri(player.currentMediaItem?.localConfiguration?.uri))) return
         if (retries >= 4) {
+            // Started again once the server was back, and failing again with the server answering: the track is the trouble (item 633).
+            val track = player.currentMediaItem?.mediaId
+            if (giveUp.spent(track, serverAnswers = connected) == com.musicd.server.client.TrackGiveUp.Next.SKIP) { retries = 0; resumeWanted = false; FailingTrack.skip(player, track, error); reportSoon(); return }
             // Given up for now (the server updating, say): carry on when it answers. Away, kept for the next start to say (item 34).
             if (Store.isAway(this)) CrashLog.keepNote(this, com.musicd.server.client.ExitReport.playerText(error.errorCodeName, error.cause?.message, Store.viaEngine(this), TailscaleEngine.alive(), ExitNote.time(System.currentTimeMillis())))
             resumeWanted = resumeWanted || player.playWhenReady
@@ -1167,8 +1164,6 @@ class PhonePlayerService : MediaLibraryService() {
         }
     }
 
-    private fun deviceName(): String = phoneName()
-
     // ------------------------------------------------------------ Android Auto
 
     /** What Android Auto (and any other media browser) sees and plays. */
@@ -1177,7 +1172,7 @@ class PhonePlayerService : MediaLibraryService() {
         override fun onGetLibraryRoot(
             session: MediaLibrarySession, browser: MediaSession.ControllerInfo, params: LibraryParams?
         ): ListenableFuture<LibraryResult<MediaItem>> =
-            Futures.immediateFuture(LibraryResult.ofItem(folder(ROOT, "Mandarin"), params)).also { shelves.warm() }   // read as the car connects (item 533)
+            Futures.immediateFuture(LibraryResult.ofItem(AutoItems.folder(ROOT, "Mandarin"), params)).also { shelves.warm() }   // read as the car connects (item 533)
 
         override fun onGetChildren(
             session: MediaLibrarySession, browser: MediaSession.ControllerInfo, parentId: String,
@@ -1219,9 +1214,10 @@ class PhonePlayerService : MediaLibraryService() {
                     }
                     return serverLoad(album, zone, client, null)
                 }
-                else -> return super.onSetMediaItems(mediaSession, controller, mediaItems, startIndex, startPositionMs)
+                else -> return KnownItems.refused()   // another app's item, its own address: never played (item 641)
             }
         }
+        override fun onAddMediaItems(mediaSession: MediaSession, controller: MediaSession.ControllerInfo, mediaItems: MutableList<MediaItem>): ListenableFuture<MutableList<MediaItem>> = KnownItems.refused()
 
         /**
          * An album played on this phone through the server; its "load" command
@@ -1256,42 +1252,15 @@ class PhonePlayerService : MediaLibraryService() {
 
     /** One level of the tree, Random albums first (item 533, core AutoShelf). Runs off the main thread (it may ask the server). */
     private fun children(parentId: String): List<MediaItem> = when (parentId) {
-        ROOT -> AutoShelf.root(Store.client(this) != null && !Store.offlineMode(this)).map { (id, title) -> folder(id, title) }
+        ROOT -> AutoShelf.root(Store.client(this) != null && !Store.offlineMode(this)).map { (id, title) -> AutoItems.folder(id, title) }
         AutoShelf.DOWNLOADS -> DownloadStore.albums(this).filter { it.first.state == "done" }.map { (a, dir) ->
-            album(LOCAL + a.id, a.title, a.artist, coverBytes(File(dir, "cover.jpg")))
+            AutoItems.album(LOCAL + a.id, a.title, a.artist, AutoItems.coverBytes(File(dir, "cover.jpg")))
         }
         AutoShelf.PICKS, AutoShelf.RANDOM -> shelves.children(parentId)   // kept, shown at once; read again behind (AutoShelves.kt)
         else -> emptyList()
     }
-    private val shelvesMade = lazy { AutoShelves(this, { a, art -> album(SERVER + a.offset, a.title, a.artist, art) }) { id -> main.post { session?.notifyChildrenChanged(id, Int.MAX_VALUE, null) } } }
+    private val shelvesMade = lazy { AutoShelves(this, { a, art -> AutoItems.album(SERVER + a.offset, a.title, a.artist, art) }) { id -> main.post { session?.notifyChildrenChanged(id, Int.MAX_VALUE, null) } } }
     private val shelves by shelvesMade
-
-    private fun folder(id: String, title: String): MediaItem = MediaItem.Builder()
-        .setMediaId(id)
-        .setMediaMetadata(MediaMetadata.Builder()
-            .setTitle(title).setIsBrowsable(true).setIsPlayable(false)
-            .setMediaType(MediaMetadata.MEDIA_TYPE_FOLDER_ALBUMS).build())
-        .build()
-
-    /** Covers go as bytes: Android Auto can't open the phone's files or the server's signed addresses. */
-    private fun album(id: String, title: String, artist: String, art: ByteArray?): MediaItem = MediaItem.Builder()
-        .setMediaId(id)
-        .setMediaMetadata(MediaMetadata.Builder()
-            .setTitle(title).setArtist(artist).setAlbumTitle(title)
-            .setIsBrowsable(false).setIsPlayable(true)
-            .setMediaType(MediaMetadata.MEDIA_TYPE_ALBUM)
-            .apply { art?.let { setArtworkData(it, MediaMetadata.PICTURE_TYPE_FRONT_COVER) } }
-            .build())
-        .build()
-
-    private fun coverBytes(f: File): ByteArray? = runCatching {
-        if (!f.exists()) return null
-        val o = android.graphics.BitmapFactory.Options().apply { inSampleSize = 4 }
-        val bmp = android.graphics.BitmapFactory.decodeFile(f.path, o) ?: return null
-        val out = java.io.ByteArrayOutputStream()
-        bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, out)
-        out.toByteArray()
-    }.getOrNull()
 
     // ------------------------------------------------------------ offline page
 

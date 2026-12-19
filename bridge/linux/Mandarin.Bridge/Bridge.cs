@@ -21,7 +21,6 @@ internal sealed partial class Bridge
     private readonly Slim slim;
     private readonly Http http;
     private readonly Action<string> log;
-    private readonly Wifi? wifi;
     // Updated from Mandarin's Settings → Updates (item 291).
     private readonly Update update;
     // What the DAC is fed, recorded when Mandarin asks (/capture, item 412): the evidence for its bit-perfect check.
@@ -37,7 +36,6 @@ internal sealed partial class Bridge
         player = new Player(opts.Engine, opts.Ffmpeg, log);
         http = new Http(opts.Port, Route, log);
         slim = new Slim(player, Capabilities, () => store.Name, store.Udn, opts.Server, log);
-        if (opts.Nmcli != null) wifi = new Wifi(opts.Nmcli, log);
         update = new Update(opts.UpdateApi, opts.Data, log, Program.Restart, opts.Curl);
         capture = new Capture(player, opts.Data, () => Dac != null, CaptureAbout);
     }
@@ -99,10 +97,8 @@ internal sealed partial class Bridge
     {
         while (true)
         {
-            Thread.Sleep(Math.Clamp(opts.SetupAfter * 1000, 1000, 5000));
+            Thread.Sleep(5000);
             try { Look(); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { log("[bridge] " + e.Message); }
-            // No network a while (a Pi just flashed, or a network gone): the setup network, so its page can be reached; the home network tried again.
-            wifi?.Watch(opts.SetupAfter);
         }
     }
 
@@ -173,7 +169,7 @@ internal sealed partial class Bridge
     /*
      * Where this computer is on the home network: the address it would reach the world from (its default route,
      * asked of the system by a UDP "connect", which sends nothing), so a Docker or VPN bridge (docker0, 172.17.x.x) is
-     * never the one said; with no route (a Pi on its own setup Wi-Fi), the first IPv4 address of an interface that is up.
+     * never the one said; with no route, the first IPv4 address of an interface that is up.
      */
     public static IPAddress? LanAddress()
     {

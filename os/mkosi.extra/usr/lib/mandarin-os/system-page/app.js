@@ -81,7 +81,9 @@
       row("Network", esc(n.address) + (n.link ? " · " + esc(n.link) : "") + " · " + esc((n.mode || "").toUpperCase()), n.address ? '<span class="state ok">✓ Connected</span>' : '<span class="state bad">No address</span>');
     $("services").innerHTML = st.services.map((s) => row(esc(s.name), esc(s.unit), state(s.state, s.unit))).join("");
     $("share-link").textContent = st.share.path;
-    $("share-user").textContent = st.share.user ? "User " + st.share.user + ", with the password chosen at install" : "";
+    // Its user named once the password has been given here (item 649); the rest before that.
+    $("share-user").textContent = st.share.user ? "User " + st.share.user + ", with the password chosen at install" : "With the password chosen at install";
+    $("share-show").classList.toggle("hidden", !!st.share.user);
     // Storage.
     $("data-row").innerHTML = st.data ? row("Mandarin's data", esc(st.data.free) + " free of " + esc(st.data.size) + bar(st.data.used_pct), "") : row("Mandarin's data", "No data partition", "");
     // A Linux drive from another computer keeps that computer's owners: copied from, not changed, until made ours (item 399).
@@ -159,6 +161,9 @@
     const t = e.target.closest("button");
     if (!t) return;
     if (t.id === "net-keep") act("/api/network/keep", {}, "Keep this network", "It stays as it is now.");
+    // The password proved and nothing changed (/api/check): the box names the user to this device for ten minutes.
+    else if (t.id === "share-show") act("/api/check", {}, "Show the shared folder's user", "Its user is shown here for ten minutes.")
+      .then((r) => { if (r && r.status === 200) { banner(""); load(); } });
     else if (t.dataset.own) act("/api/usb/own", { name: t.dataset.own }, "Make " + t.dataset.own + "'s files the shared folder's",
       "Its files become the shared folder's user's, so moving, renaming and deleting on it work. Mandarin reads them as before. Only this drive is changed; a big one takes a few minutes.");
     else if (t.dataset.eject) act("/api/usb/eject", { name: t.dataset.eject }, "Eject " + t.dataset.eject, "It can be unplugged once ejected.");

@@ -262,6 +262,13 @@ class FakeRenderer {
       // A Bridge's own log (item 291, BridgeLog.kt): dac.log, its text, at /log, named in its /dac.json.
       if (this.dac && typeof this.dac.log === "string" && req.method === "GET" && u.pathname === "/log") {
         res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
+        // dac.logEndless(n): a log that never ends, its nth line every 50 ms until the asker hangs up (item 642).
+        if (this.dac.logEndless) {
+          let n = 0;
+          const each = setInterval(() => res.write(this.dac.logEndless(n++)), 50);
+          res.on("close", () => clearInterval(each));
+          return;
+        }
         return res.end(this.dac.log);
       }
       if (req.method === "GET" && u.pathname === "/dac.json") {

@@ -11,7 +11,7 @@ async function fetchAlbumDetail(album, opts) {
   const r = await fetch(`/api/album?offset=${album.offset}${idQS}${filterQSOf(currentDetailFilter)}`);
   if (!r.ok) {
     const j = await r.json().catch(() => ({}));
-    throw Object.assign(new Error(j.error || `HTTP ${r.status}`), { gone: r.status === 409 });
+    throw new Error(j.error || `HTTP ${r.status}`);
   }
   const j = await r.json();
 
@@ -209,8 +209,7 @@ async function fetchAlbumDetail(album, opts) {
         .concat(laterMenuItem(album, j))
         .concat([{ label: "Share card", key: "album.share", onClick: () => window.__openShareCard({ title: album.title || "", artist: album.subtitle || "", image_key: album.image_key }) }])   // item 373: no button of its own
         .concat(versionMainItem(j))
-        .concat(album.source && album.source !== "local" ? [] : [{ label: "Edit album", key: "album.edit", onClick: () => openAlbumEditor(album) }])
-        .concat(downloadMenuItem(album)),
+        .concat(album.source && album.source !== "local" ? [] : [{ label: "Edit album", key: "album.edit", onClick: () => openAlbumEditor(album) }]),
       { label: "More actions", key: "album.more" });
     modalActs.appendChild(more);
   }

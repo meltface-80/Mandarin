@@ -50,6 +50,9 @@ object OfflineSite {
         syncing = true
         work.execute {
             try {
+                // The sign-in only where the server is (item 632): away, not before Tailscale is up. Not yet, the copy is
+                // refreshed at the next look, as when the server doesn't answer.
+                if (runCatching { Away.notBeforeVpn(app) }.isFailure) return@execute
                 val d = dir(app)
                 // The copy of the page an app before item 111 kept here: no use now.
                 d.listFiles()?.filter { !it.name.startsWith("api_") }?.forEach { it.delete() }
@@ -80,7 +83,7 @@ object OfflineSite {
     fun savePage(c: Context, albumId: Int, albumDir: File) {
         val base = Store.active(c)?.baseUrl ?: return
         val token = Store.token(c) ?: return
-        runCatching { save(File(albumDir, "page.json"), get("$base/api/album?offset=$albumId", token)) }
+        runCatching { Away.notBeforeVpn(c); save(File(albumDir, "page.json"), get("$base/api/album?offset=$albumId", token)) }
     }
 
     /**

@@ -6,8 +6,8 @@ namespace Mandarin.Tests;
 /// Answers kept once made (v0.9.3, the audit's P1 and P2; LibraryRoutes.Kept.cs, Pages.Kept.cs). The
 /// library's lists are made once for a copy of the library and the hearts it shows, then sent as kept
 /// (X-Mandarin-Kept), a 304 for a copy still current; a heart changed or an album edited makes them
-/// afresh. The Android app's page and stylesheet are made once for the files they come from; a file
-/// changed makes them afresh (test/library-kept.test.js, in C#).
+/// afresh. The page's script is made once for the parts it comes from; a part changed makes it afresh
+/// (test/library-kept.test.js, in C#).
 /// </summary>
 public sealed class LibraryKeptTests
 {
@@ -88,7 +88,7 @@ public sealed class LibraryKeptTests
     }
 
     [Test]
-    public async Task The_Android_apps_page_and_stylesheet_kept_for_the_files_they_come_from_made_afresh_when_one_changes()
+    public async Task The_pages_script_kept_for_the_parts_it_is_made_from_made_afresh_when_one_changes()
     {
         Needs.Server(); Needs.Ffmpeg();
         var app = Directory.CreateTempSubdirectory("mandarin-app-").FullName;
@@ -96,24 +96,19 @@ public sealed class LibraryKeptTests
         {
             Copy(Path.Combine(ServerProcess.Root, "public"), Path.Combine(app, "public"));
             await using var s = await Session.Started(new Dictionary<string, object?> { ["appDir"] = app });
-            var asApp = new Dictionary<string, string>(s.H) { ["User-Agent"] = "Mozilla/5.0 MusicDAndroid/0.9.3" };
-            Task<Asked> Get(string p) => Ask(s.Base + p, asApp);
-            foreach (var p in new[] { "/style.css", "/" })
-            {
-                var first = await Get(p);
-                Assert.True(first.Status == 200, p);
-                Assert.True(first.Kept == null, p + ": made the first time");
-                var again = await Get(p);
-                Assert.True((again.Kept, again.Tag, again.Text) == ("1", first.Tag, first.Text), p + ": sent as kept");
-            }
-            // The app's own rules changed (an update puts new files in place): made afresh, with them.
-            var before = await Get("/style.css");
-            await File.AppendAllTextAsync(Path.Combine(app, "public", "android.css"), "\n.kept-test { color: red; }\n");
-            var after = await Get("/style.css");
+            Task<Asked> Get() => Ask(s.Base + "/app.js", s.H);
+            var first = await Get();
+            Assert.True(first.Status == 200, "/app.js");
+            Assert.True(first.Kept == null, "made the first time");
+            var again = await Get();
+            Assert.True((again.Kept, again.Tag, again.Text) == ("1", first.Tag, first.Text), "sent as kept");
+            // A part changed (an update puts new files in place): made afresh, with it.
+            await File.AppendAllTextAsync(Path.Combine(app, "public", "app", "safe-text.js"), "\n// kept-test\n");
+            var after = await Get();
             Assert.Null(after.Kept);
-            Assert.NotEqual(before.Tag, after.Tag);
-            Assert.Contains(".kept-test { color: red; }", after.Text, StringComparison.Ordinal);
-            Assert.True((await Get("/style.css")).Kept == "1", "and kept again");
+            Assert.NotEqual(first.Tag, after.Tag);
+            Assert.Contains("// kept-test", after.Text, StringComparison.Ordinal);
+            Assert.True((await Get()).Kept == "1", "and kept again");
         }
         finally { Directory.Delete(app, true); }
     }

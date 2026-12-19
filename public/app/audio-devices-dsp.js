@@ -273,12 +273,6 @@ body.addEventListener("click", async (e) => {
   if (pick) return hpPick(dspOf(current), pick.getAttribute("data-hp-pick"));
   if (e.target.closest("[data-hp-use]")) return hpUse(dspOf(current));
   if (e.target.closest("[data-dev-reset]")) { await patch({ name: "" }); return deviceToast("Back to its network name"); }
-  if (e.target.closest("[data-usb-allow]")) { try { usbApp.request(); } catch (x) { deviceToast(x.message, "error"); } return; }
-  if (e.target.closest("[data-usb-copy]")) {
-    try { await navigator.clipboard.writeText(usbApp.diagnostics()); deviceToast("Copied — paste it into a report"); }
-    catch (x) { deviceToast("Couldn't copy: " + x.message, "error"); }
-    return;
-  }
   if (e.target.closest("[data-dev-forget]")) {
     if (!(await ask("Forget “" + current.name + "”?\n\nIts name and settings go. If it turns up again it starts afresh."))) return;
     busy = true;
@@ -300,14 +294,6 @@ body.addEventListener("change", async (e) => {
   if (mq) return patch({ output: { mqa_dac: mq.checked } });   // This DAC decodes MQA (item 418)
   const fv = e.target.closest("[data-dev-fixvol]");
   if (fv) return patch({ output: { volume: fv.checked ? "fixed" : "upnp" } });
-  const ud = e.target.closest("[data-usb-direct]");
-  if (ud) { try { usbApp.setDirect(ud.checked); } catch (x) { deviceToast(x.message, "error"); } return; }
-  const uf = e.target.closest("[data-usb-fixed]");
-  if (uf) { try { usbApp.setFixed(uf.checked); renderDetail(true); } catch (x) { deviceToast(x.message, "error"); } return; }
-  const ul = e.target.closest("[data-usb-limit]");
-  if (ul) { try { usbApp.setLimit(Number(ul.value)); renderDetail(true); } catch (x) { deviceToast(x.message, "error"); } return; }
-  const udsd = e.target.closest("[data-usb-dsd]");
-  if (udsd) { try { usbApp.setDsdMode(udsd.value); renderDetail(true); } catch (x) { deviceToast(x.message, "error"); } return; }
   const dspOn = e.target.closest("[data-dsp-on]");
   if (dspOn) return saveDsp(dspOn.checked);
   const lv = e.target.closest("select[data-lv]");
@@ -347,8 +333,6 @@ body.addEventListener("keydown", (e) => {
 // A band's numbers as they are typed: the curve and the headroom follow.
 body.addEventListener("input", (e) => {
   if (!current) return;
-  const ul = e.target.closest("[data-usb-limit]");
-  if (ul) { const v = body.querySelector("[data-usb-limit-value]"); if (v) v.textContent = ul.value + "%"; return; }
   const hq = e.target.closest("[data-hp-q]");
   if (hq) { const dr = dspOf(current); if (dr.hp) { dr.hp.q = hq.value; clearTimeout(hpTimer); hpTimer = setTimeout(() => hpSearch(dr), 250); } return; }
   const hn = e.target.closest("[data-hp-name]"); if (hn) { const dr = dspOf(current); if (dr.hp) dr.hp.name = hn.value; return; }

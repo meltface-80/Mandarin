@@ -8,7 +8,7 @@
   const pane = document.querySelector('.settings-pane[data-pane="away"]');
   const navItem = document.querySelector('.settings-nav-item[data-pane="away"]');
   if (!body || !pane || !navItem) return;
-  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const esc = escapeHtml;
   let st = null, busy = false, err = "";
 
   async function load() {
@@ -69,7 +69,7 @@
       if (st.dns_name) html += line("Name", esc(st.dns_name));
       if (st.address) html += line("Address", esc(st.address.replace(/^http:\/\//, "")));
       html += '<div class="settings-row"><span class="settings-label"></span><button type="button" class="settings-update-btn" data-parity="settings-away.signout" data-away-act="logout"' + (busy ? " disabled" : "") + ">Sign out of Tailscale</button></div>";
-      html += '<div class="settings-note" data-parity="settings-away.note">On your tailnet as “' + esc(st.hostname) + '”' + settingsInfo("The Mandarin app on your Android phone uses it by itself away from home (after being home once, to learn the address); sign the phone in to Tailscale " + (window.MusicdApp ? "under This phone below" : "in the app, under Settings → Setup → Away from home") + ". Anything else with Tailscale — an iPhone, a laptop — opens " + (st.address || "the address above") + ".", "settings-away.info") + "</div>";
+      html += '<div class="settings-note" data-parity="settings-away.note">On your tailnet as “' + esc(st.hostname) + '”' + settingsInfo("The Mandarin app on your Android phone uses it by itself away from home (after being home once, to learn the address); sign the phone in to Tailscale in the app, under Settings → Setup → Away from home. Anything else with Tailscale — an iPhone, a laptop — opens " + (st.address || "the address above") + ".", "settings-away.info") + "</div>";
     } else if (st.enabled) {
       const link = st.auth_url
         ? '<a class="settings-update-btn" data-parity="settings-away.signin" href="' + esc(st.auth_url) + '" target="_blank" rel="noopener">Sign in to Tailscale</a>'

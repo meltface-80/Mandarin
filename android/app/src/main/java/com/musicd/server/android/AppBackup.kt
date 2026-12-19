@@ -89,6 +89,7 @@ object AppBackup {
     private fun connect(c: Context, path: String): HttpURLConnection {
         val base = Store.active(c)?.baseUrl ?: throw IOException("No server")
         val token = Store.token(c) ?: throw IOException("Not signed in")
+        Away.notBeforeVpn(c)   // the sign-in only where the server is: away, not before Tailscale is up (item 632)
         return (URL(base + path).openConnection() as HttpURLConnection).apply {
             connectTimeout = 10_000
             readTimeout = 10 * 60_000   // a whole database takes a while

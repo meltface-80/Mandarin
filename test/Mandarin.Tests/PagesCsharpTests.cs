@@ -9,7 +9,7 @@ namespace Mandarin.Tests;
 /// Pages.cs, HealthRoutes.cs), held since v0.8.50 to what the Node server answered:
 ///   - /login (open) and /display, /display/: the files as they are, with a tag, a time and sendFile's
 ///     caching; signed out, the wall display sent to sign in;
-///   - a deep link (any address the page opens): the page, the Android app's form of it too, HEAD as GET;
+///   - a deep link (any address the page opens): the page, the same for any user agent (item 646), HEAD as GET;
 ///   - a folder of public/ without its slash: sent there (301), as express.static;
 ///   - /api/health; an /api/ address that isn't one, as Express said it; a renderer's event.
 /// (test/pages-csharp.test.js, in C#.)
@@ -36,6 +36,7 @@ public sealed class PagesCsharpTests
             { ["serverIp"] = "127.0.0.1", ["sonosHosts"] = Array.Empty<string>(), ["upnpMulticast"] = false, ["identify"] = false }).Start();
         var b = srv.Base;
         var h = new Dictionary<string, string> { ["Authorization"] = "Bearer " + await Session.SignIn(b) };
+        // An Android app older than v1.1.0 (a WebView): no longer a page or stylesheet of its own (item 646).
         var appH = new Dictionary<string, string>(h) { ["User-Agent"] = "Mozilla/5.0 (Linux; Android 15; wv) MusicDAndroid/0.8.48" };
         await Session.Until(async () => (await Http.Get(b + "/api/status", h)).J.Num("index_count") >= 3, 15000, "the first scan");
 
@@ -65,23 +66,22 @@ public sealed class PagesCsharpTests
         var signedOut = await Ask(b + "/display");
         Assert.Equal((302, "C#", "/login?next=%2Fdisplay"), (signedOut.Status, signedOut.By, signedOut.Location));
 
-        // Deep links: the page for any address it opens, its form chosen by who asks.
+        // Deep links: the page for any address it opens.
         var index = (await Ask(b + "/", h)).Body;
         foreach (var p in new[] { "/library", "/album/12?from=home", "/settings/audio-devices", "/no-such-file.html", "/icons/", "/stream", "/.hidden" })
         {
             var c = await Page(p, h);
             Assert.True(c.Body == index, p + ": the page itself");
-            Assert.True(c.Vary == "User-Agent, Accept-Encoding", p + ": vary");
+            Assert.True(c.Vary == "Accept-Encoding", p + ": vary");
             Assert.True(c.Cache == "public, max-age=0", p);
         }
-        // The Android app's: its own form of the page, never kept stale.
+        // The old app's WebView: the page and the stylesheet as everyone has them.
         {
-            var c = await Page("/library", appH, "the app's deep link");
-            Assert.Equal(("no-cache", "User-Agent, Accept-Encoding"), (c.Cache, c.Vary));
-            static string Viewport(string body) => Regex.Match(body, "<meta name=\"viewport\" content=\"([^\"]*)\">").Groups[1].Value;
-            Assert.True((Viewport(index), Viewport(c.Body)) == ("width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover",
-                "width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"), "the app's page leaves the room around it to the app");
-            Assert.NotEqual(index, c.Body);
+            var c = await Page("/library", appH, "the old app's deep link");
+            Assert.Equal(("public, max-age=0", "Accept-Encoding", index), (c.Cache, c.Vary, c.Body));
+            var (css, appCss) = (await Ask(b + "/style.css", h), await Ask(b + "/style.css", appH));
+            Assert.Equal((200, css.Body), (appCss.Status, appCss.Body));
+            Assert.Contains("env(safe-area-inset-top)", css.Body, StringComparison.Ordinal);
         }
         // HEAD as GET, without the body.
         {

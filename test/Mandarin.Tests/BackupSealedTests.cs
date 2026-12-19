@@ -59,6 +59,7 @@ public sealed class BackupSealedTests
     public async Task Sealed_the_keys_and_the_Tailscale_identity_in_no_part_but_the_sealed_one_back_only_with_the_passphrase()
     {
         await using var s = await Session.Started();
+        await s.Reauth();   // a backup downloaded: the password proved again (item 642)
         var boots = await new Boots(s.Base).Init();
         var db = s.Server;
         db.SetSetting("smartPicksHour", 7);
@@ -129,6 +130,7 @@ public sealed class BackupSealedTests
     public async Task Sealed_on_the_server_listed_as_sealed_the_whole_databases_copy_without_its_keys_or_sign_ins_put_back_with_the_passphrase()
     {
         await using var s = await Session.Started();
+        await s.Reauth();   // a backup downloaded: the password proved again (item 642)
         var boots = await new Boots(s.Base).Init();
         var db = s.Server;
         db.SetSetting("fanartKey", "secret-fanart-S1");

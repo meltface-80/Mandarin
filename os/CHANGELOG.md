@@ -1,5 +1,24 @@
 # Mandarin OS changelog
 
+## v0.1.25
+
+- Fixed - Making a USB drive's files the shared folder's (Storage, the drive's row) never follows a link (item 649). It changed the drive's top-level entries with chown -R and chmod -R, and chmod follows a link it is given: a link on the drive to a folder elsewhere had that folder made the shared folder's too. Now every entry on the drive is walked by find, which never follows one; a link is changed itself, never what it points at, and nothing off the drive's own filesystem is touched. A link put in Storage/USB as if it were a drive is refused
+- Fixed - The system page refuses a request whose length is below nothing (item 649): it was read to its end, however long, before the password was checked
+- Changed - The system page counts wrong passwords for each address (item 649): five in five minutes keep that device out for five minutes, no longer every device, so another at home can't keep you out by guessing. The log's line for a USB drive's files being made the shared folder's no longer names the shared folder's user, and nor does the page until its password has been given: the Network & Access tab's Shared folder card shows the rest, and its Show asks for the password: once it's right, the card names the user, for signing in to the share, for ten minutes on that device (as it does after the password is given for any change there). A wrong one counts toward that device's five, as any other
+
+## v0.1.24
+
+- Changed - Install Mandarin Bridge checks what it downloads before running anything in it (item 631). It ran the Bridge's install.sh straight from GitHub, as root, unchecked; now it downloads the Bridge's package for this computer and the checksum published beside it, checks the package's SHA-256 and its signature by Mandarin's release key (the one Mandarin's and the Bridge's updates are checked with, carried by this system), and only then runs the install.sh inside the package, with it. A package that isn't the one published, or isn't signed, is said in the log and nothing in it is run
+
+## v0.1.23
+
+- Changed - Mandarin's ports answer the home network only (item 630): the system page (80), Mandarin (3500), the share (445), Windows' discovery of it (5357) and the Bridges' and players' (3483) are let in from IPv4's private ranges, IPv6's link-local and ULA, and the IPv6 prefix the router hands the home network, no longer from any address. A box given an open port on the router, or a public IPv6 address the router lets through, no longer shows them to the internet. The home network's IPv6 prefix changes with the provider, so mandarin-os-home6.service reads it from the box's own routes and keeps the firewall up to date as they change. Away from home, the built-in Tailscale reaches Mandarin on the box itself, as before
+- Fixed - The boot test asked Mandarin once, straight after a failed update's fallback, before it had finished starting, and failed when it hadn't yet: it now waits up to two minutes for it, as the first start's check does
+
+## v0.1.22
+
+- Fixed - A USB drive's label could run a command, as root, as the drive was mounted (item 629). The drive's type, label and id were read by running blkid's answer as shell, and a label is whatever the drive's maker or owner wrote on it: one such as `x;{touch,file}` ran what followed. Each is now read on its own as plain text; the drive's folder is named as before, with any character a folder can't have turned into _
+
 ## v0.1.21
 
 - Changed - Mandarin OS's own updates follow the box's channel (item 600): a box put on development builds (Reinstall Mandarin's dev) is offered the test-os pre-release's Mandarin OS, whatever image it was installed from; one on the latest release, Mandarin OS's releases. A box never given a channel follows its image, as before. Each check says in the log which it looked at

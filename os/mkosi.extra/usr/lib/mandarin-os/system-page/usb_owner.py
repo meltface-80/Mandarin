@@ -10,7 +10,7 @@ lost+found (fsck's, root's). exFAT, FAT and NTFS are mounted as the shared folde
   changing(name) "changing" while its files are being made the shared folder's, "failed: …" if that failed, else ""
   make_ours(name) (code, answer) for POST /api/usb/own: the change started, in the background (a big drive takes a while)
 """
-import os, threading, time
+import os, re, threading, time
 
 LOOK = 400          # entries looked at for others(): the drive's top and the folders under it, enough to tell
 EXT = ("ext2", "ext3", "ext4")
@@ -32,9 +32,12 @@ def _share():
 
 def _mountpoint(name):
     base = _page["P"]("/data/Storage/USB")
-    if not name or "/" in name or name.startswith(".") or not os.path.isdir(os.path.join(base, name)):
+    mp = os.path.join(base, name or "")
+    # A link put in USB's folder (the share's user can write there) is no drive: followed, it would hand them whatever it
+    # points at (item 649).
+    if not name or "/" in name or name.startswith(".") or os.path.islink(mp) or not os.path.isdir(mp):
         return None
-    return os.path.join(base, name)
+    return mp
 
 
 def _fs(mp):
@@ -82,9 +85,14 @@ def _change(name, mp, user):
     run, log = _page["run"], _page["log"]
     t0 = time.time()
     who = f"{user}:mandarin"
+    # Every entry on the drive but lost+found, walked by find, which never follows a link (item 649): chown -h changes
+    # a link itself, chmod is never given one (chmod -R followed a link given to it, off the drive), and -xdev keeps to
+    # the drive's own filesystem.
+    lost = re.sub(r"([][*?\\])", r"\\\1", mp) + "/lost+found"   # find's -path is a pattern: the drive's name taken as it is
+    walk = ["find", mp, "-xdev", "-mindepth", "1", "-path", lost, "-prune", "-o"]
     steps = [["chown", who, mp], ["chmod", "u+rwx,g+rwx", mp],
-             ["find", mp, "-mindepth", "1", "-maxdepth", "1", "!", "-name", "lost+found", "-exec", "chown", "-R", who, "{}", "+"],
-             ["find", mp, "-mindepth", "1", "-maxdepth", "1", "!", "-name", "lost+found", "-exec", "chmod", "-R", "u+rwX,g+rwX", "{}", "+"]]
+             walk + ["-exec", "chown", "-h", who, "{}", "+"],
+             walk + ["!", "-type", "l", "-exec", "chmod", "u+rwX,g+rwX", "{}", "+"]]
     for cmd in steps:
         code, _, err = run(cmd, timeout=6 * 3600)
         if code != 0:
@@ -112,6 +120,6 @@ def make_ours(name):
         if _state.get(name) == "changing":
             return 409, {"error": f"{name}'s files are being made the shared folder's already"}
         _state[name] = "changing"
-    _page["log"]("INFO", f"USB drive {name}: its files being made the shared folder's ({user})")
+    _page["log"]("INFO", f"USB drive {name}: its files being made the shared folder's")   # its user unnamed (item 649)
     threading.Thread(target=_change, args=(name, mp, user), daemon=True).start()
     return 200, {"ok": True, "said": f"{name}'s files are being made the shared folder's: a big drive takes a few minutes. Moving, renaming and deleting on it work once it's done."}

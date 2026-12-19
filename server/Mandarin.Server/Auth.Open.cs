@@ -88,6 +88,7 @@ internal static partial class Auth
     private sealed record Made(string Token, Device Device, long At);
     private static readonly ConcurrentDictionary<string, Made> madeFor = new();
     private const long MadeForMs = 60 * 60 * 1000;
+    private const int MostJoined = 100;
 
     private static void Welcome(HttpContext ctx, SqliteConnection c)
     {
@@ -123,8 +124,11 @@ internal static partial class Auth
         var (token, device) = IssueDevice(ctx, c, b);
         using (var cmd = c.CreateCommand())
         {
-            cmd.CommandText = "UPDATE devices SET joined = 1 WHERE id = $id";
+            // No more than [MostJoined] of them: past it, the one used longest ago let go (item 642), let in again as it comes.
+            cmd.CommandText = "UPDATE devices SET joined = 1 WHERE id = $id; " +
+                "DELETE FROM devices WHERE joined = 1 AND id NOT IN (SELECT id FROM devices WHERE joined = 1 ORDER BY last_seen DESC, created_at DESC LIMIT $most)";
             cmd.Parameters.AddWithValue("$id", Js.Str(device["id"]));
+            cmd.Parameters.AddWithValue("$most", MostJoined);
             cmd.ExecuteNonQuery();
         }
         if (cookie) SetCookie(ctx, token, true);
@@ -133,6 +137,32 @@ internal static partial class Auth
     }
 
     private static void SetOpen(SqliteConnection c, bool on) => Playback.QueueStore.SetSetting(c, OpenKey, JsonValue.Create(on));
+
+    /* The account made: a sign-in asked for again, those let in without a password signed out (item 636). */
+    private static void AskAgain(SqliteConnection c)
+    {
+        SetOpen(c, false);
+        SignOutJoined(c, "the account made");
+    }
+
+    /*
+     * The sign-in asked for again (switched on, or the account made): every device let in without a password signed
+     * out, the one asking too, each to sign in with the password (item 636). Those signed in with it are untouched.
+     */
+    private static int SignOutJoined(SqliteConnection c, string why)
+    {
+        var ids = new List<string>();
+        using (var q = c.CreateCommand())
+        {
+            q.CommandText = "SELECT id FROM devices WHERE joined = 1";
+            using var r = q.ExecuteReader();
+            while (r.Read()) ids.Add(r.GetString(0));
+        }
+        foreach (var id in ids) Drop(c, id);
+        madeFor.Clear();
+        if (ids.Count > 0) Server.Log($"[auth] {ids.Count} device(s) let in without a password signed out: {why}");
+        return ids.Count;
+    }
 
     // ------------------------------------------------------------ the routes
 
@@ -185,10 +215,14 @@ internal static partial class Auth
             // No account yet: from the home network, as the account itself would be made.
             if (acct == null && !IsLocal(ClientIp(ctx)) && !OpenHere(ctx, c)) { await Error(ctx, 403, "Set up Mandarin from a device on your home network"); return; }
             if (acct != null && dev == null && !OpenHere(ctx, c)) { await Json(ctx, 401, new JsonObject { ["error"] = "Sign in to Mandarin", ["sign_in_required"] = true }); return; }
+            // Switched off by a device: the password proved again first (Auth.Again.cs, item 642).
+            if (on && dev != null && !OpenMode(c) && !ProvedAgain(ctx, c)) { await PasswordFirst(ctx); return; }
             SetOpen(c, on);
             Server.Log(on ? $"[auth] sign-in switched off from {ClientIp(ctx)}" : $"[auth] sign-in switched on from {ClientIp(ctx)}");
             if (dev == null && on) { await Joined(ctx, c, b); return; }
-            await Json(ctx, 200, new JsonObject { ["ok"] = true, ["open"] = on });
+            var o = new JsonObject { ["ok"] = true, ["open"] = on };
+            if (!on && SignOutJoined(c, "the sign-in switched on") > 0 && dev != null && !Has(c, dev.Id)) o["signed_out"] = true;
+            await Json(ctx, 200, o);
         });
     }
 

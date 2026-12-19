@@ -155,8 +155,6 @@ internal static partial class Library
         foreach (var c in s) h = unchecked(h * 31 + c);
         return h;
     }
-    /* seededRank(s, seed), for the rest of this server (Extras/Taste.cs). */
-    public static uint Seeded(string s, uint seed) => SeededRank(s, seed);
     private static uint ToUint32(long v) => unchecked((uint)v);
 
     internal static string? ReleaseDate(long? year, string? tagDate, string? mbDay)

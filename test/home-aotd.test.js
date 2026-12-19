@@ -29,6 +29,4 @@ test("the Android app's switch: Settings → Home Screen, kept as the page keeps
   const home = read("android/app/src/main/java/com/musicd/server/android/HomeScreen.kt");
   assert.match(home, /val aotd = HomeKept\.aotd\.takeIf \{ prefs\.aotd \}/);
   assert.match(home, /if \(!onScreen \|\| !prefs\.aotd\) return@LaunchedEffect/);
-  // The page hands its setting to the app with the others.
-  assert.match(read("public/app/device-power.js"), /aotd: p\.get\("aotd"\)/);
 });

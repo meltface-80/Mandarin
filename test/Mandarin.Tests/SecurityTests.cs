@@ -28,19 +28,18 @@ public sealed class SecurityTests
     public async Task S2_the_pages_files_carry_their_guards_the_wall_display_may_be_framed()
     {
         await using var s = await Session.Started();
-        var app = new Dictionary<string, string>(s.H) { ["User-Agent"] = "Mozilla/5.0 (Linux; Android 15; wv) MusicDAndroid/0.9.0" };
         async Task<(int, string?, string?, string?, string?)> Guards(string p, IDictionary<string, string>? h)
         {
             var r = await Http.Get(s.Base + p, h);
             return (r.Status, r.Header("content-security-policy"), r.Header("x-frame-options"), r.Header("x-content-type-options"), r.Header("referrer-policy"));
         }
-        // Scripts the server's own files alone (item 366): script-src 'self', no plugins, no other base.
-        const string scripts = "script-src 'self'; object-src 'none'; base-uri 'self'";
+        // Scripts the server's own files alone (item 366): script-src 'self', no plugins, no other base; forms sent only here (item 645).
+        const string scripts = "script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'";
         var framedHere = (200, "frame-ancestors 'self'; " + scripts, "SAMEORIGIN", "nosniff", "same-origin");
-        // The page and the pages that act: at their routes, as files, as a deep link, and the app's own form.
-        foreach (var (p, h) in new (string, IDictionary<string, string>?)[] { ("/", s.H), ("/index.html", s.H), ("/library", s.H), ("/album/12", s.H), ("/library", app),
+        // The page and the pages that act: at their routes, as files, as a deep link.
+        foreach (var (p, h) in new (string, IDictionary<string, string>?)[] { ("/", s.H), ("/index.html", s.H), ("/library", s.H), ("/album/12", s.H),
             ("/login", null), ("/login.html", null), ("/shelf", s.H), ("/shelf.html", s.H) })
-            Assert.True(await Guards(p, h) == framedHere, p + (h == app ? " (the app's)" : "") + ": " + await Guards(p, h));
+            Assert.True(await Guards(p, h) == framedHere, p + ": " + await Guards(p, h));
         // The wall display: shown, never acted on, so it may be framed.
         foreach (var p in new[] { "/display", "/display.html" })
             Assert.True(await Guards(p, s.H) == (200, scripts, null, "nosniff", "same-origin"), p + ": " + await Guards(p, s.H));

@@ -2,7 +2,7 @@
   "version": 1,
   "allowance": {
     "android/app/src/main/java/com/musicd/server/android/DownloadStore.kt": {
-      "lines": 505
+      "lines": 504
     },
     "android/app/src/main/java/com/musicd/server/android/LocalMusic.kt": {
       "lines": 411
@@ -11,7 +11,7 @@
       "lines": 437
     },
     "android/app/src/main/java/com/musicd/server/android/PhonePlayerService.kt": {
-      "lines": 1410
+      "lines": 1379
     },
     "engine/Mandarin.Audio/Engine.cs": {
       "lines": 456
@@ -29,7 +29,7 @@
       "lines": 424
     },
     "server/Mandarin.Server/Admin/Updater.cs": {
-      "lines": 476
+      "lines": 472
     },
     "server/Mandarin.Server/Auth.cs": {
       "lines": 430
@@ -47,7 +47,7 @@
       "lines": 514
     },
     "server/Mandarin.Server/Library.cs": {
-      "lines": 440
+      "lines": 438
     },
     "server/Mandarin.Server/Playback/JsMath.cs": {
       "lines": 615

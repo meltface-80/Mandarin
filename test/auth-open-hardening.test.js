@@ -23,7 +23,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const http = require("http");
-const { signIn } = require("./auth-helper");
+const { signIn, reauth } = require("./auth-helper");
 const { built } = require("./server");
 
 const PORT = ports.port();
@@ -80,6 +80,7 @@ test("the sign-in off: what another site or another name can't do", { skip, time
   try {
     const token = await signIn(B);
     const bearer = { Authorization: "Bearer " + token };
+    await reauth(B, token);   // the password given again first (item 642)
     assert.equal((await ask("POST", "/api/auth/open", json(HOME, bearer), JSON.stringify({ open: true }))).status, 200);
 
     await t.test("a page on another site posts to the server from a home browser: refused, nothing changed", async () => {
@@ -176,8 +177,8 @@ test("a device made without a password works at home and over the tailnet, not f
     // A device made by signing in is good everywhere.
     const token = await signIn(B);
     assert.equal((await ask("GET", "/api/status", from(INTERNET, { Authorization: "Bearer " + token }))).status, 200);
-    // And the device made without a password stays good at home with the sign-in back on.
-    assert.equal((await ask("GET", "/api/status", from(HOME, app))).status, 200);
+    // And the device made without a password is signed out with the account made (item 636): at home too.
+    assert.equal((await ask("GET", "/api/status", from(HOME, app))).status, 401);
     assert.equal((await ask("GET", "/api/status", from(INTERNET, app))).status, 401);
   } finally {
     await srv.stop();

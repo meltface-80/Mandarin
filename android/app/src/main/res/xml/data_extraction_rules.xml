@@ -16,6 +16,9 @@
         <exclude domain="file" path="local-art/" />
         <exclude domain="file" path="local-music.json" />
         <exclude domain="file" path="last-crash.txt" />
+        <!-- Downloaded albums (item 647): gigabytes, over the cloud backup's 25 MB, when Android makes none at all. Downloaded again. -->
+        <exclude domain="external" path="music/" />
+        <exclude domain="file" path="music/" />
     </cloud-backup>
     <device-transfer>
         <!-- This phone's own sign-in, server and device identity: a new phone signs in afresh. -->
@@ -28,5 +31,8 @@
         <exclude domain="file" path="local-art/" />
         <exclude domain="file" path="local-music.json" />
         <exclude domain="file" path="last-crash.txt" />
+        <!-- Downloaded albums (item 647): gigabytes, downloaded again on the new phone. -->
+        <exclude domain="external" path="music/" />
+        <exclude domain="file" path="music/" />
     </device-transfer>
 </data-extraction-rules>

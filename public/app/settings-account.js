@@ -8,7 +8,7 @@
   // Who is signed in: asked for again by Change password (the line that said it is gone, item 101).
   let username = "";
   const toast = (m, k) => { if (window.__showToast) window.__showToast(m, k); };
-  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const esc = escapeHtml;
   function ago(ms) {
     const m = Math.round((Date.now() - ms) / 60000);
     if (m < 2) return "active now";
@@ -44,11 +44,25 @@
       showAsk(!!s.open);
     } catch (e) { /* as it was */ }
   }
+  // Switched off with an account: its password first, under the switch (item 642), the switch on until it is proved.
+  const off = document.getElementById("acct-off"), offPass = document.getElementById("acct-off-pass");
+  async function setOpen(open) {
+    try { await post("/api/auth/open", { open }); showAsk(open); off.classList.add("hidden"); offPass.value = ""; toast(open ? "Sign-in off at home and on your tailnet" : "Sign-in asked for again"); }
+    catch (e) { ask.checked = open; toast(e.message, "error"); }
+  }
   ask.addEventListener("change", async () => {
     const open = !ask.checked;
     if (!open && !hasAccount) { location.href = "/login?create=1&next=" + encodeURIComponent(location.pathname); return; }
-    try { await post("/api/auth/open", { open }); showAsk(open); toast(open ? "Sign-in off at home and on your tailnet" : "Sign-in asked for again"); }
-    catch (e) { ask.checked = open; toast(e.message, "error"); }
+    if (open && hasAccount) { ask.checked = true; off.classList.toggle("hidden"); if (!off.classList.contains("hidden")) offPass.focus(); return; }
+    off.classList.add("hidden");
+    setOpen(open);
+  });
+  document.getElementById("acct-off-go").addEventListener("click", async (ev) => {
+    const btn = ev.currentTarget;
+    btn.disabled = true;
+    try { await window.__passwordAgain(offPass.value); await setOpen(true); }
+    catch (e) { toast(e.message, "error"); }
+    finally { btn.disabled = false; }
   });
 
   // A forgotten password's reset, for how the server is installed (item 389): Mandarin OS has no shell, only its screen.

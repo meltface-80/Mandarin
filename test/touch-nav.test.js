@@ -20,8 +20,8 @@
  *   - the four buttons evenly across, or five with Shelf; Offline is a pill at the top of the
  *     screen, in the middle, over everything, for as long as it lasts (bug
  *     list item 134), and the row doesn't move when it comes;
- *   - while a field has the keyboard, in the Android app (android.css) the
- *     row and the mini player give way; a browser's keyboard goes over them;
+ *   - while a field has the keyboard, a browser's keyboard goes over the row
+ *     and the mini player, which stay;
  *     Now playing keeps the row (item 296), its screen ending above it;
  */
 const ports = require("./ports");
@@ -35,11 +35,7 @@ const { Browser, findBrowser } = require("./browser-harness");
 const skip = (!haveFfmpeg() && "ffmpeg is not installed") || (!findBrowser() && !process.env.CI && "no Chromium or Chrome (set CHROME_PATH)");
 const PORT = ports.port(), B = "http://127.0.0.1:" + PORT;
 
-// The Android app's own rules, as the server adds them to style.css for it.
-const ANDROID_CSS = require("fs").readFileSync(require("path").join(__dirname, "..", "public", "android.css"), "utf8");
-
 const DRIVER = `(async () => {
-  const ANDROID_CSS = ${JSON.stringify(ANDROID_CSS)};
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const $ = id => document.getElementById(id);
   const until = async (f, what, ms = 20000) => { const t0 = Date.now(); for (;;) { const v = f(); if (v) return v; if (Date.now() - t0 > ms) throw new Error("not in time: " + what); await sleep(30); } };
@@ -98,14 +94,9 @@ const DRIVER = `(async () => {
   const first = await until(() => [...document.querySelectorAll("#album-grid .album, #search-results .album, main .album")].find(a => shown(a) && a.closest("#home-view") === null), "a result");
   await frame();
   out.result = box(first);
-  // The keyboard up in the Android app (its WebView shrinks the page above the keys; the
-  // server adds android.css for it): the row and the mini player give way. In a browser the
-  // keyboard goes over them, so they stay.
-  html.classList.add("is-typing"); await frame();
-  out.typingBrowser = shown(nav) && shown($("mini-transport"));
-  const app = document.createElement("style"); app.textContent = ANDROID_CSS; document.head.appendChild(app); await frame();
-  out.typingNav = shown(nav); out.typingMini = shown($("mini-transport"));
-  app.remove(); html.classList.remove("is-typing");
+  // The keyboard up, in a browser: it goes over the row and the mini player, so they stay.
+  input.focus(); await frame();
+  out.typingBrowser = document.activeElement === input && shown(nav) && shown($("mini-transport"));
   $("search-clear").click(); document.body.click(); await frame();
 
   // Library: the Library wall, its button lit.
@@ -232,8 +223,6 @@ test("the touch layout: Menu, Home, Library, Artists, Shelf when on and Search a
       assert.ok(r.searchTopbar.t === 0 && r.searchTopbar.h > 30, `${size}: the top bar back with the search (${JSON.stringify(r.searchTopbar)})`);
       assert.ok(r.result.t >= r.searchTopbar.b, `${size}: the results under the top bar, not behind it (${r.result.t} vs ${r.searchTopbar.b})`);
       assert.equal(r.typingBrowser, true, size + ": in a browser the keyboard goes over the row and the mini player");
-      assert.equal(r.typingNav, false, size + ": in the app, the keyboard up, the row gives way");
-      assert.equal(r.typingMini, false, size + ": in the app, the keyboard up, the mini player gives way");
       assert.ok(r.libOn !== r.homeOff, size + ": Library lit on the Library wall");
       // The grid screens.
       const clear = c => c === "rgba(0, 0, 0, 0)" || c === "transparent";

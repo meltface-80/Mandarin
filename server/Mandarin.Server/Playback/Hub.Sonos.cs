@@ -149,7 +149,7 @@ internal sealed partial class Hub
         var meta = Didl.ParseItems(Str(position["TrackMetaData"])).FirstOrDefault() ?? new JsObj();
         var trackUri = Str(position["TrackURI"]);
         var currentUri = Str(media["CurrentURI"]);
-        var onQueue = currentUri.StartsWith("x-rincon-queue:");
+        var onQueue = currentUri.StartsWith("x-rincon-queue:", StringComparison.Ordinal);
         var playMode = Str(settings["PlayMode"]);
         var (shuffle, loop) = SonosDevice.ModeOf(playMode);
         var next = new ZoneState

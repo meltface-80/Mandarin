@@ -3,7 +3,7 @@ name: Mandarin OS
 # Mandarin OS's image (os/, item 389): Debian 13 with Mandarin installed natively, its share, its upkeep and its firewall,
 # built with mkosi, then installed and started in a virtual machine (os/test/boot-test.sh) before anything is published.
 # A push to dev puts it on the rolling "test-os" pre-release, never "latest"; a numbered release (mandarin-os-vX.Y.Z)
-# is made only by hand (workflow_dispatch with a version). Nothing here makes a tag otherwise.
+# is made only by hand (workflow_dispatch with a version, on main). Nothing here makes a tag otherwise.
 on:
   push:
     branches: ["**", "!dependabot/**"]
@@ -45,6 +45,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: os/VERSION above ${{ github.base_ref }}'s, and in os/CHANGELOG.md
         env:
@@ -65,7 +66,16 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
         with:
+          persist-credentials: false
           fetch-depth: 0   # dev's test version counts the commits since the last release (tools/test-version.js)
+      # A numbered release from main only (item 650), as Mandarin's and the Bridge's are: run on any other branch, it stops
+      # here, before the build. A run with no version, and dev's test-os on a push, are as they were.
+      - name: From main
+        if: github.event_name == 'workflow_dispatch' && inputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: .github/from-main.sh
       # Mandarin is built from this commit into a test image (os/mandarin-from-source.sh); a numbered release takes Mandarin's.
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73  # v6
         with:
@@ -80,7 +90,7 @@ jobs:
           sudo apt-get install -y -q --no-install-recommends bubblewrap systemd-boot systemd-boot-efi systemd-ukify mtools dosfstools \
             cpio zstd xz-utils debian-archive-keyring qemu-system-x86 ovmf smbclient fdisk jq e2fsprogs nftables iproute2 \
             exfatprogs ntfs-3g
-          sudo pip install --break-system-packages "git+https://github.com/systemd/mkosi@v25.3"
+          sudo pip install --break-system-packages "git+https://github.com/systemd/mkosi@54c625c380ef5500f17460981a3c67b109b6a847"  # v25.3, by its commit: a tag can be moved
           # The virtual machine runs at the runner's own speed where it may (KVM).
           if [ -e /dev/kvm ]; then echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666"' | sudo tee /etc/udev/rules.d/99-kvm.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; fi
       # The firewall between a box and a speaker (network namespaces): Sonos's answers reach it, SSH's port doesn't.
@@ -95,10 +105,12 @@ jobs:
       - name: The Bridge and its next, for the Bridge's update
         run: ./os/test/next-bridge.sh "$RUNNER_TEMP/next-bridge"
       - name: Build
+        env:
+          ASKED_VERSION: ${{ inputs.version }}   # given to the script as a variable, never written into it (item 650)
         run: |
           set -e
           # A numbered Mandarin OS release carries Mandarin's latest release; every other build, Mandarin as this commit is.
-          if [ "${{ github.event_name }}" = workflow_dispatch ] && [ -n "${{ inputs.version }}" ]; then export MANDARIN_FROM=release; fi
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ -n "$ASKED_VERSION" ]; then export MANDARIN_FROM=release; fi
           # Not the runner's XDG_RUNTIME_DIR (/run/user/1001): .NET, run as root, refuses a runtime folder root doesn't own.
           sudo -E env -u XDG_RUNTIME_DIR "PATH=$PATH" ./os/build.sh
           ls -la os/*.raw

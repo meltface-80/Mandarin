@@ -88,13 +88,20 @@ object UsbDac {
                     if (gone == null || ours == null || gone.deviceName == ours.deviceName) UsbDriver.close()
                     refresh(c)
                 }
-                ACTION_PERMISSION -> {
-                    val granted = i.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
-                    Log.i(TAG, "permission " + (if (granted) "granted" else "refused"))
-                    if (!granted) error = "Permission refused — tap Allow to ask again"
-                    refresh(c)
-                }
             }
+        }
+    }
+
+    /** Android's answer to [requestPermission], sent by this app's own PendingIntent: not exported, so another app
+     *  can't send a "refused" of its own (item 647). The attach and detach above are Android's protected broadcasts,
+     *  which only the system can send. */
+    private val permissionReceiver = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            if (i.action != ACTION_PERMISSION) return
+            val granted = i.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
+            Log.i(TAG, "permission " + (if (granted) "granted" else "refused"))
+            if (!granted) error = "Permission refused — tap Allow to ask again"
+            refresh(c)
         }
     }
 
@@ -105,11 +112,11 @@ object UsbDac {
     /** Watch the port; read whatever is on it now. */
     fun start(c: Context) {
         if (!registered) {
-            val f = IntentFilter().apply {
-                addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED); addAction(UsbManager.ACTION_USB_DEVICE_DETACHED); addAction(ACTION_PERMISSION)
-            }
+            val f = IntentFilter().apply { addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED); addAction(UsbManager.ACTION_USB_DEVICE_DETACHED) }
             if (Build.VERSION.SDK_INT >= 33) c.applicationContext.registerReceiver(receiver, f, Context.RECEIVER_EXPORTED)
             else c.applicationContext.registerReceiver(receiver, f)
+            androidx.core.content.ContextCompat.registerReceiver(c.applicationContext, permissionReceiver, IntentFilter(ACTION_PERMISSION),
+                androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
             registered = true
         }
         refresh(c)

@@ -23,8 +23,6 @@ class CatalogueVersionTest {
         assertEquals("Tidal · 16-bit / 44.1 kHz", t.format)
         assertEquals(null, t.image)
         assertTrue(t.favourite)
-        assertEquals("Add to Qobuz favourites", CatalogueVersion.addWords("Qobuz"))
-        assertEquals("Remove from Tidal favourites", CatalogueVersion.removeWords("Tidal"))
         assertEquals(listOf("Your files", "Your files", "Qobuz", "Tidal"), listOf(null, "local", "qobuz", "tidal").map(CatalogueVersion::sourceName))
         assertEquals(emptyList<CatalogueVersion>(), CatalogueVersion.list(JSONObject("{}")))
     }

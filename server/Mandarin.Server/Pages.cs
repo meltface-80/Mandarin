@@ -9,10 +9,9 @@
 // names no file), as its app.get("*") sent it; a folder of public/ asked for
 // without its slash is sent there, as express.static sent it.
 //
-// The Android app's WebView gets two files of its own, as before: the page
-// without viewport-fit=cover, and the stylesheet with every safe-area
-// allowance at zero plus the app's own rules (public/android.css): the app
-// has already made the room around the page, whatever the WebView reports.
+// The Android app's WebView had two files of its own (the page without
+// viewport-fit=cover, the stylesheet with android.css); the app has had no
+// WebView since v1.1.0, and everyone gets the same files (item 646).
 using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.StaticFiles;
@@ -23,14 +22,8 @@ namespace Mandarin.Server;
 
 internal static partial class Pages
 {
-    [GeneratedRegex(@",\s*viewport-fit=cover")]
-    private static partial Regex ViewportFit();
-    [GeneratedRegex(@"env\(safe-area-inset-(top|bottom|left|right)\)")]
-    private static partial Regex SafeArea();
     [GeneratedRegex(@"\.(html|js|css|json)$")]
     private static partial Regex Fresh();
-
-    private static bool IsApp(HttpContext ctx) => ctx.Request.Headers.UserAgent.ToString().Contains("MusicDAndroid/", StringComparison.Ordinal);
 
     public static void Use(WebApplication app, string publicDir)
     {
@@ -38,10 +31,9 @@ internal static partial class Pages
         var files = new PhysicalFileProvider(publicDir);
 
         // The page itself, at / and /index.html.
-        app.MapMethods("/", ["GET", "HEAD"], (HttpContext ctx) => SendApp(ctx, publicDir, files));
-        app.MapMethods("/index.html", ["GET", "HEAD"], (HttpContext ctx) => SendApp(ctx, publicDir, files));
-        // Shelf (v0.8.28), as the Node server sent it: the file as it is, for
-        // the app's WebView too. The route takes /shelf/ as well (a second
+        app.MapMethods("/", ["GET", "HEAD"], (HttpContext ctx) => SendFile(ctx, files, "index.html"));
+        app.MapMethods("/index.html", ["GET", "HEAD"], (HttpContext ctx) => SendFile(ctx, files, "index.html"));
+        // Shelf (v0.8.28), as the Node server sent it: the file as it is. The route takes /shelf/ as well (a second
         // route for it would be the same one twice, and neither would answer).
         // Switched off in Settings (v1.0.2, Features.cs), each is a page saying so.
         app.MapMethods("/shelf", ["GET", "HEAD"], (HttpContext ctx) => SendFile(ctx, files, Features.Page(Features.Shelf, "shelf.html")));
@@ -51,24 +43,11 @@ internal static partial class Pages
         Dir = publicDir;
         Files = files;
 
-        // The page's script made from its parts (v1.0.5, Pages.Script.cs); the Android app's
-        // stylesheet; everyone else's is the file as it is.
+        // The page's script made from its parts (v1.0.5, Pages.Script.cs); every other file is the file as it is.
         app.Use(async (ctx, next) =>
         {
             if ((HttpMethods.IsGet(ctx.Request.Method) || HttpMethods.IsHead(ctx.Request.Method))
                 && ctx.Request.Path.Value == "/app.js" && await SendScript(ctx, publicDir)) return;
-            if ((HttpMethods.IsGet(ctx.Request.Method) || HttpMethods.IsHead(ctx.Request.Method))
-                && ctx.Request.Path.Value == "/style.css" && IsApp(ctx))
-            {
-                string css = Path.Combine(publicDir, "style.css"), android = Path.Combine(publicDir, "android.css");
-                await SendMade(ctx, "style.css", [css, android], async () =>
-                {
-                    var extra = "";
-                    try { extra = "\n" + await File.ReadAllTextAsync(android); } catch (IOException) { /* none */ }
-                    return SafeArea().Replace(await File.ReadAllTextAsync(css), "0px") + extra;
-                }, "text/css; charset=utf-8");
-                return;
-            }
             await next();
         });
 
@@ -104,15 +83,16 @@ internal static partial class Pages
      * display, which is shown and may be framed) only in a frame of its own
      * origin, so no other site can frame it and steer clicks on it.
      */
-    private static void Guarded(HttpResponse r, string name)
+    internal static void Guarded(HttpResponse r, string name)
     {
         var h = r.Headers;
         h["X-Content-Type-Options"] = "nosniff";
         h["Referrer-Policy"] = "same-origin";
         if (!name.EndsWith(".html", StringComparison.OrdinalIgnoreCase)) return;
         // Scripts only the server's own files (item 366, the security audit's thirteenth finding): a title or a tag that
-        // ever slipped past the page's escaping as markup couldn't run as script; no plugins, no other base for addresses.
-        const string scripts = "script-src 'self'; object-src 'none'; base-uri 'self'";
+        // ever slipped past the page's escaping as markup couldn't run as script; no plugins, no other base for addresses;
+        // and a form sent only here (item 645). Pictures and services' links still come from elsewhere: no default-src.
+        const string scripts = "script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'";
         if (!name.StartsWith("display", StringComparison.OrdinalIgnoreCase))
         {
             h["Content-Security-Policy"] = "frame-ancestors 'self'; " + scripts;
@@ -139,7 +119,7 @@ internal static partial class Pages
                 if (!nodes)
                 {
                     if (FolderWithoutSlash(p)) { await RedirectToFolder(ctx); return; }
-                    await SendApp(ctx, Dir, Files);
+                    await SendFile(ctx, Files, "index.html");
                     return;
                 }
             }
@@ -188,14 +168,6 @@ internal static partial class Pages
         if (!HttpMethods.IsHead(ctx.Request.Method)) await ctx.Response.Body.WriteAsync(bytes);
     }
 
-    private static async Task SendApp(HttpContext ctx, string publicDir, IFileProvider files)
-    {
-        ctx.Response.Headers.Vary = "User-Agent";
-        if (!IsApp(ctx)) { await SendFile(ctx, files, "index.html"); return; }
-        var page = Path.Combine(publicDir, "index.html");
-        await SendMade(ctx, "index.html", [page], async () => ViewportFit().Replace(await File.ReadAllTextAsync(page), "", 1), "text/html; charset=utf-8");
-    }
-
     // A page in public/ as it is on disc, as Express's sendFile sends it: its
     // size and time as a weak tag, asked after each time.
     private static async Task SendFile(HttpContext ctx, IFileProvider files, string name)
@@ -219,13 +191,12 @@ internal static partial class Pages
         await ctx.Response.SendFileAsync(info);
     }
 
-    // A file made for the app (Pages.Kept.cs): never kept stale by it (no-cache),
-    // and a "not modified" for a copy that is still current (the app's offline copy).
+    // A file made from others (Pages.Kept.cs; the page's script): never kept stale (no-cache),
+    // and a "not modified" for a copy that is still current.
     private static async Task Send(HttpContext ctx, byte[] bytes, string tag, string type)
     {
         var h = ctx.Response.Headers;
         h.CacheControl = "no-cache";
-        h.Vary = "User-Agent";
         h.ETag = tag;
         h["X-Mandarin-Answered"] = "C#";
         Guarded(ctx.Response, type.StartsWith("text/html", StringComparison.Ordinal) ? "index.html" : "");

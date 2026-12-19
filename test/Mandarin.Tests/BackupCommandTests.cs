@@ -22,6 +22,7 @@ public sealed class BackupCommandTests
         Assert.False(Directory.Exists(Path.Combine(empty, "backups")), "nothing made where there is no database");
 
         await using var s = await Session.Started();
+        await s.Reauth();   // a backup downloaded: the password proved again (item 642)
         var r = await ServerCommand.Run(["backup", "Before development builds"], new Dictionary<string, string> { ["DATA_DIR"] = s.Server.DataDir });
         Assert.True(r.Code == 0, r.Out + r.Err);
         var made = JsonNode.Parse(r.Out)!;

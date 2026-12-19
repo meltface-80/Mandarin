@@ -56,7 +56,7 @@
     for (const c of cols) c.remove();
   }
 
-  /* The columns' foot clear of the mini player, wherever it is: docked over a tablet's row, or a desktop's corner. */
+  /* The columns' foot clear of the mini player, docked over a tablet's row. */
   function foot() {
     if (!modal.classList.contains("album-wide")) { modal.style.removeProperty("--aw-foot"); return; }
     const shown = !!bar && !bar.classList.contains("hidden") && bar.offsetWidth > 0;

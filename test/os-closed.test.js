@@ -3,7 +3,8 @@
  * Mandarin OS stays closed and looks after itself (item 389; os/), read from what the image is built from (the image
  * itself is built and tested in a virtual machine by .github/workflows/os-image.yml):
  *   - never SSH, sudo or a desktop among its packages; the root account locked; no login on any screen or serial port;
- *   - the firewall refuses everything in by default, and opens only what Mandarin and the system answer;
+ *   - the firewall refuses everything in by default, and opens only what Mandarin and the system answer, to the home
+ *     network alone (item 630);
  *   - apt's own timers off: Debian's security updates alone, applied weekly by the upkeep, which waits for nothing
  *     playing, removes what nothing needs, restarts only when an update needs it, and checks everything after;
  *   - the share: no guest, SMB2 or newer.
@@ -35,10 +36,18 @@ test("Mandarin OS has no way in but its own, and looks after itself", () => {
 
   const fw = read("mkosi.extra/etc/nftables.conf");
   assert.match(fw, /type filter hook input priority filter; policy drop;/);
-  assert.match(fw, /tcp dport \{ 80, 445, 3483, 3500, 5357 \} accept/);
+  // Mandarin's ports from the home network only (item 630): its ranges, and the router's prefix home-prefixes keeps.
+  assert.match(fw, /set home4 \{ type ipv4_addr; flags interval; elements = \{ 10\.0\.0\.0\/8, 172\.16\.0\.0\/12, 192\.168\.0\.0\/16, 169\.254\.0\.0\/16 \} \}/);
+  assert.match(fw, /set home6 \{ type ipv6_addr; flags interval; elements = \{ fe80::\/10, fc00::\/7 \} \}/);
+  assert.match(fw, /set own6 \{ type ipv6_addr; flags interval; auto-merge; \}/);
+  const ports = fw.split("\n").filter(l => /tcp dport \{ 80, 445, 3483, 3500, 5357 \} accept/.test(l)).map(l => l.trim());
+  assert.deepEqual(ports, ["ip saddr @home4", "ip6 saddr @home6", "ip6 saddr @own6"].map(f => f + " tcp dport { 80, 445, 3483, 3500, 5357 } accept"), "Mandarin's ports from home alone");
+  assert.doesNotMatch(fw, /^\s*tcp dport/m, "no TCP port open to every address");
+  assert.match(post, /systemctl enable [^\n]*\\\n[^\n]*nftables\.service mandarin-os-home6\.service/, "the home network's IPv6 prefix kept in it");
+  assert.match(read("mkosi.extra/etc/systemd/system/mandarin-os-home6.service"), /PartOf=nftables\.service[\s\S]*ExecStart=\/usr\/bin\/python3 \/usr\/lib\/mandarin-os\/home-prefixes watch/);
   assert.doesNotMatch(fw, /\b22\b/, "nothing for SSH");
   // Speakers' answers to Mandarin's search come from any port (Sonos's did, and were dropped): UDP from home, and IGMP.
-  assert.match(fw, /ip saddr \{ 10\.0\.0\.0\/8, 172\.16\.0\.0\/12, 192\.168\.0\.0\/16, 169\.254\.0\.0\/16 \} meta l4proto udp accept/);
+  assert.match(fw, /ip saddr @home4 meta l4proto udp accept/);
   assert.match(fw, /meta l4proto igmp accept/);
   assert.doesNotMatch(fw, /ip saddr 0\.0\.0\.0\/0|meta l4proto tcp accept/, "never all TCP, never everyone");
 

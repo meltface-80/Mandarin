@@ -78,10 +78,6 @@ object Downloads {
     private fun albums(n: Int) = "$n" + if (n == 1) " album" else " albums"
     private fun done(list: List<DlAlbum>) = list.count { it.state == "done" }
 
-    /** Under the title: how many albums are on the phone and the space they take. */
-    fun settingsDesc(list: List<DlAlbum>, used: Long) = albums(done(list)) + " · " + size(used) + " used"
-    /** The albums' page: the same, on this phone. */
-    fun albumsDesc(list: List<DlAlbum>, used: Long) = albums(done(list)) + " on this phone · " + size(used)
     /** The Downloads row's second line. */
     fun folderSub(list: List<DlAlbum>, used: Long): String {
         if (list.isEmpty()) return "Nothing downloaded yet"

@@ -144,7 +144,6 @@ internal readonly record struct OggPage(bool Continued, bool FirstPage, bool Las
 
 internal abstract class OggConsumer
 {
-    public virtual bool DurationOnLastPage => false;
     public abstract void ParsePage(OggPage header, U8 pageData);
     public virtual void Flush() { }
     public virtual void CalculateDuration(bool endOfStream) { }
@@ -156,8 +155,6 @@ internal class VorbisConsumer(Collector md) : OggConsumer
     protected readonly Collector Md = md;
     private List<U8> pageSegments = [];
     protected OggPage? LastPageHeader;
-
-    public override bool DurationOnLastPage => true;
 
     public override void ParsePage(OggPage header, U8 pageData)
     {

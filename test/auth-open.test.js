@@ -13,7 +13,7 @@ const assert = require("node:assert");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { signIn } = require("./auth-helper");
+const { signIn, reauth } = require("./auth-helper");
 
 const PORT = ports.port();
 const B = "http://127.0.0.1:" + PORT;
@@ -74,8 +74,9 @@ test("a new install used without an account", { timeout: 60000 }, async (t) => {
       assert.equal((await get("/api/auth/devices", HOME, { Cookie: tv }).then(r => r.json())).devices.length, 2);
     });
 
+    let app;
     await t.test("the app joins over the tailnet and gets a token", async () => {
-      const j = await postFrom(TAILNET, "/api/auth/join", { want_token: true, kind: "android", device_name: "Living room TV" });
+      const j = app = await postFrom(TAILNET, "/api/auth/join", { want_token: true, kind: "android", device_name: "Living room TV" });
       assert.equal(j.status, 200);
       assert.ok(j.token);
       assert.equal(j.device.kind, "android");
@@ -100,13 +101,16 @@ test("a new install used without an account", { timeout: 60000 }, async (t) => {
       assert.equal((await postFrom(HOME, "/api/auth/open", { open: false }, { Cookie: tv })).status, 409);
     });
 
-    await t.test("making the account asks for a sign-in again; the devices already in stay in", async () => {
+    await t.test("making the account asks for a sign-in again; the devices let in without a password are signed out (item 636)", async () => {
       const token = await signIn(B);
       const st = await status(HOME);
       assert.deepEqual([st.open, st.setup_required], [false, false]);
       assert.equal((await get("/api/status", HOME)).status, 401);
-      assert.equal((await get("/api/status", HOME, { Cookie: tv })).status, 200);
-      assert.equal((await get("/api/status", INTERNET, { Authorization: "Bearer " + token })).status, 200);
+      assert.equal((await get("/api/status", HOME, { Cookie: tv })).status, 401, "the browser that chose it");
+      assert.equal((await status(TAILNET, { Authorization: "Bearer " + app.token })).signed_in, false, "the app that joined");
+      assert.equal((await get("/api/status", INTERNET, { Authorization: "Bearer " + token })).status, 200, "the account's own device");
+      const list = await (await get("/api/auth/devices", HOME, { Authorization: "Bearer " + token })).json();
+      assert.equal(list.devices.length, 1, "only the device signed in with the password");
     });
   } finally {
     await srv.stop();
@@ -129,6 +133,7 @@ test("an install with an account: the sign-in stays on until it is switched off"
     });
 
     await t.test("switched off by a signed-in device: home and tailnet in, the internet still signs in", async () => {
+      await reauth(B, token);   // the password given again first (item 642)
       const r = await postFrom(HOME, "/api/auth/open", { open: true }, bearer);
       assert.equal(r.status, 200);
       assert.equal(r.device, undefined, "a device already signed in isn't made again");
@@ -141,13 +146,28 @@ test("an install with an account: the sign-in stays on until it is switched off"
       assert.equal((await get("/api/status", INTERNET, bearer)).status, 200);
     });
 
-    await t.test("switched on again from a device that came in without a password", async () => {
+    await t.test("switched on again from a device that came in without a password: it and the rest let in so signed out (item 636)", async () => {
       const j = await postFrom(HOME, "/api/auth/join", { want_token: true, kind: "android", device_name: "TV" });
       assert.ok(j.token);
+      const other = await postFrom(TAILNET, "/api/auth/join", { want_token: true, kind: "android", device_name: "Kitchen" });
+      assert.ok(other.token);
       const r = await postFrom(HOME, "/api/auth/open", { open: false }, { Authorization: "Bearer " + j.token });
       assert.equal(r.status, 200);
+      assert.equal(r.signed_out, true, "the one asking is told it is signed out");
       assert.equal((await get("/api/status", HOME)).status, 401);
       assert.equal((await status(HOME)).open, false);
+      assert.equal((await get("/api/status", HOME, { Authorization: "Bearer " + j.token })).status, 401, "the one asking");
+      assert.equal((await get("/api/status", TAILNET, { Authorization: "Bearer " + other.token })).status, 401, "another let in");
+      assert.equal((await get("/api/status", INTERNET, bearer)).status, 200, "signed in with the password: untouched");
+    });
+
+    await t.test("switched on by a device signed in with the password: no word of signing it out", async () => {
+      assert.equal((await postFrom(HOME, "/api/auth/open", { open: true }, bearer)).status, 200);
+      const j = await postFrom(HOME, "/api/auth/join", { want_token: true, kind: "android", device_name: "TV" });
+      const r = await postFrom(HOME, "/api/auth/open", { open: false }, bearer);
+      assert.deepEqual([r.status, r.signed_out], [200, undefined]);
+      assert.equal((await get("/api/status", HOME, { Authorization: "Bearer " + j.token })).status, 401, "the TV let in");
+      assert.equal((await get("/api/status", HOME, bearer)).status, 200);
     });
   } finally {
     await srv.stop();

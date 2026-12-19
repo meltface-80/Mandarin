@@ -21,7 +21,7 @@ const fs = require("fs");
 const path = require("path");
 const os = require("os");
 const { makeLibrary } = require("./fixtures");
-const { signIn } = require("./auth-helper");
+const { signIn, reauth } = require("./auth-helper");
 const { createServer, built } = require("./server");
 const { score } = require("./score");
 
@@ -96,6 +96,7 @@ test("back up, change everything, restore: as it was, with a Before-restore back
     fs.mkdirSync(path.join(lib.data, "tailscale"), { recursive: true });
     fs.writeFileSync(path.join(lib.data, "tailscale", "tailscaled.state"), "node-key-of-this-server");
 
+    await reauth(BASE, token);
     const r = await fetch(BASE + "/api/backup/file", { method: "POST", headers: H,
       body: JSON.stringify({ include: ["settings", "devices", "collection", "keys"], page: { "rra-ui-text": "1.25" } }) });
     byCs(r, "a backup file");
@@ -141,6 +142,7 @@ test("the whole database: restored at the next start, today's account and sign-i
     const H = { Authorization: "Bearer " + token, "Content-Type": "application/json" };
     ctx.db.raw.prepare("INSERT INTO favourites(key, added_at) VALUES('then', 1)").run();
     ctx.db.setSetting("openAccess", true);   // the sign-in off when the backup was made…
+    await reauth(BASE, token);
     const r = await fetch(BASE + "/api/backup/file", { method: "POST", headers: H, body: JSON.stringify({ include: { database: true } }) });
     const file = Buffer.from(await r.arrayBuffer());
     ctx.db.raw.prepare("INSERT INTO favourites(key, added_at) VALUES('later', 2)").run();
@@ -169,18 +171,18 @@ test("a database from before devices were marked made without a password: today'
   const { srv, ctx, boot0 } = await server(lib);
   try {
     const token = await signIn(BASE);
-    // The backup's database as an older Mandarin's: no devices.joined (item 172). Taken with the
-    // sign-in off and no token, as a signed-in device's is looked up by that column.
+    // The backup's database as an older Mandarin's: no devices.joined (item 172). Kept on the server with the
+    // sign-in off and no token, as a signed-in device's is looked up by that column (and no device could download it).
     ctx.db.setSetting("openAccess", true);
     ctx.db.raw.exec("ALTER TABLE devices DROP COLUMN joined");
-    const r = await fetch(BASE + "/api/backup/file", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ include: { database: true } }) });
+    const r = await fetch(BASE + "/api/backup/save", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
     assert.equal(r.status, 200);
-    const file = Buffer.from(await r.arrayBuffer());
+    const kept = (await r.json()).backup.id;
     ctx.db.raw.exec("ALTER TABLE devices ADD COLUMN joined INTEGER NOT NULL DEFAULT 0");
     ctx.db.setSetting("openAccess", false);
     ctx.db.raw.prepare("INSERT INTO devices(id, token_hash, name, kind, created_at, last_seen, last_ip, joined) VALUES('tv', 'h', 'TV', 'browser', 1, 1, '192.168.1.5', 1)").run();
-    const back = await fetch(BASE + "/api/backup/restore?parts=database", {
-      method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/gzip" }, body: file });
+    const back = await fetch(BASE + "/api/backup/restore/" + encodeURIComponent(kept), {
+      method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify({ include: { database: true } }) });
     assert.deepEqual((await back.json()).restored, ["database"]);
     await restarted(boot0);
     ctx.db.close();
@@ -239,6 +241,7 @@ test("kept on the server: saved, listed, downloaded, restored by id, deleted; a 
     assert.equal(s.backup.label, "iPad");
     const list = await (await fetch(BASE + "/api/backup", { headers: H })).json();
     assert.equal(list.backups[0].id, s.backup.id);
+    await reauth(BASE, token);
     const dl = byCs(await fetch(BASE + "/api/backup/download/" + s.backup.id, { headers: H }), "a download");
     assert.equal(dl.status, 200);
     assert.match(dl.headers.get("content-disposition"), /^attachment; filename="mandarin-backup-manual-\d{4}-\d\d-\d\d-\d{6}\.tar\.gz"$/);
@@ -287,6 +290,7 @@ test("away from home (over Tailscale): back up to a file, keep one here, restore
     // A device named as a browser's is ("iPhone · Safari"): the header carries
     // its name one byte a character, as the Node server wrote it (v0.8.22).
     ctx.db.raw.prepare("UPDATE devices SET name = ?").run("iPhone · Safari");
+    await reauth(BASE, token);
     const file = await fetch(BASE + "/api/backup/file", { method: "POST", headers: J, body: JSON.stringify({ include: { settings: true } }) });
     assert.equal(file.status, 200);
     // What the file holds, said up front for the app's list (v0.6.18).

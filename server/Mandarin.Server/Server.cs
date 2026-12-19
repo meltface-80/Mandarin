@@ -68,9 +68,6 @@ internal static partial class Server
     // A line written here ($"..."): kept without what is the owner's alone (LogLine.cs).
     public static void Log(LogLine line) => Write("INFO", line);
 
-    // A warning: something went wrong and was got round (a retry, a fallback), or a request failed.
-    public static void Warn(LogLine line) => Write("WARN", line);
-
     // An error: something failed that someone will see (a room stopped, a scan given up).
     public static void Error(LogLine line) => Write("ERROR", line);
 

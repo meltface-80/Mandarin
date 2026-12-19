@@ -64,12 +64,12 @@ test("once it stopped itself only a use brings it back: a request while in use, 
   assert.match(away, /if \(EngineUse\.rest\.mayStart\(EngineUse\.wanted\(\)\)\) repair\(c, "\$\{awayAt\.host\}:\$\{awayAt\.port\}", wasRunning\) else looked\(away\)/);
   assert.match(away, /fun notBeforeVpn\(c: Context\) \{\s+EngineUse\.revive\(c\)/);
   assert.match(away, /internal fun revive\(c: Context, ms: Long = 15_000\) \{[\s\S]*?repair\(c, [\s\S]*?waitRepair\(ms\)/);
-  assert.match(read("PhonePlayerService.kt"), /spec\.withUri\(Uri\.parse\(EngineUse\.forStream\(this, Store\.localize\(this, key, opus\)\)\)\)/);
+  assert.match(read("PhonePlayerService.kt"), /val url = EngineUse\.forStream\(this, Store\.localize\(this, key, opus\)\)[^\n]*\n[\s\S]{0,400}?spec\.withUri\(Uri\.parse\(url\)\)/);
 });
 
 test("at home the engine is looked at when the app goes off screen and when the phone's player stops", () => {
   assert.match(read("MainActivity.kt"), /NativeShell\.onScreen\.value = false\s+AppLog\.line\("APP", "off screen"\); Away\.lookAtEngine\(this\); EngineUse\.lease\(\)/);
-  assert.match(read("PhonePlayerService.kt"), /override fun onIsPlayingChanged\(isPlaying: Boolean\) \{ if \(isPlaying\) retries = 0; EngineUse\.player\(this@PhonePlayerService, isPlaying\) \}/);
+  assert.match(read("PhonePlayerService.kt"), /override fun onIsPlayingChanged\(isPlaying: Boolean\) \{ if \(isPlaying\) \{ retries = 0; giveUp\.played\(\) \}; EngineUse\.player\(this@PhonePlayerService, isPlaying\) \}/);
   assert.match(read("EngineUse.kt"), /playing = isPlaying\s+lease\(\)\s+if \(!isPlaying\) Away\.lookAtEngine\(c\)/);
   const away = read("Away.kt");
   assert.match(away, /fun lookAtEngine\(c: Context\) \{[\s\S]*?engineAtHome\(a, /);

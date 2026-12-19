@@ -108,7 +108,9 @@ internal static partial class Backup
         var id = store.NewId(kind);
         var file = store.PathFor(id);
         JsObj manifest;
-        await using (var f = Private(file)) manifest = await Make(f, by, from, include, app, page, null, passphrase);
+        // One that fails leaves nothing behind: never an empty or cut-short file listed by none (item 635).
+        try { await using (var f = Private(file)) manifest = await Make(f, by, from, include, app, page, null, passphrase); }
+        catch (Exception) { try { File.Delete(file); } catch (Exception) { /* gone */ } throw; }
         var meta = new JsObj();
         meta["id"] = id;
         meta["kind"] = kind;

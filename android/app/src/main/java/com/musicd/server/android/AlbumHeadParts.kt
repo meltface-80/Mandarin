@@ -84,7 +84,7 @@ internal fun MoreMenu(a: Album, later: Boolean, onLater: () -> Unit, onPlay: (St
     }
 }
 
-/** Download to this phone's words, as the page's bridge words them from the store's [download] state; null where it isn't [offered]. */
+/** Download to this phone's words, from the store's [download] state (DownloadStore.status); null where it isn't [offered]. */
 internal fun downloadWords(download: JSONObject, offered: Boolean): String? {
     if (!offered) return null
     return when (download.optString("state", "none")) {

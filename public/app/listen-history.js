@@ -9,6 +9,8 @@
 /* ------------------------------------------------------------------ */
 
 let historyQuery = "", historySort = "newest", historyEntries = [], historyTimer = null;
+// Which drawing of the list is the latest (item 645): an older search's answer that comes after a newer one is dropped.
+let historySeq = 0;
 
 /** When an entry was heard, as a person says it: the time today, "Yesterday 21:04", else the day. */
 function historyWhen(t) {
@@ -26,7 +28,6 @@ function historySub(e) {
 }
 
 async function showListenHistory() {
-  if (nativeWallOpened("listen-history")) return;   // the Android app's own screen
   enterFullWall("History", false);
   grid.dataset.wall = "listen-history";
   setBanner(null);
@@ -72,16 +73,17 @@ window.__showListenHistory = showListenHistory;
 async function drawHistoryList() {
   const list = grid.querySelector(".history-list");
   if (!list) return;
+  const seq = ++historySeq;
   let j;
   try {
     const r = await fetch("/api/history?q=" + encodeURIComponent(historyQuery) + "&sort=" + encodeURIComponent(historySort), { cache: "no-store" });
     j = await r.json();
     if (!r.ok) throw new Error(j.error || "HTTP " + r.status);
   } catch (e) {
-    if (grid.dataset.wall === "listen-history") list.innerHTML = '<p class="history-empty" data-parity="history.empty">Couldn’t load: ' + escapeHtml(e.message) + "</p>";
+    if (seq === historySeq && grid.dataset.wall === "listen-history") list.innerHTML = '<p class="history-empty" data-parity="history.empty">Couldn’t load: ' + escapeHtml(e.message) + "</p>";
     return;
   }
-  if (grid.dataset.wall !== "listen-history") return;   // another wall since
+  if (seq !== historySeq || grid.dataset.wall !== "listen-history") return;   // a newer search, or another wall, since
   const share = grid.querySelector(".history-share select");
   if (share && j.share) share.value = String(j.share);
   historyEntries = j.entries || [];

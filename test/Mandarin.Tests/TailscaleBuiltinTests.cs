@@ -56,6 +56,7 @@ public sealed class TailscaleBuiltinTests
             var (srv, h, _) = await Server(eng.Bin, env);
             await using var _srv = srv;
             await Session.Until(async () => Truthy((await Tailscale(srv, h))["serving"]), 10000, "serving");
+            await Session.Reauth(srv.Base, h);   // the password given again first (item 642)
             Assert.Equal(200, (await Http.Post(srv.Base + "/api/auth/open", new { open = true }, h)).Status);
             async Task<bool> OpenHere(string ip) => (await Http.Get(srv.Base + "/api/auth/status", new Dictionary<string, string> { ["X-Forwarded-For"] = ip })).J.Bool("open_here") == true;
             return (await OpenHere("100.101.102.103"), await OpenHere("100.64.5.5"));

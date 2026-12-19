@@ -57,11 +57,6 @@ async function invokeTrackMulti(kind, given) {
   // Play next, several at once (v0.6.22): each goes in straight after the
   // track playing, so they are sent last to first and end up in order.
   if (kind === "play_next") picks.reverse();
-  if (isPhoneAlbum(currentAlbum)) {
-    picks.forEach((p, i) => invokePhone(currentAlbum, p.index, kind === "play_next" ? kind : i === 0 ? kind : "queue"));
-    if (!given) exitTrackSelectMode();
-    return;
-  }
   if (!zone) { showToast("Pick a zone first", "error"); return; }
 
   let queued = 0, failed = 0, firstError = "";
@@ -146,7 +141,6 @@ function toggleTrackActions(li, track, index) {
 // Mirrors invoke() for a single track (same zone + filter handling).
 async function invokeTrack(kind, btn, track, index, li) {
   if (!currentAlbum) return;
-  if (isPhoneAlbum(currentAlbum)) { if (invokePhone(currentAlbum, index, kind)) closeTrackRow(li); return; }
   if (!selectedZoneId) { showToast("Pick a zone first", "error"); return; }
   const orig = btn.textContent;
   btn.disabled = true; btn.textContent = "…";
@@ -275,8 +269,7 @@ function similarArtistTile(a) {
 
 async function fetchAlbumMore(album, lead) {
   lead = String(lead || "").trim();
-  // The phone's own music has no place in the server's library.
-  if (!lead || isPhoneAlbum(album) || album.offset == null) return;
+  if (!lead || album.offset == null) return;
   const json = (r) => (r.ok ? r.json() : null);
   const mine = () => album === currentAlbum && !modal.classList.contains("hidden") && !modal.classList.contains("np-mode");
   const ctl = typeof AbortController === "function" ? new AbortController() : null;

@@ -6,14 +6,29 @@
  *   - the page, and its state: Mandarin running, the services, a USB drive read-only and why, the network;
  *   - only under a home name (an address, mandarin, .local), and a change only from its own page (Origin);
  *   - every change asks for the shared folder's password, checked as Samba keeps it (its NT hash), and five wrong in five
- *     minutes stop it trying more;
+ *     minutes from one address stop it trying more from there (item 649), a length below nothing refused;
+ *   - the share's user named in the state only to an address that has given the password (item 649);
  *   - an action done (Restart Mandarin: systemctl restart), a static address with a gateway outside it refused;
  *   - no log read through it (item 425): Support says where the one log is, the shared folder's Logs.
  */
 const test = require("node:test");
 const assert = require("node:assert");
 const http = require("http");
+const net = require("net");
 const { standIn, noPython, PASSWORD } = require("./os-standin");
+
+/** A POST to the page on [port] saying Content-Length: -1, its connection kept open: the answer's status, or 0 if none
+ * came in three seconds (the request being read until the connection closes). */
+function negative(port) {
+  return new Promise((resolve) => {
+    const sock = net.connect(port, "127.0.0.1", () => sock.write(`POST /api/check HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nContent-Type: application/json\r\nContent-Length: -1\r\n\r\n{"password":"x"}`));
+    let got = "";
+    const done = (code) => { clearTimeout(timer); sock.destroy(); resolve(code); };
+    const timer = setTimeout(() => done(0), 3000);
+    sock.on("data", (d) => { got += d; const m = /^HTTP\/1\.[01] (\d+)/.exec(got); if (m) done(Number(m[1])); });
+    sock.on("error", () => done(0));
+  });
+}
 
 test("Mandarin OS's system page: its state, its guards, its password, its actions", { skip: noPython, timeout: 60000 }, async () => {
   const box = await standIn();
@@ -31,7 +46,10 @@ test("Mandarin OS's system page: its state, its guards, its password, its action
     assert.deepEqual(st.internal.disks.map(d => d.disk), ["/dev/sdb"], "only the disk that isn't the system's");
     assert.equal(st.network.address, "192.168.0.57/24");
     assert.equal(st.network.dns, "8.8.8.8", "the server's address alone, not resolvectl's link name beside it");
-    assert.equal(st.share.user, "music");
+    // The share's user named only once the password has been given here (item 649): half of its sign-in otherwise.
+    assert.equal(st.share.user, undefined, "no user named before the password");
+    assert.match(st.share.uid, /^\d+$/, "its number still given");
+    assert.equal(st.share.path, "smb://mandarin/data");
 
     // A home name only; a change only from its own page.
     // (fetch won't send a Host of its own choosing: http.get does.)
@@ -41,6 +59,7 @@ test("Mandarin OS's system page: its state, its guards, its password, its action
     assert.equal((await post("/api/check", { password: PASSWORD }, { Origin: "http://evil.example.com" })).status, 403);
     // The password, as Samba keeps it.
     assert.equal((await post("/api/check", { password: PASSWORD })).status, 200);
+    assert.equal((await (await fetch(B + "/api/state")).json()).share.user, "music", "named once the password is given");
     // An action: Mandarin started again.
     assert.equal((await post("/api/power", { password: PASSWORD, action: "restart-mandarin" })).status, 200);
     assert.match(box.calls(), /^systemctl restart mandarin\.service$/m);
@@ -55,9 +74,22 @@ test("Mandarin OS's system page: its state, its guards, its password, its action
     const page = await (await fetch(B + "/")).text();
     assert.match(page, /In the shared folder's Logs \(smb:\/\/mandarin\/data\/Logs\), Mandarin_log\.txt the newest/);
     assert.doesNotMatch(page, /Download all logs|id="log-lines"/);
-    // Five wrong passwords, and no more are tried, the right one included.
+    // A length below nothing (item 649): refused at once, not the request read to its end before the password.
+    assert.equal(await negative(PORT), 400, "a negative Content-Length");
+    // Five wrong passwords, and no more are tried from that address, the right one included.
     for (let i = 0; i < 5; i++) assert.equal((await post("/api/check", { password: "guess" + i })).status, 401);
     assert.equal((await post("/api/check", { password: PASSWORD })).status, 429);
+    // Counted for each address (item 649): another device at home isn't kept out by them.
+    // (From 127.0.0.2: http.request can choose the address it sends from.)
+    const from2 = (method, path, body) => new Promise((res, rej) => http.request({ host: "127.0.0.1", port: PORT, path, method, localAddress: "127.0.0.2",
+      headers: { "Content-Type": "application/json" } }, r => { let t = ""; r.on("data", d => { t += d; }); r.on("end", () => res({ status: r.statusCode, text: t })); }).on("error", rej).end(body ? JSON.stringify(body) : undefined));
+    const user2 = async () => JSON.parse((await from2("GET", "/api/state")).text).share.user;
+    assert.equal(await user2(), undefined, "another device isn't told it by the first's password");
+    assert.equal((await from2("POST", "/api/check", { password: "wrong" })).status, 401);
+    assert.equal(await user2(), undefined, "nor by a wrong one");
+    assert.equal((await from2("POST", "/api/check", { password: PASSWORD })).status, 200, "another address signs in");
+    assert.equal(await user2(), "music", "and is told it then");
+    assert.equal((await post("/api/check", { password: PASSWORD })).status, 429, "the first still waits");
   } finally {
     await box.stop();
   }

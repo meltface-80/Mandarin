@@ -58,8 +58,8 @@ public sealed partial class UpdateAloneTests
     }
 
     // The release's bundle (musicd-server/ at the top), without a Node server in it: package.json, a page, a file of its own;
-    // signed with Key, with Other (sig "other"), or not at all (sig "none"; the audit's I-H3).
-    private static void Bundle(Fake fake, string tmp, string name = "musicd-server", bool withPackage = true, string sig = "key")
+    // signed with Key, with Other (sig "other"), or not at all (sig "none"; the audit's I-H3); its package.json saying [version].
+    private static void Bundle(Fake fake, string tmp, string name = "musicd-server", bool withPackage = true, string sig = "key", string version = "9.9.9")
     {
         var dir = Directory.CreateDirectory(Path.Combine(tmp, "bundle-" + Guid.NewGuid().ToString("N")[..8])).FullName;
         var top = Path.Combine(dir, "musicd-server");
@@ -67,7 +67,7 @@ public sealed partial class UpdateAloneTests
         File.WriteAllText(Path.Combine(top, "public", "new.js"), "// new in 9.9.9\n");
         File.WriteAllText(Path.Combine(top, "README.md"), "# 9.9.9\n");
         var p = JsonNode.Parse(File.ReadAllText(Path.Combine(ServerProcess.Root, "package.json")))!.AsObject();
-        p["name"] = name; p["version"] = "9.9.9";
+        p["name"] = name; p["version"] = version;
         if (withPackage) File.WriteAllText(Path.Combine(top, "package.json"), p.ToJsonString(new() { WriteIndented = true }));
         var output = Path.Combine(dir, "musicd-server-9.9.9.tar.gz");
         Run("tar", "-C", dir, "-czf", output, "musicd-server");
@@ -219,6 +219,9 @@ public sealed partial class UpdateAloneTests
             Refused(await Api("apply", true), "downloaded build is missing package.json");
             Bundle(fake, tmp, name: "other");
             Refused(await Api("apply", true), "downloaded build is other, not musicd-server");
+            // Item 642: a genuine bundle of another version, published as this one (an older one, signed, rolling the page back).
+            Bundle(fake, tmp, version: "1.0.0");
+            Refused(await Api("apply", true), "downloaded build is version 1.0.0, not 9.9.9");
             // The bundle right, no program in the release: nothing changed.
             Bundle(fake, tmp);
             Program(fake, marker, withProgram: false);

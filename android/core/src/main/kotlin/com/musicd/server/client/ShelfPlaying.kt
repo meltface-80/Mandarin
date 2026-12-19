@@ -102,24 +102,8 @@ object ShelfPlaying {
         return out
     }
 
-    /** The chosen tracks in the order they are sent: Play next last to first, so they land in album order; else first to last. */
-    fun sendOrder(picks: Set<Int>, kind: String): List<Int> = picks.sorted().let { if (kind == "play_next") it.reversed() else it }
-
     /** The kind each chosen track is sent as: Play now plays the first and queues the rest behind it. */
     fun kindFor(kind: String, sentBefore: Int): String = if (kind == "play_now" && sentBefore > 0) "queue" else kind
-
-    /** What it says when [sent] of [of] chosen tracks have gone ([why]: what stopped the rest). */
-    fun tracksSaid(kind: String, sent: Int, of: Int, zone: String, why: String): String {
-        val where = if (zone.isNotEmpty()) " in $zone" else ""
-        val what = if (sent == 1) "1 track" else "$sent tracks"
-        var msg = when (kind) {
-            "play_now" -> "Playing $what$where"
-            "play_next" -> "$what play${if (sent == 1) "s" else ""} next$where"
-            else -> "$what added to the queue$where"
-        }
-        if (sent < of) msg += " — ${of - sent} didn’t go. $why"
-        return msg
-    }
 
     /** A length as the queue writes it: 4:05, 1:02:03. */
     fun clock(secs: Int): String {

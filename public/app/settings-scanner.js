@@ -7,7 +7,7 @@
 const scanBody = document.getElementById("identify-pane-body");
 const scanPane = document.querySelector('.settings-pane[data-pane="identify"]');
 const scanNavItem = document.querySelector('.settings-nav-item[data-pane="identify"]');
-const scanEsc = (v) => String(v == null ? "" : v).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const scanEsc = escapeHtml;
 const scanToast = (m, kind) => { if (window.__showToast) window.__showToast(m, kind); };
 const num = n => Number(n || 0).toLocaleString();
 const SHOW = 60;

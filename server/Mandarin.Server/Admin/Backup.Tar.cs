@@ -218,6 +218,7 @@ internal static partial class Backup
                     var isJson = !isDb && JsonPart().IsMatch(name);
                     if (isDb && dbFile == null) throw new Refused("A database copy wasn't expected here");
                     if (isJson && size > JsonMax) throw new Refused("The backup's " + name + " is too large");
+                    if (size < 0) throw new Refused("The backup file is damaged: " + name + " says a size below nothing");   // item 643
                     if (double.IsNaN(size) || size == 0)
                     {
                         // Nothing in it: as written, an empty part.

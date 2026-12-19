@@ -147,8 +147,6 @@ object Palette {
     const val MT_BG = 0xF71F2226L
     /** The level meter's unlit segments (`--meter-off`, rgba(236,235,230,.12)). */
     const val METER_OFF = 0x1FECEBE6L
-    /** The mini player's edge: the brass at .24 (style.css, `.mini-transport` in the hifi palette). */
-    const val MT_EDGE = 0x3DC9A45CL
     /** A lit mode button's ground (`--accent-soft`, the brass at .15). */
     const val ACCENT_SOFT = 0x26C9A45CL
     /** The album view's and Now playing's text: white, not the cream (style.css, `.modal { --text: #ffffff }` in the hifi palette). */
