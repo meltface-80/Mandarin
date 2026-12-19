@@ -204,7 +204,7 @@ public sealed partial class UpdateAloneTests
     public async Task With_its_program_left_alone_a_bundle_the_release_key_did_not_sign_is_refused_all_the_same()
     {
         // The audit's I-H3: MANDARIN_SERVER_UPDATE=0 leaves the program as it is, so no program is fetched or checked; the
-        // bundle (package.json, SQ-tool's Python the server runs) is checked for itself, before it is unpacked.
+        // bundle (package.json and the files beside it) is checked for itself, before it is unpacked.
         Needs.Server(); Needs.Ffmpeg();
         if (Build == null) Assert.Skip("no C# server is built for this machine");
         var fake = new Fake();

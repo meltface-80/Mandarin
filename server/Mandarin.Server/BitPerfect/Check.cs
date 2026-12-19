@@ -78,8 +78,7 @@ internal static class Check
     /*
      * The track [seconds] long, played in [room] from its start, recorded whole by [recorder] into [dir] (emptied
      * first): its recordings, one where they were parts that follow on (Parts.cs). The recorder is stopped once they
-     * are all in; where this throws, the caller stops it as failed. SQ-tool's recording of a zone (SqToolRecord.cs)
-     * is this, handed to SQ-tool.
+     * are all in; where this throws, the caller stops it as failed.
      */
     public static async Task<List<(string Wav, JsonObject? Said)>> Recorded(Run run, double seconds, Room room, IRecorder recorder, string dir, CancellationToken ct)
     {

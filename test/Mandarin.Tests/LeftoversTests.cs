@@ -114,7 +114,7 @@ public sealed class LeftoversTests
     }
 
     [Test]
-    public async Task Shelf_s_the_wall_display_s_and_the_waveforms_settings_and_kept_waveforms_go_as_the_server_starts()
+    public async Task Shelf_s_the_wall_display_s_the_waveforms_and_SQ_tool_s_leftovers_go_as_the_server_starts()
     {
         var lib = Fixtures.MakeLibrary();
         await (await Session.Started(lib: lib)).DisposeAsync();
@@ -129,7 +129,14 @@ public sealed class LeftoversTests
             INSERT INTO cache(ns, key, value, ts) VALUES('waveform', '13:1700000000', 'BBBB', 1);
             INSERT INTO cache(ns, key, value, ts) VALUES('qobuz-kept', 'qobuz:1', '{}', 1);
             """);
+        // SQ-tool's folders (item 661): its tests, and a recording left half made.
+        Directory.CreateDirectory(Path.Combine(lib.Data, "sq-tool", "tests", "t1"));
+        File.WriteAllText(Path.Combine(lib.Data, "sq-tool", "tests", "t1", "test.json"), "{}");
+        Directory.CreateDirectory(Path.Combine(lib.Data, "sq-tool-recording"));
+        File.WriteAllText(Path.Combine(lib.Data, "sq-tool-recording", "part-1.wav"), "RIFF");
         await (await Session.Started(lib: lib)).DisposeAsync();
+        Assert.False(Directory.Exists(Path.Combine(lib.Data, "sq-tool")));
+        Assert.False(Directory.Exists(Path.Combine(lib.Data, "sq-tool-recording")));
         using var c = SqliteDump.Open(db);
         string[] Col(string sql) => SqliteDump.All(c, sql).Select(r => (string)r!.AsObject().First().Value!).ToArray();
         Assert.Empty(Col("SELECT key FROM settings WHERE key IN ('shelfEnabled', 'displayEnabled', 'displaySeconds', 'waveformEnabled')"));

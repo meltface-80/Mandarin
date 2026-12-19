@@ -39,7 +39,7 @@ class SettingsTest {
     }
 
     @Test fun `the lists in the page's order, and Settings' address`() {
-        assertEquals(listOf("account", "folders", "streaming", "playback", "identify", "setup", "timemachine", "backup", "sqtool", "system"), SettingsLists.HOME.map { it.pane })
+        assertEquals(listOf("account", "folders", "streaming", "playback", "identify", "setup", "timemachine", "backup", "system"), SettingsLists.HOME.map { it.pane })
         // No Wall Display and Shelf page (item 653).
         assertEquals(listOf("Smart Picks", "Home Screen", "UI Settings", "Downloads", "Away from home"), SettingsLists.SETUP.map { it.title })
         assertEquals("no Shelf page (item 622)", false, SettingsLists.SETUP.any { it.pane == "shelfset" })

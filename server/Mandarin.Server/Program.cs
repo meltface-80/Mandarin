@@ -7,7 +7,7 @@
 // environment (Config.cs). See server/README.md.
 //
 //   PORT                 the port Mandarin is reached on (3500)
-//   MANDARIN_APP_DIR     where the install's files are (package.json, sq-tool/; found by itself)
+//   MANDARIN_APP_DIR     where the install's files are (package.json; found by itself)
 using System.Net;
 using Mandarin.Server;
 
@@ -199,9 +199,6 @@ Auth.UseBodyLimit(app);
 // account exists and the device has signed in.
 app.Use((ctx, next) => { Auth.SayPlain(ctx); return next(ctx); });   // plain http from outside the home network, said (item 367)
 app.Use((ctx, next) => Auth.Gate(ctx, () => next(ctx)));
-
-// SQ-tool (SqTool.cs, item 288): its own page and server, at /sq-tool/, behind the gate.
-SqTool.Use(app, appDir, dataDir);
 
 // The library (Library.cs): read from the copy held here (Library.State.cs).
 Library.Use(app);
