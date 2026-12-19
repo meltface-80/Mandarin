@@ -5,11 +5,10 @@ Written by `node tools/api-map.js write` from the C# sources (`server/Mandarin.S
 where the code decides it away from the address (the handler says). "…" ends an address the route takes
 the rest of; a pattern is as the code writes it. What each answers is said beside its handler.
 
-228 routes.
+223 routes.
 
 | Method | Address | Who may ask | Answered in |
 |---|---|---|---|
-| GET | `/` | signed in | `Pages.cs` |
 |  | `/api/(qobuz\|tidal)/(lists\|new-releases\|featured\|search\|artist-albums\|album\|state)` | signed in | `ServiceRoutes.cs` |
 |  | `/api/(qobuz\|tidal)/(open\|favorite\|unfavorite\|play)` | signed in | `ServiceRoutes.cs` |
 | GET | `/api/album` | signed in | `LibraryRoutes.cs` |
@@ -225,15 +224,11 @@ the rest of; a pattern is as the code writes it. What each answers is said besid
 | POST | `/api/zone-settings` | signed in | `PlaybackRoutes.cs` |
 | GET | `/api/zone-state` | signed in | `PlaybackRoutes.cs` |
 | GET | `/api/zones` | signed in | `PlaybackRoutes.cs` |
-| GET | `/display` | signed in | `Pages.cs` |
-| GET | `/index.html` | signed in | `Pages.cs` |
 |  | `/internal/jobs/after-scan` | the server's own key | `Jobs.Internal.cs` |
 |  | `/internal/jobs/covers` | the server's own key | `Jobs.Internal.cs` |
 |  | `/internal/jobs/prune` | the server's own key | `Jobs.Internal.cs` |
 |  | `/internal/jobs/watch` | the server's own key | `Jobs.Internal.cs` |
 |  | `/internal/playback/revision` | the server's own key | `Jobs.Internal.cs` |
-| GET | `/login` | open | `Pages.cs` |
 | GET | `/server-info` | open | `Server.cs` |
-| GET | `/shelf` | signed in | `Pages.cs` |
 |  | `/stream/(?:t([0-9]+)\|a([0-9]+(?:_[0-9]+)+))(?:\.(orig\|[0-9]+-[0-9]+w?\|d(?:64\|128\|256)))?\.([a-z0-9]+)` | signed in, or a signed address | `Streams.cs` |
 |  | `/stream/slim/(SLIM_[0-9A-F]{12})/([0-9]{1,9})\.pcm` | signed in, or a signed address | `Renderers/Slim/SlimStream.cs` |

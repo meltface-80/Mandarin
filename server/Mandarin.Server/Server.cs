@@ -77,14 +77,13 @@ internal static partial class Server
         Diagnostics.Write("server", level, kept, line.Text());
     }
 
-    // The app's folder, with the page (public/index.html): beside this program,
-    // or one or two up (the image keeps it in /app/server/bin; a checkout builds
-    // into server/bin).
+    // The app's folder, with its package.json (the page that marked it went in item 652): beside this program,
+    // or one or two up (the image keeps it in /app/server/bin; a checkout builds into server/bin).
     public static string FindAppDir()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         for (int i = 0; dir != null && i < 6; i++, dir = dir.Parent)
-            if (File.Exists(Path.Combine(dir.FullName, "public", "index.html"))) return dir.FullName;
+            if (File.Exists(Path.Combine(dir.FullName, "package.json"))) return dir.FullName;
         return Directory.GetCurrentDirectory();
     }
 }

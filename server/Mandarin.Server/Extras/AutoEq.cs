@@ -1,5 +1,5 @@
 // AutoEq.cs — headphone profiles from AutoEq (v0.8.26): lib/autoeq.js rule
-// for rule, with the band rules of public/biquad.js's normaliseBand.
+// for rule, with the band rules of test/biquad.js's normaliseBand.
 //
 // AutoEq publishes, for thousands of headphones, a parametric EQ that brings
 // each measured response to a target. Its index (results/INDEX.md) is fetched

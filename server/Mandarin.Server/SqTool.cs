@@ -27,6 +27,17 @@ internal static class SqTool
     private static readonly string[] Asked = ["Content-Type", "Range", "Accept", "If-None-Match", "If-Modified-Since"];
     private static readonly string[] Answered = ["Content-Type", "Content-Disposition", "Content-Range", "Accept-Ranges", "Cache-Control", "ETag", "Last-Modified", "Location"];
 
+    /* Its type as named, no referrer beyond this server; a page of it framed only here, its scripts only its own. */
+    private static void Guarded(HttpResponse r, bool html)
+    {
+        var h = r.Headers;
+        h["X-Content-Type-Options"] = "nosniff";
+        h["Referrer-Policy"] = "same-origin";
+        if (!html) return;
+        h["Content-Security-Policy"] = "frame-ancestors 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'";
+        h["X-Frame-Options"] = "SAMEORIGIN";
+    }
+
     /* /sq-tool/ served from SQ-tool's own server, started from [app]'s sq-tool folder with its data under [data]. */
     public static void Use(WebApplication app, string app0, string data)
     {
@@ -35,9 +46,9 @@ internal static class SqTool
         app.Use(async (ctx, next) =>
         {
             if (!ctx.Request.Path.StartsWithSegments("/sq-tool", out var rest)) { await next(); return; }
-            // Guarded as Mandarin's own pages are (Pages.cs, item 642): framed only by Mandarin, only its own files' scripts.
+            // Guarded as Mandarin's own pages were (item 642): framed only by Mandarin, only its own files' scripts.
             var res = ctx.Response;
-            res.OnStarting(() => { Pages.Guarded(res, res.ContentType?.StartsWith("text/html", StringComparison.OrdinalIgnoreCase) == true ? "sq-tool.html" : "sq-tool"); return Task.CompletedTask; });
+            res.OnStarting(() => { Guarded(res, res.ContentType?.StartsWith("text/html", StringComparison.OrdinalIgnoreCase) == true); return Task.CompletedTask; });
             // A browser sends it a little JSON (a recording comes from Mandarin itself, SqToolRecord.cs): never more than a megabyte.
             if (ctx.Request.ContentLength > MostBody) { res.StatusCode = 413; return; }
             if (ctx.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } most) most.MaxRequestBodySize = MostBody;

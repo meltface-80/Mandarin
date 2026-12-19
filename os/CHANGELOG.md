@@ -1,5 +1,9 @@
 # Mandarin OS changelog
 
+## v0.1.26
+
+- Changed - Mandarin has no page (item 652): it is used from its Android app, and a browser at port 3500 is told so in a line. Mandarin OS's own system page, on port 80, is as it was. Installing or reinstalling Mandarin takes away the page an earlier version left in its folder
+
 ## v0.1.25
 
 - Fixed - Making a USB drive's files the shared folder's (Storage, the drive's row) never follows a link (item 649). It changed the drive's top-level entries with chown -R and chmod -R, and chmod follows a link it is given: a link on the drive to a folder elsewhere had that folder made the shared folder's too. Now every entry on the drive is walked by find, which never follows one; a link is changed itself, never what it points at, and nothing off the drive's own filesystem is touched. A link put in Storage/USB as if it were a drive is refused

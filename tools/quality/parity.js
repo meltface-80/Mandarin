@@ -3,20 +3,19 @@
 "use strict";
 /*
  * The screens contract's gate (docs/specs/native-parity.md): the Android app's
- * native screens hold to docs/specs/screens.json as the page does
- * (test/parity.test.js holds the page). Here:
+ * native screens hold to docs/specs/screens.json. Mandarin has no page since
+ * item 652, so the contract is the app's alone. Here:
  *   - the contract is whole: each item a known kind, each control named,
- *     each page-only item with its reason, each `in` a control of its screen;
+ *     each `in` a control of its screen;
  *   - core's Contract.kt is the contract's labels as written by this tool;
  *   - every Compose file in the app is a contract screen's, or the shell's;
- *   - each native screen has every item of its screen, as the kind the page
- *     has it, and nothing the contract hasn't (tools/quality/parity-kotlin.js
+ *   - each native screen has every item of its screen, as the kind the
+ *     contract has it, and nothing the contract hasn't (tools/quality/parity-kotlin.js
  *     reads the source); a control takes its label from the contract;
  *   - what a screen in preview lacks yet is in tools/quality/parity-gaps.json,
  *     which only shrinks: against the commit before and the branch's base on
  *     dev, nothing is added to it, and a screen out of preview has none.
- * So a control added to the page goes into the contract (the page's test
- * fails otherwise), and from there into the app in the same change.
+ * So a control added to the app goes into the contract in the same change.
  *
  *   node tools/quality/parity.js           check (the gates run this)
  *   node tools/quality/parity.js write     write Contract.kt from the contract
@@ -49,25 +48,10 @@ function validate(c) {
       const at = `${CONTRACT}: ${s}.${k}`;
       if (!KINDS.includes(it.kind)) out.push(`${at}: kind is "${it.kind}", not ${KINDS.join(" or ")}`);
       if (it.kind === "action" && !it.label) out.push(`${at}: a control with no label`);
-      // "page": the page's alone (a desktop's part); "app": the app's alone (its logging, item 121). Either says why.
-      if (it.only && (!["page", "app"].includes(it.only) || !it.why)) out.push(`${at}: only "page" or "app", and why`);
+      // "app": the app's alone (its logging, item 121), with why: there is no page for anything else to be (item 652).
+      if (it.only && (it.only !== "app" || !it.why)) out.push(`${at}: only "app", and why`);
       if (it.in && !(screen.items[it.in] && screen.items[it.in].kind === "action")) out.push(`${at}: in "${it.in}", which is not a control of ${s}`);
     }
-  }
-  return out;
-}
-
-/**
- * Every key of the contract written out in the page's source, as the page
- * test can't bring about every state a screen has (a booklet, a review, the
- * app's own Download): a key lost or misspelt fails here whether or not the
- * page test saw its item.
- * @param {Contract} c @param {string} page the page's source, joined @returns {string[]}
- */
-function onPage(c, page) {
-  const out = [];
-  for (const [s, screen] of Object.entries(c.screens)) for (const k of Object.keys(screen.items)) {
-    if (screen.items[k].only !== "app" && !page.includes(`${s}.${k}`)) out.push(`${s}.${k}: written nowhere in the page (public/): the page carries every key as data-parity`);
   }
   return out;
 }
@@ -108,22 +92,21 @@ function compare({ contract, gaps, sources, composables, refs }) {
             continue;
           }
           const it = screen.items[k];
-          if (!it) { findings.push(`${where}: ${key}, which ${s}'s contract hasn't: on the page and in the contract first, or not in the app`); continue; }
-          if (it.only === "page") { findings.push(`${where}: ${key} is the page's alone (${it.why})`); continue; }
-          if (t.kind === "action" && it.kind !== "action") { findings.push(`${where}: ${key} is a control here; on the page it only shows`); continue; }
+          if (!it) { findings.push(`${where}: ${key}, which ${s}'s contract hasn't: in the contract first, or not in the app`); continue; }
+          if (t.kind === "action" && it.kind !== "action") { findings.push(`${where}: ${key} is a control here; the contract has it only show`); continue; }
           if (!have.has(k)) have.set(k, new Set());
           have.get(k).add(t.kind);
         }
       }
     }
-    const lacks = Object.entries(screen.items).filter(([k, it]) => it.only !== "page" && !(have.get(k) || new Set()).has(it.kind)).map(([k]) => k);
+    const lacks = Object.entries(screen.items).filter(([k, it]) => !(have.get(k) || new Set()).has(it.kind)).map(([k]) => k);
     const listed = gaps[s] || [];
     missing[s] = lacks;
     if (!screen.preview) {
-      for (const k of lacks) findings.push(`${s}.${k}: ${screen.items[k].only === "app" ? "the app's alone, and not" : "on the page, not"} in the app (${path.basename(screen.native[0])})`);
+      for (const k of lacks) findings.push(`${s}.${k}: in the contract, not in the app (${path.basename(screen.native[0])})`);
       if (listed.length) findings.push(`${GAPS}: ${s} is out of preview, so it has no gaps`);
     } else {
-      for (const k of lacks) if (!listed.includes(k)) findings.push(`${s}.${k}: on the page, not in the app (${path.basename(screen.native[0])}), nor on the gaps list, which only shrinks: build it`);
+      for (const k of lacks) if (!listed.includes(k)) findings.push(`${s}.${k}: in the contract, not in the app (${path.basename(screen.native[0])}), nor on the gaps list, which only shrinks: build it`);
       for (const k of listed) if (!lacks.includes(k)) findings.push(`${s}.${k}: built: \`npm run parity -- accept\` takes it off the gaps list`);
     }
     for (const ref of refs) {
@@ -175,9 +158,7 @@ function load(root) {
   for (const s of Object.values(contract.screens)) for (const f of s.native || []) if (fs.existsSync(path.join(root, f))) sources[f] = read(root, f);
   const tracked = (git(root, "ls-files", "--cached", "--others", "--exclude-standard", APP) || "").split("\n").filter(f => f.endsWith(".kt") && fs.existsSync(path.join(root, f)));
   const composables = tracked.filter(f => /@Composable\b/.test(read(root, f)));
-  const page = (git(root, "ls-files", "--cached", "--others", "--exclude-standard", "public/") || "").split("\n")
-    .filter(f => /\.(html|js)$/.test(f) && fs.existsSync(path.join(root, f))).map(f => read(root, f)).join("\n");
-  return { contract, gaps, sources, composables, page };
+  return { contract, gaps, sources, composables };
 }
 
 /** @param {string[]} argv @param {string} [root] @returns {number} the exit code */
@@ -195,7 +176,6 @@ function main(argv, root = process.env.PARITY_ROOT || path.resolve(__dirname, ".
   const r = refs(root);
   if (!r.length && process.env.PARITY_REQUIRE_BASE) { console.error("parity: no commit to hold the gaps list against (a shallow clone?)"); return 1; }
   const { findings, missing } = compare(Object.assign({ refs: r }, x));
-  findings.push(...onPage(x.contract, x.page));
   if (cmd === "accept") {
     /** @type {Gaps} */
     const next = {};
@@ -217,5 +197,5 @@ function main(argv, root = process.env.PARITY_ROOT || path.resolve(__dirname, ".
   return findings.length ? 1 : 0;
 }
 
-module.exports = { validate, compare, onPage, refs, load, main };
+module.exports = { validate, compare, refs, load, main };
 if (require.main === module) process.exit(main(process.argv.slice(2)));

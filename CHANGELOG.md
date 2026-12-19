@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Changed - Mandarin has no page any more (item 652): it is used from its Android app alone, on phones and tablets. A browser at Mandarin's address is told so in a line, with where to get the app; the page, its sign-in page, the links into it, and Shelf's and the wall display's pages are gone. The Android app has drawn every screen itself since v1.1.0, and creates the account on a new install. Mandarin OS's own system page, on port 80, stays as it was. Mandarin OS 0.1.26: installing or reinstalling Mandarin takes away the page an earlier version left in its folder
+
 ## v1.3.17
 
 The audit's release: the password is asked again to switch the sign-in off and to download a backup, and devices let in without an account are signed out once the sign-in is asked for; another app on the phone can no longer play through Mandarin's player with your sign-in; the phone waits for the VPN before sending it away from home; app updates are checked before they install; a failed backup leaves nothing behind; and dead code is gone from the server, the page and the app. With Mandarin OS 0.1.25 (home network only, a drive's label never run, the share's user shown only with the password) and Mandarin Bridge 0.3.28 (checked installs; a Pi on Ethernet only).

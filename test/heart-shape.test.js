@@ -2,8 +2,8 @@
 /*
  * The favourite heart is a heart (item 296): its two halves the mirror of each other about the middle of its 24-unit
  * box, meeting at one point at the foot. Its right half sat one unit to the left, so the heart was off the middle and
- * its two sides crossed above the point, which a filled heart shows as a stub. The same path is the page's
- * (public/app/home-picks.js, HEART_SVG) and the Android app's, hollow and filled (np_heart.xml, np_heart_on.xml).
+ * its two sides crossed above the point, which a filled heart shows as a stub. The path is the Android app's,
+ * hollow and filled (np_heart.xml, np_heart_on.xml).
  */
 const test = require("node:test");
 const assert = require("node:assert");
@@ -59,9 +59,6 @@ function assertHeart(d, where) {
 }
 
 test("the favourite heart is a heart: both halves the mirror of each other, one point at the foot", () => {
-  const page = /const HEART_SVG\s*=[^;]*?\bd="([^"]+)"/s.exec(read("public/app/home-picks.js"));
-  assert.ok(page, "the page's heart");
-  assertHeart(page[1], "the page's heart");
   for (const f of ["np_heart.xml", "np_heart_on.xml"]) {
     const m = /android:pathData="([^"]+)"/.exec(read("android/app/src/main/res/drawable/" + f));
     assert.ok(m, f);

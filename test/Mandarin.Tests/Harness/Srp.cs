@@ -5,7 +5,7 @@ using System.Text;
 namespace Mandarin.Tests;
 
 /// <summary>
-/// The device's half of SRP-6a (RFC 5054's 2048-bit group, SHA-256), as public/srp.js and the Android
+/// The device's half of SRP-6a (RFC 5054's 2048-bit group, SHA-256), as test/srp.js and the Android
 /// app's Srp.kt do it, for signing in from the tests:
 ///   x = H(salt | H(username | ":" | PBKDF2(password, salt, iterations, 32))),  v = g^x
 ///   A = g^a,  u = H(PAD(A) | PAD(B)),  S = (B − k·g^x)^(a + u·x)

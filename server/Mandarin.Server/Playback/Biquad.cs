@@ -1,4 +1,4 @@
-// Biquad.cs — the DSP maths (v0.8.38), from public/biquad.js, rule for rule:
+// Biquad.cs — the DSP maths (v0.8.38), from test/biquad.js, rule for rule:
 // the parametric bands (peak, shelves, passes) as second-order sections (the
 // Audio EQ Cookbook's, which is what ffmpeg's equalizer, lowshelf, highshelf,
 // lowpass and highpass compute), their combined response, the headroom a set

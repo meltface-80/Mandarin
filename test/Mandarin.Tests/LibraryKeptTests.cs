@@ -3,11 +3,10 @@ using System.Text.Json.Nodes;
 namespace Mandarin.Tests;
 
 /// <summary>
-/// Answers kept once made (v0.9.3, the audit's P1 and P2; LibraryRoutes.Kept.cs, Pages.Kept.cs). The
+/// Answers kept once made (v0.9.3, the audit's P1 and P2; LibraryRoutes.Kept.cs). The
 /// library's lists are made once for a copy of the library and the hearts it shows, then sent as kept
 /// (X-Mandarin-Kept), a 304 for a copy still current; a heart changed or an album edited makes them
-/// afresh. The page's script is made once for the parts it comes from; a part changed makes it afresh
-/// (test/library-kept.test.js, in C#).
+/// afresh (test/library-kept.test.js, in C#).
 /// </summary>
 public sealed class LibraryKeptTests
 {
@@ -69,7 +68,7 @@ public sealed class LibraryKeptTests
         await using var s = await Session.Started();
         async Task<(string? Kept, JsonNode J)> Get(string p) { var r = await Http.Get(s.Base + p, s.H); return (r.Header("x-mandarin-kept"), r.J); }
         static List<string?> Titles((string?, JsonNode J) r) => [.. r.J["albums"].Items().Select(a => a.Str("title"))];
-        // Nothing played yet: each answered twice, as the page asks.
+        // Nothing played yet: each answered twice, as the app asks.
         foreach (var p in new[] { "/api/library/albums?sort=plays&dir=desc", "/api/library/albums?sort=album&played=played", "/api/library/facets" }) { await Get(p); await Get(p); }
         Assert.False((await Get("/api/library/facets")).J.Bool("hasPlays"));
         Assert.True((await Get("/api/library/facets")).Kept == "1", "the facets kept while nothing changes");
@@ -85,38 +84,5 @@ public sealed class LibraryKeptTests
         Assert.True(facets.J.Bool("hasPlays"), "the facets know something has been played");
         Assert.Null(facets.Kept);
         Assert.True((await Get("/api/library/facets")).Kept == "1", "and are kept again for that");
-    }
-
-    [Test]
-    public async Task The_pages_script_kept_for_the_parts_it_is_made_from_made_afresh_when_one_changes()
-    {
-        Needs.Server(); Needs.Ffmpeg();
-        var app = Directory.CreateTempSubdirectory("mandarin-app-").FullName;
-        try
-        {
-            Copy(Path.Combine(ServerProcess.Root, "public"), Path.Combine(app, "public"));
-            await using var s = await Session.Started(new Dictionary<string, object?> { ["appDir"] = app });
-            Task<Asked> Get() => Ask(s.Base + "/app.js", s.H);
-            var first = await Get();
-            Assert.True(first.Status == 200, "/app.js");
-            Assert.True(first.Kept == null, "made the first time");
-            var again = await Get();
-            Assert.True((again.Kept, again.Tag, again.Text) == ("1", first.Tag, first.Text), "sent as kept");
-            // A part changed (an update puts new files in place): made afresh, with it.
-            await File.AppendAllTextAsync(Path.Combine(app, "public", "app", "safe-text.js"), "\n// kept-test\n");
-            var after = await Get();
-            Assert.Null(after.Kept);
-            Assert.NotEqual(first.Tag, after.Tag);
-            Assert.Contains("// kept-test", after.Text, StringComparison.Ordinal);
-            Assert.True((await Get()).Kept == "1", "and kept again");
-        }
-        finally { Directory.Delete(app, true); }
-    }
-
-    private static void Copy(string from, string to)
-    {
-        Directory.CreateDirectory(to);
-        foreach (var f in Directory.GetFiles(from)) File.Copy(f, Path.Combine(to, Path.GetFileName(f)));
-        foreach (var d in Directory.GetDirectories(from)) Copy(d, Path.Combine(to, Path.GetFileName(d)));
     }
 }

@@ -154,7 +154,7 @@ test("v0.8.49 (stage 6, parts 1 and 2): a phone zone and the Sonos rooms by C#, 
   try {
     for (const S of both) {
       S.phone = await until(() => signIn(S.base), 60000, S.name + " to answer");   // kind "android"
-      const SRP = require("../public/srp");
+      const SRP = require("./srp");
       const ch = await post(S.base, "/api/auth/challenge", { username: "tester" });
       const s = SRP.clientStart();
       const pr = SRP.clientProof("tester", "correct horse battery staple", ch.salt, ch.iterations, s, ch.B);

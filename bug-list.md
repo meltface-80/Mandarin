@@ -6,6 +6,16 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 661 | SQ-tool removed: its page, its server side, the Python tool and its Settings row (the owner's call with item 652: no page for Mandarin) | `661-remove-sq-tool` | Open |
+| 660 | FiiO SR11: better support for its particular DLNA implementation | `660-fiio-sr11` | Open |
+| 659 | Box sets as Rouen has them (2.1.2–2.1.4): every album of two discs or more opens as a box set, its discs each under its own line with a play button and a page of its own; classical box sets and every classical album laid out by works and movements | `659-box-sets` | Open |
+| 658 | Qobuz and Tidal as Home icons, like the others, each showing its newest favourites, and a link to the service's Favourites in its browser | `658-service-home-icons` | Open |
+| 657 | Home as a grid of icons, the carousels retired: each row an icon showing its first four albums 2×2 (Library's following its sort, Genres' with a genres symbol, Artists one of its own); 2 columns on a phone in portrait, 3 on a tablet in portrait, 5 in landscape; Settings → Home Screen's order from top to bottom read left to right; the Audio Time Machine and Album of the day as they are | `657-home-icon-grid` | Open |
+| 656 | The bottom bar: Home, Search and Settings only (Library and Artists move to Home's icons) | `656-bottom-bar` | Open |
+| 655 | The app finds its server by itself (no address or port to type), and the server answers only the Android app (a handshake), its players, Bridges and Mandarin OS's system page keeping their own ways in | `655-app-only` | Open |
+| 654 | Waveforms removed, and the code that makes them | `654-remove-waveforms` | Open |
+| 653 | Shelf and the wall display removed, server and app | `653-remove-shelf-wall` | Open |
+| 652 | No page: Mandarin is used from its Android app alone. The server serves no page (a browser at its address is told to use the app); the page's files, the parts of the server that served them, and their tests and gates are gone | `652-no-web-page` | In progress |
 | 651 | Repository tidiness: the empty out1.wav tracked at the root removed | `651-tidy-repo` | In progress |
 | 650 | CI, the rest: a numbered release only from main; version inputs passed through env, not written into the script; ci.yml's own permissions; the dev-only npm advisories (fast-xml-parser, semver, eslint's minimatch) fixed by hand; the image's downloads pinned or checked where it is safe | `650-ci-lows` | In progress |
 | 649 | Mandarin OS, the rest: Samba follows links only inside /data; the USB ownership fix never follows a link; the system page refuses a negative length, counts failed sign-ins per address, and doesn't name the share's user where the page doesn't need it | `649-os-lows` | In progress |

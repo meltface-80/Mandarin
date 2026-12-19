@@ -18,7 +18,6 @@ const assert = require("node:assert");
 const { makeLibrary, haveFfmpeg } = require("./fixtures");
 const { FakeHousehold } = require("./fake-sonos");
 const { signIn } = require("./auth-helper");
-const { Browser, findBrowser } = require("./browser-harness");
 
 const skip = !haveFfmpeg() && "ffmpeg is not installed";
 const PORT = ports.port(), B = "http://127.0.0.1:" + PORT;
@@ -102,55 +101,4 @@ test("the Queue screen: the Sonos queue kept, Play from here at once", { skip, t
     assert.deepEqual(q.history.map(h => h.track), ["Song 2", "Song 1"]);
   });
 
-  await t.test("in a browser: Now playing moves at once, and the list is never emptied", { skip: !findBrowser() && !process.env.CI && "no Chromium or Chrome (set CHROME_PATH)" }, async () => {
-    await setUp();
-    const b = await Browser.launch({ width: 390, height: 844 });
-    try {
-      const page = await b.page(B + "/", { cookies: [{ name: "musicd_session", value: token, url: B }], touch: true });
-      const now = () => page.eval(`(document.querySelector("#queue-list li.is-now .q-title") || {}).textContent || null`);
-      const opened = await page.eval(`(async () => {
-        const sleep = ms => new Promise(r => setTimeout(r, ms));
-        const until = async (f, ms = 15000) => { const t0 = Date.now(); for (;;) { const v = f(); if (v) return v; if (Date.now() - t0 > ms) return null; await sleep(30); } };
-        await until(() => document.querySelector("#home-view .album"));
-        const sel = document.getElementById("zone-select");
-        await until(() => [...sel.options].some(o => o.value === ${JSON.stringify(kitchen)}));
-        sel.value = ${JSON.stringify(kitchen)};
-        sel.dispatchEvent(new Event("change"));
-        const al = (await (await fetch("/api/library/albums?sort=album")).json()).albums.find(a => a.title === "Album One");
-        window.__openAlbum(al, {});
-        await until(() => document.querySelector('.modal-tab[data-tab="queue"]'));
-        document.querySelector('.modal-tab[data-tab="queue"]').click();
-        const rows = await until(() => document.querySelectorAll("#queue-list li.is-tappable").length >= 4);
-        // From here on: was the list ever empty, or "Loading queue…" said?
-        window.__blank = 0;
-        const list = document.getElementById("queue-list"), summary = document.getElementById("queue-summary");
-        new MutationObserver(() => {
-          if (!list.querySelector("li.is-now") || /Loading/.test(summary.textContent)) window.__blank++;
-        }).observe(document.getElementById("tab-queue"), { childList: true, subtree: true, characterData: true });
-        return { rows: !!rows, now: (document.querySelector("#queue-list li.is-now .q-title") || {}).textContent };
-      })()`);
-      assert.deepEqual(opened, { rows: true, now: "Song 1" });
-      // The speakers answer nothing until let go: whatever moves now, the page moved itself.
-      house.hold();
-      const tapped = await page.eval(`(async () => {
-        const sleep = ms => new Promise(r => setTimeout(r, ms));
-        const row = [...document.querySelectorAll("#queue-list li.is-tappable")].find(li => li.querySelector(".q-title").textContent === "Song 3");
-        const until = async (f, ms = 8000) => { const t0 = Date.now(); while (!f()) { if (Date.now() - t0 > ms) return false; await sleep(25); } return true; };
-        const now = () => (document.querySelector("#queue-list li.is-now .q-title") || {}).textContent;
-        row.click();
-        await until(() => !document.getElementById("confirm-overlay").classList.contains("hidden"));
-        document.getElementById("confirm-yes").click();
-        await until(() => now() === "Song 3");
-        return now();
-      })()`);
-      assert.equal(tapped, "Song 3", "Now playing moved before the speaker answered");
-      house.release();
-      await until(() => room.track === 3 && room.state === "PLAYING");
-      // A window: Now playing must stay put while the room's own queue comes back.
-      await sleep(1500);
-      assert.equal(await now(), "Song 3", "and stays, once the room's own queue has come back");
-      assert.equal(await page.eval(`window.__blank`), 0, "the list was never emptied to wait");
-      assert.deepEqual(page.errors, []);
-    } finally { house.release(); await b.close(); }
-  });
 });

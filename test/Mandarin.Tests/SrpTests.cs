@@ -6,7 +6,7 @@ using System.Text.Json.Nodes;
 namespace Mandarin.Tests;
 
 /// <summary>
-/// SRP-6a, held together (test/srp.test.js, in C#): the page's public/srp.js, run in the browser it is
+/// SRP-6a, held together (test/srp.test.js, in C#): the page's test/srp.js, run in the browser it is
 /// written for, against .NET's own hashes, a full sign-in both ways, and the fixed example
 /// (test/srp-vector.json) that the Android app's Kotlin copy, the C# server and the tests' own
 /// client (Harness/Srp.cs) are each checked against: phone and server must agree to the byte.
@@ -21,7 +21,7 @@ public sealed class SrpTests
         Browser.Need();
         var b = await Browser.Launch();
         var p = await b.Page("about:blank");
-        await p.Eval(await File.ReadAllTextAsync(Path.Combine(ServerProcess.Root, "public", "srp.js")));
+        await p.Eval(await File.ReadAllTextAsync(Path.Combine(ServerProcess.Root, "test", "srp.js")));
         return (b, p);
     }
 

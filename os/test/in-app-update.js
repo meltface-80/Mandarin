@@ -112,7 +112,7 @@ async function run(base, page, releaseLog, album) {
   const before = scanned.s, albums = scanned.t;
   ok(`the library scanned: ${before.index_count} albums (${albums.join(", ")})`);
 
-  // Settings → Updates: Check for updates, then Update, as the page asks (public/app/updater.js).
+  // Settings → Updates: Check for updates, then Update, as the app asks.
   const st = (await api(base, "update/check", token, true)).body;
   if (st.error || !st.available) fail("Check for updates offered nothing: " + JSON.stringify(st));
   const next = String(st.latest);

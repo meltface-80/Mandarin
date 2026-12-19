@@ -33,7 +33,7 @@ case "$what" in
     tmp="$(mktemp -d)"
     trap 'rm -rf "$tmp"' EXIT
     mkdir -p "$tmp/musicd-server/sq-tool"
-    cp -r package.json public README.md CHANGELOG.md LICENSE "$tmp/musicd-server/"
+    cp -r package.json README.md CHANGELOG.md LICENSE "$tmp/musicd-server/"
     cp -r sq-tool/sqtool "$tmp/musicd-server/sq-tool/"
     # Its version VERSION: a release's package.json as it is; a test build's (1.3.2-t5) with its own number in it.
     node -e 'const fs = require("fs"), [f, v] = process.argv.slice(1), p = JSON.parse(fs.readFileSync(f, "utf8"));

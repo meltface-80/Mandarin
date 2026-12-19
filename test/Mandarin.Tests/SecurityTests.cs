@@ -7,9 +7,7 @@ namespace Mandarin.Tests;
 
 /// <summary>
 /// The audit's security hardening (v0.9.0, old/audit-b4-main.md, module 3), each finding held here:
-///  - S2: every page that acts may be framed only by its own origin (frame-ancestors 'self',
-///    X-Frame-Options), its type taken as named (nosniff) and no referrer sent elsewhere; the wall
-///    display, which only shows, may be framed.
+///  - S2: gone with the page (item 652): Mandarin serves no page to frame (NoPageTests).
 ///  - S5: a cover from an address typed into the album editor is never fetched from this machine or its
 ///    link (loopback, link-local, 0.0.0.0), on any redirect hop, by its name or what DNS answers; LAN
 ///    addresses are. The tests' own world is loopback, so the route is held to the rest of it and the
@@ -23,33 +21,6 @@ public sealed class SecurityTests
     // A web server on loopback: routes by path, else 404.
     private static Task<FakeServer> Serve(Dictionary<string, Func<HttpContext, Task>> routes) =>
         FakeServer.Start(ctx => routes.TryGetValue(ctx.Request.Path.Value ?? "", out var f) ? f(ctx) : Task.FromResult(ctx.Response.StatusCode = 404));
-
-    [Test]
-    public async Task S2_the_pages_files_carry_their_guards_the_wall_display_may_be_framed()
-    {
-        await using var s = await Session.Started();
-        async Task<(int, string?, string?, string?, string?)> Guards(string p, IDictionary<string, string>? h)
-        {
-            var r = await Http.Get(s.Base + p, h);
-            return (r.Status, r.Header("content-security-policy"), r.Header("x-frame-options"), r.Header("x-content-type-options"), r.Header("referrer-policy"));
-        }
-        // Scripts the server's own files alone (item 366): script-src 'self', no plugins, no other base; forms sent only here (item 645).
-        const string scripts = "script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'";
-        var framedHere = (200, "frame-ancestors 'self'; " + scripts, "SAMEORIGIN", "nosniff", "same-origin");
-        // The page and the pages that act: at their routes, as files, as a deep link.
-        foreach (var (p, h) in new (string, IDictionary<string, string>?)[] { ("/", s.H), ("/index.html", s.H), ("/library", s.H), ("/album/12", s.H),
-            ("/login", null), ("/login.html", null), ("/shelf", s.H), ("/shelf.html", s.H) })
-            Assert.True(await Guards(p, h) == framedHere, p + ": " + await Guards(p, h));
-        // The wall display: shown, never acted on, so it may be framed.
-        foreach (var p in new[] { "/display", "/display.html" })
-            Assert.True(await Guards(p, s.H) == (200, scripts, null, "nosniff", "same-origin"), p + ": " + await Guards(p, s.H));
-        // The page's script and style: their type as named.
-        foreach (var p in new[] { "/app.js", "/style.css" })
-        {
-            var g = await Guards(p, s.H);
-            Assert.True((g.Item4, g.Item5) == ("nosniff", "same-origin"), p);
-        }
-    }
 
     [Test]
     public async Task S5_the_album_editor_never_fetches_a_cover_from_this_machines_link_or_0_0_0_0_on_any_hop()

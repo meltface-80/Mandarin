@@ -17,10 +17,8 @@ const { haveFfmpeg, makeLibrary } = require("./fixtures");
 const { signIn } = require("./auth-helper");
 const { FakeHousehold } = require("./fake-sonos");
 const { FakeRenderer, idFor } = require("./fake-renderer");
-const { Browser, findBrowser } = require("./browser-harness");
 
 const skip = !haveFfmpeg() && "ffmpeg is not installed";
-const noBrowser = !findBrowser() && !process.env.CI && "no Chromium or Chrome (set CHROME_PATH)";
 const PORT = ports.port(), B = "http://127.0.0.1:" + PORT;
 const LOUNGE = "RINCON_LOUNGE001400";
 const TV = "x-sonos-htastream:" + LOUNGE + ":spdif";
@@ -36,20 +34,6 @@ async function until(fn, ms, what) {
   }
 }
 
-// Settings → Library Scanner opened at a phone's size: its Now line, and whether the page is wider than the phone.
-const NOW_LINE = `(async () => {
-  const sleep = ms => new Promise(r => setTimeout(r, ms));
-  const until = async (fn, ms = 15000) => { const t0 = Date.now(); while (!fn()) { if (Date.now() - t0 > ms) return false; await sleep(50); } return true; };
-  await until(() => document.getElementById("settings-toggle"));
-  const navItem = () => document.querySelector('#settings-overlay .settings-nav-item[data-pane="identify"]');
-  document.getElementById("settings-toggle").click(); for (let i = 0; i < 200 && !(navItem() && navItem().offsetParent); i++) await sleep(25);
-  navItem().click();
-  const now = () => document.querySelector("[data-parity='settings-scanner.now']");
-  await until(() => now() && /Lounge/.test(now().textContent));
-  const r = now() && now().getBoundingClientRect();
-  return { text: now() ? now().textContent : null, inside: !!r && r.left >= 0 && r.right <= innerWidth, wide: document.documentElement.scrollWidth > innerWidth };
-})()`;
-
 test("only Mandarin's music, in a room in use, holds the Album Scanner, and what holds it is named", { skip, timeout: 240000 }, async (t) => {
   const lib = makeLibrary();
   const house = new FakeHousehold([{ uid: LOUNGE, name: "Lounge", ip: ports.host(0), model: "Sonos Beam" }]);
@@ -60,7 +44,7 @@ test("only Mandarin's music, in a room in use, holds the Album Scanner, and what
   const { createServer } = require("./server");
   const srv = createServer({ port: PORT, musicDir: lib.music, dataDir: lib.data, serverIp: "127.0.0.1", sonosHosts: [ports.host(0)],
     upnpHosts: [wiim.location], upnpMulticast: false, identify: false });
-  const ctx = await srv.start();
+  await srv.start();
   t.after(async () => { await srv.stop(); await house.stop(); await wiim.stop(); });
   const token = await signIn(B);
   const call = async (method, p, body) => {
@@ -70,43 +54,12 @@ test("only Mandarin's music, in a room in use, holds the Album Scanner, and what
   const api = (p, body) => call(body ? "POST" : "GET", p, body);
   const now = async () => (await api("album-scanner")).now;
   const playing = async () => (await now()).reason === "playing";
-  const said = re => ctx.logs.filter(l => re.test(l));
   await until(async () => (await api("status")).index_count > 0, 30000, "the library");
   await until(async () => ((await api("zones")).zones || []).some(z => z.zone_id === LOUNGE), 30000, "the Sonos room");
   const album = (await api("library/albums?sort=album")).albums.find(a => a.title === "Album One");
   assert.equal((await api("album-scanner", { on: true, schedule: false })).on, true);
   assert.equal(await playing(), false, "nothing plays yet");
   const playIn = async zone => assert.equal((await api("play", { offset: album.offset, zone_or_output_id: zone, kind: "play_now" })).status, 200);
-
-  await t.test("a Sonos playing an album of the library holds it, named, in the readout and once in the log", async () => {
-    await playIn(LOUNGE);
-    await until(() => room.queue.length === 3 && room.state === "PLAYING", 15000, "the album given the Sonos");
-    assert.match(room.queue[0].uri, new RegExp("^" + B.replace(/\./g, "\\.") + "/stream/"), "one of this server's streams");
-    const n = await until(async () => { const x = await now(); return x.reason === "playing" && x; }, 15000, "the Sonos playing");
-    assert.equal(n.holding.length, 1);
-    assert.deepEqual([n.holding[0].kind, n.holding[0].name, n.holding[0].state], ["room", "Lounge", "playing"]);
-    assert.ok(n.holding[0].since > 0 && n.holding[0].heard >= n.holding[0].since, JSON.stringify(n.holding[0]));
-    // At a phone's size, the readout says where.
-    if (!noBrowser) {
-      const b = await Browser.launch({ width: 412, height: 800 });
-      try {
-        const page = await b.page(B + "/", { cookies: [{ name: "musicd_session", value: token, url: B }], touch: true });
-        const r = await page.eval(NOW_LINE);
-        assert.deepEqual(page.errors, []);
-        assert.deepEqual(r, { text: "Paused while music plays in Lounge", inside: true, wide: false });
-      } finally { await b.close(); }
-    }
-    await sleep(3000);
-    assert.deepEqual(said(/\[scanner\] held:/).map(l => l.replace(/^.*\[scanner\] /, "").replace(/since \S+, last heard \d+ s ago/, "since …")),
-      ["held: Lounge playing (the Sonos says PLAYING since …)"], "held: said once, not at every ask");
-    // Paused: let go, said once.
-    room.state = "PAUSED_PLAYBACK";
-    await until(async () => !await playing(), 15000, "the Sonos paused");
-    await sleep(3000);
-    assert.equal(await playing(), false);
-    assert.equal(said(/\[scanner\] going on: nothing playing/).length, 1, "let go: said once");
-    assert.equal(said(/\[scanner\] held:/).length, 1);
-  });
 
   await t.test("the same Sonos playing the TV is no music of Mandarin's", async () => {
     room.queue = [{ uri: TV, meta: "" }];

@@ -35,8 +35,6 @@ class ShellTest {
         assertEquals("picks?zone=z", ShellRoute.picks("z"))
     }
 
-    // The native screens are drawn in the page's own graphite and brass: each
-    // colour as style.css's dark "hifi" palette has it.
     /**
      * Every route of the shell's has a screen in the app's graph (NativeShell.kt): a route built and navigated to with
      * no destination for it brings the app down (bug list item 59: the booklet's, never declared, crashed the app on
@@ -53,26 +51,6 @@ class ShellTest {
             .filter { (_, v) -> v.contains("{") }   // a route pattern names its arguments; the rest are argument names
         assertTrue(routes.map { it.first }.containsAll(listOf("HOME", "NOW_PLAYING", "ALBUM", "LIBRARY", "WALL", "ARTIST", "BOOKLET")))
         for ((name, _) in routes) assertTrue("ShellRoute.$name has no composable(ShellRoute.$name …) in NativeShell.kt or ShellRoutes.kt", Regex("composable\\(\\s*ShellRoute\\.$name\\b").containsMatchIn(src))
-    }
-
-    @Test fun `the palette is the page's`() {
-        val css = listOf("../../public/style.css", "../public/style.css", "public/style.css").map { File(it) }.first { it.exists() }.readText()
-        val start = css.indexOf("[data-theme=\"dark\"][data-palette=\"hifi\"] {")
-        assertTrue("the palette's block", start >= 0)
-        val block = css.substring(start, css.indexOf("\n}", start))
-        for ((name, argb) in Palette.tokens) {
-            val m = Regex("--$name:\\s*#([0-9a-fA-F]{6});").find(block)
-            assertTrue("--$name in the palette", m != null)
-            assertEquals("--$name", 0xFF000000L or m!!.groupValues[1].toLong(16), argb)
-        }
-        // The translucent ones: rgba(r,g,b,a), the alpha to the nearest of 255.
-        for ((name, argb) in Palette.rgbaTokens) {
-            val m = Regex("--$name:\\s*rgba\\((\\d+),(\\d+),(\\d+),(\\.?\\d+)\\);").find(block)
-            assertTrue("--$name in the palette", m != null)
-            val (r, g, b, a) = m!!.destructured
-            val want = (Math.round(a.toDouble() * 255).toLong() shl 24) or (r.toLong() shl 16) or (g.toLong() shl 8) or b.toLong()
-            assertEquals("--$name", want, argb)
-        }
     }
 
     private fun app(name: String) = File("../app/src/main/java/com/musicd/server/android/$name").readText()

@@ -3,7 +3,7 @@
  * v0.8.38's ports (server/Mandarin.Server/Playback/) decide what the Node
  * server's decide: what each device is handed for a track (lib/stream.js, and
  * lib/server/playback.js's planFor), ReplayGain's levelling (lib/loudness.js),
- * the DSP's filters and fingerprint (public/biquad.js, lib/dsp.js), the
+ * the DSP's filters and fingerprint (test/biquad.js, lib/dsp.js), the
  * signatures on the addresses speakers are given (lib/server/auth.js), and the
  * radio's six-month memory (lib/radio-memory.js). Each is asked of both — the
  * C# server through `mandarin-server score` — over the cases the repo's own
@@ -19,14 +19,14 @@
  * Since v0.8.50 (stage 7 part 5) the Node server's answers are kept (test/golden/streams-csharp.json, made
  * while lib/ was here) and the C# program alone held to them; what a case is made of that the
  * Node server worked out (a plan, a gain, a renderer's chips, a signed address) is asked of the C# program first,
- * held the same way. public/biquad.js, the page's own, is still asked live.
+ * held the same way. test/biquad.js, the page's own, is still asked live.
  */
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
 const path = require("path");
 const { spawnSync } = require("child_process");
-const Biquad = require("../public/biquad");
+const Biquad = require("./biquad");
 const { answers } = require("./golden");
 
 const kept = answers("streams-csharp");
@@ -105,7 +105,7 @@ const fdlibm = () => (mathHere = mathHere || mathProbe()).differ === 0;
 const onlyFdlibm = () => skip || (!fdlibm() && `this Node's Math isn't V8's fdlibm (${process.arch}: ${mathHere.differ} of ${mathHere.cases} differ in the last bits); held to the bit on x64`);
 
 let compared = 0;
-/* Both answers, case by case, the other asked here (public/biquad.js, Node itself); the first that differs is shown with its seed. */
+/* Both answers, case by case, the other asked here (test/biquad.js, Node itself); the first that differs is shown with its seed. */
 function same(what, cases, got, want, seed) {
   assert.ok(Array.isArray(got), what + ": no answers from the C# server");
   assert.equal(got.length, cases.length, what + ": one answer for each case");

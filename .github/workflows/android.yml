@@ -9,14 +9,14 @@ name: Android
 # dev is built by android-dev.yml on every push, whatever changed, so every dev
 # image of the server has a test APK of the same number (item 170: a dev push
 # of server code alone built no APK, and the test build fell behind). Other
-# branches and main build here when the app, the page or this file changes.
+# branches and main build here when the app or this file changes.
 on:
   push:
     # Not Dependabot's branches (item 376): its pull request builds them, and a push of its has no signing key.
     branches: ["**", "!dev", "!dependabot/**"]
-    paths: ["android/**", "public/**", ".github/workflows/android.yml"]
+    paths: ["android/**", ".github/workflows/android.yml"]
   pull_request:
-    paths: ["android/**", "public/**", ".github/workflows/android.yml"]
+    paths: ["android/**", ".github/workflows/android.yml"]
   workflow_dispatch:
   workflow_call:
 
