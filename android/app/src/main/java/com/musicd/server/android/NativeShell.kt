@@ -153,9 +153,10 @@ private fun Shell(client: () -> ServerClient?) {
                 onWall = { kind, filter -> nav.navigate(ShellRoute.wall(kind, args.second, filter)) },
                 onLibrary = { nav.navigate(ShellRoute.library(NativeShell.libraryView, args.first, args.second)) },
                 onPicks = { nav.navigate(ShellRoute.picks(args.second)) },
-                // The Library's bookmarks (item 567): their screen, or the Library opened on one.
+                // The Library's bookmarks (item 567), the Artists wall and the genres (item 657): each a screen over Home.
                 onBookmarks = { nav.navigate(ShellRoute.bookmarks(args.second)) },
-                onBookmark = { view -> openBookmark(nav, view) },
+                onArtists = { nav.navigate(ShellRoute.artists(args.second)) },
+                onGenres = { nav.navigate(ShellRoute.genres(args.second)) },
                 onNowPlaying = { id -> nav.navigate(ShellRoute.nowPlaying(id)) { launchSingleTop = true } },
                 onRoom = NativeShell::roomChosen,
                 onNav = NativeShell::homeNav,

@@ -101,4 +101,22 @@ public sealed class HomeRowsTests
         Assert.DoesNotContain("playlists", saved.J["rows"].Items().Select(x => x.Str("id")));
         Assert.Equal(400, (await s.Api("settings/home-rows", new { rows = new object[] { new { id = "playlists", on = true } } })).Status);
     }
+
+    [Test]
+    public async Task Artists_is_an_icon_of_Home_s_own_beside_the_Library_s_in_a_layout_saved_before_it()
+    {
+        // Item 657: Home's icons are its rows, and Artists has one; a layout saved before it has it after the Library's, on.
+        await using var s = await Session.Started();
+        s.Server.SetSetting("homeRows", new object[] { new { id = "library", on = true }, new { id = "genres", on = true }, new { id = "later", on = false } });
+        var ids = (await s.Api("settings/home-rows")).J["rows"].Items().Select(x => x.Str("id")).ToList();
+        Assert.Equal(ids.IndexOf("library") + 1, ids.IndexOf("artists"));
+        Assert.True((await s.Api("settings/home-rows")).J["rows"].Items().First(x => x.Str("id") == "artists").Bool("on"));
+        // Saved off, and moved, it stays as saved.
+        var saved = await s.Api("settings/home-rows", new { rows = new object[] { new { id = "artists", on = false }, new { id = "library", on = true } } });
+        Assert.Equal(200, saved.Status);
+        var rows = saved.J["rows"].Items().ToList();
+        var order = rows.Select(x => x.Str("id")).ToList();
+        Assert.True(order.IndexOf("artists") < order.IndexOf("library"), string.Join(",", order));
+        Assert.False(rows.First(x => x.Str("id") == "artists").Bool("on"));
+    }
 }

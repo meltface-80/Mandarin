@@ -155,7 +155,7 @@ internal fun TileArt(a: AlbumSummary, cover: ImageBitmap?, selected: Boolean, mo
             Text(today, color = MaterialTheme.colorScheme.onPrimary, fontSize = 10.sp, lineHeight = 14.sp, fontWeight = FontWeight.W800, letterSpacing = 0.02.em, maxLines = 1)
         }
         // A download on its way, or on a card that is out: its state in a dark pill, bottom left (android.css .dl-badge), the cover dimmed under it.
-        if (dl != null) Box(Modifier.parity("home.dl-badge").align(Alignment.BottomStart).padding(6.dp).clip(RoundedCornerShape(999.dp)).background(Color(0xB8000000)).padding(horizontal = 8.dp, vertical = 2.dp)) {
+        if (dl != null) Box(Modifier.parity("wall.dl-badge").align(Alignment.BottomStart).padding(6.dp).clip(RoundedCornerShape(999.dp)).background(Color(0xB8000000)).padding(horizontal = 8.dp, vertical = 2.dp)) {
             Text(dl, color = Color.White, fontSize = 11.sp, lineHeight = 15.sp, fontWeight = FontWeight.W700, maxLines = 1, style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"))
         }
         // Selected: the tick in a white disc, top right (the page's .is-selected ::after).

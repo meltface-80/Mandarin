@@ -13,7 +13,7 @@ import com.musicd.server.client.WallPrefs
 
 /*
  * The native screens' routes past NativeShell.kt's own (it draws nothing; nor does
- * this): the search (item 61), Settings (item 76), History (item 552), Bookmarks (item 567), each over
+ * this): the search (item 61), Settings (item 76), History (item 552), Bookmarks (item 567), Genres (item 657), each over
  * the screen that opened it, Back returning there.
  */
 internal fun NavGraphBuilder.moreRoutes(nav: NavHostController, client: () -> ServerClient?) {
@@ -67,6 +67,17 @@ internal fun NavGraphBuilder.moreRoutes(nav: NavHostController, client: () -> Se
         BookmarksScreen(WallPrefs.parse(NativeShell.prefs), entry.arguments?.getString(ShellRoute.ZONE).orEmpty(), client,
             onBack = { nav.popBackStack() },
             onOpen = { view -> openBookmark(nav, view) },
+            onNowPlaying = { id -> nav.navigate(ShellRoute.nowPlaying(id)) { launchSingleTop = true } },
+            onRoom = NativeShell::roomChosen,
+            onNav = { what -> navTap(nav, what) },
+            onPage = { what, arg -> handOver(nav, what, arg) })
+    }
+    // Genres (item 657): Home's Genres icon; a card opens its random albums over it, Back returns to Home.
+    composable(ShellRoute.GENRES, arguments = listOf(navArgument(ShellRoute.ZONE) { type = NavType.StringType; defaultValue = "" })) { entry ->
+        val zone = entry.arguments?.getString(ShellRoute.ZONE).orEmpty()
+        GenresScreen(WallPrefs.parse(NativeShell.prefs), zone, client,
+            onBack = { nav.popBackStack() },
+            onGenre = { query -> nav.navigate(ShellRoute.wall("genre", zone, query)) },
             onNowPlaying = { id -> nav.navigate(ShellRoute.nowPlaying(id)) { launchSingleTop = true } },
             onRoom = NativeShell::roomChosen,
             onNav = { what -> navTap(nav, what) },
