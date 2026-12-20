@@ -1,18 +1,13 @@
 package com.musicd.server.android
 
-import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,16 +26,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.musicd.server.client.AlbumSummary
-import com.musicd.server.client.Contract
+import com.musicd.server.client.HomeIcons
 import com.musicd.server.client.HomeServices
 import com.musicd.server.client.LibraryClient
-import com.musicd.server.client.LibraryView
 import com.musicd.server.client.NavItem
 import com.musicd.server.client.NavList
 import com.musicd.server.client.ServerClient
 import com.musicd.server.client.TimeMachineTiles
 import com.musicd.server.client.TmTile
 import com.musicd.server.client.WallPrefs
+import android.widget.Toast
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -50,29 +45,20 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/**
- * The room under each of Home's rows, and under its strip of Random Album and today's album, before the next row's
- * heading (item 536: 50, the genres' 32; a row now keeps room for four lines of words under its covers, AlbumTile's
- * fourLines, so it is one height whichever tiles are on screen).
- */
+/** The room under each row of Home's icons, and under its strip of Random Album and today's album (item 536, item 657). */
 private val ROW_GAP = 20.dp
 
 /**
- * Home, natively (stage N5 of old/plan-android-native.md, bug list
- * item 57; a preview: Settings → Setup → UI Settings), drawn as the page's
- * (docs/specs/screens.json, home; style.css in the hifi palette): the
- * greeting with the date over it, the strip under it (Random Album with its
- * turning disc and the Audio Time Machine's tiles, today's album with ★ Today at the right), then the rows in the owner's
- * order and visibility (/api/settings/home-rows), each a small brass heading
- * that opens its wall over its tiles scrolling sideways, Smart Picks' cards,
- * the Library's bookmarks (item 567), the genre cards two to a row, and the app's own
- * two rows (Downloaded albums, Music on device) from the phone; the mini
- * player and the row along the foot. The side menu opens from the top left, the side it opens from (item 210: it was the row's first button). Its rows are kept (HomeKept) and asked
- * for again on each visit, and Back from a wall or an album finds it as it was.
+ * Home, natively (stage N5 of old/plan-android-native.md, bug list item 57; the screens contract's `home`): the greeting
+ * with the date over it, the strip under it (Random Album with its turning disc and the Audio Time Machine's tiles, today's
+ * album with ★ Today at the right), then the owner's rows as icons (item 657, HomeIcons.kt), in their order and visibility
+ * (/api/settings/home-rows) read left to right, two to a row on a phone, three on a tablet upright, five on its side: each
+ * its grid's first four albums 2 × 2 (the genres a symbol), opening that grid; the mini player and the row along the foot.
+ * What the icons show is kept (HomeKept) and asked for again on each visit, and Back finds Home as it was.
  */
 @Composable
 internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerClient?, onAlbum: (Long, String, NavList) -> Unit, onWall: (String, String) -> Unit, onLibrary: () -> Unit, onPicks: () -> Unit,
-                        onBookmarks: () -> Unit, onBookmark: (LibraryView) -> Unit,
+                        onBookmarks: () -> Unit, onArtists: () -> Unit, onGenres: () -> Unit,
                         onNowPlaying: (String) -> Unit, onRoom: (String) -> Unit, onNav: (String) -> Unit, onPage: (String, String?) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -147,15 +133,8 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
         val items = albums.filter { it.offset >= 0 }
         onAlbum(a.offset, zone, NavList(items.map { NavItem(it.offset, it.title) }, items.indexOfFirst { it.offset == a.offset }))
     }
-    // A section's tile: its album's page, the server making its rows first (as the browser's tiles open).
-    fun openService(a: com.musicd.server.client.ServiceAlbum) {
-        val c = client() ?: return
-        scope.launch {
-            withContext(Dispatchers.IO) { runCatching { c.serviceOpen(a.service, a.id) } }
-                .onSuccess { onAlbum(it, zone, NavList(listOf(NavItem(it, a.title)), 0)) }.onFailure { toast(com.musicd.server.client.Failure.said(it, "Couldn't open that album")) }
-        }
-    }
-
+    val taps = HomeIconTaps(onWall, onLibrary, onPicks, onBookmarks, onArtists, onGenres)
+    val cols = homeColumns()
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         LazyColumn(Modifier.fillMaxSize(), state = HomeKept.list, contentPadding = PaddingValues(top = 14.dp, bottom = 164.dp)) {
             // The notices (the server's, the update offer; items 112 and 111), at Home's head as on the page's.
@@ -173,50 +152,12 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
                     Spacer(Modifier.height(ROW_GAP))
                 }
             }
-            for (row in HomeKept.layout) {
-                if (!HomeKept.on(row)) continue
-                val sec = HomeServices.section(row)
-                // A Qobuz or Tidal section (item 568): its title the album grid of its albums (the wall of its row's id, ServiceWall.kt).
-                if (sec != null) { item(row.id) { ServiceRow(sec, prefs, coverPx, client, onTitle = { onWall(row.id, "") }, onOpen = ::openService) }; continue }
-                when (row.id) {
-                    "picks" -> if (HomeKept.picks.isNotEmpty()) item(row.id) {
-                        Column {
-                            SectionTitle(Modifier.parity("home.picks-title", Contract.label("home.picks-title")).clickable(onClick = onPicks), "Smart Picks", true)
-                            // A pick the library has opens as any album; one it doesn't opens Smart Picks, where Add and the reason live.
-                            Carousel(HomeKept.picks, key = { it.artist + "|" + it.album }) { _, p ->
-                                PickCardHome(p, prefs, client) { p.inLibrary?.let { open(listOf(it), 0) } ?: onPicks() }
-                            }
-                            Spacer(Modifier.height(ROW_GAP))
-                        }
-                    }
-                    // The Library's bookmarks (item 567, HomeBookmarks.kt): hidden while there are none.
-                    "bookmarks" -> if (BookmarksKept.tiles.isNotEmpty()) item(row.id) { BookmarksRow(prefs, client, onTitle = onBookmarks, onOpen = onBookmark) }
-                    "genres" -> item(row.id) {
-                        Column {
-                            SectionTitle(Modifier.parity("home.genres-title"), "Browse by genre", false)
-                            if (HomeKept.genres.isEmpty()) HomeKept.genresNote?.let { RowNote(it) }
-                            else GenreGrid(HomeKept.genres) { card -> val f = card.filter(); onWall("genre", com.musicd.server.client.WallFilter.routeQuery(f)) }
-                            Spacer(Modifier.height(ROW_GAP))
-                        }
-                    }
-                    else -> {
-                        val kept = HomeKept.rows[row.id] ?: continue
-                        if (HomeKept.hidesWhenEmpty(row.id) && kept.albums.isEmpty()) continue
-                        item(row.id) {
-                            Column {
-                                when (row.id) {
-                                    "unplayed" -> SectionTitle(Modifier.parity("home.unplayed-title", Contract.label("home.unplayed-title")).clickable { onWall("unplayed", "") }, "Not played in 6 months", true)
-                                    "later" -> SectionTitle(Modifier.parity("home.later-title", Contract.label("home.later-title")).clickable { onWall("later", "") }, "Listen later", true)
-                                    "favourites" -> SectionTitle(Modifier.parity("home.favourites-title", Contract.label("home.favourites-title")).clickable { onWall("favourites", "") }, "Favourites", true)
-                                    "history" -> SectionTitle(Modifier.parity("home.history-title", Contract.label("home.history-title")).clickable { onWall("history", "") }, "Recently played", true)
-                                    "random" -> SectionTitle(Modifier.parity("home.random-title", Contract.label("home.random-title")).clickable { onWall("random", "") }, "Random albums", true)
-                                    "library" -> SectionTitle(Modifier.parity("home.library-title", Contract.label("home.library-title")).clickable(onClick = onLibrary), "Library", true)
-                                    "downloads" -> SectionTitle(Modifier.parity("home.downloads-title", Contract.label("home.downloads-title")).clickable { onWall("downloads", "") }, "Downloaded albums", true)
-                                    "phone" -> SectionTitle(Modifier.parity("home.phone-title", Contract.label("home.phone-title")).clickable { onWall("phone", "") }, "Music on device", true)
-                                }
-                                AlbumRowItems(kept, prefs, coverPx, client, badges = row.id == "downloads", onOpen = { list, i -> open(list, i) })
-                            }
-                        }
+            // The owner's rows as icons (item 657, HomeIcons.kt), in Settings → Home Screen's order read left to right.
+            HomeIcons.rows(homeIcons(HomeKept.layout, taps), cols).forEachIndexed { i, icons ->
+                item("icons-$i") {
+                    Column {
+                        HomeIconRow(icons, cols, prefs, client)
+                        Spacer(Modifier.height(ROW_GAP))
                     }
                 }
             }
@@ -245,32 +186,4 @@ private fun Greeting() {
         Text(words, Modifier.parity("home.greeting").padding(top = 6.dp).lineBox(34.sp, 37.4.sp, Face.YOUNG_SERIF), color = MaterialTheme.colorScheme.onSurface, fontFamily = youngSerif, fontWeight = FontWeight.W400,
             fontSize = 34.sp, lineHeight = 37.4.sp, letterSpacing = 0.01.em)
     }
-}
-
-/**
- * A row's heading (the hifi .home-section-title): small brass capitals, with "›" at its end where it opens a wall
- * ([link]), 14 under it.
- */
-@Composable
-internal fun SectionTitle(modifier: Modifier, text: String, link: Boolean) {
-    Row(modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 14.dp).height(if (link) 20.dp else 17.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        Text(text.uppercase(), color = MaterialTheme.colorScheme.secondary, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.W700, letterSpacing = 0.18.em)
-        if (link) { Spacer(Modifier.weight(1f)); Text("›", Modifier.lineBox(20.sp, 20.sp), color = MaterialTheme.colorScheme.onSurface, fontSize = 20.sp, lineHeight = 20.sp) }
-    }
-}
-
-/**
- * A row's tiles (an album each, with a download's badge on the app's own row alone, [badges]), or its one line where it has
- * none, [ROW_GAP] under it, each tile keeping room for four lines of words (item 536). A tile tapped opens with the row
- * as it was drawn ([onOpen]).
- */
-@Composable
-private fun AlbumRowItems(row: RowKept, prefs: WallPrefs, coverPx: Int, client: () -> ServerClient?, badges: Boolean = false, onOpen: (List<AlbumSummary>, Int) -> Unit) {
-    val albums = row.albums.toList()
-    if (albums.isEmpty()) row.note?.let { RowNote(it) }
-    else Carousel(albums, key = { it.offset }) { i, a ->
-        Box(Modifier.width((144 * prefs.tile).dp)) { AlbumTile(a, prefs, coverPx, client, dl = if (badges) HomeKept.downloads[a.offset]?.badge else null, fourLines = true) { onOpen(albums, i) } }
-    }
-    Spacer(Modifier.height(ROW_GAP))
 }

@@ -4,12 +4,6 @@ package com.musicd.server.client
 /** The screens contract's labels, part 2 of 2 (Contract.kt joins them). */
 internal object ContractLabels2 {
     val labels: Map<String, List<String>> = mapOf(
-        "settings-homescreen.back" to listOf("Back to settings"),
-        "settings-homescreen.greeting" to listOf("Greeting"),
-        "settings-homescreen.random" to listOf("Random Album"),
-        "settings-homescreen.aotd" to listOf("Album of the Day"),
-        "settings-homescreen.grip" to listOf("Move {row}"),
-        "settings-homescreen.row-on" to listOf("{row} row"),
         "settings-timemachine.back" to listOf("Back to settings"),
         "settings-timemachine.preset" to listOf("Save to preset {preset}", "Load preset {preset}"),
         "settings-timemachine.preset-name" to listOf("Name"),
@@ -127,6 +121,8 @@ internal object ContractLabels2 {
         "bookmarks.name-input" to listOf("Name"),
         "bookmarks.name-cancel" to listOf("Cancel"),
         "bookmarks.name-save" to listOf("Save"),
+        "genres.back" to listOf("Back"),
+        "genres.genre" to listOf("{genre}"),
         "settings-backup.back" to listOf("Back to settings"),
         "settings-backup.info" to listOf("About {setting}"),
         "settings-backup.auto" to listOf("Back up every day"),

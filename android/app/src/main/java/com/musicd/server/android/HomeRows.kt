@@ -1,15 +1,15 @@
 package com.musicd.server.android
 
-import android.content.Context
-import android.content.Intent
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.musicd.server.client.AlbumSummary
+import com.musicd.server.client.ArtistsWall
 import com.musicd.server.client.Failure
 import com.musicd.server.client.GenreCard
+import com.musicd.server.client.HomeIcons
 import com.musicd.server.client.HomeLayoutSync
 import com.musicd.server.client.HomeRow
 import com.musicd.server.client.HomeRowsSettings
@@ -17,6 +17,8 @@ import com.musicd.server.client.LibraryClient
 import com.musicd.server.client.LibraryView
 import com.musicd.server.client.Pick
 import com.musicd.server.client.ServerClient
+import android.content.Context
+import android.content.Intent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -61,6 +63,8 @@ internal object HomeKept {
     val layout = mutableStateListOf<HomeRow>()
     val rows: Map<String, RowKept> = listOf("unplayed", "later", "favourites", "history", "random", "library", "downloads", "phone").associateWith { RowKept() }
     val picks = mutableStateListOf<Pick>()
+    /** The Artists icon's pictures (item 657): the first four of the Artists wall, in its order. */
+    val artists = mutableStateListOf<String>()
     val genres = mutableStateListOf<GenreCard>()
     var genresNote by mutableStateOf<String?>(null)
     /** A row of the last visit's failed, worth asking again (item 157: Home asks again — [AskAgain] — rather than keep "Couldn’t load."). */
@@ -88,7 +92,7 @@ internal object HomeKept {
     /** Everything kept forgotten, for the rows to be read afresh: the app gone offline, or back online (item 109). */
     fun reset() {
         rows.values.forEach { it.albums.clear(); it.note = null; it.at = 0 }
-        picks.clear(); genres.clear(); genresNote = null; aotd = null
+        picks.clear(); artists.clear(); genres.clear(); genresNote = null; aotd = null
         phoneKeys.clear(); downloads.clear(); serverAlbums.clear()
         BookmarksKept.reset()
         SectionsKept.reset()
@@ -135,6 +139,7 @@ internal object HomeKept {
             // Read again when the other rows are (not only once an app's run, as they were): what the server says of them
             // changes, its genres in English since it said them in French; the cards shown stay until the answer comes.
             if (!genresLoaded || !ttlFresh) scope.launch { genres(lib) }
+            scope.launch { artistCovers(context, lib) }
             scope.launch { loadDownloads(context, client) }
         }
     }
@@ -207,6 +212,17 @@ internal object HomeKept {
             if (row.albums.isEmpty()) row.note = if (e is ServerClient.ServerException && e.status == 503) "Reading your music library…" else "Couldn’t load."
             if (Failure.worthAgain(e)) failed = true
         }
+    }
+
+    /** The genres read again for the Genres screen (item 657), opened before Home's read answered or long after it. */
+    suspend fun loadGenres(client: ServerClient) { if (!genresLoaded) genres(LibraryClient { client.getJson(it) }) }
+
+    /** The Artists icon's pictures (item 657): the Artists wall's first four, in the order it was last left in; kept as they were when the server can't say. */
+    private suspend fun artistCovers(context: Context, lib: LibraryClient) {
+        val sort = context.getSharedPreferences("artists", Context.MODE_PRIVATE).getString("sort", "az") ?: "az"
+        val got = withContext(Dispatchers.IO) { runCatching { lib.artistsWall(ArtistsWall.path(sort, 0, limit = HomeIcons.COVERS)).artists }.getOrNull() } ?: return
+        val covers = HomeIcons.covers(got.map(ArtistsWall::art))
+        if (covers != artists.toList()) { artists.clear(); artists.addAll(covers) }
     }
 
     private suspend fun genres(lib: LibraryClient) {

@@ -231,6 +231,7 @@
         "album-title": { "kind": "shows", "each": true },
         "album-artist": { "kind": "shows", "each": true, "when": "the album names an artist" },
         "album-versions": { "kind": "shows", "each": true, "when": "one of several versions of an album (item 345)" },
+        "dl-badge": { "kind": "shows", "each": true, "when": "Downloaded albums, in the Android app: an album on its way to the phone, or on a card that is out", "only": "app", "why": "the app's own downloads, kept on the phone (item 646)" },
         "select-hint": { "kind": "shows", "when": "selecting albums (a long press on one) with none picked yet" },
         "select-cancel": { "kind": "action", "label": "Cancel selection", "when": "selecting albums with none picked yet" },
         "select-menu": { "kind": "action", "label": ["Actions for {n} selected albums", "Actions for 1 selected album"], "when": "albums picked" },
@@ -299,8 +300,8 @@
       }
     },
     "home": {
-      "page": "Home (#home-view; the top bar is hidden in the touch layout: the row along the foot has its Menu and Search, item 296): the greeting, the strip under it (Random Album, Album of the day), then the rows in the owner's order, each a heading that opens its wall over its albums, Smart Picks' cards, the genre cards, the Qobuz and Tidal sections added from their browsers (item 568); in the Android app, Downloaded albums and Music on device too; the mini player and the row along the foot are their own screens; a phone held upright",
-      "native": ["android/app/src/main/java/com/musicd/server/android/HomeScreen.kt", "android/app/src/main/java/com/musicd/server/android/HomeRows.kt", "android/app/src/main/java/com/musicd/server/android/HomeTiles.kt", "android/app/src/main/java/com/musicd/server/android/HomeTimeMachine.kt", "android/app/src/main/java/com/musicd/server/android/AlbumTile.kt", "android/app/src/main/java/com/musicd/server/android/NoticeBanners.kt", "android/app/src/main/java/com/musicd/server/android/HomeBookmarks.kt", "android/app/src/main/java/com/musicd/server/android/HomeServices.kt"],
+      "page": "Home: the greeting, the strip under it (Random Album, the Audio Time Machine's tiles, Album of the day), then the owner's rows as icons (item 657) in Settings → Home Screen's order read left to right, two to a row on a phone held upright, three on a tablet upright, five on its side: each its grid's first four albums 2 × 2 (the Library's in its sort, Artists' their pictures, Bookmarks' each one's first, Smart Picks' today's, a Qobuz or Tidal section's added from its browser, item 568), the genres a symbol, its name under it; tapped, its grid opens; in the Android app, Downloaded albums and Music on device too; the mini player and the row along the foot are their own screens; a phone held upright",
+      "native": ["android/app/src/main/java/com/musicd/server/android/HomeScreen.kt", "android/app/src/main/java/com/musicd/server/android/HomeRows.kt", "android/app/src/main/java/com/musicd/server/android/HomeTiles.kt", "android/app/src/main/java/com/musicd/server/android/HomeTimeMachine.kt", "android/app/src/main/java/com/musicd/server/android/AlbumTile.kt", "android/app/src/main/java/com/musicd/server/android/NoticeBanners.kt", "android/app/src/main/java/com/musicd/server/android/HomeBookmarks.kt", "android/app/src/main/java/com/musicd/server/android/HomeServices.kt", "android/app/src/main/java/com/musicd/server/android/HomeIcons.kt"],
       "preview": false,
       "items": {
         "notice": { "kind": "shows", "when": "the server has something to say: an empty library, no rooms, a music folder gone, the data not kept" },
@@ -316,22 +317,11 @@
         "tm-icon": { "kind": "shows", "each": true, "when": "an Audio Time Machine tile switched on" },
         "tm-name": { "kind": "shows", "each": true, "when": "an Audio Time Machine tile switched on" },
         "tm-count": { "kind": "shows", "each": true, "when": "On This Day, Turning or A Year Ago with albums to choose from today: how many" },
-        "bookmarks-title": { "kind": "action", "label": "Bookmarks", "when": "there are bookmarks (item 567)" },
-        "bookmark": { "kind": "action", "label": "{name}", "each": true, "when": "there are bookmarks" },
-        "bookmark-art": { "kind": "shows", "each": true, "when": "there are bookmarks" },
-        "bookmark-name": { "kind": "shows", "each": true, "when": "there are bookmarks" },
-        "service-title": { "kind": "action", "label": "{section}", "each": true, "when": "a Qobuz or Tidal section added to Home from its browser (item 568), its name the pill's: it opens the album grid of its albums (wall)" },
+        "icon": { "kind": "action", "label": "{row}", "each": true, "when": "a row switched on in Settings → Home Screen with something to show (Not played in 6 months, Listen later, Favourites, Recently played, Smart Picks, Bookmarks and Music on device only while they have; Downloaded albums while anything is on the phone; Random albums, the Library, Artists and Genres always): it opens its grid" },
+        "icon-art": { "kind": "shows", "each": true, "when": "an icon of albums or artists: the first four of its grid, 2 × 2" },
+        "icon-symbol": { "kind": "shows", "when": "Genres is on: its symbol, a label tag, in place of covers" },
+        "icon-name": { "kind": "shows", "each": true },
         "aotd-badge": { "kind": "shows", "when": "today's album, not yet played today: its ★ Today, on its tile in the strip" },
-        "downloads-title": { "kind": "action", "label": "Downloaded albums", "when": "the Android app, with an album on the phone or on its way", "only": "app", "why": "the app's own downloads, kept on the phone (item 646)" },
-        "phone-title": { "kind": "action", "label": "Music on device", "when": "the Android app, with a folder of music on the phone", "only": "app", "why": "the music on the phone, read by the app alone (item 646)" },
-        "unplayed-title": { "kind": "action", "label": "Not played in 6 months", "when": "the row has albums" },
-        "later-title": { "kind": "action", "label": "Listen later", "when": "the row has albums" },
-        "favourites-title": { "kind": "action", "label": "Favourites", "when": "the row has albums" },
-        "history-title": { "kind": "action", "label": "Recently played", "when": "the row has albums" },
-        "picks-title": { "kind": "action", "label": "Smart Picks", "when": "today's picks are made" },
-        "random-title": { "kind": "action", "label": "Random albums" },
-        "library-title": { "kind": "action", "label": "Library" },
-        "genres-title": { "kind": "shows" },
         "album": { "kind": "action", "label": ["{album} by {artist}", "{album}"], "each": true },
         "album-art": { "kind": "shows", "each": true },
         "album-quality": { "kind": "shows", "each": true, "when": "the server knows the files' rate" },
@@ -339,15 +329,7 @@
         "album-discs": { "kind": "shows", "each": true, "when": "more than one disc" },
         "album-title": { "kind": "shows", "each": true },
         "album-artist": { "kind": "shows", "each": true, "when": "the album names an artist" },
-        "album-versions": { "kind": "shows", "each": true, "when": "one of several versions of an album (item 345)" },
-        "dl-badge": { "kind": "shows", "each": true, "when": "the Android app: an album on its way to the phone, or on a card that is out", "only": "app", "why": "the app's own downloads, kept on the phone (item 646)" },
-        "pick": { "kind": "action", "label": "{artist} — {album}", "each": true, "when": "today's picks are made" },
-        "pick-art": { "kind": "shows", "each": true, "when": "today's picks are made" },
-        "pick-source": { "kind": "shows", "each": true, "when": "today's picks are made: its service's mark at the cover's top right, as a tile's (item 565)" },
-        "pick-artist": { "kind": "shows", "each": true, "when": "today's picks are made" },
-        "pick-album": { "kind": "shows", "each": true, "when": "today's picks are made" },
-        "genre": { "kind": "action", "label": "{genre}", "each": true },
-        "row-empty": { "kind": "shows", "each": true, "when": "a row with nothing to show, or not loaded yet" }
+        "album-versions": { "kind": "shows", "each": true, "when": "one of several versions of an album (item 345)" }
       }
     },
     "picks": {
@@ -1074,6 +1056,17 @@
         "name-input": { "kind": "action", "label": "Name", "when": "naming a bookmark", "only": "app", "why": "the page asks the name with the browser's own prompt" },
         "name-cancel": { "kind": "action", "label": "Cancel", "when": "naming a bookmark", "only": "app", "why": "the page asks the name with the browser's own prompt" },
         "name-save": { "kind": "action", "label": "Save", "when": "naming a bookmark", "only": "app", "why": "the page asks the name with the browser's own prompt" }
+      }
+    },
+    "genres": {
+      "page": "Genres (item 657), from Home's Genres icon (Back to Home): Back, its title, the genre cards Home's rows had (Rock/Metal and Pop first where the library has the parent, then the commonest, twelve at most), as many to a row as Home's icons; a card opens random albums of its genre (a group's, one of its sub-genres); what's said while they load or when there are none",
+      "native": ["android/app/src/main/java/com/musicd/server/android/GenresScreen.kt", "android/app/src/main/java/com/musicd/server/android/WallGrid.kt"],
+      "preview": false,
+      "items": {
+        "back": { "kind": "action", "label": "Back" },
+        "title": { "kind": "shows" },
+        "genre": { "kind": "action", "label": "{genre}", "each": true, "when": "the library has genres" },
+        "empty": { "kind": "shows", "when": "the genres not read yet, none found, or they couldn't be" }
       }
     },
     "settings-backup": {

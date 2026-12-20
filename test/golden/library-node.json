@@ -8384,6 +8384,11 @@
       "unavailable": null
      },
      {
+      "id": "artists",
+      "on": true,
+      "unavailable": null
+     },
+     {
       "id": "genres",
       "on": true,
       "unavailable": null
@@ -8457,6 +8462,11 @@
      },
      {
       "id": "library",
+      "on": true,
+      "unavailable": null
+     },
+     {
+      "id": "artists",
       "on": true,
       "unavailable": null
      },

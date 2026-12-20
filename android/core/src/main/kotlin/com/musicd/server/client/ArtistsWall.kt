@@ -22,8 +22,8 @@ object ArtistsWall {
     fun nextSort(sort: String): String = SORTS[(SORTS.indexOf(sort).coerceAtLeast(0) + 1) % SORTS.size]
 
     /** The address of a page: from [offset], in [sort] order ([seed] for a random one), found by [find] when it says anything. */
-    fun path(sort: String, offset: Int, find: String = "", seed: Int = 1): String =
-        "/api/artists?sort=" + (if (sort in SORTS) sort else "az") + "&offset=" + offset.coerceAtLeast(0) + "&limit=$PAGE" +
+    fun path(sort: String, offset: Int, find: String = "", seed: Int = 1, limit: Int = PAGE): String =
+        "/api/artists?sort=" + (if (sort in SORTS) sort else "az") + "&offset=" + offset.coerceAtLeast(0) + "&limit=$limit" +
             (if (sort == "random") "&seed=$seed" else "") + (if (find.isBlank()) "" else "&q=" + URLEncoder.encode(find.trim(), "UTF-8").replace("+", "%20"))
 
     /** The picture a tile shows: their own, else their first album's cover. */

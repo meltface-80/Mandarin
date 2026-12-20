@@ -90,7 +90,7 @@ internal static partial class Library
     // ("playlists", the playlists taken out; "lotw", the record labels) is passed over. "bookmarks", the
     // Library's bookmarks (item 567), is the first of the owner's: one a saved layout lacks goes at their top.
     // A Qobuz or Tidal section added from its browser ("svc:…", item 568, HomeSections.cs) is a row too, with its parts.
-    private static readonly string[] HomeRowIds = ["phone", "downloads", "bookmarks", "later", "unplayed", "favourites", "history", "picks", "random", "library", "genres"];
+    private static readonly string[] HomeRowIds = ["phone", "downloads", "bookmarks", "later", "unplayed", "favourites", "history", "picks", "random", "library", "artists", "genres"];
     // Home's layout read, changed and written by one at a time: a section added while a layout is saved keeps both.
     private static readonly object HomeRowsLock = new();
 
@@ -126,6 +126,8 @@ internal static partial class Library
             if (seen.Contains(id)) continue;
             if (id is "downloads" or "phone") rows.Insert(0, (id, id != "downloads", null));
             else if (id == "bookmarks") rows.Insert(rows.TakeWhile(r => r.Id is "downloads" or "phone").Count(), (id, true, null));
+            // Artists, an icon of Home's own (item 657): beside the Library's, where a saved layout lacks it.
+            else if (id == "artists") { var lib = rows.FindIndex(r => r.Id == "library"); rows.Insert(lib < 0 ? rows.Count : lib + 1, (id, true, null)); }
             else rows.Add((id, id != "downloads", null));
         }
         return rows;
