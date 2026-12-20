@@ -662,13 +662,14 @@
       }
     },
     "settings": {
-      "page": "Settings (the row's Settings; item 670: the side menu and Settings made one screen, all of it seen at once with nothing to scroll): ✕, Settings and the red power button (Restart, Shut down) at the head; the Offline mode switch; Rescan library with how old the library is; the tiles, three to a row, five on a tablet on its side, each a card with its icon over its name (Account, Music Folders, Services, Audio Devices, Library Scanner, Export library, Backup & restore, Home Screen, UI Settings, Smart Picks, Audio Time Machine, Pitchfork, Downloads, Away from home, Updates: Setup's pages among the rest, no Setup of its own); the server's version and View on GitHub; the row along the foot. Offline, Pitchfork, Rescan library and Export library say \"Offline\" in Android's toast and Settings stays (item 571)",
-      "native": ["android/app/src/main/java/com/musicd/server/android/SettingsGrid.kt", "android/app/src/main/java/com/musicd/server/android/SettingsActions.kt", "android/app/src/main/java/com/musicd/server/android/SettingsScreen.kt"],
+      "page": "Settings (the row's Settings; item 670: the side menu and Settings made one screen, all of it seen at once with nothing to scroll): ✕, Settings and the red power button (Restart, Shut down) at the head; the Offline mode switch; Rescan library with how old the library is; the tiles, three to a row, five on a tablet on its side, each a card with its icon over its name (Account, Music Folders, Services, Audio Devices, Library Scanner, Export library, Backup & restore, Home Screen, UI Settings, Smart Picks, Audio Time Machine, Pitchfork, Downloads, Away from home, Updates: Setup's pages among the rest, no Setup of its own); the server's version and View on GitHub; the row along the foot. Offline, Pitchfork, Rescan library and Export library say \"Offline\" in Android's toast and Settings stays (item 571); a long press on a tile and they wobble, to be dragged into a new order, OK in the power button's place keeping it (item 674)",
+      "native": ["android/app/src/main/java/com/musicd/server/android/SettingsGrid.kt", "android/app/src/main/java/com/musicd/server/android/SettingsArrange.kt", "android/app/src/main/java/com/musicd/server/android/SettingsActions.kt", "android/app/src/main/java/com/musicd/server/android/SettingsScreen.kt"],
       "preview": false,
       "items": {
         "close": { "kind": "action", "label": "Close settings" },
         "heading": { "kind": "shows" },
         "power": { "kind": "action", "label": "Restart or shut down Mandarin" },
+        "ok": { "kind": "action", "label": "OK", "when": "the tiles being rearranged (a long press on one)" },
         "power-restart": { "kind": "action", "label": "Restart", "in": "power" },
         "power-shutdown": { "kind": "action", "label": "Shut down", "in": "power", "when": "the server can shut itself down" },
         "power-close": { "kind": "action", "label": "Close the power choices", "in": "power" },
@@ -677,6 +678,7 @@
         "rescan": { "kind": "action", "label": "Rescan library" },
         "rescan-sub": { "kind": "shows", "when": "the server has said how old the library is" },
         "item": { "kind": "action", "label": "{section}", "each": true },
+        "move": { "kind": "action", "label": "Move {section}", "each": true, "when": "the tiles being rearranged: held and dragged to a new place" },
         "version": { "kind": "shows" },
         "repo": { "kind": "action", "label": "View on GitHub" }
       }
