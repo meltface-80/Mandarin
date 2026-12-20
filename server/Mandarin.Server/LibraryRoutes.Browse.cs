@@ -236,6 +236,11 @@ internal static partial class Library
     private static Task<bool> GenresRoute(HttpContext ctx, Snapshot s, LibState st) =>
         Send(ctx, new JsonObject { ["genres"] = new JsonArray(GenreCounts(s).Select(g => (JsonNode)new JsonObject { ["title"] = g.Title, ["subtitle"] = AlbumsWord(g.Count) }).ToArray()) });
 
+    /* The Genres screen (item 673): each family with albums, in its order, and how many it has. */
+    private static Task<bool> ParentsRoute(HttpContext ctx, Snapshot s, LibState st) =>
+        Send(ctx, new JsonObject { ["parents"] = new JsonArray(GenreParents.Counts(s.Shown.Select(al => al.Genres)).Select(p => (JsonNode)new JsonObject
+        { ["key"] = p.Parent.Key, ["title"] = p.Parent.Title, ["count"] = p.Count, ["subtitle"] = AlbumsWord(p.Count) }).ToArray()) });
+
     private static Task<bool> DecadesRoute(HttpContext ctx, Snapshot s, LibState st)
     {
         if (st.Building) return NotReady(ctx);

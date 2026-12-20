@@ -74,10 +74,10 @@ internal fun NavGraphBuilder.moreRoutes(nav: NavHostController, client: () -> Se
             onNav = { what -> navTap(nav, what) },
             onPage = { what, arg -> handOver(nav, what, arg) })
     }
-    // Genres (item 657): Home's Genres icon; a card opens its random albums over it, Back returns to Home.
+    // Genres (items 657, 673): Home's Genres icon; a family's tile opens its random albums over it, Back returns to Home.
     composable(ShellRoute.GENRES, arguments = listOf(navArgument(ShellRoute.ZONE) { type = NavType.StringType; defaultValue = "" })) { entry ->
         val zone = entry.arguments?.getString(ShellRoute.ZONE).orEmpty()
-        GenresScreen(WallPrefs.parse(NativeShell.prefs), zone, client,
+        GenresScreen(zone, client,
             onBack = { nav.popBackStack() },
             onGenre = { query -> nav.navigate(ShellRoute.wall("genre", zone, query)) },
             onNowPlaying = { id -> nav.navigate(ShellRoute.nowPlaying(id)) { launchSingleTop = true } },

@@ -1049,12 +1049,13 @@
       }
     },
     "genres": {
-      "page": "Genres (item 657), from Home's Genres icon (Back to Home): Back, its title, the genre cards Home's rows had (Rock/Metal and Pop first where the library has the parent, then the commonest, twelve at most), as many to a row as Home's icons; a card opens random albums of its genre (a group's, one of its sub-genres); what's said while they load or when there are none",
-      "native": ["android/app/src/main/java/com/musicd/server/android/GenresScreen.kt", "android/app/src/main/java/com/musicd/server/android/WallGrid.kt"],
+      "page": "Genres (items 657, 673), from Home's Genres icon (Back to Home): Back, its title and how many genres; the parent genres only, those with albums (Rock, Metal, Alternative & Indie, Pop, Electronic, Hip-Hop, R&B & Soul, Jazz, Blues, Folk, Country, Classical, Reggae, World, Soundtracks: the server puts every genre in one), each a tile in Settings' style with its own icon, its name and how many albums, three to a row (five on a tablet held sideways), all of them on the screen at once; a tile opens random albums of its genre, headed with its name; what's said while they load or when there are none",
+      "native": ["android/app/src/main/java/com/musicd/server/android/GenresScreen.kt"],
       "preview": false,
       "items": {
         "back": { "kind": "action", "label": "Back" },
         "title": { "kind": "shows" },
+        "count": { "kind": "shows", "when": "the library has genres" },
         "genre": { "kind": "action", "label": "{genre}", "each": true, "when": "the library has genres" },
         "empty": { "kind": "shows", "when": "the genres not read yet, none found, or they couldn't be" }
       }
