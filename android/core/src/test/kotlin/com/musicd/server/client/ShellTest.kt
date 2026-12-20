@@ -63,8 +63,9 @@ class ShellTest {
         assertTrue(tap.contains("\"settings\" -> overHome(nav, ShellRoute.settings())"))
         val routes = app("ShellRoutes.kt")
         val row = body(routes, "internal fun navTap(")
-        assertTrue(row.contains("\"library\" -> overHome(nav, ShellRoute.library("))
-        assertTrue(row.contains("\"artists\" -> overHome(nav, ShellRoute.artists("))
+        assertTrue(row.contains("overHome(nav, ShellRoute.search("))
+        // The Library and Artists are Home's icons, not the row's (item 656).
+        assertFalse(row, row.contains("\"library\"") || row.contains("\"artists\""))
         assertTrue(body(routes, "internal fun overHome(").contains("nav.navigate(route) { popUpTo(ShellRoute.HOME) }"))
     }
 

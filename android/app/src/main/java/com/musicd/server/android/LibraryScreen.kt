@@ -158,14 +158,8 @@ internal fun LibraryScreen(viewQuery: String, prefs: WallPrefs, zoneId: String, 
         Column(Modifier.align(Alignment.BottomCenter)) {
             MiniPlayer(zone, room, client, onOpen = { onNowPlaying(zone) }, onRoom = { id -> zone = id; onRoom(id) }, onPage = onPage)
             if (selecting && picks.isEmpty()) SelectBar(onCancel = { selecting = false })
-            // Library, tapped where it is already: back to the top, as the page's row does; Search: the wall's own filter, as on the page.
-            else TouchNav("library", onTap = { what ->
-                when (what) {
-                    "library" -> scope.launch { if (prefs.list) list.animateScrollToItem(0) else grid.animateScrollToItem(0) }
-                    "search" -> filtering = true
-                    else -> onNav(what)
-                }
-            })
+            // Search: the wall's own filter, as on the page; the Library is opened from Home's icon (item 656), so nothing is lit.
+            else TouchNav("", onTap = { what -> if (what == "search") filtering = true else onNav(what) })
         }
         if (focusOpen) FocusSheet(view, facets, onChange = ::change, onShow = { focusOpen = false }, onClose = { focusOpen = false })
         // A sort chosen closes the sheet; the one on, tapped again, reverses in place (Random reshuffles and closes), as the page's.

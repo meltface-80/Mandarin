@@ -127,7 +127,7 @@ internal fun ArtistsScreen(prefs: WallPrefs, zoneId: String, client: () -> Serve
         else ArtistsSort(sort) { sort = ArtistsWall.nextSort(sort); saved.edit().putString("sort", sort).apply() }
         Column(Modifier.align(Alignment.BottomCenter)) {
             MiniPlayer(zone, room, client, onOpen = { onNowPlaying(zone) }, onRoom = { id -> zone = id; onRoom(id) }, onPage = onPage)
-            TouchNav("artists", onTap = { what -> if (what == "search") finding = true else onNav(what) })
+            TouchNav("", onTap = { what -> if (what == "search") finding = true else onNav(what) })
         }
     }
 }

@@ -47,5 +47,5 @@ test("the row along the foot and Home are the app's own offline", () => {
   assert.doesNotMatch(read("TouchNav.kt"), /NavShelf|tn_shelf/);
   assert.match(read("NativeShell.kt"), /startDestination = ShellRoute\.HOME/);
   const nav = read("ShellRoutes.kt");
-  for (const b of ["home", "library", "menu", "search"]) assert.match(body(nav, "internal fun navTap("), new RegExp(`"${b}" ->`), b);
+  for (const b of ["home", "menu", "search"]) assert.match(body(nav, "internal fun navTap("), new RegExp(`"${b}" ->`), b);   // the Library and Artists on Home since item 656
 });

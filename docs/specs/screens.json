@@ -147,13 +147,11 @@
       }
     },
     "nav": {
-      "page": "the touch layout's row along the foot of the screen (#touch-nav, touchnav.js): Menu, Home, Library, Artists and Search under the mini player, evenly across it (item 296: Menu the row's first again, on every screen and Now playing too; it was at Home's top left from item 210), a phone held upright (offline is said at the top of the screen: offline-sign)",
+      "page": "the row along the foot of the screen (#touch-nav): Menu, Home and Search under the mini player, evenly across it (item 656: the Library and Artists are Home's icons now, item 657; item 296: Menu the row's first, on every screen and Now playing too), a phone held upright (offline is said at the top of the screen: offline-sign)",
       "native": ["android/app/src/main/java/com/musicd/server/android/TouchNav.kt"],
       "items": {
         "menu": { "kind": "action", "label": "Menu" },
         "home": { "kind": "action", "label": "Home" },
-        "library": { "kind": "action", "label": "Library" },
-        "artists": { "kind": "action", "label": "Artists" },
         "search": { "kind": "action", "label": "Search" }
       }
     },

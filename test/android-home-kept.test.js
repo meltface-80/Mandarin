@@ -42,8 +42,7 @@ test("the menu's items and the row's buttons go back to Home through the one ste
   assert.doesNotMatch(tap, /popBackStack\(|nav\.navigate\(/, "every item goes through overHome");
   const row = routes.slice(routes.indexOf("internal fun navTap("), routes.indexOf("\n}\n", routes.indexOf("internal fun navTap(")));
   assert.match(row, /"home" -> \{ toHome\(nav\); NativeShell\.landHome\(\) \}/);
-  assert.match(row, /"library" -> overHome\(nav, ShellRoute\.library\(/);
-  assert.match(row, /"artists" -> overHome\(nav, ShellRoute\.artists\(/);
+  assert.doesNotMatch(row, /"library"|"artists"/, "the Library and Artists are Home's icons, not the row's (item 656)");
   assert.match(row, /"search" -> \{ SearchKept\.reset\(""\); overHome\(nav, ShellRoute\.search\(/);
   assert.doesNotMatch(row, /"shelf"/, "no Shelf on the row (item 653)");
   // The row's Menu opens the side menu over the screen showing (item 296: it is on every screen now, Now playing
