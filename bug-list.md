@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 669 | A streamed album's tracks the service doesn't stream here ("NOW That's What I Call Christmas": all of them) were left out, so its page had no tracks and Play said "Nothing to play": listed greyed in their places, "Unavailable", as Qobuz's own app; the page says why, Play and Queue off when none play; the tile dimmed and marked | `669-unavailable-tracks` | In progress |
 | 668 | Qobuz Favourites "Couldn't load: timeout" now and then: every page of the account's 13,305 favourites asked of Qobuz each time, kept a minute, longer than the app waited (6 s). The list kept here and on disk, answered at once and asked again behind the answer; the app waits up to 30 s for a service's list | `668-qobuz-favourites-kept` | In progress |
 | 667 | After item 655 the app signed itself out and stayed on 127.0.0.1:34500 (away) on the home Wi-Fi, typing the address too: a server found elsewhere kept the sign-in and id; a server picked on the connect screen is home, with the id it answers now; Connect not held while the look is out | `667-connect-keeps-home` | Fixed |
 | 666 | Home's icons as cards (a raised, framed card each, its covers inset, its name under a hairline); a Qobuz or Tidal section added to Home named with its service ("Qobuz Favourites") | `666-home-tile-cards` | Ready to test |
