@@ -56,7 +56,6 @@ import com.musicd.server.client.Album
 import com.musicd.server.client.AlbumCredits
 import com.musicd.server.client.AlbumVersion
 import com.musicd.server.client.CatalogueVersion
-import com.musicd.server.client.catalogueVersions
 import com.musicd.server.client.AlbumExtras
 import com.musicd.server.client.ArtistAct
 import com.musicd.server.client.Booklet
