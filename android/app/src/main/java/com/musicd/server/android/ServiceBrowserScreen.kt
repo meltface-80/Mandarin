@@ -148,7 +148,8 @@ internal fun ServiceBrowserScreen(kept: ServiceKept, startArtist: Pair<String, S
         val seq = ++v.seq
         v.status = loading
         scope.launch {
-            val got = withContext(Dispatchers.IO) { runCatching { ServicePage.parse(service, c.getJson(path)) } }
+            // Asked of the service by the server, not of the server alone: up to half a minute (item 668: 6 s timed out on a long list).
+            val got = withContext(Dispatchers.IO) { runCatching { ServicePage.parse(service, c.getJson(path, ServiceBrowse.WAIT_MS)) } }
             if (seq != v.seq) return@launch
             got.onSuccess { p ->
                 v.albums.clear(); v.albums.addAll(p.albums); v.artists = p.artists; v.head = p

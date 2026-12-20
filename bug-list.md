@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 668 | Qobuz Favourites "Couldn't load: timeout" now and then: every page of the account's 13,305 favourites asked of Qobuz each time, kept a minute, longer than the app waited (6 s). The list kept here and on disk, answered at once and asked again behind the answer; the app waits up to 30 s for a service's list | `668-qobuz-favourites-kept` | In progress |
 | 667 | After item 655 the app signed itself out and stayed on 127.0.0.1:34500 (away) on the home Wi-Fi, typing the address too: a server found elsewhere kept the sign-in and id; a server picked on the connect screen is home, with the id it answers now; Connect not held while the look is out | `667-connect-keeps-home` | Fixed |
 | 666 | Home's icons as cards (a raised, framed card each, its covers inset, its name under a hairline); a Qobuz or Tidal section added to Home named with its service ("Qobuz Favourites") | `666-home-tile-cards` | Ready to test |
 | 665 | An album page's tabs cut off at both ends on a phone ("CKS … EXTR"): the row takes the page's whole width, Tracks to Extra shown whole | `665-album-tabs-width` | Ready to test |
