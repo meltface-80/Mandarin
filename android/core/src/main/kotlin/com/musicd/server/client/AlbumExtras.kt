@@ -73,9 +73,19 @@ object ReleaseDate {
     }
 }
 
-/** The album page's date: its extras' where they have one, else its own page's (the phone's own album's tags, item 541). */
+/**
+ * The album page's date under its cover: its original release, the same whichever version is shown (item 664); else
+ * its extras', else its own page's (the phone's own album's tags, item 541).
+ */
 fun albumDate(extras: AlbumExtras?, album: Album, locale: Locale = Locale.getDefault()): String =
-    extras?.date(locale).orEmpty().ifEmpty { ReleaseDate.format(album.releaseDate, locale) }
+    ReleaseDate.format(album.originalDate, locale).ifEmpty { extras?.date(locale).orEmpty() }.ifEmpty { ReleaseDate.format(album.releaseDate, locale) }
+
+/** The album page's name: this version's own year after it in brackets where it isn't the original's ("Kind of Blue (2025)", item 664), unless the name says it already. */
+fun albumTitle(album: Album): String {
+    val name = album.album.baseTitle ?: album.album.title
+    val year = album.versionYear?.toString() ?: return name
+    return if (Regex("\\b$year\\b").containsMatchIn(name)) name else "$name ($year)"
+}
 
 /** An album's length as its page writes it: 47:01, or 1:02:15 past the hour. */
 fun albumLength(tracks: List<Track>): String {
