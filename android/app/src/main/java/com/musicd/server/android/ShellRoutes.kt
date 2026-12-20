@@ -142,16 +142,14 @@ internal fun toHome(nav: NavHostController) {
 
 /**
  * The row along the foot: Menu opens the side menu over the screen showing (item 296); the rest close every screen over
- * Home (however deep: a wall, an album from it, an artist from that; item 63), then Home goes to its top, or the Library
- * wall (in the view kept), the Artists wall (item 130) or the search opens over it.
+ * Home (however deep: a wall, an album from it, an artist from that; item 63), then Home goes to its top, or the search
+ * opens over it. The Library and Artists are Home's icons (items 656, 657), not the row's.
  */
 internal fun navTap(nav: NavHostController, what: String) {
     AppLog.line("ROW", "button $what")
     when (what) {
         "home" -> { toHome(nav); NativeShell.landHome() }
         // Opened over Home in one step (item 199): Home was drawn for a moment between the screen left and this one.
-        "library" -> overHome(nav, ShellRoute.library(NativeShell.libraryView, NativeShell.prefs.orEmpty(), NativeShell.zone))
-        "artists" -> overHome(nav, ShellRoute.artists(NativeShell.zone))
         "search" -> { SearchKept.reset(""); overHome(nav, ShellRoute.search("", NativeShell.zone)) }
         "menu" -> NativeShell.menuOpen.value = true   // over the screen showing (item 296); an item chosen closes the screens over Home (menuTap)
     }

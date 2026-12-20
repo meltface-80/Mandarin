@@ -66,8 +66,6 @@ internal object ContractLabels1 {
         "booklet.close" to listOf("Close booklet"),
         "nav.menu" to listOf("Menu"),
         "nav.home" to listOf("Home"),
-        "nav.library" to listOf("Library"),
-        "nav.artists" to listOf("Artists"),
         "nav.search" to listOf("Search"),
         "offline-sign.sign" to listOf("Offline — tap for more"),
         "library.back" to listOf("Back to Home"),
