@@ -63,6 +63,7 @@ import com.musicd.server.client.BoxSet
 import com.musicd.server.client.Disc
 import com.musicd.server.client.Extra
 import com.musicd.server.client.Contract
+import com.musicd.server.client.Unavailable
 import com.musicd.server.client.Failure
 import com.musicd.server.client.LibraryClient
 import com.musicd.server.client.NavList
@@ -290,9 +291,9 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                     Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 22.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         AlbumHeartButton(a.album.source, serviceFav, favourite, onLike = { favourite = !favourite; val on = favourite; mark { it.favourite(shown, on) } }, onAdd = { setService(a, true) })
                         val pill = ButtonDefaults.buttonColors(containerColor = brass, contentColor = MaterialTheme.colorScheme.onPrimary)
-                        Button(onClick = { playAll(a, "play_now", "") }, enabled = !starting, colors = pill, contentPadding = PaddingValues(horizontal = 8.dp),
+                        Button(onClick = { playAll(a, "play_now", "") }, enabled = !starting && !Unavailable.none(a), colors = pill, contentPadding = PaddingValues(horizontal = 8.dp),
                             modifier = Modifier.parity("album.play-now", Contract.label("album.play-now")).weight(1f).height(42.dp)) { Text(Contract.label("album.play-now"), fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
-                        Button(onClick = { playAll(a, "queue", "Queued") }, enabled = !starting, colors = pill, contentPadding = PaddingValues(horizontal = 8.dp),
+                        Button(onClick = { playAll(a, "queue", "Queued") }, enabled = !starting && !Unavailable.none(a), colors = pill, contentPadding = PaddingValues(horizontal = 8.dp),
                             modifier = Modifier.parity("album.queue", Contract.label("album.queue")).weight(1f).height(42.dp)) { Text(Contract.label("album.queue"), fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
                         val dlState = download.optString("state", "none")
                         val dlLabel = downloadWords(download, phone == null && (a.album.source == null || a.album.source == "local"))

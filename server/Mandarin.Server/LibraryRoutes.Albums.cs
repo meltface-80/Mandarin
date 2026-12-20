@@ -384,6 +384,7 @@ internal static partial class Library
         if (works.AnyWork) answer["works"] = Works.Json(works);
         // Two discs or more: a box set, its discs each under a line of its own (item 659, BoxDiscs.cs).
         if (al.Service == null && BoxDiscs.Json(al, [.. tracks.Select(t => new BoxDiscs.Track(t.Disc is long d && d != 0 ? d : 1, t.Path, t.Duration))], await AlbumFiles.Of(al, st.Roots), st.Roots) is { } box) answer["box"] = box;
+        if (Mandarin.Server.Services.UnavailableTracks.Of(al, [.. tracks.Select(t => (t.Disc ?? 1, t.No))]) is { } gone) answer["unavailable"] = gone;   // the service's tracks it won't stream here (item 669)
         if (al.Versions != null) answer["versions"] = VersionsJson(s, al);   // its album's versions, the main first (item 345)
         return await Send(ctx, answer);
     }

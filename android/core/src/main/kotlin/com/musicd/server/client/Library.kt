@@ -218,7 +218,9 @@ data class Album(
     val originalDate: String? = null,
     val versionYear: Int? = null,
     /** Two discs or more: a box set, its discs in order (item 659). */
-    val box: List<Disc> = emptyList()
+    val box: List<Disc> = emptyList(),
+    /** A streamed album's tracks its service doesn't stream here, listed greyed in their places (item 669). */
+    val unavailable: List<UnavailableTrack> = emptyList()
 ) {
     /** Set out as works: at least one of them named (an album with none is the plain list). */
     val classical: Boolean get() = works.any { it.title != null }
@@ -245,7 +247,8 @@ data class Album(
                 releaseDate = a.str("release_date"),
                 originalDate = a.str("original_date"),
                 versionYear = a.optInt("version_year", 0).takeIf { it > 0 },
-                box = j.optJSONArray("box").items(Disc::parse)
+                box = j.optJSONArray("box").items(Disc::parse),
+                unavailable = Unavailable.parse(j.optJSONArray("unavailable"))
             )
         }
     }

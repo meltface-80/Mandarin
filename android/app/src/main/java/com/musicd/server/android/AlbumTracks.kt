@@ -54,6 +54,8 @@ import com.musicd.server.client.ServerClient
 import com.musicd.server.client.Contract
 import com.musicd.server.client.Palette
 import com.musicd.server.client.Track
+import com.musicd.server.client.Unavailable
+import com.musicd.server.client.UnavailableTrack
 
 /** A track's "Disc 2" part, left out where the album says its discs itself. */
 private val DISC_PART = Regex("^Disc \\d+$")
@@ -74,6 +76,16 @@ private val DISC_PART = Regex("^Disc \\d+$")
 internal fun LazyListScope.albumTracks(a: Album, playingId: Long?, playing: Boolean, picks: List<Int>?, onPick: (Int) -> Unit, onPlay: (Int, String, String) -> Unit, head: Boolean = true,
                                        box: BoxView? = null, client: () -> ServerClient? = { null }) {
     if (head) tracksHead("Tracks")   // under a phone's Tracks tab, which says it, none (item 355)
+    // A streamed album's tracks its service doesn't stream here (item 669): said over the list, each greyed in its place.
+    Unavailable.note(a)?.let { note -> item { UnavailableNote(note) } }
+    if (box == null && a.unavailable.isNotEmpty()) {
+        var n = 0
+        for (r in Unavailable.rows(a)) when (r) {
+            is Unavailable.Plays -> { val i = r.index; val t = a.tracks[i]; n++; val shown = n; item { TrackRow(i, t, t.title, false, false, playingId, playing, picks, onPick, onPlay, shown) } }
+            is Unavailable.Gone -> { n++; val shown = n; item { UnavailableRow(r.track, shown) } }
+        }
+        return
+    }
     // A box set (item 659): each disc's tracks under its line, numbered from 1; a disc's page, its own alone.
     val split = box != null && box.only == null && BoxSet.inOrder(a)
     var last: Long? = null
@@ -82,6 +94,32 @@ internal fun LazyListScope.albumTracks(a: Album, playingId: Long?, playing: Bool
         val d = t.disc ?: 1L
         if (box != null && split && d != last) { last = d; box.discs.firstOrNull { it.n == d }?.let { disc -> item { DiscLine(a, disc, box, client) } } }
         item { TrackRow(i, t, t.title, false, box != null, playingId, playing, picks, onPick, onPlay, if (box != null) BoxSet.number(a, i) else i + 1) }
+    }
+}
+
+/** What the page says over the tracks where the service doesn't stream some or all of them (item 669). */
+@Composable
+private fun UnavailableNote(text: String) {
+    Text(text, Modifier.parity("album.unavailable-note").fillMaxWidth().padding(top = 4.dp, bottom = 10.dp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp)
+}
+
+/** A track the service doesn't stream here (item 669): numbered in its place, greyed, "Unavailable", as Qobuz's own app lists it; nothing to tap. */
+@Composable
+private fun UnavailableRow(t: UnavailableTrack, number: Int) {
+    val faint = paletteColor(Palette.TEXT_FAINT)
+    Column(Modifier.parity("album.track-unavailable").fillMaxWidth().graphicsLayer { alpha = 0.55f }) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 10.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("$number", Modifier.defaultMinSize(minWidth = 22.dp), color = faint, fontSize = 12.sp, lineHeight = 20.sp)
+            Column(Modifier.weight(1f)) {
+                Text(t.title, color = faint, fontSize = 14.sp, lineHeight = 19.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (t.artist.isNotEmpty()) Text(t.artist, Modifier.padding(top = 1.dp), color = faint, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Text("Unavailable", Modifier.clip(RoundedCornerShape(5.dp)).background(paletteColor(Palette.BG_ELEV_2)).padding(horizontal = 8.dp, vertical = 2.dp),
+                color = MaterialTheme.colorScheme.onSurface, fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.W600)
+            if (t.lengthText.isNotEmpty()) Text(t.lengthText, color = faint, fontSize = 13.sp, lineHeight = 20.sp)
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
     }
 }
 

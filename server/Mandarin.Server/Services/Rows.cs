@@ -390,10 +390,10 @@ internal abstract partial class Catalogue
         var rows = OwnAlbums(c).Where(r => !on || !kept.Contains(r.Key)).ToList();
         foreach (var r in rows)
         {
-            foreach (var t in new[] { "album_edits", "favourites", "listen_later", "track_edits" }) Run(c, $"DELETE FROM {t} WHERE key = $k", ("$k", r.Key));
+            ForgetRow(c, r.Key);   // its edits, marks and unavailable tracks (item 669)
             Run(c, "DELETE FROM albums WHERE id = $id AND key = $k", ("$id", (double)r.Id), ("$k", r.Key));
         }
-        if (!Connected()) Run(c, "DELETE FROM cache WHERE ns = $ns", ("$ns", NsKept));
+        if (!Connected()) ForgetKept(c);
         tx.Commit();
         return rows.Count;
     }
