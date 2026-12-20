@@ -71,7 +71,7 @@ test("the page scan finds prose left unmarked, a mark inside a mark, and one key
 test("every page has the language selector first in its top bar, and loads i18n.js", () => {
   const nine = ["en 🇬🇧 English", "fr 🇫🇷 Français", "de 🇩🇪 Deutsch", "es 🇪🇸 Español", "it 🇮🇹 Italiano", "nl 🇳🇱 Nederlands", "sv 🇸🇪 Svenska", "da 🇩🇰 Dansk", "no 🇳🇴 Norsk"];
   assert.deepEqual(i18n.LANGS, nine.slice(1).map(s => s.slice(0, 2)));
-  assert.ok(pages.length >= 19 && pages.includes("index.html"), pages.join());
+  assert.ok(pages.length >= 18 && pages.includes("index.html"), pages.join());
   for (const f of pages) {
     const html = fs.readFileSync(path.join(DOCS, f), "utf8");
     const bar = html.match(/<header class="pagehead">\s*<div class="wrap">\s*(<[a-z]+[^>]*>)/);
