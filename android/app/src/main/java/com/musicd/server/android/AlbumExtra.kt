@@ -40,6 +40,7 @@ import com.musicd.server.client.AlbumFile
 import com.musicd.server.client.Contract
 import com.musicd.server.client.Extra
 import com.musicd.server.client.LibraryClient
+import com.musicd.server.client.Palette
 import com.musicd.server.client.ServerClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
