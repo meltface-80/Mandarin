@@ -4,7 +4,7 @@ namespace Mandarin.Server;
 
 /// <summary>
 /// The parent genres the Genres screen lists (item 673): fifteen broad families, each with its own icon in the app, so
-/// "Thrash Metal", "Doom" and "Metal" are all Metal, and "Indie Rock" and "Shoegaze" are Alternative &amp; Indie. A genre
+/// "Thrash Metal", "Doom" and "Metal" are all Metal, and "Indie Rock" and "Shoegaze" are Alt. &amp; Indie (item 675: the short name, so its tile has room for its count). A genre
 /// goes to the first family whose words it has, in the order below, so the narrower family wins over the broader
 /// ("Folk Rock" is Folk, "Blues Rock" Rock, "Trip Hop" Electronic, "Pop/Rock" Rock). A genre no family claims
 /// ("Spoken Word", "Christmas") is in none and isn't counted. An album with genres in two families is in both.
@@ -17,7 +17,7 @@ public static partial class GenreParents
     /// <summary>The families in the order the screen lists them.</summary>
     public static readonly IReadOnlyList<Parent> All =
     [
-        new("rock", "Rock"), new("metal", "Metal"), new("alt", "Alternative & Indie"), new("pop", "Pop"), new("electronic", "Electronic"),
+        new("rock", "Rock"), new("metal", "Metal"), new("alt", "Alt. & Indie"), new("pop", "Pop"), new("electronic", "Electronic"),
         new("hiphop", "Hip-Hop"), new("soul", "R&B & Soul"), new("jazz", "Jazz"), new("blues", "Blues"), new("folk", "Folk"),
         new("country", "Country"), new("classical", "Classical"), new("reggae", "Reggae"), new("world", "World"), new("film", "Soundtracks"),
     ];

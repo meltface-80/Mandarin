@@ -39,7 +39,7 @@ public sealed class GenreParentsTests
         // In the screen's order, only those with albums, each with how many; "Both" in Jazz and Electronic both; Spoken Word in none.
         // The fixture library has two of its own: Album One (Rock) and Hi Res (Jazz).
         var parents = (await Get("filters/parents"))["parents"].Items().Select(p => (p.Str("key"), p.Str("title"), (int)(p.Num("count") ?? 0), p.Str("subtitle"))).ToList();
-        Assert.Equal([("rock", "Rock", 3, "3 albums"), ("metal", "Metal", 2, "2 albums"), ("alt", "Alternative & Indie", 1, "1 album"), ("pop", "Pop", 1, "1 album"),
+        Assert.Equal([("rock", "Rock", 3, "3 albums"), ("metal", "Metal", 2, "2 albums"), ("alt", "Alt. & Indie", 1, "1 album"), ("pop", "Pop", 1, "1 album"),
             ("electronic", "Electronic", 3, "3 albums"), ("hiphop", "Hip-Hop", 1, "1 album"), ("soul", "R&B & Soul", 1, "1 album"), ("jazz", "Jazz", 3, "3 albums"),
             ("blues", "Blues", 1, "1 album"), ("folk", "Folk", 1, "1 album"), ("country", "Country", 1, "1 album"), ("classical", "Classical", 1, "1 album"),
             ("reggae", "Reggae", 1, "1 album"), ("world", "World", 1, "1 album"), ("film", "Soundtracks", 1, "1 album")], parents);
