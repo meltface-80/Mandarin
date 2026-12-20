@@ -3,6 +3,7 @@ package com.musicd.server.android
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.musicd.server.client.AlbumSummary
@@ -17,6 +18,8 @@ import com.musicd.server.client.LibraryClient
 import com.musicd.server.client.LibraryView
 import com.musicd.server.client.Pick
 import com.musicd.server.client.ServerClient
+import com.musicd.server.client.ServiceBrowse
+import com.musicd.server.client.ServicePage
 import android.content.Context
 import android.content.Intent
 import kotlinx.coroutines.CoroutineScope
@@ -65,6 +68,8 @@ internal object HomeKept {
     val picks = mutableStateListOf<Pick>()
     /** The Artists icon's pictures (item 657): the first four of the Artists wall, in its order. */
     val artists = mutableStateListOf<String>()
+    /** Home's Qobuz and Tidal icons' pictures (item 658): each account's four newest favourites, by service. */
+    val serviceFavourites = mutableStateMapOf<String, List<String>>()
     val genres = mutableStateListOf<GenreCard>()
     var genresNote by mutableStateOf<String?>(null)
     /** A row of the last visit's failed, worth asking again (item 157: Home asks again — [AskAgain] — rather than keep "Couldn’t load."). */
@@ -92,7 +97,7 @@ internal object HomeKept {
     /** Everything kept forgotten, for the rows to be read afresh: the app gone offline, or back online (item 109). */
     fun reset() {
         rows.values.forEach { it.albums.clear(); it.note = null; it.at = 0 }
-        picks.clear(); artists.clear(); genres.clear(); genresNote = null; aotd = null
+        picks.clear(); artists.clear(); serviceFavourites.clear(); genres.clear(); genresNote = null; aotd = null
         phoneKeys.clear(); downloads.clear(); serverAlbums.clear()
         BookmarksKept.reset()
         SectionsKept.reset()
@@ -118,7 +123,7 @@ internal object HomeKept {
         // Read once the app's changes under way are made (an album just put on Listen later; item 85).
         scope.launch {
             ServerWrites.drained()
-            scope.launch { layout(lib) }
+            scope.launch { layout(lib); serviceFavourites(client) }
             scope.launch { refreshAotd(client) }
             if (!ttlFresh) scope.launch {
                 unplayedLoaded = false
@@ -223,6 +228,16 @@ internal object HomeKept {
         val got = withContext(Dispatchers.IO) { runCatching { lib.artistsWall(ArtistsWall.path(sort, 0, limit = HomeIcons.COVERS)).artists }.getOrNull() } ?: return
         val covers = HomeIcons.covers(got.map(ArtistsWall::art))
         if (covers != artists.toList()) { artists.clear(); artists.addAll(covers) }
+    }
+
+    /** Each signed-in service's icon on Home, its four newest favourites (item 658); kept as they were when the service can't say. */
+    private suspend fun serviceFavourites(client: ServerClient) {
+        for (s in listOf("qobuz", "tidal")) {
+            if (layout.none { it.id == s && on(it) }) continue
+            val got = withContext(Dispatchers.IO) { runCatching { ServicePage.parse(s, client.getJson(ServiceBrowse.tabPath(s, ServiceBrowse.FAVOURITES))).albums }.getOrNull() } ?: continue
+            val covers = HomeIcons.covers(got.map { it.image })
+            if (covers != serviceFavourites[s]) serviceFavourites[s] = covers
+        }
     }
 
     private suspend fun genres(lib: LibraryClient) {

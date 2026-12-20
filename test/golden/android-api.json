@@ -228,6 +228,16 @@
           "id": "genres",
           "on": true,
           "unavailable": null
+        },
+        {
+          "id": "qobuz",
+          "on": true,
+          "unavailable": "Sign in to Qobuz in Settings \u2192 Services"
+        },
+        {
+          "id": "tidal",
+          "on": true,
+          "unavailable": "Sign in to Tidal in Settings \u2192 Services"
         }
       ]
     }

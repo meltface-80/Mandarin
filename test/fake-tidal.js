@@ -48,6 +48,7 @@ class FakeTidal {
     this.user = user;
     this.art = art;
     this.favourites = new Set();
+    this.dates = new Map();     // album id -> when it was made a favourite (ISO), as favorites/albums' "created"
     this.favouriteTracks = new Set();
     this.subscription = { type: "HIFI_PLUS", highestSoundQuality: "HI_RES_LOSSLESS" };
     this.denyHires = false;            // an account Tidal gives CD to, whatever is asked
@@ -266,7 +267,7 @@ class FakeTidal {
           if (!this.featuredLists.some(l => l.path === m[1])) return json(404, { userMessage: "No such list" });
           return json(200, this.paged(this.albums.map(a => this.albumJson(a)), q));
         }
-        if (call === `users/${uid}/favorites/albums` && req.method === "GET") return json(200, this.paged([...this.favourites].map(id => find(id)).filter(Boolean).map(a => ({ created: "2026-01-01T00:00:00.000+0000", item: this.albumJson(a) })), q));
+        if (call === `users/${uid}/favorites/albums` && req.method === "GET") return json(200, this.paged([...this.favourites].map(id => find(id)).filter(Boolean).map(a => ({ created: this.dates.get(String(a.id)) || "2026-01-01T00:00:00.000+0000", item: this.albumJson(a) })), q));
         if (call === `users/${uid}/favorites/albums` && req.method === "POST") { for (const id of String(form.albumIds || "").split(",")) if (find(id)) this.favourites.add(String(id)); return json(200, {}); }
         if ((m = new RegExp(`^users/${uid}/favorites/albums/(\\d+)$`).exec(call)) && req.method === "DELETE") { this.favourites.delete(String(m[1])); return json(200, {}); }
         if (call === `users/${uid}/favorites/ids`) return json(200, { ALBUM: [...this.favourites], ARTIST: [], PLAYLIST: [], TRACK: [...this.favouriteTracks], VIDEO: [] });

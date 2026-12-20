@@ -31,28 +31,41 @@ object ServiceBrowse {
     /** The service's name as the browser shows it. */
     fun name(service: String) = if (service == "tidal") "Tidal" else "Qobuz"
 
-    /** The tabs the browser opens with: Qobuz's five; Tidal's New Releases, its own lists following when it says them ([lists]). */
-    fun tabs(service: String): List<ServiceTab> = if (service == "tidal") listOf(ServiceTab("new-releases", "New Releases", "new-releases"))
-        else listOf(ServiceTab("new-releases", "New Releases", "new-releases"), ServiceTab("best-sellers", "Best Sellers", "featured"), ServiceTab("most-streamed", "Most Streamed", "featured"),
+    /** The account's favourites, newest first (item 658): the tab after New Releases, and what Home's Qobuz and Tidal icons open. */
+    val FAVOURITES = ServiceTab("favourites", "Favourites", "favourites")
+
+    /** The tabs the browser opens with: Qobuz's New Releases, Favourites and its four lists; Tidal's New Releases and Favourites, its own lists following when it says them ([lists]). */
+    fun tabs(service: String): List<ServiceTab> = if (service == "tidal") listOf(ServiceTab("new-releases", "New Releases", "new-releases"), FAVOURITES)
+        else listOf(ServiceTab("new-releases", "New Releases", "new-releases"), FAVOURITES, ServiceTab("best-sellers", "Best Sellers", "featured"), ServiceTab("most-streamed", "Most Streamed", "featured"),
             ServiceTab("press-awards", "Press Awards", "featured"), ServiceTab("editor-picks", "Editor's Picks", "featured"))
 
-    /** Tidal's lists (/api/tidal/lists) after New Releases; none said, the tabs as they were. */
+    /** What a tab of [id] asks for: New Releases, the favourites, or one of the service's lists. */
+    fun kindOf(id: String): String = when (id) { "new-releases" -> "new-releases"; FAVOURITES.id -> "favourites"; else -> "featured" }
+
+    /** Tidal's lists (/api/tidal/lists) after New Releases and Favourites; none said, the tabs as they were. */
     fun lists(tabs: List<ServiceTab>, j: JSONObject): List<ServiceTab> {
         val a = j.optJSONArray("lists") ?: return tabs
         val more = (0 until a.length()).mapNotNull { a.optJSONObject(it) }.filter { it.optString("id").isNotEmpty() && it.optString("label").isNotEmpty() }
             .map { ServiceTab(it.optString("id"), it.optString("label"), "featured") }
-        return if (more.isEmpty()) tabs else listOf(tabs.first()) + more
+        return if (more.isEmpty()) tabs else tabs.filter { it.kind != "featured" } + more
     }
 
     /** The address a view asks: a tab's list, a search's page, an artist's page, from [offset]. */
-    fun tabPath(service: String, tab: ServiceTab) = if (tab.kind == "new-releases") "/api/$service/new-releases?days=30" else "/api/$service/featured?type=" + enc(tab.id)
+    fun tabPath(service: String, tab: ServiceTab) = when (tab.kind) {
+        "new-releases" -> "/api/$service/new-releases?days=30"
+        "favourites" -> "/api/$service/favourites"
+        else -> "/api/$service/featured?type=" + enc(tab.id)
+    }
     fun searchPath(service: String, q: String, offset: Int) = "/api/$service/search?q=" + enc(q) + "&offset=$offset"
     fun artistPath(service: String, artistId: String, offset: Int) = "/api/$service/artist-albums?artist_id=" + enc(artistId) + "&offset=$offset"
 
     /** What the status line says of a page: a tab's, a search's for [q], an artist's. */
-    fun tabStatus(tab: ServiceTab, p: ServicePage): String = if (tab.kind == "new-releases") {
-        if (p.albums.isNotEmpty()) "${p.albums.size} releases in the last ${p.days} days" else "No new releases found in the last ${p.days} days."
-    } else if (p.albums.isNotEmpty()) "${p.albums.size} albums" else "No albums found."
+    fun tabStatus(tab: ServiceTab, p: ServicePage): String = when {
+        tab.kind == "new-releases" -> if (p.albums.isNotEmpty()) "${p.albums.size} releases in the last ${p.days} days" else "No new releases found in the last ${p.days} days."
+        tab.kind == "favourites" -> if (p.albums.isNotEmpty()) "${p.albums.size} favourite albums, newest first" else "No favourite albums yet."
+        p.albums.isNotEmpty() -> "${p.albums.size} albums"
+        else -> "No albums found."
+    }
 
     fun searchStatus(q: String, p: ServicePage): String = when {
         p.albums.isNotEmpty() -> "${if (p.total > 0) p.total else p.albums.size} albums for “$q”"

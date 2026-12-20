@@ -8392,6 +8392,16 @@
       "id": "genres",
       "on": true,
       "unavailable": null
+     },
+     {
+      "id": "qobuz",
+      "on": true,
+      "unavailable": "Sign in to Qobuz in Settings → Services"
+     },
+     {
+      "id": "tidal",
+      "on": true,
+      "unavailable": "Sign in to Tidal in Settings → Services"
      }
     ]
    }
@@ -8474,6 +8484,16 @@
       "id": "genres",
       "on": true,
       "unavailable": null
+     },
+     {
+      "id": "qobuz",
+      "on": true,
+      "unavailable": "Sign in to Qobuz in Settings → Services"
+     },
+     {
+      "id": "tidal",
+      "on": true,
+      "unavailable": "Sign in to Tidal in Settings → Services"
      }
     ]
    }

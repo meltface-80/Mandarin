@@ -156,6 +156,8 @@ internal static partial class Library
             if (await ScanRoute(ctx)) return;
             // Qobuz's and Tidal's catalogue, read-only (v0.8.39, ServiceRoutes.cs).
             if (await ServiceRoute(ctx)) return;
+            // The account's favourites, the browsers' Favourites tab and Home's icons (item 658, ServiceFavouritesRoute.cs).
+            if (await ServiceFavourites(ctx)) return;
             // And their albums opened, favourited and cleaned up (v0.8.44, ServiceRoutes.cs), likewise.
             if (await ServiceWrite(ctx)) return;
             // And Settings → Services' state and switches, Update library now and the favourites' watch
