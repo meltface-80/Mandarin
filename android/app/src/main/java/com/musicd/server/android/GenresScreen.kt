@@ -43,7 +43,7 @@ import com.musicd.server.client.WallFilter
 
 /*
  * Genres (item 673, the owner's render): Home's Genres icon opens it. The parent genres only, the families the server
- * puts every genre in (GenreParents.cs: Rock, Metal, Alternative & Indie, Pop, … Soundtracks), those with albums, each a
+ * puts every genre in (GenreParents.cs: Rock, Metal, Alt. & Indie, Pop, … Soundtracks), those with albums, each a
  * tile in Settings' style: its own icon in brass in a square, its name and how many albums, three to a row (five on a
  * tablet held sideways), the whole of them on the screen at once. A tile opens random albums of its family, headed
  * with its name. Back to Home; the mini player and the row along the foot under it. The screens contract's `genres`.

@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 675 | Genres' Alternative & Indie tile named "Alt. & Indie": its name ran to two lines and pushed its album count out of the tile | `675-alt-indie-short` | In progress |
 | 673 | Genres as one screen in Settings' style (the owner's render): the parent genres only (Rock, Metal, Alternative & Indie, Pop, Electronic, Hip-Hop, R&B & Soul, Jazz, Blues, Folk, Country, Classical, Reggae, World, Soundtracks), each a tile with its own icon and how many albums | `673-parent-genres` | In progress |
 | 672 | Every album grid's albums as cards in Home's tiles' style: raised, framed, rounded, the cover inset, the title and artist under a hairline | `672-album-tile-cards` | Ready to test |
 | 671 | History in Recently played: the side menu's History gone (item 670), Home's Recently played opens the Listening History screen with its search and sort | `671-history-in-recently-played` | Open |
