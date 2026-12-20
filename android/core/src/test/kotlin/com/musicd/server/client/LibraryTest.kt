@@ -126,33 +126,22 @@ class LibraryTest {
         assertFalse(sp.picks[0].added)
         assertEquals("3001", sp.picks[0].albumId)
         assertEquals("qobuz", sp.picks[0].service)
-        assertEquals(listOf("Jazz", "Rock"), client.genres().map { it.title })
-        assertEquals("1 album", client.genres()[0].subtitle)
-        val groups = client.genreGroups()
-        assertNull("the C# server's are flat", groups.parent)
-        assertEquals(listOf("Rock"), groups.rockmetal.map { it.title })
-        assertEquals(listOf("Jazz", "Rock"), client.genreCards().map { it.label })
-        assertEquals(WallFilter("genre", "Rock"), client.genreCards()[1].filter())
+        // The Genres screen's families (item 673), in its order: Rock before Jazz, each with its count.
+        assertEquals(listOf("rock" to "Rock", "jazz" to "Jazz"), client.parentGenres().map { it.key to it.title })
+        assertEquals("1 album", client.parentGenres()[0].subtitle)
+        assertEquals(1, client.parentGenres()[1].count)
         assertTrue(client.favourites().albums.isEmpty()); assertTrue(client.listenLater().albums.isEmpty())
         assertEquals("Album One", client.pickUnheard().album.title)
     }
 
-    @Test fun `the genre cards as the page builds them, the groups first, the parent left out, twelve at most and even`() {
-        val genres = (1..15).map { Genre("Genre $it", "", 20 - it) } + Genre("Pop/Rock", "", 1)
-        val groups = GenreGroups("Pop/Rock", listOf(GenreSub("Synth-pop", 3)), listOf(GenreSub("Metal", 9), GenreSub("Punk", 1)))
-        val cards = GenreCard.build(genres, groups)
-        assertEquals(12, cards.size)
-        assertEquals(listOf("Rock/Metal", "Pop", "Genre 1"), cards.take(3).map { it.label })
-        assertEquals(WallFilter("genre", "Synth-pop", "Pop/Rock", "Pop"), cards[1].filter())
-        assertEquals("Pop", cards[1].filter().title)
-        assertEquals("&filter_type=genre&filter_value=Synth-pop&filter_parent=Pop%2FRock", cards[1].filter().query())
-        assertEquals(cards[1].filter(), WallFilter.parse(WallFilter.routeQuery(cards[1].filter())))
-        // The commoner sub-genre the likelier: Metal nine times in ten.
-        assertEquals("Metal", cards[0].filter(kotlin.random.Random(1)).value)
-        assertEquals(listOf("Rock/Metal", "Pop", "Genre 1", "Genre 2"), GenreCard.build(genres.take(3), groups).map { it.label })
-        // An odd count loses its last; the parent alone (no groups) is a card of its own.
-        assertEquals(listOf("Genre 1", "Genre 2"), GenreCard.build(genres.take(3), GenreGroups(null, emptyList(), emptyList())).map { it.label })
-        assertEquals(listOf("Genre 1", "Pop/Rock"), GenreCard.build(listOf(genres[0], genres[15]), GenreGroups(null, emptyList(), emptyList())).map { it.label })
+    @Test fun `a family's tap opens its wall, headed with its name, the route carrying it there and back`() {
+        val rock = ParentGenre("rock", "Rock", 3, "3 albums")
+        assertEquals(WallFilter("parent", "rock", null, "Rock"), rock.filter())
+        assertEquals("Rock", rock.filter().title)
+        assertEquals("&filter_type=parent&filter_value=rock", rock.filter().query())
+        assertEquals(rock.filter(), WallFilter.parse(WallFilter.routeQuery(rock.filter())))
+        // A family the server sent without a key isn't one.
+        assertEquals(listOf("metal"), ParentGenre.list(org.json.JSONObject("""{"parents":[{"key":"metal","title":"Metal","count":2},{"title":"?"}]}""")).map { it.key })
         assertNull(WallFilter.parse(""))
     }
 
@@ -187,7 +176,7 @@ class LibraryTest {
     @Test fun `every answer recorded is one the client asks for`() {
         client.albums(); client.album(client.albums().albums.first { it.title == "Album One" }.offset); client.artists()
         client.artistAlbums("Artist A"); client.search("album"); client.homeRows(); client.recentlyPlayed(); client.notPlayed(); client.albumOfTheDay()
-        client.smartPicks(); client.genreCards(); client.favourites(); client.listenLater(); client.pickUnheard()
+        client.smartPicks(); client.parentGenres(); client.favourites(); client.listenLater(); client.pickUnheard()
         client.picksWhy(); client.picksTune(); client.timeMachine(); client.timeMachineSettings()
         val recorded = golden.keySet().map { golden.getJSONObject(it).getString("path") }.toSet()
         assertEquals(recorded, asked.toSet())

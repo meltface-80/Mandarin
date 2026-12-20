@@ -230,7 +230,7 @@ internal static partial class Library
         // parseFilter: a genre, tag or decade, and its value.
         var ftype = Names.JsTrim(Q(ctx, "filter_type") ?? "");
         var fvalue = Names.JsTrim(Q(ctx, "filter_value") ?? "");
-        bool filtered = ftype.Length > 0 && fvalue.Length > 0 && ftype is "genre" or "tag" or "decade";
+        bool filtered = ftype.Length > 0 && fvalue.Length > 0 && ftype is "genre" or "tag" or "decade" or "parent";
         long? seed = Q(ctx, "seed") is { } sq ? PInt(sq) : null;
         // Unfiltered and with no seed of its own: the one set Home's row, the wall and Android Auto share (item 537).
         if (seed == null && !filtered) seed = RandomSet.Seed(RandomSet.Asked(Q(ctx, "refresh")));
@@ -238,7 +238,8 @@ internal static partial class Library
         if (filtered)
         {
             var v = Names.Fold(ftype == "genre" ? GenreNames.English(fvalue) : fvalue);
-            if (ftype == "genre") pool = s.Shown.Where(al => al.Genres.Any(g => Names.Fold(g) == v)).ToList();
+            if (ftype == "parent") pool = s.Shown.Where(al => GenreParents.Has(al.Genres, fvalue)).ToList();   // a family (item 673)
+            else if (ftype == "genre") pool = s.Shown.Where(al => al.Genres.Any(g => Names.Fold(g) == v)).ToList();
             else if (ftype == "decade")
             {
                 var dd = PInt(fvalue);

@@ -24,7 +24,7 @@ internal static partial class Library
     private static readonly HashSet<string> Keepable = new(StringComparer.Ordinal)
     {
         "/api/library/albums", "/api/library/facets", "/api/artists", "/api/artist-albums",
-        "/api/filters/genres", "/api/filters/decades", "/api/home/genre-groups", "/api/favourites", "/api/listen-later",
+        "/api/filters/genres", "/api/filters/parents", "/api/filters/decades", "/api/home/genre-groups", "/api/favourites", "/api/listen-later",
     };
     private const int KeptMost = 64;
 

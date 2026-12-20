@@ -6,7 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
-| 673 | Genres as one screen in Settings' style (the owner's render): the parent genres only (Rock, Metal, Alternative & Indie, Pop, Electronic, Hip-Hop, R&B & Soul, Jazz, Blues, Folk, Country, Classical, Reggae, World, Soundtracks), each a tile with its own icon and how many albums | `673-parent-genres` | Open |
+| 673 | Genres as one screen in Settings' style (the owner's render): the parent genres only (Rock, Metal, Alternative & Indie, Pop, Electronic, Hip-Hop, R&B & Soul, Jazz, Blues, Folk, Country, Classical, Reggae, World, Soundtracks), each a tile with its own icon and how many albums | `673-parent-genres` | In progress |
 | 672 | Every album grid's albums as cards in Home's tiles' style: raised, framed, rounded, the cover inset, the title and artist under a hairline | `672-album-tile-cards` | Ready to test |
 | 671 | History in Recently played: the side menu's History gone (item 670), Home's Recently played opens the Listening History screen with its search and sort | `671-history-in-recently-played` | Open |
 | 670 | Settings as one screen, three tiles to a row with nothing to scroll (the owner's render): the side menu and Setup folded into it (power, Offline, Rescan, Export, Pitchfork with Settings' and Setup's pages); Listen later, History, Bookmarks, Qobuz and Tidal left to Home; the row's Menu becomes Settings | `670-settings-grid` | Ready to test |

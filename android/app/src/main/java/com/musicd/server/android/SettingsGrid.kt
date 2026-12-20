@@ -181,9 +181,9 @@ private fun Tile(tile: SettingsRow, modifier: Modifier, onTap: () -> Unit) {
     }
 }
 
-/** A tile's icon: brass, in a square of the lighter ground [size] across. */
+/** A tile's icon (Settings', and the Genres screen's, item 673): brass, in a square of the lighter ground [size] across. */
 @Composable
-private fun TileSymbol(icon: Int, size: Int) {
+internal fun TileSymbol(icon: Int, size: Int) {
     Box(Modifier.size(size.dp).clip(RoundedCornerShape((size / 5).dp)).background(paletteColor(Palette.BG_ELEV_2)), contentAlignment = Alignment.Center) {
         Icon(painterResource(icon), contentDescription = null, tint = paletteColor(Palette.ACCENT), modifier = Modifier.size((size / 2).dp))
     }
