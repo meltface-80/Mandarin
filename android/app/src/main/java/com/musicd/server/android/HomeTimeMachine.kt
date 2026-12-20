@@ -4,16 +4,13 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -53,8 +50,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /*
- * Audio Time Machine on Home (bug list item 611; the page's time-machine.js, style.css .tm-tiles): the strip under the
- * greeting is two rows of three small tiles, Album of the day at its right edge. Random Album is the first tile (its
+ * Audio Time Machine on Home (bug list item 611; the page's time-machine.js, style.css .tm-tiles): the small tiles under
+ * the greeting share one Home tile's place, two to a row in three rows, Album of the day the next (item 677, HomeToday.kt). Random Album is the first tile (its
  * switch in Settings → Home Screen); after it the owner's Time Machine tiles in their order (Settings → Audio Time
  * Machine). Each tile Random Album's dashed brass sleeve, its drawing and name in brass. On This Day's tap asks the
  * server for an album by its rule (TimeMachineRoutes.cs), offered as Random Album's is, with why it was chosen; the
@@ -83,36 +80,31 @@ internal object TmKept {
 private val ICONS = mapOf("otd" to R.drawable.tm_otd, "turning" to R.drawable.tm_turning, "drift" to R.drawable.tm_drift, "ago" to R.drawable.tm_ago, "spin" to R.drawable.tm_spin)
 
 /**
- * The strip ([random]: Random Album's tile on; [tiles]: the Time Machine's switched on; [busy]: the tile asking now),
- * 14 in from the screen's edges: the tiles in rows of three, 8 apart, as wide as the room beside today's album allows and
- * 480 at most, each row half the cover's height less the gap; [aotd] at the right edge, 144 wide (by the tile size), 12 on.
+ * The tiles ([random]: Random Album's tile on; [tiles]: the Time Machine's switched on; [busy]: the tile asking now) two
+ * to a row in three rows, 8 apart, sharing [modifier]'s room: a Home tile's (item 677, HomeToday.kt).
  */
 @Composable
-internal fun TimeMachineStrip(prefs: WallPrefs, spin: DiscSpin, random: Boolean, tiles: List<TmTile>, busy: String?, onRandom: () -> Unit, onTile: (TmTile) -> Unit,
-                              aotd: (@Composable () -> Unit)?) {
-    val cover = (144 * prefs.tile).dp
+internal fun TimeMachineGrid(prefs: WallPrefs, spin: DiscSpin, random: Boolean, tiles: List<TmTile>, busy: String?, onRandom: () -> Unit, onTile: (TmTile) -> Unit,
+                             modifier: Modifier) {
     val cells = (if (random) listOf<TmTile?>(null) else emptyList()) + tiles
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
-        val room = maxWidth - (if (aotd != null) cover + 12.dp else 0.dp)
-        val gridW = if (room > 480.dp) 480.dp else room
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-            if (cells.isNotEmpty()) Column(Modifier.width(gridW), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (r in cells.indices step 3) Row(Modifier.fillMaxWidth().height((cover - 8.dp) / 2), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (i in r until r + 3) {
-                        val cell = Modifier.weight(1f).fillMaxHeight()
-                        val t = cells.getOrNull(i)
-                        when {
-                            i >= cells.size -> Spacer(cell)
-                            t == null -> RandomAlbumTile(prefs, spin, cell, onRandom)
-                            else -> TmTileView(t, prefs, busy == t.id, cell) { onTile(t) }
-                        }
-                    }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (r in 0 until TM_ROWS) Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (i in r * TM_COLS until (r + 1) * TM_COLS) {
+                val cell = Modifier.weight(1f).fillMaxHeight()
+                val t = cells.getOrNull(i)
+                when {
+                    i >= cells.size -> Spacer(cell)
+                    t == null -> RandomAlbumTile(prefs, spin, cell, onRandom)
+                    else -> TmTileView(t, prefs, busy == t.id, cell) { onTile(t) }
                 }
             }
-            if (aotd != null) { Spacer(Modifier.weight(1f)); Box(Modifier.width(cover)) { aotd() } }
         }
     }
 }
+
+/** Two to a row, three rows: Random Album and the five Time Machine tiles at most. */
+private const val TM_COLS = 2
+private const val TM_ROWS = 3
 
 /** A tile's sleeve (.tm-tile): the raised ground, a dashed brass edge 10 round; dim while it asks ([dim]). */
 private fun Modifier.sleeve(dim: Boolean): Modifier {
