@@ -6,9 +6,9 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
-| 665 | An album page's tabs cut off at both ends on a phone ("CKS … EXTR"): the row takes the page's whole width, Tracks to Extra shown whole | `665-album-tabs-width` | In progress |
-| 664 | An album's date: the original release under its cover, whichever version is shown; a version's re-release or remaster year in () after the album's name; local and streamed albums alike | `664-original-release-date` | Open |
 | 666 | Home's icons as cards (a raised, framed card each, its covers inset, its name under a hairline); a Qobuz or Tidal section added to Home named with its service ("Qobuz Favourites") | `666-home-tile-cards` | In progress |
+| 665 | An album page's tabs cut off at both ends on a phone ("CKS … EXTR"): the row takes the page's whole width, Tracks to Extra shown whole | `665-album-tabs-width` | Ready to test |
+| 664 | An album's date: the original release under its cover, whichever version is shown; a version's re-release or remaster year in () after the album's name; local and streamed albums alike | `664-original-release-date` | Open |
 | 663 | The share card's review: a switch in UI Settings, beside Genres on the share card, kept on the server so both apps draw the same card | `663-share-card-review` | In progress |
 | 662 | Extra on an album's page, as Rouen has it: every picture and PDF in its folders, a tab (a button on a tablet held sideways) and a viewer; what box sets (item 659) show a disc's scans with | `662-album-extra` | Ready to test |
 | 661 | SQ-tool removed: its page, its server side, the Python tool and its Settings row (the owner's call with item 652: no page for Mandarin) | `661-remove-sq-tool` | Ready to test |
