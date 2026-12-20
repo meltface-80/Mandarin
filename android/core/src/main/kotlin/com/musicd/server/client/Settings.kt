@@ -23,6 +23,28 @@ object SettingsLists {
         SettingsRow("smartpicks", "Smart Picks"), SettingsRow("timemachine", "Audio Time Machine"), SettingsRow("pitchfork", "Pitchfork"),
         SettingsRow("downloads", "Downloads"), SettingsRow("away", "Away from home"), SettingsRow("system", "Updates"))
 
+    /**
+     * The tiles in the owner's order (item 674, a long press and a drag): the panes [saved] names first, in its order,
+     * then any tile it doesn't name (one new since it was saved) where [tiles] has it; a pane no longer a tile is passed over.
+     */
+    fun ordered(saved: List<String>, tiles: List<SettingsRow> = TILES): List<SettingsRow> {
+        val byPane = tiles.associateBy { it.pane }
+        val first = saved.distinct().mapNotNull { byPane[it] }
+        return first + tiles.filter { it !in first }
+    }
+
+    /** [list] with the one at [from] dropped at [to], those between moving along one to make room. */
+    fun <T> moved(list: List<T>, from: Int, to: Int): List<T> {
+        if (from !in list.indices || to !in list.indices || from == to) return list
+        val out = list.toMutableList()
+        out.add(to, out.removeAt(from))
+        return out
+    }
+
+    /** An order as the phone keeps it ("account,folders,…"), and back. */
+    fun orderText(order: List<SettingsRow>): String = order.joinToString(",") { it.pane }
+    fun orderOf(text: String?): List<String> = text.orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }
+
     /** The tiles that do something rather than open a page of Settings. */
     val ACTIONS = setOf("export", "pitchfork")
 
