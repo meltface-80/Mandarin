@@ -214,6 +214,9 @@ data class Album(
     val versions: List<AlbumVersion> = emptyList(),
     /** Its release date where its page carries one ("2011-09-30"): the phone's own album's, from its tags (item 541). */
     val releaseDate: String? = null,
+    /** Its original release, whichever version is shown ("1959-08-17", or "1959"), and this version's own year where it differs (item 664). */
+    val originalDate: String? = null,
+    val versionYear: Int? = null,
     /** Two discs or more: a box set, its discs in order (item 659). */
     val box: List<Disc> = emptyList()
 ) {
@@ -240,6 +243,8 @@ data class Album(
                 performers = a.optJSONArray("performers").strings(),
                 versions = AlbumVersion.list(j.optJSONArray("versions")),
                 releaseDate = a.str("release_date"),
+                originalDate = a.str("original_date"),
+                versionYear = a.optInt("version_year", 0).takeIf { it > 0 },
                 box = j.optJSONArray("box").items(Disc::parse)
             )
         }

@@ -57,6 +57,7 @@ import com.musicd.server.client.Album
 import com.musicd.server.client.AlbumExtras
 import com.musicd.server.client.GenreShort
 import com.musicd.server.client.albumDate
+import com.musicd.server.client.albumTitle
 import com.musicd.server.client.AlbumVersion
 import com.musicd.server.client.CatalogueVersion
 import com.musicd.server.client.ArtistAct
@@ -117,7 +118,7 @@ internal fun PhoneHead(a: Album, cover: ImageBitmap?, width: Dp, extras: AlbumEx
     Column(Modifier.fillMaxWidth()) {
         CentredCover(cover, a, width, badges)
         CentredFacts(a, extras)
-        Text(a.album.baseTitle ?: a.album.title, Modifier.parity("album.title").fillMaxWidth().padding(top = 10.dp), fontFamily = youngSerif, fontSize = 30.sp, lineHeight = 34.sp,
+        Text(albumTitle(a), Modifier.parity("album.title").fillMaxWidth().padding(top = 10.dp), fontFamily = youngSerif, fontSize = 30.sp, lineHeight = 34.sp,
             color = paletteColor(Palette.MODAL_TEXT), maxLines = 3, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
         if (a.composers.isNotEmpty()) ComposerLines(a, onPage)
         else Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.Center) {
