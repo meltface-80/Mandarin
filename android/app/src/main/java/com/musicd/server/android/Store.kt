@@ -113,6 +113,10 @@ object Store {
     fun offlineMode(context: Context): Boolean = prefs(context).getBoolean("offline_mode", false)
     fun setOfflineMode(context: Context, on: Boolean) { prefs(context).edit().putBoolean("offline_mode", on).apply() }
 
+    /** Settings' tiles in the owner's order (item 674, core SettingsLists.orderText), null until rearranged. */
+    fun settingsOrder(context: Context): String? = prefs(context).getString("settings_order", null)
+    fun setSettingsOrder(context: Context, order: String) { prefs(context).edit().putString("settings_order", order).apply() }
+
     /** The side menu as last seen (core Menu.keep, item 122), for it to open the same. */
     fun menuKept(context: Context): String? = prefs(context).getString("menu_kept", null)
     fun setMenuKept(context: Context, kept: String) { prefs(context).edit().putString("menu_kept", kept).apply() }

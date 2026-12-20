@@ -2,11 +2,14 @@ package com.musicd.server.android
 
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -54,6 +58,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.setValue
 
 /*
@@ -108,6 +113,9 @@ internal fun SettingsHome(client: () -> ServerClient?, onClose: () -> Unit, open
     }
     val config = LocalConfiguration.current
     val columns = SettingsLists.columns(config.screenWidthDp, config.screenHeightDp)
+    // The tiles in the owner's order, rearranged by a long press (item 674); Back while they wobble leaves them as kept.
+    val arrange = remember { Arrange(context) }
+    BackHandler(enabled = arrange.editing) { arrange.cancel() }
     Box(Modifier.fillMaxSize().background(paletteColor(Palette.BG)).systemBarsPadding()) {
         Column(Modifier.fillMaxSize()) {
             Column(Modifier.weight(1f).padding(start = 16.dp, top = 12.dp, end = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -118,14 +126,14 @@ internal fun SettingsHome(client: () -> ServerClient?, onClose: () -> Unit, open
                     }
                     Text("Settings", Modifier.parity("settings.heading").weight(1f), color = paletteColor(Palette.TEXT), fontFamily = youngSerif, fontSize = 24.sp, lineHeight = 32.sp,
                         letterSpacing = 0.01.em, maxLines = 1)
-                    PowerButton(power) { power = !power }
+                    if (arrange.editing) ArrangeOk { arrange.done() } else PowerButton(power) { power = !power }
                 }
                 OfflineRow(offline) {
                     offline = !offline
                     (context as? MainActivity)?.let { switchOffline(it, offline, scope) }
                 }
                 RescanStrip(sub) { if (!offlineSays(context, "rescan")) rescan(context, client, settingsWork) }
-                TileGrid(SettingsLists.TILES, columns, Modifier.weight(1f), tap)
+                TileGrid(arrange, columns, Modifier.weight(1f), tap)
                 Foot(version)
             }
             TouchNav("settings", onTap = onNav)
@@ -157,23 +165,28 @@ private fun RescanStrip(sub: String, onRescan: () -> Unit) {
 
 /** The tiles, [columns] to a row, the rows sharing the height left so the whole of Settings is on the screen at once. */
 @Composable
-private fun TileGrid(tiles: List<SettingsRow>, columns: Int, modifier: Modifier, onTap: (String) -> Unit) {
+private fun TileGrid(arrange: Arrange, columns: Int, modifier: Modifier, onTap: (String) -> Unit) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        for (row in tiles.chunked(columns)) {
+        for ((r, row) in arrange.order.toList().chunked(columns).withIndex()) {
             Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                for (tile in row) Tile(tile, Modifier.weight(1f).fillMaxHeight()) { onTap(tile.pane) }
+                for ((c, tile) in row.withIndex()) key(tile.pane) {
+                    Tile(tile, Modifier.weight(1f).fillMaxHeight().arranged(arrange, tile, r * columns + c)
+                        .then(if (!arrange.editing) Modifier else Modifier.parity("settings.move", Contract.label("settings.move", 0, tile.title)).pointerInput(tile.pane) { dragTile(arrange, tile.pane) }),
+                        arrange.editing, arrange::start) { onTap(tile.pane) }
+                }
                 repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
 }
 
-/** A tile (Home's card, item 666): on the raised ground in a hairline frame, rounded, its brass icon in its own square over its name. */
+/** A tile (Home's card, item 666; a long press starts the rearranging, item 674): on the raised ground in a hairline frame, rounded, its brass icon in its own square over its name. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Tile(tile: SettingsRow, modifier: Modifier, onTap: () -> Unit) {
+private fun Tile(tile: SettingsRow, modifier: Modifier, editing: Boolean, onLongPress: () -> Unit, onTap: () -> Unit) {
     val card = RoundedCornerShape(12.dp)
     Column(modifier.parity("settings.item", Contract.label("settings.item", 0, tile.title)).clip(card).background(paletteColor(Palette.BG_ELEV))
-        .border(1.dp, paletteColor(Palette.BORDER), card).clickable(onClick = onTap).padding(6.dp),
+        .border(1.dp, paletteColor(Palette.BORDER), card).combinedClickable(enabled = !editing, onLongClick = onLongPress, onClick = onTap).padding(6.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
         TileSymbol(TILE_ICONS[tile.pane] ?: R.drawable.st_ui, 46)
         Text(tile.title, color = paletteColor(Palette.TEXT), fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.W600, textAlign = TextAlign.Center, maxLines = 2,
