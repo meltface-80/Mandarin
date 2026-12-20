@@ -6,7 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
-| 666 | Home's icons as cards (a raised, framed card each, its covers inset, its name under a hairline); a Qobuz or Tidal section added to Home named with its service ("Qobuz Favourites") | `666-home-tile-cards` | In progress |
+| 666 | Home's icons as cards (a raised, framed card each, its covers inset, its name under a hairline); a Qobuz or Tidal section added to Home named with its service ("Qobuz Favourites") | `666-home-tile-cards` | Ready to test |
 | 665 | An album page's tabs cut off at both ends on a phone ("CKS … EXTR"): the row takes the page's whole width, Tracks to Extra shown whole | `665-album-tabs-width` | Ready to test |
 | 664 | An album's date: the original release under its cover, whichever version is shown; a version's re-release or remaster year in () after the album's name; local and streamed albums alike | `664-original-release-date` | Ready to test |
 | 663 | The share card's review: a switch in UI Settings, beside Genres on the share card, kept on the server so both apps draw the same card | `663-share-card-review` | Ready to test |
@@ -17,7 +17,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 | 658 | Qobuz and Tidal as Home icons, like the others, each showing its newest favourites, and a link to the service's Favourites in its browser | `658-service-home-icons` | Ready to test |
 | 657 | Home as a grid of icons, the carousels retired: each row an icon showing its first four albums 2×2 (Library's following its sort, Genres' with a genres symbol, Artists one of its own); 2 columns on a phone in portrait, 3 on a tablet in portrait, 5 in landscape; Settings → Home Screen's order from top to bottom read left to right; the Audio Time Machine and Album of the day as they are | `657-home-icon-grid` | Ready to test |
 | 656 | The bottom bar: the side menu, Home and Search only (Library and Artists move to Home's icons) | `656-bottom-bar` | Ready to test |
-| 655 | The app finds its server by itself: no address or port to type (the server's answer to a broadcast, else the phone's network asked), connecting by itself to the one it finds, and finding it again where the router gives it another address | `655-server-auto-detect` | In progress |
+| 655 | The app finds its server by itself: no address or port to type (the server's answer to a broadcast, else the phone's network asked), connecting by itself to the one it finds, and finding it again where the router gives it another address | `655-server-auto-detect` | Ready to test |
 | 654 | Waveforms removed, and the code that makes them | `654-remove-waveforms` | Ready to test |
 | 653 | Shelf and the wall display removed, server and app | `653-remove-shelf-wall` | Ready to test |
 | 652 | No page: Mandarin is used from its Android app alone. The server serves no page (a browser at its address is told to use the app); the page's files, the parts of the server that served them, and their tests and gates are gone | `652-no-web-page` | Ready to test |
