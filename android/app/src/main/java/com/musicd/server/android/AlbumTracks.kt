@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -50,6 +49,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.musicd.server.client.Album
+import com.musicd.server.client.BoxSet
+import com.musicd.server.client.ServerClient
 import com.musicd.server.client.Contract
 import com.musicd.server.client.Palette
 import com.musicd.server.client.Track
@@ -70,9 +71,18 @@ private val DISC_PART = Regex("^Disc \\d+$")
  * row or the circle picks or unpicks it. A classical album's list is
  * AlbumWorks.kt's, which draws its movements with [TrackRow] too.
  */
-internal fun LazyListScope.albumTracks(a: Album, playingId: Long?, playing: Boolean, picks: List<Int>?, onPick: (Int) -> Unit, onPlay: (Int, String, String) -> Unit, head: Boolean = true) {
+internal fun LazyListScope.albumTracks(a: Album, playingId: Long?, playing: Boolean, picks: List<Int>?, onPick: (Int) -> Unit, onPlay: (Int, String, String) -> Unit, head: Boolean = true,
+                                       box: BoxView? = null, client: () -> ServerClient? = { null }) {
     if (head) tracksHead("Tracks")   // under a phone's Tracks tab, which says it, none (item 355)
-    itemsIndexed(a.tracks) { i, t -> TrackRow(i, t, t.title, false, false, playingId, playing, picks, onPick, onPlay) }
+    // A box set (item 659): each disc's tracks under its line, numbered from 1; a disc's page, its own alone.
+    val split = box != null && box.only == null && BoxSet.inOrder(a)
+    var last: Long? = null
+    for (i in box?.only?.let { BoxSet.indices(a, it.n) } ?: a.tracks.indices.toList()) {
+        val t = a.tracks[i]
+        val d = t.disc ?: 1L
+        if (box != null && split && d != last) { last = d; box.discs.firstOrNull { it.n == d }?.let { disc -> item { DiscLine(a, disc, box, client) } } }
+        item { TrackRow(i, t, t.title, false, box != null, playingId, playing, picks, onPick, onPlay, if (box != null) BoxSet.number(a, i) else i + 1) }
+    }
 }
 
 /** The list's head, tracked out over its hairlines: "Tracks", or "Works" for a classical album. */
@@ -93,7 +103,8 @@ internal fun LazyListScope.tracksHead(text: String) {
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun TrackRow(i: Int, t: Track, title: String, movement: Boolean, noDisc: Boolean, playingId: Long?, playing: Boolean, picks: List<Int>?, onPick: (Int) -> Unit, onPlay: (Int, String, String) -> Unit) {
+internal fun TrackRow(i: Int, t: Track, title: String, movement: Boolean, noDisc: Boolean, playingId: Long?, playing: Boolean, picks: List<Int>?, onPick: (Int) -> Unit, onPlay: (Int, String, String) -> Unit,
+                      number: Int = i + 1) {
     var open by remember(t.id) { mutableStateOf(false) }
     val white = paletteColor(Palette.MODAL_TEXT)
     val dim = MaterialTheme.colorScheme.onSurfaceVariant
@@ -110,7 +121,7 @@ internal fun TrackRow(i: Int, t: Track, title: String, movement: Boolean, noDisc
             // The number's box is 22 wide at least (the page's min-width), its figures measured as drawn.
             var numberWidth by remember { mutableIntStateOf(0) }
             Box(Modifier.defaultMinSize(minWidth = 22.dp).height(20.dp)) {
-                Text("${i + 1}", color = paletteColor(Palette.TEXT_FAINT), fontSize = 12.sp, lineHeight = 20.sp, onTextLayout = { numberWidth = it.size.width })
+                Text("$number", color = paletteColor(Palette.TEXT_FAINT), fontSize = 12.sp, lineHeight = 20.sp, onTextLayout = { numberWidth = it.size.width })
                 // The disc on the track playing, in the middle of the room between the number's last figure and the name (the box's
                 // end and the row's 12 gap after it), on the name's line, as the page's (nowdisc.js, item 50): from the box's end
                 // half the room past it, less half the box's spare width.

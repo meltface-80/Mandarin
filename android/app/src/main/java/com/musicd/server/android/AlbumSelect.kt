@@ -81,8 +81,8 @@ internal fun SelectMenu(picks: List<Int>, onAct: (String) -> Unit, modifier: Mod
  * behind it; Play next goes last to first, each straight after the track
  * playing, so they end in order. What came of it, as the page says it.
  */
-internal fun playPicks(c: ServerClient, a: Album, picks: List<Int>, zoneId: String, kind: String): String {
-    var order = picks.sorted()
+internal fun playPicks(c: ServerClient, a: Album, picks: List<Int>, zoneId: String, kind: String, ordered: Boolean = true): String {
+    var order = if (ordered) picks.sorted() else picks
     if (kind == "play_next") order = order.reversed()
     var queued = 0; var failed = 0; var firstError = ""
     order.forEachIndexed { i, t ->

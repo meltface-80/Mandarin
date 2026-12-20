@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.musicd.server.client.Album
+import com.musicd.server.client.BoxSet
 import com.musicd.server.client.Contract
 import com.musicd.server.client.Movement
 import com.musicd.server.client.NowPlayingView
@@ -55,23 +56,31 @@ import org.json.JSONObject
  * ([onPlayWork]: the work, how it is played and what to say of it).
  */
 internal fun LazyListScope.albumWorks(a: Album, playingId: Long?, playing: Boolean, picks: List<Int>?, onPick: (Int) -> Unit,
-                                      onPlay: (Int, String, String) -> Unit, onPlayWork: (Work, String, String) -> Unit) {
+                                      onPlay: (Int, String, String) -> Unit, onPlayWork: (Work, String, String) -> Unit,
+                                      box: BoxView? = null, client: () -> ServerClient? = { null }) {
     tracksHead("Works")
+    // A box set (item 659): each disc's works under its line, its tracks numbered from 1; a disc's page, its own alone.
+    fun no(i: Int) = if (box != null) BoxSet.number(a, i) else i + 1
+    val mine = box?.only?.let { BoxSet.indices(a, it.n).toSet() }
     val discs = a.works.mapNotNull { it.disc }.distinct().size > 1
     val several = a.works.mapNotNull { it.composer }.distinct().size > 1
     var disc: Long? = null
     for (w in a.works) {
         val d = w.disc
-        if (discs && d != null && d != disc) { disc = d; item { DiscHead(d) } }
-        val movements = w.movements.filter { it.track in a.tracks.indices }
+        if (mine == null && discs && d != null && d != disc) {
+            disc = d
+            val line = box?.discs?.firstOrNull { it.n == d }
+            if (line != null && box != null) item { DiscLine(a, line, box, client) } else item { DiscHead(d) }
+        }
+        val movements = w.movements.filter { it.track in a.tracks.indices && (mine == null || it.track in mine) }
         if (movements.isEmpty()) continue
         if (w.title == null) {
             val m = movements[0]
-            item { TrackRow(m.track, a.tracks[m.track], a.tracks[m.track].title, false, discs, playingId, playing, picks, onPick, onPlay) }
+            item { TrackRow(m.track, a.tracks[m.track], a.tracks[m.track].title, false, discs || box != null, playingId, playing, picks, onPick, onPlay, no(m.track)) }
             continue
         }
         item { WorkRow(w, movements, several, onPlayWork) }
-        if (movements.size > 1) for (m in movements) item { TrackRow(m.track, a.tracks[m.track], m.title, true, discs, playingId, playing, picks, onPick, onPlay) }
+        if (movements.size > 1) for (m in movements) item { TrackRow(m.track, a.tracks[m.track], m.title, true, discs || box != null, playingId, playing, picks, onPick, onPlay, no(m.track)) }
     }
 }
 
