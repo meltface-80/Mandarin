@@ -1012,7 +1012,7 @@
       }
     },
     "history": {
-      "page": "Listening History (item 552), from Home's History: Back, its title; a search (title, artist, album) and the sort (newest first, oldest first, artist, title); every track heard to its share, newest first, an album's tracks heard one after another as that album's one entry: its cover, its title, its artist and how many tracks (a track: its artist and album), when, and ✕ to take it off; tapped, it plays again (the album, or the track alone); what's said when there's nothing yet or nothing matches; and how much of a track is heard before it counts (50% to 100%, 90% unless set)",
+      "page": "Listening History (item 552), from Home's Recently played (item 671; headed Recently played): Back, its title; a search (title, artist, album) and the sort (newest first, oldest first, artist, title); every track heard to its share, newest first, an album's tracks heard one after another as that album's one entry: its cover, its title, its artist and how many tracks (a track: its artist and album), when, and ✕ to take it off; tapped, it plays again (the album, or the track alone); what's said when there's nothing yet or nothing matches; and how much of a track is heard before it counts (50% to 100%, 90% unless set)",
       "native": ["android/app/src/main/java/com/musicd/server/android/HistoryScreen.kt"],
       "preview": false,
       "items": {
