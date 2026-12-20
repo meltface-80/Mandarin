@@ -64,7 +64,7 @@ import org.json.JSONObject
  * Settings → Audio Devices natively (the group T of old/plan-android-native.md, T6; bug list item 89), as the page's
  * (docs/specs/screens.json, settings-audio; audio-devices.js renderList; style.css .dev-row): the zone the controls play to,
  * every player the server sees (Sonos rooms, phones, renderers, the server's own sound devices) a row with its switch where
- * it can be switched off, Hide / unhide and Look again, and Waveform. A row opens the device's own page (SettingsDevice.kt)
+ * it can be switched off, Hide / unhide and Look again. A row opens the device's own page (SettingsDevice.kt)
  * over the list, Back returning to it. Asked again every ten seconds while open, as the page's.
  */
 
@@ -90,11 +90,10 @@ internal fun SettingsAudio(client: () -> ServerClient?, onBack: () -> Unit) {
 private fun DeviceListPane(client: () -> ServerClient?, onBack: () -> Unit, onOpen: (String) -> Unit, info: (String) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    // As last seen, then the server's (item 198): before, no devices and Waveform off until the server answered.
+    // As last seen, then the server's (item 198): before, no devices until the server answered.
     var list by remember { mutableStateOf(SettingsKept.last(DEVICES) { AudioDevices.parse(it) }) }
     var zones by remember { mutableStateOf<List<Choice>>(emptyList()) }
     var zone by remember { mutableStateOf(NativeShell.zone) }
-    var waveform by remember { mutableStateOf(SettingsKept.last(WAVEFORM) { it.optBoolean("enabled") } ?: false) }
     var hiding by remember { mutableStateOf(false) }
     var picks by remember { mutableStateOf(setOf<String>()) }
     var looking by remember { mutableStateOf(false) }
@@ -109,10 +108,9 @@ private fun DeviceListPane(client: () -> ServerClient?, onBack: () -> Unit, onOp
     }
     LaunchedEffect(Unit) {
         val c = client()
-        // The rooms and the waveform asked beside the list, not before it.
+        // The rooms asked beside the list, not before it.
         if (c != null) {
             launch { withContext(Dispatchers.IO) { runCatching { c.zones().zones.map { z -> Choice(z.id, z.name) } } }.onSuccess { zones = it } }
-            launch { readSetting(client, "waveform")?.let { waveform = it.optBoolean("enabled") } }
         }
         while (true) { untilOnScreen(); if (!busy) load(); delay(10_000) }
     }
@@ -216,17 +214,6 @@ private fun DeviceListPane(client: () -> ServerClient?, onBack: () -> Unit, onOp
         }
         SettingsDivider(18, 18)
         TransferBlock(client, zones, info)   // the queue's handover (item 570, SettingsTransfer.kt)
-        SettingsDivider(18, 18)
-        Block {
-            SetupRow("Waveform", Modifier.parity("settings-audio.name"), Modifier.parity("settings-audio.info", Contract.label("settings-audio.info", 0, "Waveform")).clickable { info(AudioDevices.WAVEFORM_INFO) }) {
-                Toggle(waveform, Modifier.parity("settings-audio.waveform", Contract.label("settings-audio.waveform")).clickable {
-                    val was = waveform; waveform = !waveform
-                    saveSetting(scope, context, client, "waveform", JSONObject().put("enabled", waveform),
-                        if (waveform) "Waveform on — local files show the track’s shape" else "Waveform off", undo = { waveform = was })
-                })
-            }
-            SetupNote(AudioDevices.waveformNote(waveform), Modifier.parity("settings-audio.note"))
-        }
     }
 }
 
@@ -276,8 +263,7 @@ internal fun Modifier.dashed(color: Color, radius: Dp): Modifier = drawBehind {
 }
 
 /** A device's address on the server (/api/audio-devices/:id), its id as one segment. */
-/** The devices, and the waveform setting: kept as last read (item 198). */
+/** The devices: kept as last read (item 198). */
 private const val DEVICES = "/api/audio-devices"
-private const val WAVEFORM = "/api/settings/waveform"
 
 internal fun devicePath(id: String) = "/api/audio-devices/" + java.net.URLEncoder.encode(id, "UTF-8").replace("+", "%20")

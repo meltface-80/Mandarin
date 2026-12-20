@@ -2,7 +2,7 @@
 /*
  * The Android app without its web view (bug list item 111, O2 in old/plan-android-native.md): it opens on its own
  * Home, nothing of the page under it; what its screens handed to the page is its own (the row's buttons, the screen
- * settings, the room, Now playing's album, the update offer, the Shelf); the server's gate shutting signs it in again; and
+ * settings, the room, Now playing's album, the update offer); the server's gate shutting signs it in again; and
  * the page's machinery, its copy in the APK and the webkit library are gone. The page itself stays for browsers.
  */
 const test = require("node:test");
@@ -55,13 +55,13 @@ test("what the screens handed to the page is the app's own", () => {
   assert.match(back, /ScreenPrefs\.restore\(page, NativeShell\.prefs\)/);
 });
 
-test("Now playing's album found as the page found it, the Shelf the app's own, the old update dialog gone", () => {
+test("Now playing's album found as the page found it, no Shelf, the old update dialog gone", () => {
   assert.match(read(APP + "NowPlayingScreen.kt"), /findNowAlbum\(client, zoneId, v\.album, v\.artist\)\?\.let \{ onPage\("album", it\.toString\(\)\) \} \?: Toast\.makeText\(context, NowAlbum\.NOT_INDEXED/);
   assert.match(read(APP + "ShellHand.kt"), /NowAlbum\.playing\(c\.getJson\("\/api\/album\/now-playing\?zone="[\s\S]*NowAlbum\.match\(c\.getJson\(NowAlbum\.searchPath\(a\)\), a, artist\)/);
   // In Now playing's place in one step (item 199: inPlace), not closed first and opened after.
   assert.match(read(APP + "ShellRoutes.kt"), /what == "album" && arg != null && arg\.toLongOrNull\(\) != null -> inPlace\(nav, ShellRoute\.album\(arg\.toLong\(\)/);
-  // The Shelf natively since item 207 (ShelfScreen.kt), over Home as the menu's other items; the browser no longer.
-  assert.match(read(APP + "MenuDrawer.kt"), /"shelf" -> overHome\(nav, ShellRoute\.shelf\(z\)\)/);
+  // No Shelf, native or in the browser (item 653).
+  assert.doesNotMatch(read(APP + "SettingsGrid.kt") + read(APP + "SettingsActions.kt"), /"shelf"/);
   assert.doesNotMatch(read(APP + "ShellHand.kt"), /\/shelf"/);
   const upd = read(APP + "AppUpdate.kt");
   assert.doesNotMatch(upd, /fun check\(|AlertDialog\.Builder\(activity\)\s+\.setTitle\("Update Mandarin"\)/);

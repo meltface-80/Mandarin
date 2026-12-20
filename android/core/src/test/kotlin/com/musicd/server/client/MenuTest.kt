@@ -52,26 +52,16 @@ class MenuTest {
         assertTrue(Menu.scanEnded(JSONObject("""{"scan":{"running":false,"last":{"status":"no-music"}}}"""))!!.error)
     }
 
-    @Test fun `the rows that come and go, an answer missing leaving its row as it was`() {
-        assertEquals(Menu.Items(qobuz = false, tidal = false, shelf = true), Menu.items(null, null, null))
-        assertEquals(Menu.Items(qobuz = true, tidal = true, shelf = false),
-            Menu.items(JSONObject("""{"connected":true}"""), JSONObject("""{"connected":true}"""), JSONObject("""{"enabled":false}""")))
-    }
-
-    @Test fun `the menu opens as it was last seen, not as the page's markup has it`() {
-        // Item 122: opened, the menu drew Labels and Shelf (the markup's), then took them away as the server answered
-        // they were off, and the rescan line came in under them; at 11:58 on 21 October, at each opening.
-        val seen = Menu.Items(qobuz = false, tidal = false, shelf = false)
+    @Test fun `Settings' Rescan line opens as it was last seen (item 122)`() {
+        // Item 122: opened, the menu's rescan line came in under the rest a moment later; at 11:58 on 21 October, at each opening.
         val status = JSONObject("""{"paired":true,"index_count":7,"index_built_at":1000}""")
-        val kept = Menu.keep(seen, status)
-        assertEquals(seen, Menu.keptItems(kept))
+        val kept = Menu.keep(status)
         assertEquals("7 albums · checked just now", Menu.rescanSub(Menu.keptStatus(kept), 2000))
-        // Never opened: the rows that come and go not drawn until the server says (shown, not taken away).
-        assertEquals(Menu.Items(qobuz = false, tidal = false, shelf = false), Menu.keptItems(null) ?: Menu.UNKNOWN)
-        assertNull(Menu.keptItems("not json"))
+        // Never opened, or kept by an older app: nothing, and the line waits for the server.
         assertNull(Menu.keptStatus(null))
-        // An answer missing leaves the row as it was last seen, not as the markup has it.
-        assertEquals(seen, Menu.items(null, null, null, seen))
+        assertNull(Menu.keptStatus("not json"))
+        assertNull(Menu.keptStatus(Menu.keep(null)))
+        assertEquals("", Menu.rescanSub(null, 2000))
     }
 
     @Test fun `offline's line, and Shut down only where the server can`() {
@@ -82,13 +72,13 @@ class MenuTest {
         assertFalse(Menu.canShutDown(JSONObject("""{"shutdown":false}""")))
     }
 
-    @Test fun `offline, a row that needs the server says Offline rather than open on nothing (item 571)`() {
+    @Test fun `offline, a tile that needs the server says Offline rather than open on nothing (item 571)`() {
         assertEquals("Offline", Menu.OFFLINE)
-        for (row in listOf("qobuz", "tidal", "pitchfork", "history", "rescan", "export")) {
-            assertTrue(row, Menu.offlineStops(row, offline = true))
-            assertFalse(row, Menu.offlineStops(row, offline = false))
+        for (tile in listOf("pitchfork", "rescan", "export")) {
+            assertTrue(tile, Menu.offlineStops(tile, offline = true))
+            assertFalse(tile, Menu.offlineStops(tile, offline = false))
         }
-        // What the phone answers itself, and the switch: open offline as ever.
-        for (row in listOf("later", "settings", "offline", "home")) assertFalse(row, Menu.offlineStops(row, offline = true))
+        // Settings' pages, the switch and the power button: open offline as ever (each says for itself what it can't do).
+        for (tile in listOf("account", "ui", "downloads", "offline", "power-restart")) assertFalse(tile, Menu.offlineStops(tile, offline = true))
     }
 }

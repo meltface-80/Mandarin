@@ -111,12 +111,12 @@ public sealed class NothingBehindTests
         bool held = true;
         try
         {
-            var (status, body) = await Answer(s.Api("settings/waveform", new { enabled = true }));
+            var (status, body) = await Answer(s.Api("settings/share-card", new { genres = true }));
             Assert.True(status == 500, body?.ToJsonString());
             Assert.Matches("database is locked", body.Str("error"));
             s.Server.Exec("ROLLBACK");
             held = false;
-            Same(await Answer(s.Api("settings/waveform", new { enabled = true })), 200, """{"ok":true,"enabled":true,"qobuz_secret_set":false}""");
+            Same(await Answer(s.Api("settings/share-card", new { genres = true })), 200, """{"ok":true,"genres":true,"review":true}""");
         }
         finally { if (held) s.Server.Exec("ROLLBACK"); }
     }

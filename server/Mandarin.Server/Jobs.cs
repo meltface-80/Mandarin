@@ -34,8 +34,9 @@ internal static partial class Jobs
     public static Admin.Tailscale? Tailscale { get; private set; }
     // The in-app update (v0.8.48, UpdateRoutes.cs).
     public static Admin.Updater? Updater { get; private set; }
-    // The wall display's artist photos (v0.8.48, HousekeepingRoutes.cs): MusicBrainz for the act, FanArt.tv for its pictures, where each is asked.
+    // MusicBrainz for Smart Picks' candidates (item 550).
     public static MusicBrainz? Mb { get; private set; }
+    // Where FanArt.tv is asked (Credits/CreditFinder.cs, the artists' photos).
     public static string FanartBase { get; private set; } = Fanart.Base;
     // Headphone profiles (v0.8.26, DspRoutes.cs): where AutoEq is.
     public static AutoEq? AutoEq { get; private set; }
@@ -118,6 +119,8 @@ internal static partial class Jobs
         if (Services.Leftovers.Remove(dataDir, Log)) _ = Library.Tell(new JsonObject { ["services"] = "changed" });
         // The playlists' settings and the albums they held, gone with the playlists.
         Services.Leftovers.RemovePlaylists(Log);
+        // What Shelf, the wall display, the waveforms and SQ-tool kept, gone with them (items 653, 654 and 661).
+        Services.Leftovers.RemoveFeatures(dataDir, Log);
         // A record's write-up and links (v0.8.21): asked of MusicBrainz, Wikipedia, Pitchfork and Qobuz's site where the configuration says.
         WriteUps = new WriteUpSources(Text(cfg["musicbrainz_url"]), Text(cfg["wikipedia_url"]), Text(cfg["pitchfork_url"]), Text(cfg["qobuz_web_url"]), version);
         // The albums' credits and the acts behind them (bug list item 129): MusicBrainz, Wikidata, FanArt.tv and Deezer where the configuration says.

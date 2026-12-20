@@ -32,7 +32,7 @@ internal fun serviceGlyph(source: String?): Int? = when (CoverMark.of(source)) {
 
 /**
  * The mark at the top right of the cover this box is, IN PROPORTION to its side (core [CoverMark]): a tile's (the mini
- * player, the Shelf bar) or, [page], the album page's (an album's sleeve, Now playing's cover).
+ * player) or, [page], the album page's (an album's sleeve, Now playing's cover).
  */
 @Composable
 internal fun BoxScope.ServiceMark(source: String?, page: Boolean = false, modifier: Modifier = Modifier) {

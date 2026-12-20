@@ -22,7 +22,6 @@
   "include": [
     "../../tools/**/*.js",
     "../../test/**/*.js",
-    "../../public/**/*.js",
     "../../os/test/**/*.js"
   ],
   "exclude": [

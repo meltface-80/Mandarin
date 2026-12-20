@@ -31,9 +31,8 @@ const BUILD = "linux-x64";
 function releaseFiles(program, version, key, dir) {
   const top = path.join(dir, "bundle", "musicd-server");
   fs.rmSync(path.join(dir, "bundle"), { recursive: true, force: true });
-  fs.mkdirSync(path.join(top, "sq-tool"), { recursive: true });
-  for (const f of ["public", "README.md", "CHANGELOG.md", "LICENSE"]) fs.cpSync(path.join(ROOT, f), path.join(top, f), { recursive: true });
-  fs.cpSync(path.join(ROOT, "sq-tool", "sqtool"), path.join(top, "sq-tool", "sqtool"), { recursive: true });
+  fs.mkdirSync(top, { recursive: true });
+  for (const f of ["README.md", "CHANGELOG.md", "LICENSE"]) fs.cpSync(path.join(ROOT, f), path.join(top, f), { recursive: true });
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
   fs.writeFileSync(path.join(top, "package.json"), JSON.stringify(Object.assign(pkg, { version }), null, 2) + "\n");
   const tarball = path.join(dir, "bundle.tar.gz");

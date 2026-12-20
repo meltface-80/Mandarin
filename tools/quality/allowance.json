@@ -16,15 +16,6 @@
     "engine/Mandarin.Audio/Engine.cs": {
       "lines": 456
     },
-    "public/display.js": {
-      "lines": 639
-    },
-    "public/sharecard.js": {
-      "lines": 576
-    },
-    "public/shelf.js": {
-      "lines": 588
-    },
     "server/Mandarin.Server/Admin/Tailscale.cs": {
       "lines": 424
     },
@@ -32,7 +23,7 @@
       "lines": 472
     },
     "server/Mandarin.Server/Auth.cs": {
-      "lines": 430
+      "lines": 407
     },
     "server/Mandarin.Server/Covers.cs": {
       "lines": 538

@@ -10,12 +10,13 @@ import org.junit.Test
 /** The Qobuz and Tidal browsers as the server answers and the page says them (item 73). */
 class ServiceBrowseTest {
     @Test fun `the tabs, Tidal's own lists after New Releases`() {
-        assertEquals(listOf("new-releases", "best-sellers", "most-streamed", "press-awards", "editor-picks"), ServiceBrowse.tabs("qobuz").map { it.id })
+        assertEquals(listOf("new-releases", "favourites", "best-sellers", "most-streamed", "press-awards", "editor-picks"), ServiceBrowse.tabs("qobuz").map { it.id })
         val tidal = ServiceBrowse.tabs("tidal")
-        assertEquals(listOf("New Releases"), tidal.map { it.label })
+        assertEquals(listOf("New Releases", "Favourites"), tidal.map { it.label })
         val more = ServiceBrowse.lists(tidal, JSONObject("""{"lists":[{"id":"top","label":"Top 20"},{"id":"","label":"x"},{"id":"rising","label":"Rising"}]}"""))
-        assertEquals(listOf("new-releases", "top", "rising"), more.map { it.id })
-        assertEquals("featured", more[1].kind)
+        assertEquals("Favourites kept after New Releases (item 658)", listOf("new-releases", "favourites", "top", "rising"), more.map { it.id })
+        assertEquals("featured", more[2].kind)
+        assertEquals("again: the lists said twice, never doubled", more.map { it.id }, ServiceBrowse.lists(more, JSONObject("""{"lists":[{"id":"top","label":"Top 20"},{"id":"rising","label":"Rising"}]}""")).map { it.id })
         assertEquals("none said, the tabs as they were", tidal, ServiceBrowse.lists(tidal, JSONObject("{}")))
     }
 
@@ -33,7 +34,9 @@ class ServiceBrowseTest {
         assertFalse(empty.hasMore); assertEquals(ServiceBrowse.PAGE_SIZE, empty.limit)
         assertEquals("No album matches for “Q” — artists below", ServiceBrowse.searchStatus("Q", empty))
         assertEquals("No results for “Q”", ServiceBrowse.searchStatus("Q", ServicePage.parse("qobuz", JSONObject("{}"))))
-        val nr = ServiceBrowse.tabs("qobuz")[0]; val bs = ServiceBrowse.tabs("qobuz")[1]
+        val nr = ServiceBrowse.tabs("qobuz")[0]; val bs = ServiceBrowse.tabs("qobuz")[2]
+        assertEquals("2 favourite albums, newest first", ServiceBrowse.tabStatus(ServiceBrowse.FAVOURITES, p))
+        assertEquals("No favourite albums yet.", ServiceBrowse.tabStatus(ServiceBrowse.FAVOURITES, empty))
         assertEquals("2 releases in the last 30 days", ServiceBrowse.tabStatus(nr, p))
         assertEquals("No new releases found in the last 30 days.", ServiceBrowse.tabStatus(nr, empty))
         assertEquals("2 albums", ServiceBrowse.tabStatus(bs, p))
@@ -46,6 +49,8 @@ class ServiceBrowseTest {
     @Test fun `the paths, the failures, the toasts and the route`() {
         assertEquals("/api/qobuz/new-releases?days=30", ServiceBrowse.tabPath("qobuz", ServiceBrowse.tabs("qobuz")[0]))
         assertEquals("/api/tidal/featured?type=top%20twenty", ServiceBrowse.tabPath("tidal", ServiceTab("top twenty", "Top", "featured")))
+        assertEquals("/api/tidal/favourites", ServiceBrowse.tabPath("tidal", ServiceBrowse.FAVOURITES))
+        assertEquals("a Favourites section added to Home reads them too", "/api/qobuz/favourites", HomeServices.path(HomeSection("qobuz", "favourites", "Favourites")))
         assertEquals("/api/qobuz/search?q=Q%20Artist&offset=50", ServiceBrowse.searchPath("qobuz", "Q Artist", 50))
         assertEquals("/api/tidal/artist-albums?artist_id=7&offset=0", ServiceBrowse.artistPath("tidal", "7", 0))
         assertEquals("Connect your Qobuz account in Settings to browse Qobuz.", ServiceBrowse.failure("qobuz", "Qobuz not connected"))
@@ -54,8 +59,9 @@ class ServiceBrowseTest {
         assertEquals("Loading new releases…", ServiceBrowse.loading(ServiceBrowse.tabs("qobuz")[0]))
         assertEquals("Added to Tidal favourites", ServiceBrowse.favourited("tidal", true))
         assertEquals("Removed from Qobuz favourites", ServiceBrowse.favourited("qobuz", false))
-        assertEquals("service/qobuz?artistId=1&name=Q%20Artist&q=&zone=z", ShellRoute.serviceBrowser("qobuz", "z", "1", "Q Artist"))
-        assertEquals("service/qobuz?artistId=&name=&q=Artist%20A&zone=z", ShellRoute.serviceBrowser("qobuz", "z", q = "Artist A"))
-        assertEquals("service/{service}?artistId={artistId}&name={name}&q={q}&zone={zone}", ShellRoute.SERVICE_BROWSER)
+        assertEquals("service/qobuz?artistId=1&name=Q%20Artist&q=&tab=&zone=z", ShellRoute.serviceBrowser("qobuz", "z", "1", "Q Artist"))
+        assertEquals("service/qobuz?artistId=&name=&q=Artist%20A&tab=&zone=z", ShellRoute.serviceBrowser("qobuz", "z", q = "Artist A"))
+        assertEquals("service/tidal?artistId=&name=&q=&tab=favourites&zone=z", ShellRoute.serviceBrowser("tidal", "z", tab = "favourites"))
+        assertEquals("service/{service}?artistId={artistId}&name={name}&q={q}&tab={tab}&zone={zone}", ShellRoute.SERVICE_BROWSER)
     }
 }

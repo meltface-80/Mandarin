@@ -32,7 +32,6 @@
         "signal-step": { "kind": "shows", "each": true, "in": "signal" },
         "mqa": { "kind": "shows", "when": "an MQA track: MQA or MQA Studio and its original rate (item 418)" },
         "mqa-untouched": { "kind": "shows", "when": "an MQA track this room sends untouched to a DAC that decodes MQA" },
-        "wave": { "kind": "shows", "when": "the track has a waveform" },
         "seek": { "kind": "action", "label": "Seek" },
         "position": { "kind": "shows" },
         "length": { "kind": "shows" },
@@ -147,15 +146,25 @@
         "page": { "kind": "shows", "each": true }
       }
     },
+    "extra": {
+      "page": "an album's Extra viewer (item 662, as Rouen's album-extra.md §5): over the album, black, each picture or booklet a slide as big as it fits, swiped",
+      "native": ["android/app/src/main/java/com/musicd/server/android/ExtraViewer.kt"],
+      "items": {
+        "viewer": { "kind": "shows" },
+        "close": { "kind": "action", "label": "Close" },
+        "count": { "kind": "shows" },
+        "picture": { "kind": "action", "label": "{file}", "each": true, "when": "a picture's slide: the tile until its own comes; pinched or double tapped, zoomed" },
+        "booklet": { "kind": "shows", "each": true, "when": "a booklet's slide: its symbol and name" },
+        "open-booklet": { "kind": "action", "label": "Open booklet", "when": "a booklet's slide" },
+        "cant-show": { "kind": "shows", "when": "a picture that can't be shown, neither as it is nor as the server's JPEG" }
+      }
+    },
     "nav": {
-      "page": "the touch layout's row along the foot of the screen (#touch-nav, touchnav.js): Menu, Home, Library, Artists, Shelf while it is switched on, and Search under the mini player, evenly across it whether five or six (item 296: Menu the row's first again, on every screen and Now playing too; it was at Home's top left from item 210), a phone held upright (offline is said at the top of the screen: offline-sign)",
+      "page": "the row along the foot of the screen (#touch-nav): Settings, Home and Search under the mini player, evenly across it (item 670: Settings in the side menu's place, one screen; item 656: the Library and Artists are Home's icons now, item 657), on every screen, Settings and Now playing too, a phone held upright (offline is said at the top of the screen: offline-sign)",
       "native": ["android/app/src/main/java/com/musicd/server/android/TouchNav.kt"],
       "items": {
-        "menu": { "kind": "action", "label": "Menu" },
+        "settings": { "kind": "action", "label": "Settings" },
         "home": { "kind": "action", "label": "Home" },
-        "library": { "kind": "action", "label": "Library" },
-        "artists": { "kind": "action", "label": "Artists" },
-        "shelf": { "kind": "action", "label": "Shelf", "when": "Shelf is switched on (Settings → Setup → Wall Display and Shelf), and not offline" },
         "search": { "kind": "action", "label": "Search" }
       }
     },
@@ -188,9 +197,8 @@
         "sort-close": { "kind": "action", "label": "Close", "in": "sort" },
         "sort-row": { "kind": "action", "label": ["{sort}", "{sort} — {dir}, tap to reverse"], "each": true, "in": "sort" },
         "bookmarks": { "kind": "action", "label": "Bookmarks" },
-        "filter": { "kind": "action", "label": "Filter by name", "when": "a desktop", "only": "page", "why": "a desktop's glass: in the touch layout the row's Search opens the wall's filter, and the app's row is the same" },
-        "filter-input": { "kind": "action", "label": "Filter albums and artists by first letters", "in": "filter" },
-        "filter-clear": { "kind": "action", "label": "Clear the filter", "in": "filter" },
+        "filter-input": { "kind": "action", "label": "Filter albums and artists by first letters" },
+        "filter-clear": { "kind": "action", "label": "Clear the filter" },
         "banner": { "kind": "shows", "when": "the library can't be read yet, or nothing matches the focus" },
         "album": { "kind": "action", "label": ["{album} by {artist}", "{album}"], "each": true },
         "album-art": { "kind": "shows", "each": true },
@@ -199,7 +207,7 @@
         "album-discs": { "kind": "shows", "each": true, "when": "more than one disc" },
         "album-title": { "kind": "shows", "each": true },
         "album-artist": { "kind": "shows", "each": true, "when": "the album names an artist" },
-        "album-versions": { "kind": "shows", "each": true, "when": "one of several versions of an album (item 345)" },
+        "album-year": { "kind": "shows", "each": true, "when": "the album's year is known (item 679: the card's third line; no versions' count)" },
         "select-hint": { "kind": "shows", "when": "selecting albums (a long press on one) with none picked yet" },
         "select-cancel": { "kind": "action", "label": "Cancel selection", "when": "selecting albums with none picked yet" },
         "select-menu": { "kind": "action", "label": ["Actions for {n} selected albums", "Actions for 1 selected album"], "when": "albums picked" },
@@ -233,7 +241,8 @@
         "album-discs": { "kind": "shows", "each": true, "when": "more than one disc" },
         "album-title": { "kind": "shows", "each": true },
         "album-artist": { "kind": "shows", "each": true, "when": "the album names an artist" },
-        "album-versions": { "kind": "shows", "each": true, "when": "one of several versions of an album (item 345)" },
+        "album-year": { "kind": "shows", "each": true, "when": "the album's year is known (item 679: the card's third line; no versions' count)" },
+        "dl-badge": { "kind": "shows", "each": true, "when": "Downloaded albums, in the Android app: an album on its way to the phone, or on a card that is out", "only": "app", "why": "the app's own downloads, kept on the phone (item 646)" },
         "select-hint": { "kind": "shows", "when": "selecting albums (a long press on one) with none picked yet" },
         "select-cancel": { "kind": "action", "label": "Cancel selection", "when": "selecting albums with none picked yet" },
         "select-menu": { "kind": "action", "label": ["Actions for {n} selected albums", "Actions for 1 selected album"], "when": "albums picked" },
@@ -280,6 +289,7 @@
         "similar-album-art": { "kind": "shows", "each": true, "when": "similar albums are known" },
         "similar-album-title": { "kind": "shows", "each": true, "when": "similar albums are known" },
         "similar-album-artist": { "kind": "shows", "each": true, "when": "similar albums are known" },
+        "similar-album-year": { "kind": "shows", "each": true, "when": "a similar album's year is known (item 679)" },
         "album": { "kind": "action", "label": ["{album} by {artist}", "{album}"], "each": true, "when": "Overview's row (their albums and their bands', else those they appear on) and Discography: the same album tile" },
         "album-art": { "kind": "shows", "each": true, "when": "Overview's row and Discography" },
         "album-quality": { "kind": "shows", "each": true, "when": "the server knows the files' rate" },
@@ -287,7 +297,7 @@
         "album-discs": { "kind": "shows", "each": true, "when": "more than one disc" },
         "album-title": { "kind": "shows", "each": true, "when": "Overview's row and Discography" },
         "album-artist": { "kind": "shows", "each": true, "when": "the album names an artist" },
-        "album-versions": { "kind": "shows", "each": true, "when": "one of several versions of an album (item 345)" },
+        "album-year": { "kind": "shows", "each": true, "when": "the album's year is known (item 679: the card's third line; no versions' count)" },
         "select-hint": { "kind": "shows", "when": "selecting albums (a long press on one) with none picked yet" },
         "select-cancel": { "kind": "action", "label": "Cancel selection", "when": "selecting albums with none picked yet" },
         "select-menu": { "kind": "action", "label": ["Actions for {n} selected albums", "Actions for 1 selected album"], "when": "albums picked" },
@@ -302,8 +312,8 @@
       }
     },
     "home": {
-      "page": "Home (#home-view; the top bar is hidden in the touch layout: the row along the foot has its Menu and Search, item 296): the greeting, the strip under it (Random Album, Album of the day), then the rows in the owner's order, each a heading that opens its wall over its albums, Smart Picks' cards, the genre cards, the Qobuz and Tidal sections added from their browsers (item 568); in the Android app, Downloaded albums and Music on device too; the mini player and the row along the foot are their own screens; a phone held upright",
-      "native": ["android/app/src/main/java/com/musicd/server/android/HomeScreen.kt", "android/app/src/main/java/com/musicd/server/android/HomeRows.kt", "android/app/src/main/java/com/musicd/server/android/HomeTiles.kt", "android/app/src/main/java/com/musicd/server/android/HomeTimeMachine.kt", "android/app/src/main/java/com/musicd/server/android/AlbumTile.kt", "android/app/src/main/java/com/musicd/server/android/NoticeBanners.kt", "android/app/src/main/java/com/musicd/server/android/HomeBookmarks.kt", "android/app/src/main/java/com/musicd/server/android/HomeServices.kt"],
+      "page": "Home: the greeting, the row under it laid out as the icons are, each place a Home tile's size (item 677: Random Album and the Audio Time Machine's tiles sharing one place, two to a row in three rows; Album of the day the next, a card as an icon is, its cover and its title), then the owner's rows as icons (item 657) in Settings → Home Screen's order read left to right, two to a row on a phone held upright, three on a tablet upright, five on its side: each its grid's first four albums 2 × 2 (the Library's in its sort, Artists' their pictures, Bookmarks' each one's first, Smart Picks' today's, Qobuz's and Tidal's the account's newest favourites while signed in, opening its browser on Favourites, item 658, a Qobuz or Tidal section's added from its browser, item 568), the genres a symbol, its name under it; tapped, its grid opens; in the Android app, Downloaded albums and Music on device too; the mini player and the row along the foot are their own screens; a phone held upright",
+      "native": ["android/app/src/main/java/com/musicd/server/android/HomeScreen.kt", "android/app/src/main/java/com/musicd/server/android/HomeToday.kt", "android/app/src/main/java/com/musicd/server/android/HomeRows.kt", "android/app/src/main/java/com/musicd/server/android/HomeTiles.kt", "android/app/src/main/java/com/musicd/server/android/HomeTimeMachine.kt", "android/app/src/main/java/com/musicd/server/android/AlbumTile.kt", "android/app/src/main/java/com/musicd/server/android/NoticeBanners.kt", "android/app/src/main/java/com/musicd/server/android/HomeBookmarks.kt", "android/app/src/main/java/com/musicd/server/android/HomeServices.kt", "android/app/src/main/java/com/musicd/server/android/HomeIcons.kt"],
       "preview": false,
       "items": {
         "notice": { "kind": "shows", "when": "the server has something to say: an empty library, no rooms, a music folder gone, the data not kept" },
@@ -319,22 +329,11 @@
         "tm-icon": { "kind": "shows", "each": true, "when": "an Audio Time Machine tile switched on" },
         "tm-name": { "kind": "shows", "each": true, "when": "an Audio Time Machine tile switched on" },
         "tm-count": { "kind": "shows", "each": true, "when": "On This Day, Turning or A Year Ago with albums to choose from today: how many" },
-        "bookmarks-title": { "kind": "action", "label": "Bookmarks", "when": "there are bookmarks (item 567)" },
-        "bookmark": { "kind": "action", "label": "{name}", "each": true, "when": "there are bookmarks" },
-        "bookmark-art": { "kind": "shows", "each": true, "when": "there are bookmarks" },
-        "bookmark-name": { "kind": "shows", "each": true, "when": "there are bookmarks" },
-        "service-title": { "kind": "action", "label": "{section}", "each": true, "when": "a Qobuz or Tidal section added to Home from its browser (item 568), its name the pill's: it opens the album grid of its albums (wall)" },
+        "icon": { "kind": "action", "label": "{row}", "each": true, "when": "a row switched on in Settings → Home Screen with something to show (Not played in 6 months, Listen later, Favourites, Recently played, Smart Picks, Bookmarks and Music on device only while they have; Downloaded albums while anything is on the phone; Qobuz and Tidal while signed in (item 658); Random albums, the Library, Artists and Genres always): it opens its grid" },
+        "icon-art": { "kind": "shows", "each": true, "when": "an icon of albums or artists: the first four of its grid, 2 × 2" },
+        "icon-symbol": { "kind": "shows", "when": "Genres is on: its symbol, a label tag, in place of covers" },
+        "icon-name": { "kind": "shows", "each": true },
         "aotd-badge": { "kind": "shows", "when": "today's album, not yet played today: its ★ Today, on its tile in the strip" },
-        "downloads-title": { "kind": "action", "label": "Downloaded albums", "when": "the Android app, with an album on the phone or on its way", "only": "app", "why": "the app's own downloads, kept on the phone (item 646)" },
-        "phone-title": { "kind": "action", "label": "Music on device", "when": "the Android app, with a folder of music on the phone", "only": "app", "why": "the music on the phone, read by the app alone (item 646)" },
-        "unplayed-title": { "kind": "action", "label": "Not played in 6 months", "when": "the row has albums" },
-        "later-title": { "kind": "action", "label": "Listen later", "when": "the row has albums" },
-        "favourites-title": { "kind": "action", "label": "Favourites", "when": "the row has albums" },
-        "history-title": { "kind": "action", "label": "Recently played", "when": "the row has albums" },
-        "picks-title": { "kind": "action", "label": "Smart Picks", "when": "today's picks are made" },
-        "random-title": { "kind": "action", "label": "Random albums" },
-        "library-title": { "kind": "action", "label": "Library" },
-        "genres-title": { "kind": "shows" },
         "album": { "kind": "action", "label": ["{album} by {artist}", "{album}"], "each": true },
         "album-art": { "kind": "shows", "each": true },
         "album-quality": { "kind": "shows", "each": true, "when": "the server knows the files' rate" },
@@ -342,15 +341,7 @@
         "album-discs": { "kind": "shows", "each": true, "when": "more than one disc" },
         "album-title": { "kind": "shows", "each": true },
         "album-artist": { "kind": "shows", "each": true, "when": "the album names an artist" },
-        "album-versions": { "kind": "shows", "each": true, "when": "one of several versions of an album (item 345)" },
-        "dl-badge": { "kind": "shows", "each": true, "when": "the Android app: an album on its way to the phone, or on a card that is out", "only": "app", "why": "the app's own downloads, kept on the phone (item 646)" },
-        "pick": { "kind": "action", "label": "{artist} — {album}", "each": true, "when": "today's picks are made" },
-        "pick-art": { "kind": "shows", "each": true, "when": "today's picks are made" },
-        "pick-source": { "kind": "shows", "each": true, "when": "today's picks are made: its service's mark at the cover's top right, as a tile's (item 565)" },
-        "pick-artist": { "kind": "shows", "each": true, "when": "today's picks are made" },
-        "pick-album": { "kind": "shows", "each": true, "when": "today's picks are made" },
-        "genre": { "kind": "action", "label": "{genre}", "each": true },
-        "row-empty": { "kind": "shows", "each": true, "when": "a row with nothing to show, or not loaded yet" }
+        "album-year": { "kind": "shows", "each": true, "when": "the album's year is known (item 679: the card's third line; no versions' count)" }
       }
     },
     "picks": {
@@ -460,7 +451,7 @@
         "album-art": { "kind": "shows", "each": true, "when": "the library has albums the words find" },
         "album-title": { "kind": "shows", "each": true, "when": "the library has albums the words find" },
         "album-artist": { "kind": "shows", "each": true, "when": "the album names an artist" },
-        "album-versions": { "kind": "shows", "each": true, "when": "one of several versions of an album (item 345)" },
+        "album-year": { "kind": "shows", "each": true, "when": "the album's year is known (item 679: the card's third line; no versions' count)" },
         "album-quality": { "kind": "shows", "each": true, "when": "the server knows the files' rate" },
         "album-source": { "kind": "shows", "each": true, "when": "a Qobuz or Tidal album" },
         "album-discs": { "kind": "shows", "each": true, "when": "more than one disc" },
@@ -470,37 +461,14 @@
         "service-album-source": { "kind": "shows", "each": true, "when": "a service's album: its mark at the cover's top right, as a tile's (item 565)" },
         "service-album-title": { "kind": "shows", "each": true, "when": "a service's album" },
         "service-album-artist": { "kind": "shows", "each": true, "when": "a service's album" },
+        "service-album-year": { "kind": "shows", "each": true, "when": "a service's album whose year the service gives (item 679)" },
+        "service-album-unavailable": { "kind": "shows", "each": true, "when": "a service's album it doesn't stream here (item 669): its cover dimmed and \"Unavailable\" on it" },
         "service-fav": { "kind": "action", "label": ["{service} favourite", "In {service} favourites"], "each": true, "when": "a service's album" },
         "review": { "kind": "action", "label": ["{album} by {artist}", "{album}"], "each": true, "when": "Pitchfork has reviewed an album the words find" },
         "review-art": { "kind": "shows", "each": true, "when": "a review" },
         "review-title": { "kind": "shows", "each": true, "when": "a review" },
         "review-artist": { "kind": "shows", "each": true, "when": "a review" },
         "review-score": { "kind": "shows", "each": true, "when": "the review has a score" }
-      }
-    },
-    "menu": {
-      "page": "the side menu (#menu-overlay, the row's Menu): the drawer from the left over a dimmed screen, Mandarin's mark and name with the power button (Restart, Shut down), the Offline mode switch in the app, then Pitchfork, Qobuz, Tidal, Shelf, Listen later, History, Bookmarks (item 567), Rescan library with how old the library is, Export library (the library's own files as a CSV for Mandarin Migration, item 436), and Settings; a tap beside it closes it. Offline, Pitchfork, Qobuz, Tidal, History, Rescan library and Export library say \"Offline\" in the page's toast (the app's, Android's) and the menu stays open (item 571)",
-      "native": ["android/app/src/main/java/com/musicd/server/android/MenuDrawer.kt"],
-      "preview": false,
-      "items": {
-        "close": { "kind": "action", "label": "Close the menu" },
-        "brand": { "kind": "shows" },
-        "power": { "kind": "action", "label": "Restart or shut down Mandarin" },
-        "power-restart": { "kind": "action", "label": "Restart", "in": "power" },
-        "power-shutdown": { "kind": "action", "label": "Shut down", "in": "power", "when": "the server can shut itself down" },
-        "offline": { "kind": "action", "label": "Offline mode", "when": "in the Android app", "only": "app", "why": "Offline mode is the app's own switch (item 646)" },
-        "offline-sub": { "kind": "shows", "when": "in the Android app", "only": "app", "why": "Offline mode is the app's own switch (item 646)" },
-        "pitchfork": { "kind": "action", "label": "Pitchfork" },
-        "qobuz": { "kind": "action", "label": "Qobuz", "when": "signed in to Qobuz" },
-        "tidal": { "kind": "action", "label": "Tidal", "when": "signed in to Tidal" },
-        "shelf": { "kind": "action", "label": "Shelf", "when": "online" },
-        "later": { "kind": "action", "label": "Listen later" },
-        "history": { "kind": "action", "label": "History" },
-        "bookmarks": { "kind": "action", "label": "Bookmarks" },
-        "rescan": { "kind": "action", "label": "Rescan library" },
-        "rescan-sub": { "kind": "shows", "when": "the server has said how old the library is" },
-        "export": { "kind": "action", "label": "Export library" },
-        "settings": { "kind": "action", "label": "Settings" }
       }
     },
     "group": {
@@ -535,7 +503,7 @@
       }
     },
     "pitchfork": {
-      "page": "Pitchfork (the side menu's Pitchfork): the magazine over the whole screen, its title and ✕ and the tabs Latest Reviews and Best New Music pinned at its head, the reviews as a woven mosaic of covers three across (every third a large one, left then right), each with its score (gold for Best New Music), BNM, and the album and artist over the foot of the cover",
+      "page": "Pitchfork (Settings' Pitchfork): the magazine over the whole screen, its title and ✕ and the tabs Latest Reviews and Best New Music pinned at its head, the reviews as a woven mosaic of covers three across (every third a large one, left then right), each with its score (gold for Best New Music), BNM, and the album and artist over the foot of the cover",
       "native": ["android/app/src/main/java/com/musicd/server/android/PitchforkScreen.kt"],
       "preview": false,
       "items": {
@@ -586,7 +554,7 @@
       }
     },
     "service-browser": {
-      "page": "the Qobuz or Tidal browser (the side menu's Qobuz or Tidal, signed in): over the whole screen, its title and ✕, the search field and the tabs (New Releases, then the service's own lists) pinned at its head, the line saying what is shown, the albums as the wall's tiles with the service's mark at each cover's top right and its favourite (+ or ✓) at the bottom right (item 565); a search's artists as a strip of round pictures above its albums, and Load more; a section pill held offers Add to Home above it (item 568)",
+      "page": "the Qobuz or Tidal browser (Home's Qobuz or Tidal icon opens it on Favourites, item 658): over the whole screen, its title and ✕, the search field and the tabs (New Releases, Favourites: the account's favourite albums newest first, item 658; then the service's own lists) pinned at its head, the line saying what is shown, the albums as the wall's tiles with the service's mark at each cover's top right and its favourite (+ or ✓) at the bottom right (item 565); a search's artists as a strip of round pictures above its albums, and Load more; a section pill held offers Add to Home above it (item 568)",
       "native": ["android/app/src/main/java/com/musicd/server/android/ServiceBrowserScreen.kt", "android/app/src/main/java/com/musicd/server/android/SearchRows.kt", "android/app/src/main/java/com/musicd/server/android/HomeAddPop.kt"],
       "preview": false,
       "items": {
@@ -601,6 +569,8 @@
         "album-source": { "kind": "shows", "each": true, "when": "the service's mark at the cover's top right, as a tile's (item 565); the favourite under it" },
         "album-title": { "kind": "shows", "each": true },
         "album-artist": { "kind": "shows", "each": true },
+        "album-year": { "kind": "shows", "each": true, "when": "the service gives the album's year (item 679)" },
+        "album-unavailable": { "kind": "shows", "each": true, "when": "an album the service doesn't stream here (item 669): its cover dimmed and \"Unavailable\" on it" },
         "fav": { "kind": "action", "label": ["{service} favourite", "In {service} favourites"], "each": true },
         "artist": { "kind": "action", "label": "{artist}", "each": true, "when": "a search that found artists" },
         "load-more": { "kind": "action", "label": "Load more", "when": "more albums to read" },
@@ -689,32 +659,31 @@
         "card": { "kind": "shows" },
         "image": { "kind": "action", "label": "Share card", "when": "the card drawn (held: saved to the phone)" },
         "copy": { "kind": "action", "label": ["Copy image", "Copied!"], "when": "the browser copies pictures, and in the app" },
-        "share": { "kind": "action", "label": "Share…", "when": "the platform shares files", "only": "page", "why": "the app copies the card to the clipboard instead, to paste where it is wanted (item 224, as Rouen's app)" },
         "download": { "kind": "action", "label": ["Download", "Saved to Pictures", "Couldn’t save"], "when": "the card drawn, but for an iPhone's home-screen app" },
         "hint": { "kind": "shows" },
         "err": { "kind": "shows", "when": "the card failed, or saving or sharing it did" }
       }
     },
     "settings": {
-      "page": "Settings (the side menu's Settings): over the whole screen, ✕ and Settings at the head, a row a section (its icon and name: Account, Music Folders, Services, Audio Devices, Library Scanner, Setup, Audio Time Machine, Backup & restore, SQ-tool (its own page, opened beside Mandarin: item 288), Updates), the server's version and View on GitHub at the foot",
-      "native": ["android/app/src/main/java/com/musicd/server/android/SettingsScreen.kt"],
+      "page": "Settings (the row's Settings; item 670: the side menu and Settings made one screen, all of it seen at once with nothing to scroll): ✕, Settings and the red power button (Restart, Shut down) at the head; the Offline mode switch; Rescan library with how old the library is; the tiles, three to a row, five on a tablet on its side, each a card with its icon over its name (Account, Music Folders, Services, Audio Devices, Library Scanner, Export library, Backup & restore, Home Screen, UI Settings, Smart Picks, Audio Time Machine, Pitchfork, Downloads, Away from home, Updates: Setup's pages among the rest, no Setup of its own); the server's version and View on GitHub; the row along the foot. Offline, Pitchfork, Rescan library and Export library say \"Offline\" in Android's toast and Settings stays (item 571); a long press on a tile and they wobble, to be dragged into a new order, OK in the power button's place keeping it (item 674)",
+      "native": ["android/app/src/main/java/com/musicd/server/android/SettingsGrid.kt", "android/app/src/main/java/com/musicd/server/android/SettingsArrange.kt", "android/app/src/main/java/com/musicd/server/android/SettingsActions.kt", "android/app/src/main/java/com/musicd/server/android/SettingsScreen.kt"],
       "preview": false,
       "items": {
         "close": { "kind": "action", "label": "Close settings" },
         "heading": { "kind": "shows" },
+        "power": { "kind": "action", "label": "Restart or shut down Mandarin" },
+        "ok": { "kind": "action", "label": "OK", "when": "the tiles being rearranged (a long press on one)" },
+        "power-restart": { "kind": "action", "label": "Restart", "in": "power" },
+        "power-shutdown": { "kind": "action", "label": "Shut down", "in": "power", "when": "the server can shut itself down" },
+        "power-close": { "kind": "action", "label": "Close the power choices", "in": "power" },
+        "offline": { "kind": "action", "label": "Offline mode", "only": "app", "why": "Offline mode is the app's own switch (item 646)" },
+        "offline-sub": { "kind": "shows", "only": "app", "why": "Offline mode is the app's own switch (item 646)" },
+        "rescan": { "kind": "action", "label": "Rescan library" },
+        "rescan-sub": { "kind": "shows", "when": "the server has said how old the library is" },
         "item": { "kind": "action", "label": "{section}", "each": true },
+        "move": { "kind": "action", "label": "Move {section}", "each": true, "when": "the tiles being rearranged: held and dragged to a new place" },
         "version": { "kind": "shows" },
         "repo": { "kind": "action", "label": "View on GitHub" }
-      }
-    },
-    "settings-setup": {
-      "page": "Settings' Setup: Back, Setup, a row a page (Smart Picks, Home Screen, UI Settings, Wall Display and Shelf, the app's Downloads, Away from home)",
-      "native": ["android/app/src/main/java/com/musicd/server/android/SettingsScreen.kt"],
-      "preview": false,
-      "items": {
-        "back": { "kind": "action", "label": "Back to settings" },
-        "heading": { "kind": "shows" },
-        "item": { "kind": "action", "label": "{page}", "each": true }
       }
     },
     "settings-account": {
@@ -775,21 +744,8 @@
         "tile": { "kind": "action", "label": "Tile size" },
         "note": { "kind": "shows" },
         "share-genres": { "kind": "action", "label": "Genres on the share card" },
+        "share-review": { "kind": "action", "label": "Review on the share card" },
         "share-note": { "kind": "shows" }
-      }
-    },
-    "settings-display": {
-      "page": "Settings' Wall Display and Shelf (in Setup): Back, its title; the wall display on or off, and how often it turns over, with the seconds beside it; under them Shelf on or off (item 622: Shelf has no page of its own)",
-      "native": ["android/app/src/main/java/com/musicd/server/android/SettingsSetup.kt"],
-      "preview": false,
-      "items": {
-        "back": { "kind": "action", "label": "Back to settings" },
-        "heading": { "kind": "shows" },
-        "name": { "kind": "shows", "each": true },
-        "info": { "kind": "action", "label": "About {setting}", "each": true },
-        "enabled": { "kind": "action", "label": "Wall display" },
-        "seconds": { "kind": "action", "label": "Display rotation interval in seconds" },
-        "shelf": { "kind": "action", "label": "Shelf" }
       }
     },
     "settings-away": {
@@ -1059,7 +1015,7 @@
       }
     },
     "history": {
-      "page": "Listening History (item 552), from the side menu's History: Back, its title; a search (title, artist, album) and the sort (newest first, oldest first, artist, title); every track heard to its share, newest first, an album's tracks heard one after another as that album's one entry: its cover, its title, its artist and how many tracks (a track: its artist and album), when, and ✕ to take it off; tapped, it plays again (the album, or the track alone); what's said when there's nothing yet or nothing matches; and how much of a track is heard before it counts (50% to 100%, 90% unless set)",
+      "page": "Listening History (item 552), from Home's Recently played (item 671; headed Recently played): Back, its title; a search (title, artist, album) and the sort (newest first, oldest first, artist, title); every track heard to its share, newest first, an album's tracks heard one after another as that album's one entry: its cover, its title, its artist and how many tracks (a track: its artist and album), when, and ✕ to take it off; tapped, it plays again (the album, or the track alone); what's said when there's nothing yet or nothing matches; and how much of a track is heard before it counts (50% to 100%, 90% unless set)",
       "native": ["android/app/src/main/java/com/musicd/server/android/HistoryScreen.kt"],
       "preview": false,
       "items": {
@@ -1076,7 +1032,7 @@
       }
     },
     "bookmarks": {
-      "page": "The Library's Bookmarks (item 567, Mallard's), from the Library's ribbon after Focus and Sort (Back to the Library) or the side menu's Bookmarks and Home's Bookmarks row (Back to Home): Back, its title; Bookmark this view with the Library's view in a line under it (its sort and way, and how many Focus choices), which asks a name (Name this bookmark, the line given) and keeps it; each bookmark: a 2 × 2 of the first four albums its view shows, its name and its line, tapped the Library opens as it saved it; Rename (Rename this bookmark) and Delete (asked first); what's said when there are none",
+      "page": "The Library's Bookmarks (item 567, Mallard's), from the Library's ribbon after Focus and Sort (Back to the Library) or Home's Bookmarks icon (Back to Home): Back, its title; Bookmark this view with the Library's view in a line under it (its sort and way, and how many Focus choices), which asks a name (Name this bookmark, the line given) and keeps it; each bookmark: a 2 × 2 of the first four albums its view shows, its name and its line, tapped the Library opens as it saved it; Rename (Rename this bookmark) and Delete (asked first); what's said when there are none",
       "native": ["android/app/src/main/java/com/musicd/server/android/BookmarksScreen.kt"],
       "preview": false,
       "items": {
@@ -1093,6 +1049,18 @@
         "name-input": { "kind": "action", "label": "Name", "when": "naming a bookmark", "only": "app", "why": "the page asks the name with the browser's own prompt" },
         "name-cancel": { "kind": "action", "label": "Cancel", "when": "naming a bookmark", "only": "app", "why": "the page asks the name with the browser's own prompt" },
         "name-save": { "kind": "action", "label": "Save", "when": "naming a bookmark", "only": "app", "why": "the page asks the name with the browser's own prompt" }
+      }
+    },
+    "genres": {
+      "page": "Genres (items 657, 673, 675), from Home's Genres icon (Back to Home): Back, its title and how many genres; the parent genres only, those with albums (Rock, Metal, Alt. & Indie, Pop, Electronic, Hip-Hop, R&B & Soul, Jazz, Blues, Folk, Country, Classical, Reggae, World, Soundtracks: the server puts every genre in one), each a tile in Settings' style with its own icon, its name and how many albums, three to a row (five on a tablet held sideways), all of them on the screen at once; a tile opens random albums of its genre, headed with its name; what's said while they load or when there are none",
+      "native": ["android/app/src/main/java/com/musicd/server/android/GenresScreen.kt"],
+      "preview": false,
+      "items": {
+        "back": { "kind": "action", "label": "Back" },
+        "title": { "kind": "shows" },
+        "count": { "kind": "shows", "when": "the library has genres" },
+        "genre": { "kind": "action", "label": "{genre}", "each": true, "when": "the library has genres" },
+        "empty": { "kind": "shows", "when": "the genres not read yet, none found, or they couldn't be" }
       }
     },
     "settings-backup": {
@@ -1125,7 +1093,7 @@
       }
     },
     "settings-audio": {
-      "page": "Settings' Audio Devices: Back, its title; the zone the controls play to, chosen from a list, with its ⓘ; the devices, each a row (its icon, name, what it is and whether it plays, opening its page) with its switch where it can be switched, Hide / unhide (then each ticked, and OK or Cancel) and Look again; the queue's handover (item 570): Transfer Queue (last playing zone) with its ⓘ, Stop Transfer Zone Playing, Away from Home Transfer Queue with its ⓘ, each on or off, and the Default Home Zone chosen from a list (the last playing zone, then each zone), the second and the fourth dimmed while the switch above is off; Waveform on or off; their notes",
+      "page": "Settings' Audio Devices: Back, its title; the zone the controls play to, chosen from a list, with its ⓘ; the devices, each a row (its icon, name, what it is and whether it plays, opening its page) with its switch where it can be switched, Hide / unhide (then each ticked, and OK or Cancel) and Look again; the queue's handover (item 570): Transfer Queue (last playing zone) with its ⓘ, Stop Transfer Zone Playing, Away from Home Transfer Queue with its ⓘ, each on or off, and the Default Home Zone chosen from a list (the last playing zone, then each zone), the second and the fourth dimmed while the switch above is off; their notes",
       "native": ["android/app/src/main/java/com/musicd/server/android/SettingsAudio.kt", "android/app/src/main/java/com/musicd/server/android/SettingsTransfer.kt"],
       "preview": false,
       "items": {
@@ -1146,8 +1114,7 @@
         "transfer-out": { "kind": "action", "label": "Transfer Queue (last playing zone)" },
         "transfer-stop": { "kind": "action", "label": "Stop Transfer Zone Playing" },
         "transfer-in": { "kind": "action", "label": "Away from Home Transfer Queue" },
-        "transfer-home": { "kind": "action", "label": "Default Home Zone" },
-        "waveform": { "kind": "action", "label": "Waveform" }
+        "transfer-home": { "kind": "action", "label": "Default Home Zone" }
       }
     },
     "settings-device": {
@@ -1239,7 +1206,7 @@
       }
     },
     "power-cover": {
-      "page": "the screen over everything while the server is away after Restart or Shut down from the side menu's power button (#power-cover, power.js): what is happening, and how it comes back",
+      "page": "the screen over everything while the server is away after Restart or Shut down from Settings' power button (#power-cover, power.js): what is happening, and how it comes back",
       "native": ["android/app/src/main/java/com/musicd/server/android/PowerOver.kt"],
       "preview": false,
       "items": {
@@ -1249,7 +1216,7 @@
     },
     "album": {
       "page": "an album's page: the album view (#album-modal, not Now playing), opened from a row of albums, a phone held upright; under its tracks its credits (who played, sang, wrote and made it, each opening their page), then the review and the rows of albums",
-      "native": ["android/app/src/main/java/com/musicd/server/android/AlbumScreen.kt", "android/app/src/main/java/com/musicd/server/android/AlbumPhone.kt", "android/app/src/main/java/com/musicd/server/android/AlbumTracks.kt", "android/app/src/main/java/com/musicd/server/android/AlbumAbout.kt", "android/app/src/main/java/com/musicd/server/android/AlbumHead.kt", "android/app/src/main/java/com/musicd/server/android/AlbumHeadParts.kt", "android/app/src/main/java/com/musicd/server/android/AlbumSelect.kt", "android/app/src/main/java/com/musicd/server/android/AlbumWorks.kt", "android/app/src/main/java/com/musicd/server/android/AlbumCreditList.kt", "android/app/src/main/java/com/musicd/server/android/GenreChips.kt", "android/app/src/main/java/com/musicd/server/android/AlbumWide.kt", "android/app/src/main/java/com/musicd/server/android/AlbumHeartButton.kt"],
+      "native": ["android/app/src/main/java/com/musicd/server/android/AlbumScreen.kt", "android/app/src/main/java/com/musicd/server/android/AlbumPhone.kt", "android/app/src/main/java/com/musicd/server/android/AlbumTracks.kt", "android/app/src/main/java/com/musicd/server/android/AlbumAbout.kt", "android/app/src/main/java/com/musicd/server/android/AlbumHead.kt", "android/app/src/main/java/com/musicd/server/android/AlbumHeadParts.kt", "android/app/src/main/java/com/musicd/server/android/AlbumSelect.kt", "android/app/src/main/java/com/musicd/server/android/AlbumWorks.kt", "android/app/src/main/java/com/musicd/server/android/AlbumCreditList.kt", "android/app/src/main/java/com/musicd/server/android/GenreChips.kt", "android/app/src/main/java/com/musicd/server/android/AlbumWide.kt", "android/app/src/main/java/com/musicd/server/android/AlbumHeartButton.kt", "android/app/src/main/java/com/musicd/server/android/AlbumExtra.kt", "android/app/src/main/java/com/musicd/server/android/AlbumDiscs.kt"],
       "preview": false,
       "items": {
         "back": { "kind": "action", "label": ["Back", "Close"] },
@@ -1263,14 +1230,20 @@
         "artist": { "kind": "action", "label": "{artist}", "each": true, "when": "the album names no composer" },
         "composer": { "kind": "action", "label": "{composer}", "each": true, "when": "the album names a composer: the composers' line in the artists' place, a tap opening their page" },
         "performers": { "kind": "shows", "when": "the album names a composer: who performs it, the conductor named as such, under the composers" },
-        "date": { "kind": "shows", "when": "its release date is known: on the facts line, centred under the cover (item 349)" },
+        "date": { "kind": "shows", "when": "its release date is known: the original release's, whichever version is shown, on the facts line, centred under the cover (items 349, 664)" },
         "facts": { "kind": "shows" },
         "names-note": { "kind": "shows", "when": "named from its folders" },
         "why-note": { "kind": "shows", "when": "a streamed album: why it is in the library" },
         "box-note": { "kind": "shows", "when": "a disc of a box set" },
         "box-disc": { "kind": "action", "label": "Disc {…}", "each": true, "when": "a disc of a box set" },
-        "tab": { "kind": "action", "label": ["Tracks", "Credits", "About", "Versions"], "each": true, "when": "a phone held upright: the tabs under the head, Versions only where it has some (item 349)" },
+        "disc-line": { "kind": "shows", "each": true, "when": "a box set of two discs or more (item 659): before each disc's tracks (or works), its cover, its name or \"Disc 3\", \"Disc 1 · 8 tracks · 35 min\"; each disc's tracks numbered from 1" },
+        "disc-cover": { "kind": "action", "label": "{disc}", "each": true, "when": "a disc's line: its cover opens the disc's page, on Extra where its folder holds pictures or booklets" },
+        "disc-play": { "kind": "action", "label": "Play {disc}", "each": true, "when": "a disc's line: its round button plays the disc from its first track" },
+        "disc": { "kind": "action", "label": "{disc}", "each": true, "when": "the Discs tab (a tablet held sideways: its section under the credits): a row a disc, the open one marked; a tap opens the disc's page, in the box's place: its name, its cover, its tracks, its Extra and its own review, Back to the box" },
+        "tab": { "kind": "action", "label": ["Tracks", "Discs", "Credits", "About", "Versions", "Extra"], "each": true, "when": "a phone or a tablet held upright: the tabs under the head, Discs only for a box set (item 659), Versions only where it has some (item 349), Extra only where its folders hold pictures or booklets (item 662)" },
         "tab-empty": { "kind": "shows", "when": "a tab with nothing to show: no credits known yet" },
+        "extra-tile": { "kind": "action", "label": "{file}", "each": true, "when": "the Extra tab (item 662): a square tile each, the picture or a booklet's symbol over its name, three across on a phone and four on a tablet; a tap opens the viewer there" },
+        "extra-button": { "kind": "action", "label": "Extra", "when": "a tablet held sideways, the album's folders holding pictures or booklets (item 662): at the top right corner, opening the viewer at the first" },
         "about-facts": { "kind": "shows", "when": "the About tab's head: the album's genres and its score (item 349)" },
         "versions": { "kind": "shows", "when": "the Versions tab: how many, and what the list is for (items 345, 349)" },
         "version": { "kind": "action", "label": "{version}", "each": true, "when": "the Versions tab: a row each, the main first; a tap shows it in the page's place" },
@@ -1308,6 +1281,8 @@
         "track-select": { "kind": "action", "label": "Select this track", "each": true, "when": "selecting tracks" },
         "track-playing": { "kind": "shows", "when": "a track of it is playing" },
         "track-mqa": { "kind": "shows", "each": true, "when": "an MQA track: MQA or MQA Studio and its original rate (item 418)" },
+        "track-unavailable": { "kind": "shows", "each": true, "when": "a streamed album's track its service doesn't stream here (item 669): in its place, greyed, its name, who and its length, and \"Unavailable\"; not played" },
+        "unavailable-note": { "kind": "shows", "when": "some or all of a streamed album's tracks aren't streamed here (item 669): \"Qobuz doesn't stream this album here\" (or how many of its tracks), over the tracks; none play, Play Now and Queue off" },
         "track-play-now": { "kind": "action", "label": "Play now", "in": "track" },
         "track-play-next": { "kind": "action", "label": "Play next", "in": "track" },
         "track-queue": { "kind": "action", "label": "Queue", "in": "track" },
@@ -1343,95 +1318,6 @@
         "similar-albums": { "kind": "shows", "when": "the library has albums by the acts Deezer relates; none that leave the app" },
         "similar-album": { "kind": "action", "label": "{album}", "each": true, "when": "the library has albums by the acts Deezer relates" },
         "similar-albums-more": { "kind": "action", "label": ["More", "Less"], "when": "more than three" }
-      }
-    },
-    "shelf": {
-      "page": "the Shelf (/shelf, the side menu's Shelf; item 207), a phone held upright, its choices put away: the shelf as rows down the screen to the bar (item 569: a phone or a tablet held upright; on its side, an opened fold and a desktop, the shelf of spines with the case in front, a tall card where the stage is taller than the cover is wide), each row the album's cover, its artist over its title, and the genre over its quality and year at the right edge, the album in front marked; the way back in a faint pill at the top left, the choices' tab hanging at the top and the queue's at the right edge; the bar at the foot: the progress line along its top, previous, play/pause and next, what is playing and where (a tap brings that record to the front), where the shelf is and in what order with Spin, and the zone and the volume, each opening its list or sheet over the bar; the queue drawn in from the right; a note where nothing is on the shelf; a word said for a moment at the top; and the gestures said once, in a box over it all",
-      "native": ["android/app/src/main/java/com/musicd/server/android/ShelfScreen.kt", "android/app/src/main/java/com/musicd/server/android/ShelfStage.kt", "android/app/src/main/java/com/musicd/server/android/ShelfRowsList.kt", "android/app/src/main/java/com/musicd/server/android/ShelfBar.kt", "android/app/src/main/java/com/musicd/server/android/ShelfSheets.kt", "android/app/src/main/java/com/musicd/server/android/ShelfQueue.kt"],
-      "preview": false,
-      "items": {
-        "back": { "kind": "action", "label": "Back to Mandarin" },
-        "to-wall": { "kind": "action", "label": "Open the wall display", "when": "the wall display is switched on", "only": "page", "why": "the wall display is a screen of its own for a wall or a TV's browser, which the app has no screen of" },
-        "stage": { "kind": "action", "label": "{album} by {artist}, {n} of {count}. Arrow keys move along the shelf, Enter turns the case over.", "when": "the shelf drawn as a stage (not upright: on its side, an opened fold, a desktop); on the page it stays for its note under the rows" },
-        "case": { "kind": "shows", "each": true, "when": "the shelf drawn as a stage (not upright)" },
-        "row": { "kind": "action", "label": "{album} by {artist}", "each": true, "when": "a phone or a tablet held upright (item 569): the shelf as rows, each opening its album as a tap on the case in front does" },
-        "album": { "kind": "shows", "when": "the case in front tapped (it turns over and opens; item 218): the library's own album view (the album screen), over the whole screen above the bar, playing in the Shelf's room; its Back turns the case back" },
-        "note-title": { "kind": "shows", "when": "nothing on the shelf: the choices leave none, the library has none yet, or it can't be read" },
-        "note-why": { "kind": "shows", "when": "nothing on the shelf" },
-        "undo": { "kind": "action", "label": "Undo last choice", "when": "the choices leave nothing on the shelf" },
-        "note-reset": { "kind": "action", "label": "Reset shelf", "when": "the choices leave nothing on the shelf" },
-        "pick-tab": { "kind": "action", "label": ["Show the choices", "Hide the choices"] },
-        "queue-tab": { "kind": "action", "label": ["Show the queue", "Hide the queue"] },
-        "progress": { "kind": "shows" },
-        "prev": { "kind": "action", "label": "Previous track" },
-        "playpause": { "kind": "action", "label": ["Play", "Pause"] },
-        "next": { "kind": "action", "label": "Next track" },
-        "info": { "kind": "action", "label": "Bring the playing record to the front" },
-        "art": { "kind": "shows", "when": "a record playing with its cover" },
-        "source": { "kind": "shows", "when": "a Qobuz or Tidal record playing with its cover: its service's mark at the cover's top right, in a tile's proportion (item 565)" },
-        "zone": { "kind": "shows" },
-        "title": { "kind": "shows", "when": "a zone chosen" },
-        "artist": { "kind": "shows", "when": "a record playing" },
-        "pos": { "kind": "shows" },
-        "order": { "kind": "shows" },
-        "spin": { "kind": "action", "label": "Spin the shelf" },
-        "zones": { "kind": "action", "label": "Choose zone" },
-        "volume": { "kind": "action", "label": "Volume" },
-        "zones-head": { "kind": "shows", "in": "zones" },
-        "zone-choice": { "kind": "action", "label": "{zone}", "each": true, "in": "zones", "when": "the server has zones" },
-        "zones-none": { "kind": "shows", "in": "zones", "when": "the server has no zones" },
-        "volume-level": { "kind": "shows", "in": "volume" },
-        "volume-slider": { "kind": "action", "label": "Volume level", "in": "volume", "when": "the zone's volume has a level" },
-        "volume-scale": { "kind": "shows", "in": "volume", "when": "the zone's volume has a level" },
-        "volume-down": { "kind": "action", "label": "Volume down", "in": "volume" },
-        "volume-up": { "kind": "action", "label": "Volume up", "in": "volume" },
-        "toast": { "kind": "shows", "when": "something said for a moment: Playing…, Landed on…, a refusal" },
-        "said": { "kind": "shows", "only": "page", "why": "a screen reader's line, said as the shelf comes to rest; the app's shelf says the album in front in its own label (stage)" },
-        "queue-title": { "kind": "shows", "in": "queue-tab" },
-        "queue-zone": { "kind": "shows", "in": "queue-tab", "when": "a zone chosen" },
-        "queue-sum": { "kind": "shows", "in": "queue-tab", "when": "something queued" },
-        "queue-message": { "kind": "shows", "in": "queue-tab", "when": "nothing queued, no zone, or the queue being read" },
-        "queue-head": { "kind": "shows", "each": true, "in": "queue-tab", "when": "something queued" },
-        "queue-track": { "kind": "action", "label": "{track}", "each": true, "in": "queue-tab", "when": "something queued" },
-        "queue-play": { "kind": "action", "label": "Play from here", "in": "queue-tab", "when": "a track to come tapped" },
-        "help-title": { "kind": "shows", "when": "the first time Shelf is opened here, and after each update until Don’t show again is ticked" },
-        "help-list": { "kind": "shows", "when": "the gestures said" },
-        "help-never": { "kind": "action", "label": "Don’t show again", "when": "the gestures said" },
-        "help-ok": { "kind": "action", "label": "Dismiss", "when": "the gestures said" }
-      }
-    },
-    "shelf-choices": {
-      "page": "the Shelf's choices (its tab at the top tapped; item 207): over the whole screen on a phone, Shelf and Reset shelf at the head, how many albums the choices leave, a chip for each choice, the tabs Genres, Artists, Years, Types, Formats, Favourites and Order in two rows, four then three (Labels gone in item 492) (each with how many are chosen; item 208 added Formats and Favourites), a line on the tab and Clear all, on Genres #N, A → Z and Z → A, the genres' order (item 213: the most albums first by default, kept per device), the tiles of the tab (a genre's name, a letter, a decade, a kind of release and a format each the same size, Favourites with a fan of covers (item 209), an order with a line on what it does; each with how many albums it would bring, ticked when chosen), Shuffle again and Spin the shelf on Order; and Show N albums at the foot, which takes them away",
-      "native": ["android/app/src/main/java/com/musicd/server/android/ShelfPick.kt", "android/app/src/main/java/com/musicd/server/android/ShelfTiles.kt"],
-      "preview": false,
-      "items": {
-        "title": { "kind": "shows" },
-        "reset": { "kind": "action", "label": "Reset shelf", "when": "two or more kinds of choice made" },
-        "sum": { "kind": "shows" },
-        "chip": { "kind": "shows", "each": true, "when": "something chosen" },
-        "chip-remove": { "kind": "action", "label": "Remove {choice}", "each": true, "when": "something chosen" },
-        "chip-more": { "kind": "shows", "when": "more than seven chosen" },
-        "tab-genre": { "kind": "action", "label": ["Genres", "Genres {count}"] },
-        "tab-artist": { "kind": "action", "label": ["Artists", "Artists {count}"] },
-        "tab-year": { "kind": "action", "label": ["Years", "Years {count}"] },
-        "tab-type": { "kind": "action", "label": ["Types", "Types {count}"] },
-        "tab-format": { "kind": "action", "label": ["Formats", "Formats {count}"] },
-        "tab-favourite": { "kind": "action", "label": ["Favourites", "Favourites {count}"] },
-        "tab-order": { "kind": "action", "label": ["Order", "Order {count}"] },
-        "note": { "kind": "shows" },
-        "clear": { "kind": "action", "label": "Clear all", "when": "two or more of the tab's chosen" },
-        "genre-sort": { "kind": "action", "label": ["Most albums first", "A to Z", "Z to A"], "each": true, "in": "tab-genre", "when": "the library's albums carry genres" },
-        "genre": { "kind": "action", "label": "{genre}", "each": true, "when": "the library's albums carry genres" },
-        "letter": { "kind": "action", "label": "Artists under {letter}", "each": true, "in": "tab-artist" },
-        "decade": { "kind": "action", "label": ["The {decade}s", "Albums with no year"], "each": true, "in": "tab-year", "when": "the library's albums carry years" },
-        "type": { "kind": "action", "label": "{type}", "each": true, "in": "tab-type" },
-        "format": { "kind": "action", "label": "{format}", "each": true, "in": "tab-format", "when": "something is known of the albums' files" },
-        "favourite": { "kind": "action", "label": "Favourites", "in": "tab-favourite", "when": "an album hearted" },
-        "order": { "kind": "action", "label": "{order}", "each": true, "in": "tab-order" },
-        "reshuffle": { "kind": "action", "label": "Shuffle again", "in": "tab-order" },
-        "spin": { "kind": "action", "label": "Spin the shelf", "in": "tab-order" },
-        "message": { "kind": "shows", "when": "a tab with nothing to choose: no genres, no years, no formats known, no favourites" },
-        "done": { "kind": "action", "label": ["Show {count} albums", "Show {count} album", "Show the shelf"] }
       }
     }
   }

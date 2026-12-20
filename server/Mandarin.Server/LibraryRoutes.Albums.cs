@@ -230,7 +230,7 @@ internal static partial class Library
         // parseFilter: a genre, tag or decade, and its value.
         var ftype = Names.JsTrim(Q(ctx, "filter_type") ?? "");
         var fvalue = Names.JsTrim(Q(ctx, "filter_value") ?? "");
-        bool filtered = ftype.Length > 0 && fvalue.Length > 0 && ftype is "genre" or "tag" or "decade";
+        bool filtered = ftype.Length > 0 && fvalue.Length > 0 && ftype is "genre" or "tag" or "decade" or "parent";
         long? seed = Q(ctx, "seed") is { } sq ? PInt(sq) : null;
         // Unfiltered and with no seed of its own: the one set Home's row, the wall and Android Auto share (item 537).
         if (seed == null && !filtered) seed = RandomSet.Seed(RandomSet.Asked(Q(ctx, "refresh")));
@@ -238,7 +238,8 @@ internal static partial class Library
         if (filtered)
         {
             var v = Names.Fold(ftype == "genre" ? GenreNames.English(fvalue) : fvalue);
-            if (ftype == "genre") pool = s.Shown.Where(al => al.Genres.Any(g => Names.Fold(g) == v)).ToList();
+            if (ftype == "parent") pool = s.Shown.Where(al => GenreParents.Has(al.Genres, fvalue)).ToList();   // a family (item 673)
+            else if (ftype == "genre") pool = s.Shown.Where(al => al.Genres.Any(g => Names.Fold(g) == v)).ToList();
             else if (ftype == "decade")
             {
                 var dd = PInt(fvalue);
@@ -339,13 +340,14 @@ internal static partial class Library
                 ["track_id"] = t.Id,
                 ["quality"] = fmt
             };
-            // A set's tracks say which disc, as a number (v0.8.27: Shelf's back of the case heads each disc).
+            // A set's tracks say which disc, as a number (v0.8.27: an album's page heads each disc).
             if (discs > 1) row["disc"] = t.Disc is long d && d != 0 ? d : 1;
             if (mqa.TryGetValue(t.Id, out var mq)) row["mqa"] = Mqa.MqaStore.Json(mq.Info.Studio, mq.Info.OriginalRate, mq.Bits);
             return (JsonNode)row;
         }).ToArray());
         var album = AlbumJson(s, al);
         album["year"] = al.Year;
+        AlbumDates(s, al, album);   // its original release, and this version's own year (item 664, AlbumDates.cs)
         album["genres"] = new JsonArray(al.Genres.Select(g => (JsonNode)g).ToArray());
         // Object.assign(library.json(al), { year, genres }, the service's): in that order.
         if (service != null) foreach (var k in service.Keys) album[k] = JsonNode.Parse(Tags.Js.Json(service[k])!);
@@ -381,6 +383,9 @@ internal static partial class Library
             ["declared_tracks"] = tracks.Count
         };
         if (works.AnyWork) answer["works"] = Works.Json(works);
+        // Two discs or more: a box set, its discs each under a line of its own (item 659, BoxDiscs.cs).
+        if (al.Service == null && BoxDiscs.Json(al, [.. tracks.Select(t => new BoxDiscs.Track(t.Disc is long d && d != 0 ? d : 1, t.Path, t.Duration))], await AlbumFiles.Of(al, st.Roots), st.Roots) is { } box) answer["box"] = box;
+        if (Mandarin.Server.Services.UnavailableTracks.Of(al, [.. tracks.Select(t => (t.Disc ?? 1, t.No))]) is { } gone) answer["unavailable"] = gone;   // the service's tracks it won't stream here (item 669)
         if (al.Versions != null) answer["versions"] = VersionsJson(s, al);   // its album's versions, the main first (item 345)
         return await Send(ctx, answer);
     }

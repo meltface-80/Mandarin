@@ -196,7 +196,7 @@ internal static partial class Library
      */
     private static async Task<bool> OpenAlbum(HttpContext ctx, Catalogue svc, string albumId)
     {
-        if (svc.AlbumRow(albumId) is long known && await Current() is var (s, _) && s.Find(known) is { } al)
+        if (svc.AlbumRow(albumId) is long known && await Current() is var (s, _) && s.Find(known) is { } al && !UnavailableTracks.Unread(al))   // item 669
             return await Send(ctx, new JsonObject { ["ok"] = true, ["offset"] = known, ["album"] = AlbumJson(s, al) });
         var t0 = NowMs();
         var offset = await svc.EnsureAlbum(albumId);

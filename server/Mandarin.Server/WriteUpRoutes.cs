@@ -5,7 +5,6 @@
 // story, Pitchfork's lists and a review's match in the library, the share
 // card's settings, the link that opens the Qobuz app, and the Pitchfork part
 // of the search. Where the sources are is the configuration's (Jobs.cs). The
-// wall display's content is HousekeepingRoutes.cs's.
 using System.Text.Json.Nodes;
 using Mandarin.Server.Extras;
 using Mandarin.Server.Tags;
@@ -102,13 +101,13 @@ internal static partial class Library
         o["release_date"] = dayNow ?? (al != null && !string.IsNullOrEmpty(al.Date) ? al.Date : year);
         o["album"] = TJs.Truthy(bios) ? Field(bios, "album") : null;
         o["artist"] = TJs.Truthy(bios) ? Field(bios, "artist") : null;
-        // The album's genres, its main first, and whether the share card carries them (item 566, ShareCardSettings.cs).
+        // The album's genres, its main first, and whether the share card carries them and the review (items 566 and 663, ShareCardSettings.cs).
         o["genres"] = al != null ? al.Genres.Select(g => (object?)g).ToList() : new List<object?>();
-        o["card"] = new JsObj { ["genres"] = ShareCardGenresOn() };
+        o["card"] = new JsObj { ["genres"] = ShareCardGenresOn(), ["review"] = ShareCardReviewOn() };
         return await SendJs(ctx, o);
     }
 
-    /* artistBio(name, album): the act's own article, kept a month (a miss too); the wall display's too (HousekeepingRoutes.cs). */
+    /* artistBio(name, album): the act's own article, kept a month (a miss too); */
     private static async Task<object?> ArtistBioOf(WriteUpSources w, string artist, string album)
     {
         var key = Fold2(artist, album);

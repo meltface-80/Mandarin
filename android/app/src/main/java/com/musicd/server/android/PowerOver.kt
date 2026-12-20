@@ -34,14 +34,14 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /*
- * Restart and Shut down from the side menu's power button, natively (bug list item 96), as the page's power.js does them:
+ * Restart and Shut down from Settings' power button (the side menu's until item 670), natively (bug list item 96), as the page's power.js does them:
  * the question first (the page's yes-or-no sheet), then the call, then the screen over everything while the server is
  * away (docs/specs/screens.json, power-cover; style.css .power-cover), looked for again every second (every five once
  * shut down) and gone once it answers after having been away, the page under the app read afresh with it. Before, the
  * page was put in front to ask and to say so.
  */
 internal object PowerKept {
-    /** "power-restart" or "power-shutdown", asked for from the menu; none. */
+    /** "power-restart" or "power-shutdown", asked for from Settings; none. */
     val asking = mutableStateOf<String?>(null)
 }
 

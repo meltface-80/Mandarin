@@ -42,8 +42,6 @@
 //      → { devices, hidden, hw, ids, amplitude }                         Local/LocalDevices.cs, EngineOutput.cs
 //   { fn: "scorecall" | "itunes" | "mbpack", … }                          Identify/ScoreCalls.cs
 //   { fn: "mqa", files | rates | items | untouched | headers }            Mqa/MqaCommand.cs: MQA found, planned, said (item 418)
-//   { fn: "shelf", buckets: [sortArtist], shelves: [[{ id, title, artist, sortArtist, genres, image_key, year }]] }
-//      → { buckets, shelves: [{ genres, albums, sig }] }                  ShelfRoutes.cs
 //   { fn: "addresses", ips, hosts, art: [[url, loopbackTaken]], connect: [{ url, loopbackTaken, proxy }], linkplay: [base] }
 //      → { inward, private, hosts, art: [null | refusal], connect: [status | refusal], linkplay: [status | "refused: …"] }
 //                                                                          Addresses.cs, Renderers/LinkPlay.cs
@@ -63,7 +61,7 @@ internal static class RulesCommand
     private static List<object?> Each(object? list, Func<object?, object?> f) => L(list).Select(f).ToList();
     private static JsObj O(object? v) => v as JsObj ?? new JsObj();
 
-    public static readonly string[] Fns = ["mounts", "versions", "soapcall", "phoneplays", "uris", "cpu", "auth", "register", "ssdp", "engine", "local", "scorecall", "itunes", "shelf", "mbpack", "addresses", "librarycopy", "watchmisses", "logscrub", "daypick", "upsample", "dsdmod", "dither", "joins", "mqa"];
+    public static readonly string[] Fns = ["mounts", "versions", "soapcall", "phoneplays", "uris", "cpu", "auth", "register", "ssdp", "engine", "local", "scorecall", "itunes", "mbpack", "addresses", "librarycopy", "watchmisses", "logscrub", "daypick", "upsample", "dsdmod", "dither", "joins", "mqa"];
 
     public static JsObj Run(string fn, JsObj job) => fn switch
     {
@@ -74,7 +72,6 @@ internal static class RulesCommand
         "cpu" => CpuFns(job),
         "auth" => AuthFns(job),
         "mqa" => Mqa.MqaCommand.Run(job),
-        "shelf" => ShelfFns(job),
         "librarycopy" => new JsObj { ["due"] = Each(job["due"], d => Library.ReadDue(N(At(d, 0)), N(At(d, 1)), N(At(d, 2)), N(At(d, 3)), N(At(d, 4)), (int)N(At(d, 5)), (int)N(At(d, 6)))) },
         "daypick" => DayPick.Rules(L(job["albums"]), L(job["plays"]), N(job["now"]), S(job["day"])),
         "logscrub" => new JsObj { ["lines"] = Each(job["lines"], l => LogScrub.Line(S(l))), ["personal"] = Diagnostics.Hole(new Personal(S(job["personal"]))) },
@@ -233,32 +230,6 @@ internal static class RulesCommand
         }
         return new JsObj { ["results"] = results };
     }
-
-    /* Shelf's rules: the letter an artist is filed under; the list built from albums as given, and its signature. */
-    private static JsObj ShelfFns(JsObj job) => new()
-    {
-        ["buckets"] = Each(job["buckets"], v => Library.ShelfBucket(v as string)),
-        ["shelves"] = Each(job["shelves"], list =>
-        {
-            // Its catalogue number, kind and files' facts too (item 206: the Types tile, the spine's foot).
-            string? Str(object? v) => TJs.IsNullish(v) ? null : S(v);
-            // item 208: each album's channels and whether it is a favourite, as the route reads them
-            var given = L(list).Select(O).ToList();
-            var channels = given.Where(a => !TJs.IsNullish(a["channels"])).ToDictionary(a => N(a["id"]), a => N(a["channels"]));
-            var favs = given.Where(a => TJs.Truthy(a["favourite"])).Select(a => N(a["id"])).ToHashSet();
-            var shelf = Library.BuildShelf(given.Select(a => new Album
-            {
-                Id = N(a["id"]), Title = S(a["title"]), Artist = S(a["artist"]), SortArtist = S(a["sortArtist"]), ImageKey = S(a["image_key"]),
-                Genres = L(a["genres"]).Select(S).ToList(), Year = TJs.IsNullish(a["year"]) ? null : N(a["year"]),
-                Catno = Str(a["catno"]), MbType = Str(a["type"]), Compilation = TJs.Truthy(a["compilation"]),
-                Lossless = TJs.Truthy(a["lossless"]), Container = Str(a["container"]), Service = Str(a["service"]),
-                Bits = TJs.IsNullish(a["bits"]) ? null : N(a["bits"]), Rate = TJs.IsNullish(a["rate"]) ? null : N(a["rate"])
-            }).ToList(), channels, al => favs.Contains(al.Id));
-            return new JsObj { ["genres"] = Scan.JsJson.Parse(shelf.Genres.ToJsonString()),
-                ["formats"] = Scan.JsJson.Parse(shelf.Formats.ToJsonString()),
-                ["albums"] = Scan.JsJson.Parse(shelf.Albums.ToJsonString()), ["sig"] = shelf.Sig };
-        })
-    };
 
     private static JsObj LocalFns(JsObj job)
     {

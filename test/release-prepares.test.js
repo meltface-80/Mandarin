@@ -56,7 +56,6 @@ test("the release makes its runner ready for the tests as CI does, before it tes
   for (const s of before.filter(s => s.run.length && !CI_ONLY.includes(s.name))) {
     for (const c of s.run) assert.ok(ready.includes(c), `the release does what CI's "${s.name || c}" does, before its tests: ${c}`);
   }
-  // The two it lacked, by name.
-  assert.match(ready, /python3 -m pip install --quiet numpy/);
+  // The one it lacked, by name (SQ-tool's numpy went with SQ-tool, item 661).
   assert.match(ready, /\.\/bridge\/linux\/build\.sh/);
 });

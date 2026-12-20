@@ -203,12 +203,28 @@ internal class ServerReach(private val a: MainActivity) {
                 if (ok || Retry.unreachable(looks, SystemClock.elapsedRealtime() - from)) break
                 try { Thread.sleep(1500) } catch (e: InterruptedException) { return@execute }
             }
+            if (!ok && mine == seq && rehome()) return@execute
             main.post {
                 if (mine != seq || offline || a.isFinishing) return@post
                 AppLog.line("REACH", if (ok) "the server answered" else "the server didn't answer three looks over about ten seconds", anomaly = !ok)
                 if (ok) { reached = true; Reach.bump(); OfflineSite.sync(a); checks.execute { Away.learnId(a, base) } } else { Away.recheck(a); goOffline() }
             }
         }
+    }
+
+    /**
+     * At home, the server not answering where it was: looked for on the network (item 655, ServerLook), as the router may
+     * have given it another address. This phone's own server (its id) found elsewhere, kept there and gone to. Blocking.
+     */
+    private fun rehome(): Boolean {
+        if (Store.isAway(a) || Net.localIpv4().isEmpty()) return false
+        val was = Store.server(a) ?: return false
+        val id = Store.serverId(a)
+        val now = ServerLook.moved(was, id) ?: return false
+        AppLog.line("REACH", "the server moved on the network: $was → $now")
+        Store.moveServer(a, now)   // the same server: its id and this phone's sign-in kept (item 667)
+        main.post { if (!a.isFinishing) moved() }
+        return true
     }
 
     /**

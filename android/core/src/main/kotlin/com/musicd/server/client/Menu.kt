@@ -5,38 +5,16 @@ import java.text.NumberFormat
 import kotlin.math.roundToLong
 
 /*
- * The side menu's words, typed (the Rooms group of old/plan-android-native.md;
- * bug list item 67): the Rescan row's line under it, what a rescan answered, and
- * which of the services' rows it shows; as the page's menu-drawer.js and
- * power.js say them, so the app's menu and the page's read alike.
+ * Settings' own controls' words, typed (once the side menu's: the Rooms group of old/plan-android-native.md, bug list
+ * item 67; one screen with Settings since item 670): the Rescan line under it, what a rescan answered, the Offline
+ * switch's line and Shut down's offer.
  */
 object Menu {
-    /** Which of the rows that come and go are offered: Qobuz and Tidal once signed in, Shelf unless switched off. */
-    data class Items(val qobuz: Boolean = false, val tidal: Boolean = false, val shelf: Boolean = true)
-
     /**
-     * The rows offered, from `/api/settings/qobuz`, `/tidal` and `/shelf` as the page reads them
-     * (settings-services.js, features.js): an answer missing (null) leaves its row as it was ([d]: as last
-     * seen, else as the markup has it).
+     * The server's status as last answered, kept for the next opening (item 122): the Rescan line opens as it was last
+     * seen and then follows the server, rather than coming in a moment after the screen.
      */
-    fun items(qobuz: JSONObject?, tidal: JSONObject?, shelf: JSONObject?, d: Items = Items()): Items {
-        return Items(qobuz?.optBoolean("connected") ?: d.qobuz,
-            tidal?.optBoolean("connected") ?: d.tidal, shelf?.optBoolean("enabled") ?: d.shelf)
-    }
-
-    /** Before the server has ever said (the menu never opened): the rows that come and go not drawn, so none is taken away. */
-    val UNKNOWN = Items(qobuz = false, tidal = false, shelf = false)
-
-    /**
-     * The rows and the server's status as last answered, kept for the next opening (item 122): the menu opens as it was
-     * last seen and then follows the server, rather than opening as the markup has it and changing under the finger.
-     */
-    fun keep(items: Items, status: JSONObject?): String = JSONObject().put("qobuz", items.qobuz)
-        .put("tidal", items.tidal).put("shelf", items.shelf).put("status", status ?: JSONObject.NULL).toString()
-
-    /** The rows kept ([keep]), or null when none are. */
-    fun keptItems(s: String?): Items? = s?.let { runCatching { JSONObject(it) }.getOrNull() }
-        ?.let { Items(it.optBoolean("qobuz"), it.optBoolean("tidal"), it.optBoolean("shelf")) }
+    fun keep(status: JSONObject?): String = JSONObject().put("status", status ?: JSONObject.NULL).toString()
 
     /** The server's status kept ([keep]), or null. */
     fun keptStatus(s: String?): JSONObject? = s?.let { runCatching { JSONObject(it) }.getOrNull() }?.optJSONObject("status")
@@ -44,13 +22,13 @@ object Menu {
     /** Offline mode's row, on one line, with On or Off after its name (the owner's wording, item 98). */
     fun offlineSub(on: Boolean): String = "Offline Mode - " + if (on) "On" else "Off"
 
-    /** Said for a moment, the menu left open, for a row tapped offline that needs the server (item 571, Mallard's toast). */
+    /** Said for a moment, Settings left open, for a tile tapped offline that needs the server (item 571, Mallard's toast). */
     const val OFFLINE = "Offline"
 
-    /** The rows that need the server, or Qobuz and Tidal through it: offline, the phone has nothing to answer them with. */
-    private val NEEDS_SERVER = setOf("pitchfork", "qobuz", "tidal", "history", "rescan", "export")
+    /** The tiles that need the server: offline, the phone has nothing to answer them with. */
+    private val NEEDS_SERVER = setOf("pitchfork", "rescan", "export")
 
-    /** Whether the row [item] (its key in the contract) says [OFFLINE] rather than opening, the app being [offline]. */
+    /** Whether the tile [item] (its key in the contract) says [OFFLINE] rather than opening, the app being [offline]. */
     fun offlineStops(item: String, offline: Boolean): Boolean = offline && item in NEEDS_SERVER
 
     /** Shut down offered: only when the server can do it (`/api/system/power`), and while that's unknown, as the page starts. */

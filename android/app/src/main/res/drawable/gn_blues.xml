@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Genres screen's icon for Blues (a harmonica) (item 673, the owner's approved render). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M4,8.5 h16 a1.5,1.5 0 0,1 1.5,1.5 v4 a1.5,1.5 0 0,1 -1.5,1.5 h-16 a1.5,1.5 0 0,1 -1.5,-1.5 v-4 a1.5,1.5 0 0,1 1.5,-1.5z M5.5 11.5h1M8.5 11.5h1M11.5 11.5h1M14.5 11.5h1M17.5 11.5h1" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.7"
+        android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000" />
+</vector>

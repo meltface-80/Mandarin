@@ -26,7 +26,7 @@ object AwayRooms {
     /**
      * What is asked of a room or sent to one, the room named in it: the server's playback requests (PlaybackRoutes.cs,
      * Gets and Posts) but those it keeps for home (HomeOnly: every room paused or muted, rooms grouped, a queue moved
-     * between two), the lists of rooms, a speaker's own switches, and SQ-tool's, which measure a room that is named.
+     * between two), the lists of rooms, and a speaker's own switches.
      */
     val PATHS = setOf(
         "/api/zone-state", "/api/queue", "/api/radio", "/api/album/now-playing", "/api/pick-unheard", "/api/shortcut/play-random",

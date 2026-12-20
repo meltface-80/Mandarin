@@ -10,7 +10,8 @@
 // And what the playlists left when they were taken out: the playlists made here and imported from Qobuz and Tidal
 // (the setting userPlaylists), the dynamic playlists (smartPlaylists), and the marks that kept a service's album in
 // the library because one of its playlists named it (the cache, ns <service>-held). Taken away at every start, so a
-// whole database put back from an older backup loses them too; once done, it finds nothing.
+// whole database put back from an older backup loses them too; once done, it finds nothing. What Shelf, the wall
+// display, the waveforms and SQ-tool kept goes the same way (items 653, 654 and 661).
 using Microsoft.Data.Sqlite;
 
 namespace Mandarin.Server.Services;
@@ -65,19 +66,40 @@ internal static class Leftovers
     private static readonly string[] GoneMarks = ["qobuz-held", "tidal-held"];
 
     /* The playlists' settings and the services' held marks deleted; a database that can't be read or written is left as it is, and said. */
-    public static void RemovePlaylists(Action<string> log)
+    public static void RemovePlaylists(Action<string> log) => Sweep("playlists", GoneSettings, GoneMarks, log);
+
+    // What the features taken out kept: Shelf's and the wall display's switches (item 653), the waveform's switch
+    // and every track's waveform kept in the cache (item 654), and SQ-tool's folders in the data folder, its tests and
+    // the recording it was handed (item 661).
+    private static readonly string[] GoneFeatureSettings = ["shelfEnabled", "displayEnabled", "displaySeconds", "waveformEnabled"];
+    private static readonly string[] GoneFeatureMarks = ["waveform"];
+    private static readonly string[] GoneFeatureFolders = ["sq-tool", "sq-tool-recording"];
+
+    /* Shelf's, the wall display's and the waveforms' settings and kept waveforms deleted, as the playlists' are, and SQ-tool's folders in [dataDir]. */
+    public static void RemoveFeatures(string dataDir, Action<string> log)
+    {
+        Sweep("features", GoneFeatureSettings, GoneFeatureMarks, log);
+        foreach (var name in GoneFeatureFolders)
+        {
+            var dir = Path.Combine(dataDir, name);
+            try { if (Directory.Exists(dir)) { Directory.Delete(dir, recursive: true); log($"[leftovers] {name}: its folder removed"); } }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { log($"[leftovers] {name}: its folder: {e.Message}"); }
+        }
+    }
+
+    private static void Sweep(string what, string[] gone, string[] marked, Action<string> log)
     {
         try
         {
             using var c = Db.Open();
             using var tx = c.BeginTransaction();
             int settings = 0, marks = 0;
-            if (Has(c, "settings")) foreach (var k in GoneSettings) settings += Run(c, "DELETE FROM settings WHERE key = $v", k);
-            if (Has(c, "cache")) foreach (var ns in GoneMarks) marks += Run(c, "DELETE FROM cache WHERE ns = $v", ns);
+            if (Has(c, "settings")) foreach (var k in gone) settings += Run(c, "DELETE FROM settings WHERE key = $v", k);
+            if (Has(c, "cache")) foreach (var ns in marked) marks += Run(c, "DELETE FROM cache WHERE ns = $v", ns);
             tx.Commit();
-            if (settings + marks > 0) log($"[leftovers] playlists: {settings} setting(s) and {marks} mark(s) removed");
+            if (settings + marks > 0) log($"[leftovers] {what}: {settings} setting(s) and {marks} mark(s) removed");
         }
-        catch (SqliteException e) { log($"[leftovers] playlists: {e.Message}"); }
+        catch (SqliteException e) { log($"[leftovers] {what}: {e.Message}"); }
     }
 
     private static bool Has(SqliteConnection c, string table) =>

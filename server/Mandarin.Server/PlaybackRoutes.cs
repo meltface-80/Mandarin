@@ -17,12 +17,11 @@ internal static partial class PlaybackRoutes
     private static readonly string[] PhoneFields = ["zone", "zone_or_output_id", "output_id", "zone_id", "from", "to", "from_zone", "to_zone"];
     private static readonly string[] HomeOnly = ["/pause-all", "/mute-all", "/group-outputs", "/ungroup-outputs", "/transfer-zone"];
     private static readonly HashSet<string> Gets = ["/api/zones", "/api/outputs", "/api/shortcut/zones", "/api/zone-state", "/api/queue", "/api/radio",
-        "/api/album/now-playing", "/api/pick-unheard", "/api/shortcut/play-random", "/api/shortcut/play-unheard", "/api/bitperfect",
-        "/api/sq-tool/zones", "/api/sq-tool/record"];
+        "/api/album/now-playing", "/api/pick-unheard", "/api/shortcut/play-random", "/api/shortcut/play-unheard", "/api/bitperfect"];
     private static readonly HashSet<string> Posts = ["/api/control", "/api/seek", "/api/volume", "/api/zone-settings", "/api/pause-all", "/api/mute-all",
         "/api/group-outputs", "/api/ungroup-outputs", "/api/transfer-zone", "/api/play", "/api/play-track", "/api/play-multi", "/api/time-machine/play", "/api/play-from-here",
         "/api/play-unheard", "/api/queue/remove", "/api/queue/clear", "/api/queue/move", "/api/queue/play-history-next", "/api/queue/history-multi",
-        "/api/radio", "/api/output/standby", "/api/output/convenience-switch", "/api/bitperfect", "/api/sq-tool/record"];
+        "/api/radio", "/api/output/standby", "/api/output/convenience-switch", "/api/bitperfect"];
 
     /* Playback requests holding a database connection now (/api/status's waits): a long poll's wait holds none. */
     private static int holding;
@@ -191,7 +190,7 @@ internal static partial class PlaybackRoutes
             ["is_previous_allowed"] = onQueue || st.TrackUri.Length > 0,
             ["is_seek_allowed"] = st.Duration != 0
         };
-        // How many tracks are still to come (v0.8.27): Shelf's queue reads itself again when it moves.
+        // How many tracks are still to come (v0.8.27): a queue reads itself again when it moves.
         if (onQueue) o["queue_items_remaining"] = Math.Max(0, st.QueueLength - st.TrackNumber);
         o["settings"] = z.Settings;
         o["outputs"] = new JsonArray(outputs.Select(x => { var j = x.O.Short(); j["display_name"] = x.Name; return (JsonNode)j; }).ToArray());
@@ -252,9 +251,6 @@ internal static partial class PlaybackRoutes
                 return await Send(req.Ctx, check ?? new JsonObject { ["state"] = "none" });
             }
             case "/api/queue": return await QueueRoute(req);
-            // SQ-tool's recording of a zone (item 290, SqToolRecord.cs): the zones it can record, and where it is.
-            case "/api/sq-tool/zones": return await Send(req.Ctx, await SqToolRecord.Zones(hub));
-            case "/api/sq-tool/record": return await Send(req.Ctx, SqToolRecord.State());
             default: return await Plays(req, p);
         }
     }

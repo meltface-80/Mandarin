@@ -45,7 +45,7 @@ internal static class NowPlaying
             ["format"] = format == null ? null : new JsonObject { ["kind"] = format.Value.Kind, ["text"] = format.Value.Text },
         };
         // The service it streams from (item 565): Qobuz's or Tidal's mark on Now playing's cover, the mini player's, the
-        // Shelf bar's and the share card's; none for a file of the library, or the phone's own.
+        // the share card's; none for a file of the library, or the phone's own.
         if (Source(t, al) is { } service) o["source"] = service;
         // MQA (item 418): what its signalling says, and whether this room sends it untouched to a DAC that decodes it.
         if (t != null && Mqa.MqaStore.Of(c, [t.Id]).TryGetValue(t.Id, out var mq))

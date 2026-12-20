@@ -57,6 +57,7 @@ import com.musicd.server.client.Album
 import com.musicd.server.client.AlbumExtras
 import com.musicd.server.client.GenreShort
 import com.musicd.server.client.albumDate
+import com.musicd.server.client.albumTitle
 import com.musicd.server.client.AlbumVersion
 import com.musicd.server.client.CatalogueVersion
 import com.musicd.server.client.ArtistAct
@@ -69,6 +70,7 @@ import com.musicd.server.client.ServerClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.musicd.server.client.albumLength
+import com.musicd.server.client.catalogueVersions
 
 /*
  * An album's page on a phone held upright (item 349), as the page's album view at its width: the cover on top, centred;
@@ -78,8 +80,8 @@ import com.musicd.server.client.albumLength
  * only its tracks, length and rate changing (AlbumScreen.kt): what is the album's own stays as it is.
  */
 
-/** The tabs: Tracks, Credits, About, and Versions where it has some. */
-internal val ALBUM_TABS = listOf("tracks", "credits", "about", "versions")
+/** The tabs: Tracks, Discs for a box set (item 659), Credits, About, Versions where it has some, and Extra where it has pictures or booklets (item 662). */
+internal val ALBUM_TABS = listOf("tracks", "discs", "credits", "about", "versions", "extra")
 
 /** The date, the rate (its chip, hi-res in brass), the length and the main genre (item 566, as Mallard's; a long one by its short name, item 577), centred under the cover. */
 @Composable
@@ -116,7 +118,7 @@ internal fun PhoneHead(a: Album, cover: ImageBitmap?, width: Dp, extras: AlbumEx
     Column(Modifier.fillMaxWidth()) {
         CentredCover(cover, a, width, badges)
         CentredFacts(a, extras)
-        Text(a.album.baseTitle ?: a.album.title, Modifier.parity("album.title").fillMaxWidth().padding(top = 10.dp), fontFamily = youngSerif, fontSize = 30.sp, lineHeight = 34.sp,
+        Text(albumTitle(a), Modifier.parity("album.title").fillMaxWidth().padding(top = 10.dp), fontFamily = youngSerif, fontSize = 30.sp, lineHeight = 34.sp,
             color = paletteColor(Palette.MODAL_TEXT), maxLines = 3, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
         if (a.composers.isNotEmpty()) ComposerLines(a, onPage)
         else Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.Center) {
@@ -144,8 +146,8 @@ internal fun CentredCover(cover: ImageBitmap?, a: Album, width: Dp, badges: @Com
 }
 
 /** The tabs in their place in the page, under Play Now and Queue; HeldTabs holds them at the top as it scrolls (item 375). */
-internal fun LazyListScope.phoneTabs(tab: String, versions: Int, scroll: ScrollState, onTab: (String) -> Unit) {
-    item(key = TABS_KEY) { AlbumTabRow(tab, versions, scroll, onTab) }
+internal fun LazyListScope.phoneTabs(tab: String, versions: Int, scroll: ScrollState, extra: Boolean, discs: Boolean, onTab: (String) -> Unit) {
+    item(key = TABS_KEY) { AlbumTabRow(tab, versions, scroll, extra, discs, onTab) }
 }
 
 private const val TABS_KEY = "album.tabs"
@@ -180,22 +182,23 @@ internal fun Modifier.clipUnderTabs(line: State<Int?>): Modifier = drawWithConte
 /** The tabs held at the top of the page, over the line it is cut off at: the same row as in its place, scrolled sideways
     as it is, there only while held. */
 @Composable
-internal fun HeldTabs(line: State<Int?>, tab: String, versions: Int, scroll: ScrollState, onTab: (String) -> Unit) {
+internal fun HeldTabs(line: State<Int?>, tab: String, versions: Int, scroll: ScrollState, extra: Boolean, discs: Boolean, onTab: (String) -> Unit) {
     if (line.value == null) return
-    Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) { AlbumTabRow(tab, versions, scroll, onTab) }
+    Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) { AlbumTabRow(tab, versions, scroll, extra, discs, onTab) }
 }
 
 /** The tabs' row: its words tracked out, the one open in the text's colour over a brass bar; Versions with how many.
     Centred, with room at each side for Back at the corner (item 373), never a bar behind them; across the row a step
     sideways where a narrow phone hasn't room for them all. */
 @Composable
-internal fun AlbumTabRow(tab: String, versions: Int, scroll: ScrollState, onTab: (String) -> Unit) {
+internal fun AlbumTabRow(tab: String, versions: Int, scroll: ScrollState, extra: Boolean, discs: Boolean, onTab: (String) -> Unit) {
     val faint = paletteColor(Palette.TEXT_FAINT)
     val brass = MaterialTheme.colorScheme.primary
     Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 44.dp).horizontalScroll(scroll), horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally)) {
+        // The page's whole width (item 665): Tracks to Extra in a row on a phone, sideways only past that (Versions too).
+        Row(Modifier.fillMaxWidth().horizontalScroll(scroll), horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally)) {
             ALBUM_TABS.forEachIndexed { i, t ->
-                if (t == "versions" && versions < 2) return@forEachIndexed
+                if (t == "versions" && versions < 2 || t == "extra" && !extra || t == "discs" && !discs) return@forEachIndexed
                 val on = t == tab
                 // As wide as its words, its bar under them as wide (item 355: a bar filling the row took the row, the tabs after it squeezed into a letter a line).
                 Column(Modifier.parity("album.tab", Contract.label("album.tab", i)).width(IntrinsicSize.Max).clickable { onTab(t) }.padding(top = 12.dp)) {
@@ -336,4 +339,16 @@ internal fun VersionSwitch(album: Album?, shown: Long, refresh: Int, phone: Bool
         withContext(Dispatchers.IO) { runCatching { LibraryClient { c.getJson(it) }.album(shown) } }
             .onSuccess(onShown).onFailure { onFailed(Failure.said(it, "Couldn't load that version"), cur.album.offset) }
     }
+}
+
+/** The album on Qobuz and Tidal the library hasn't (item 555): its rows on the Versions tab, read again as [refresh] changes. */
+@Composable
+internal fun rememberCatalogue(offset: Long, shown: Long, refresh: Int, phone: Boolean, client: () -> ServerClient?): List<CatalogueVersion> {
+    var catalogue by remember(offset) { mutableStateOf<List<CatalogueVersion>>(emptyList()) }
+    LaunchedEffect(shown, refresh) {
+        val c = client() ?: return@LaunchedEffect
+        if (phone) return@LaunchedEffect   // the phone's own album has no versions
+        catalogue = withContext(Dispatchers.IO) { runCatching { c.catalogueVersions(shown) }.getOrNull() } ?: emptyList()
+    }
+    return catalogue
 }

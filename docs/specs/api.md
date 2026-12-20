@@ -5,13 +5,13 @@ Written by `node tools/api-map.js write` from the C# sources (`server/Mandarin.S
 where the code decides it away from the address (the handler says). "…" ends an address the route takes
 the rest of; a pattern is as the code writes it. What each answers is said beside its handler.
 
-228 routes.
+216 routes.
 
 | Method | Address | Who may ask | Answered in |
 |---|---|---|---|
-| GET | `/` | signed in | `Pages.cs` |
 |  | `/api/(qobuz\|tidal)/(lists\|new-releases\|featured\|search\|artist-albums\|album\|state)` | signed in | `ServiceRoutes.cs` |
 |  | `/api/(qobuz\|tidal)/(open\|favorite\|unfavorite\|play)` | signed in | `ServiceRoutes.cs` |
+|  | `/api/(qobuz\|tidal)/favourites` | signed in | `ServiceFavouritesRoute.cs` |
 | GET | `/api/album` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/album-scanner` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/album-scanner` | signed in | `LibraryRoutes.cs` |
@@ -22,9 +22,12 @@ the rest of; a pattern is as the code writes it. What each answers is said besid
 | POST | `/api/album/edit` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/album/edit/reset` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/album/extras` | signed in | `LibraryRoutes.cs` |
+| GET | `/api/album/file` | signed in | `LibraryRoutes.cs` |
+| GET | `/api/album/file/thumb` | signed in | `LibraryRoutes.cs` |
+| GET | `/api/album/file/view` | signed in | `LibraryRoutes.cs` |
+| GET | `/api/album/files` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/album/join` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/album/look-again` | signed in | `LibraryRoutes.cs` |
-| GET | `/api/album/more` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/album/now-playing` | signed in | `PlaybackRoutes.cs` |
 | POST | `/api/album/split` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/album/versions/catalogue` | signed in | `LibraryRoutes.cs` |
@@ -69,7 +72,6 @@ the rest of; a pattern is as the code writes it. What each answers is said besid
 | GET | `/api/credits/status` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/diagnostics/app` | signed in | `DiagnosticsRoutes.cs` |
 | POST | `/api/diagnostics/page` | signed in | `DiagnosticsRoutes.cs` |
-| GET | `/api/display/content` | signed in | `HousekeepingRoutes.cs` |
 | GET | `/api/download/album` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/download/albums` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/download/auto` | signed in | `LibraryRoutes.cs` |
@@ -82,6 +84,7 @@ the rest of; a pattern is as the code writes it. What each answers is said besid
 | POST | `/api/favourites` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/filters/decades` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/filters/genres` | signed in | `LibraryRoutes.cs` |
+| GET | `/api/filters/parents` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/filters/tags` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/group-outputs` | signed in | `PlaybackRoutes.cs` |
 | GET | `/api/health` | open | `LibraryRoutes.cs` |
@@ -167,16 +170,12 @@ the rest of; a pattern is as the code writes it. What each answers is said besid
 | POST | `/api/settings/acoustid-key` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/settings/default-service` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/settings/default-service` | signed in | `LibraryRoutes.cs` |
-| GET | `/api/settings/display` | signed in | `LibraryRoutes.cs` |
-| POST | `/api/settings/display` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/settings/history` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/settings/history` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/settings/home-rows` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/settings/home-rows` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/settings/share-card` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/settings/share-card` | signed in | `LibraryRoutes.cs` |
-| GET | `/api/settings/shelf` | signed in | `LibraryRoutes.cs` |
-| POST | `/api/settings/shelf` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/settings/smart-picks` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/settings/smart-picks` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/settings/time-machine` | signed in | `LibraryRoutes.cs` |
@@ -184,9 +183,6 @@ the rest of; a pattern is as the code writes it. What each answers is said besid
 | POST | `/api/settings/time-machine/preset` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/settings/transfer` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/settings/transfer` | signed in | `LibraryRoutes.cs` |
-| GET | `/api/settings/waveform` | signed in | `LibraryRoutes.cs` |
-| POST | `/api/settings/waveform` | signed in | `LibraryRoutes.cs` |
-| GET | `/api/shelf/albums` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/shortcut/play-random` | signed in | `PlaybackRoutes.cs` |
 | GET | `/api/shortcut/play-unheard` | signed in | `PlaybackRoutes.cs` |
 | GET | `/api/shortcut/zones` | signed in | `PlaybackRoutes.cs` |
@@ -197,9 +193,6 @@ the rest of; a pattern is as the code writes it. What each answers is said besid
 | POST | `/api/smart-picks/tune` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/smart-picks/tune/artist` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/smart-picks/why` | signed in | `LibraryRoutes.cs` |
-| GET | `/api/sq-tool/record` | signed in | `PlaybackRoutes.cs` |
-| POST | `/api/sq-tool/record` | signed in | `PlaybackRoutes.cs` |
-| GET | `/api/sq-tool/zones` | signed in | `PlaybackRoutes.cs` |
 | GET | `/api/status` | signed in | `HousekeepingRoutes.cs` |
 | GET | `/api/system/power` | signed in | `PowerRoutes.cs` |
 | POST | `/api/system/restart` | signed in | `PowerRoutes.cs` |
@@ -221,19 +214,14 @@ the rest of; a pattern is as the code writes it. What each answers is said besid
 | POST | `/api/update/check` | signed in | `UpdateRoutes.cs` |
 | GET | `/api/update/status` | signed in | `UpdateRoutes.cs` |
 | POST | `/api/volume` | signed in | `PlaybackRoutes.cs` |
-| GET | `/api/waveform` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/zone-settings` | signed in | `PlaybackRoutes.cs` |
 | GET | `/api/zone-state` | signed in | `PlaybackRoutes.cs` |
 | GET | `/api/zones` | signed in | `PlaybackRoutes.cs` |
-| GET | `/display` | signed in | `Pages.cs` |
-| GET | `/index.html` | signed in | `Pages.cs` |
 |  | `/internal/jobs/after-scan` | the server's own key | `Jobs.Internal.cs` |
 |  | `/internal/jobs/covers` | the server's own key | `Jobs.Internal.cs` |
 |  | `/internal/jobs/prune` | the server's own key | `Jobs.Internal.cs` |
 |  | `/internal/jobs/watch` | the server's own key | `Jobs.Internal.cs` |
 |  | `/internal/playback/revision` | the server's own key | `Jobs.Internal.cs` |
-| GET | `/login` | open | `Pages.cs` |
 | GET | `/server-info` | open | `Server.cs` |
-| GET | `/shelf` | signed in | `Pages.cs` |
 |  | `/stream/(?:t([0-9]+)\|a([0-9]+(?:_[0-9]+)+))(?:\.(orig\|[0-9]+-[0-9]+w?\|d(?:64\|128\|256)))?\.([a-z0-9]+)` | signed in, or a signed address | `Streams.cs` |
 |  | `/stream/slim/(SLIM_[0-9A-F]{12})/([0-9]{1,9})\.pcm` | signed in, or a signed address | `Renderers/Slim/SlimStream.cs` |

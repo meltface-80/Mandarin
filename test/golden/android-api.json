@@ -47,6 +47,7 @@
         "source": null,
         "quality": "16/44.1",
         "year": 1997,
+        "original_date": "1997",
         "genres": [
           "Rock"
         ]
@@ -220,9 +221,24 @@
           "unavailable": null
         },
         {
+          "id": "artists",
+          "on": true,
+          "unavailable": null
+        },
+        {
           "id": "genres",
           "on": true,
           "unavailable": null
+        },
+        {
+          "id": "qobuz",
+          "on": true,
+          "unavailable": "Sign in to Qobuz in Settings \u2192 Services"
+        },
+        {
+          "id": "tidal",
+          "on": true,
+          "unavailable": "Sign in to Tidal in Settings \u2192 Services"
         }
       ]
     }
@@ -402,33 +418,23 @@
       "states": {}
     }
   },
-  "genres": {
-    "path": "/api/filters/genres",
+  "genre_parents": {
+    "path": "/api/filters/parents",
     "answer": {
-      "genres": [
+      "parents": [
         {
-          "title": "Jazz",
+          "key": "rock",
+          "title": "Rock",
+          "count": 1,
           "subtitle": "1 album"
         },
         {
-          "title": "Rock",
+          "key": "jazz",
+          "title": "Jazz",
+          "count": 1,
           "subtitle": "1 album"
         }
       ]
-    }
-  },
-  "genre_groups": {
-    "path": "/api/home/genre-groups",
-    "answer": {
-      "parent": null,
-      "pop": [],
-      "rockmetal": [
-        {
-          "title": "Rock",
-          "count": 1
-        }
-      ],
-      "flat": true
     }
   },
   "favourites": {

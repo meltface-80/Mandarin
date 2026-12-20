@@ -117,7 +117,8 @@ internal fun NowPlayingScreen(zoneId: String, client: () -> ServerClient?, onBac
                 // The volume sheet, at the foot of the screen as the page's is (24px up), over whichever tab is on.
                 VolumeSheet(volumeOpen, { volumeOpen = false }, zoneId, view?.volume, ::act, above = false, inset = 24.dp, muted = view?.muted == true)
                 // The Share card of what plays, natively (item 75): the mini player is hidden here, so no room is kept for it.
-                if (sharing) view?.let { ShareSheet(it.album, it.artist, it.imageKey, 0.dp, client, it.phoneAlbum?.let { k -> LocalMusic.album(k)?.date }, source = it.source) { sharing = false } }
+                if (sharing) view?.let { ShareSheet(it.album, it.artist, it.imageKey, 0.dp, client, it.phoneAlbum?.let { k -> LocalMusic.album(k)?.date }, source = it.source,
+                    findGenres = { nowAlbumGenres(client, zoneId, it.album, it.artist) }) { sharing = false } }
                 if (queueTab) {
                     QueueScreen(zoneId, client, changed = view?.answeredAtMs, modifier = Modifier.weight(1f).padding(horizontal = 18.dp))
                     return@Column
@@ -174,7 +175,7 @@ internal fun NowPlayingScreen(zoneId: String, client: () -> ServerClient?, onBac
                         if (m.untouched) Text(Mqa.UNTOUCHED, Modifier.parity("now-playing.mqa-untouched").padding(top = 4.dp), color = dim, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.W500)
                     }
                     }
-                    RoomSeekBar(room, v, client) { to -> act { it.seek(zoneId, to) } }
+                    RoomSeekBar(room, v) { to -> act { it.seek(zoneId, to) } }
                     // The transport: shuffle and repeat smaller and dimmer until on, previous and next in brass, play/pause a brass disc.
                     Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
                         val lit = MaterialTheme.colorScheme.secondary

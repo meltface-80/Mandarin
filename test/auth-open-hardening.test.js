@@ -10,7 +10,6 @@
  *     a device must be asked for under a name used at home, and anything
  *     that changes something from the server's own page or an app;
  *   - a device made without a password used from the internet;
- *   - a browser that keeps no cookies made a device on every page load;
  *   - a proxy on the same machine that says where a request came from without
  *     X-Forwarded-For making the internet look like home.
  *
@@ -41,7 +40,6 @@ async function startServer(dataDir) {
 }
 
 const HOME = "192.168.1.20", TAILNET = "100.101.102.103", INTERNET = "8.8.8.8";
-const BROWSER = { Accept: "text/html,application/xhtml+xml,*/*;q=0.8", "User-Agent": "Mozilla/5.0 (X11; Linux) Chrome/130.0" };
 
 /* A request with exactly these headers (Host and Origin included, which fetch won't let a test set). */
 function ask(method, p, headers = {}, body) {
@@ -69,11 +67,6 @@ const from = (ip, extra) => Object.assign({ "X-Forwarded-For": ip }, extra);
 const crossSite = (ip, extra) => from(ip, Object.assign({ "Content-Type": "text/plain", Origin: "http://evil.example", "Sec-Fetch-Site": "cross-site", "Sec-Fetch-Mode": "no-cors" }, extra));
 const json = (ip, extra) => from(ip, Object.assign({ "Content-Type": "application/json" }, extra));
 
-async function devices(cookieOrBearer) {
-  const h = cookieOrBearer.startsWith("musicd_session=") ? { Cookie: cookieOrBearer } : { Authorization: "Bearer " + cookieOrBearer };
-  return (await ask("GET", "/api/auth/devices", from(HOME, h))).json.devices;
-}
-
 test("the sign-in off: what another site or another name can't do", { skip, timeout: 60000 }, async (t) => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "musicd-open-hard-"));
   const srv = await startServer(path.join(tmp, "data"));
@@ -91,18 +84,18 @@ test("the sign-in off: what another site or another name can't do", { skip, time
       assert.equal((await ask("GET", "/api/auth/status", from(HOME))).json.open, true, "still open");
       // Nor made a device of its own, nor anything behind the gate.
       assert.equal((await ask("POST", "/api/auth/join", crossSite(HOME), "")).status, 403);
-      assert.equal((await ask("POST", "/api/settings/display", crossSite(TAILNET), "{}")).status, 403);
-      assert.equal((await ask("POST", "/api/settings/display", crossSite(HOME, { "Sec-Fetch-Site": "same-site" }), "{}")).status, 403);
+      assert.equal((await ask("POST", "/api/settings/history", crossSite(TAILNET), "{}")).status, 403);
+      assert.equal((await ask("POST", "/api/settings/history", crossSite(HOME, { "Sec-Fetch-Site": "same-site" }), "{}")).status, 403);
       // An older browser that says nothing of where the page was, but names its origin.
       const old = from(HOME, { "Content-Type": "text/plain", Origin: "http://evil.example" });
-      assert.equal((await ask("POST", "/api/settings/display", old, "{}")).status, 403);
-      assert.equal((await ask("POST", "/api/settings/display", from(HOME, { Origin: "null" }), "{}")).status, 403);
+      assert.equal((await ask("POST", "/api/settings/history", old, "{}")).status, 403);
+      assert.equal((await ask("POST", "/api/settings/history", from(HOME, { Origin: "null" }), "{}")).status, 403);
     });
 
     await t.test("the server's own page, an address typed in, and the app: let in as before", async () => {
       const page = { "Sec-Fetch-Site": "same-origin", Origin: "http://" + HERE };
       for (const h of [json(HOME, page), json(HOME, { "Sec-Fetch-Site": "none" }), json(TAILNET), json(HOME, { Origin: "http://" + HERE })]) {
-        const r = await ask("POST", "/api/settings/display", h, JSON.stringify({ id: "none" }));
+        const r = await ask("POST", "/api/settings/history", h, JSON.stringify({ id: "none" }));
         assert.ok(r.status !== 401 && r.status !== 403, JSON.stringify(h) + " → " + r.status);
       }
       // The Android app joins with no Origin and no Sec-Fetch-Site.
@@ -120,9 +113,6 @@ test("the sign-in off: what another site or another name can't do", { skip, time
       const j = await ask("POST", "/api/auth/join", json(HOME, { Host: "evil.example:" + PORT, Origin: "http://evil.example:" + PORT, "Sec-Fetch-Site": "same-origin" }), JSON.stringify({ want_token: true }));
       assert.equal(j.status, 403);
       assert.equal(j.json.token, undefined);
-      const p = await ask("GET", "/", from(HOME, Object.assign({}, BROWSER, evil)));
-      assert.equal(p.status, 302);
-      assert.equal(p.cookie, null, "no device made");
       assert.equal((await ask("GET", "/api/image/al-1-0", from(HOME, evil))).status, 403);
     });
 
@@ -171,9 +161,6 @@ test("a device made without a password works at home and over the tailnet, not f
     assert.equal((await ask("GET", "/api/status", from(TAILNET, app))).status, 200);
     assert.equal((await ask("GET", "/api/status", from(INTERNET, app))).status, 401);
     assert.equal((await ask("GET", "/api/auth/status", from(INTERNET, app))).json.signed_in, false);
-    const page = await ask("GET", "/", from(HOME, BROWSER));
-    assert.ok(page.cookie);
-    assert.equal((await ask("GET", "/", from(INTERNET, Object.assign({ Cookie: page.cookie }, BROWSER)))).status, 302);
     // A device made by signing in is good everywhere.
     const token = await signIn(B);
     assert.equal((await ask("GET", "/api/status", from(INTERNET, { Authorization: "Bearer " + token }))).status, 200);
@@ -206,47 +193,6 @@ test("an install without an account, from before devices were marked: every devi
     const app = { Authorization: "Bearer " + j.json.token };
     assert.equal((await ask("GET", "/api/status", from(HOME, app))).status, 200);
     assert.equal((await ask("GET", "/api/status", from(INTERNET, app))).status, 401);
-  } finally {
-    await srv.stop();
-  }
-});
-
-test("a browser that keeps no cookies is one device, not one a page load", { skip, timeout: 60000 }, async () => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "musicd-open-once-"));
-  const srv = await startServer(path.join(tmp, "data"));
-  try {
-    const first = await ask("POST", "/api/auth/open", json(HOME, BROWSER), JSON.stringify({ open: true }));
-    const mine = first.cookie;
-    // The TV's first visit: its cookie there and then.
-    const tv = { "User-Agent": "Mozilla/5.0 (Linux; Android 12; BRAVIA 4K) Chrome/120.0", Accept: BROWSER.Accept };
-    const a = await ask("GET", "/", from("192.168.1.30", Object.assign({ "Sec-Fetch-Mode": "navigate", "Sec-Fetch-Dest": "document" }, tv)));
-    assert.equal(a.status, 200);
-    assert.ok(a.cookie, "the TV is given its cookie");
-    assert.equal((await devices(mine)).length, 2);
-    // It forgot it: the same device again, not another.
-    for (let i = 0; i < 3; i++) {
-      const again = await ask("GET", "/shelf", from("192.168.1.30", tv));
-      assert.equal(again.status, 200);
-      assert.equal(again.cookie, a.cookie, "the same device's cookie");
-    }
-    assert.equal((await devices(mine)).length, 2);
-    // A page's own request for HTML (not a page opened): let in, no device.
-    const sub = await ask("GET", "/", from("192.168.1.31", Object.assign({ "Sec-Fetch-Mode": "cors", "Sec-Fetch-Dest": "empty" }, BROWSER)));
-    assert.equal(sub.status, 200);
-    assert.equal(sub.cookie, null);
-    assert.equal((await ask("GET", "/", from("192.168.1.31", Object.assign({ "Sec-Fetch-Mode": "no-cors", "Sec-Fetch-Dest": "image" }, BROWSER)))).cookie, null);
-    // Another browser at the same address, and the same browser elsewhere: devices of their own.
-    const other = await ask("GET", "/", from("192.168.1.30", BROWSER));
-    assert.ok(other.cookie && other.cookie !== a.cookie);
-    const elsewhere = await ask("GET", "/", from("192.168.1.32", tv));
-    assert.ok(elsewhere.cookie && elsewhere.cookie !== a.cookie);
-    assert.equal((await devices(mine)).length, 4);
-    // Signed out, the device is gone: a new one next time, not its dead cookie handed back.
-    const tvDev = (await devices(a.cookie)).find(d => d.current);
-    await ask("POST", "/api/auth/devices/revoke", json(HOME, { Cookie: mine }), JSON.stringify({ id: tvDev.id }));
-    const back = await ask("GET", "/", from("192.168.1.30", tv));
-    assert.ok(back.cookie && back.cookie !== a.cookie);
-    assert.equal((await ask("GET", "/api/auth/status", from("192.168.1.30", { Cookie: back.cookie }))).json.signed_in, true);
   } finally {
     await srv.stop();
   }

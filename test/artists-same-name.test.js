@@ -76,10 +76,6 @@ test("two acts called Airbag are two artists; a name one act has stays one", { s
   const libre = (await get("/api/library/albums?sort=album&count=50")).albums.find(a => a.title === "Libre");
   assert.deepEqual([libre.artist_id, libre.artist_note], [airbags[1].artist_id, "2011"]);
 
-  // "More by" from an album: its own act's other albums only.
-  const more = await get("/api/album/more?title=Disconnected&artist=Airbag&artist_id=" + airbags[0].artist_id);
-  assert.deepEqual(more.by.map(a => a.title), ["Identity"]);
-
   // Search: both acts, each with its id.
   const found = (await get("/api/search?q=airbag")).artists;
   assert.deepEqual(found.map(a => a.artist_id).sort(), [airbags[0].artist_id, airbags[1].artist_id].sort(), JSON.stringify(found));

@@ -1,11 +1,10 @@
 "use strict";
 /*
- * Mandarin without an account (bug list item 161): a TV showing the shelf or
- * the wall shouldn't need a username and a password typed. A new install can
- * be used without an account; an install with one keeps asking for a sign-in
- * until it is switched off in Settings → Account. With it off, the home
- * network and the tailnet are let in, each browser and app still a device of
- * its own; anywhere else still needs a sign-in.
+ * Mandarin without an account (bug list item 161): asking for a sign-in is a
+ * choice. A new install can be used without an account; an install with one
+ * keeps asking for a sign-in until it is switched off in Settings → Account.
+ * With it off, the home network and the tailnet are let in, each app still a
+ * device of its own; anywhere else still needs a sign-in.
  */
 const ports = require("./ports");
 const test = require("node:test");
@@ -61,19 +60,6 @@ test("a new install used without an account", { timeout: 60000 }, async (t) => {
       assert.equal((await get("/api/status", HOME, { Cookie: tv })).status, 200);
     });
 
-    await t.test("another browser at home opens a page and is let in, given its own device there and then", async () => {
-      const page = await get("/", HOME, BROWSER);
-      assert.equal(page.status, 200);
-      const cookie = page.headers.get("set-cookie");
-      assert.match(cookie || "", /musicd_session=/);
-      const list = await (await get("/api/auth/devices", HOME, { Cookie: cookie.split(";")[0] })).json();
-      assert.equal(list.devices.length, 2);
-      assert.equal(list.devices.filter(d => d.current).length, 1);
-      // A script asking for the library, with no cookie: let in, no device made for it.
-      assert.equal((await get("/api/status", HOME)).status, 200);
-      assert.equal((await get("/api/auth/devices", HOME, { Cookie: tv }).then(r => r.json())).devices.length, 2);
-    });
-
     let app;
     await t.test("the app joins over the tailnet and gets a token", async () => {
       const j = app = await postFrom(TAILNET, "/api/auth/join", { want_token: true, kind: "android", device_name: "Living room TV" });
@@ -86,10 +72,7 @@ test("a new install used without an account", { timeout: 60000 }, async (t) => {
       assert.equal(st.away, true, "over the tailnet is still away");
     });
 
-    await t.test("from the internet, nothing: no page, no library, no joining", async () => {
-      const page = await get("/", INTERNET, BROWSER);
-      assert.equal(page.status, 302);
-      assert.equal(page.headers.get("set-cookie"), null);
+    await t.test("from the internet, nothing: no library, no joining", async () => {
       assert.equal((await get("/api/status", INTERNET)).status, 401);
       assert.equal((await get("/api/image/al-1-0", INTERNET)).status, 401);
       assert.equal((await postFrom(INTERNET, "/api/auth/join", { want_token: true })).status, 403);
@@ -127,7 +110,6 @@ test("an install with an account: the sign-in stays on until it is switched off"
     await t.test("as it was: nothing without signing in, and the sign-in can't be switched off without it", async () => {
       assert.equal((await status(HOME)).open, false);
       assert.equal((await get("/api/status", HOME)).status, 401);
-      assert.equal((await get("/", HOME, BROWSER)).status, 302);
       assert.equal((await postFrom(HOME, "/api/auth/open", { open: true })).status, 401);
       assert.equal((await postFrom(HOME, "/api/auth/join", { want_token: true })).status, 403);
     });

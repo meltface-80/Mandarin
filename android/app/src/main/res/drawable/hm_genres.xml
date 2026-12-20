@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home's Genres icon (item 657): a label tag, a genre being the label an album is filed under. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M3,12.6V4.5C3,3.7 3.7,3 4.5,3h8.1c0.4,0 0.8,0.2 1.1,0.4l7,7c0.6,0.6 0.6,1.5 0,2.1l-8.1,8.1c-0.6,0.6 -1.5,0.6 -2.1,0l-7,-7C3.2,13.4 3,13 3,12.6z"
+        android:strokeColor="#FFFFFFFF" android:strokeWidth="1.6" android:strokeLineJoin="round" android:fillColor="#00000000" />
+    <path android:pathData="M8,6.5a1.5,1.5 0,1 0,0.01 0z" android:fillColor="#FFFFFFFF" />
+</vector>

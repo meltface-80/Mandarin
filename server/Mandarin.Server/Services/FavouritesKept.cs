@@ -71,6 +71,7 @@ internal abstract partial class Catalogue
     /* A favourite added or taken away here, the service told: the ids kept changed to match, no ask needed. */
     protected void FavouriteNow(string albumId, bool on)
     {
+        FavouriteAlbumNow(albumId, on);   // the list too (item 668)
         HashSet<string>? now;
         lock (favGate)
         {
@@ -88,6 +89,7 @@ internal abstract partial class Catalogue
     protected void ForgetFavourites()
     {
         lock (favGate) { favGen++; favAsking = null; favIds = null; favAt = 0; favRead = true; }
+        ForgetFavouriteAlbums();   // the list too (item 668)
         try
         {
             using var c = Db.Open();

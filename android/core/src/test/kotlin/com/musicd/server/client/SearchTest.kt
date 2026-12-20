@@ -62,4 +62,10 @@ class SearchTest {
         c.searchExternal("a b", "qobuz")
         assertEquals(listOf("/api/search/external?q=a%20b&parts=qobuz"), asked)
     }
+
+    @Test fun `a service's album carries its year for the card's third line, none when the service gives none (item 679)`() {
+        val r = ExternalSearch.parse(JSONObject("""{"query":"x","qobuz":[{"id":"1","title":"Sun Restructured","artist":"Temples","year":"2014"},{"id":"2","title":"B","artist":"C"},
+            {"id":"3","title":"D","artist":"E","year":null}],"tidal":null,"pitchfork":[]}"""))
+        assertEquals(listOf("2014", "", ""), r.qobuz!!.map { it.year })
+    }
 }

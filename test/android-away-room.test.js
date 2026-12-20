@@ -29,9 +29,9 @@ const appSet = name => strings(core.match(new RegExp("val " + name + " = setOf\\
 test("the requests sent for the phone's room away are the server's playback requests, but those that aren't one room's", () => {
   const all = new Set([...serverList("Gets"), ...serverList("Posts")]);
   assert.ok(all.size > 30 && all.has("/api/zone-state") && all.has("/api/play"), "the server's lists were read");
-  // Kept for home by the server; the lists of rooms; a speaker's own switches; SQ-tool's, which measure a room that is named.
+  // Kept for home by the server; the lists of rooms; a speaker's own switches.
   const notOneRooms = [...serverList("HomeOnly").map(p => "/api" + p), "/api/zones", "/api/outputs", "/api/shortcut/zones",
-    "/api/output/standby", "/api/output/convenience-switch", "/api/sq-tool/zones", "/api/sq-tool/record"];
+    "/api/output/standby", "/api/output/convenience-switch"];
   for (const p of notOneRooms) assert.ok(all.delete(p), p + " is one of the server's playback requests");
   // A request added to the server's lists is to be put on one side or the other here.
   assert.deepStrictEqual(appSet("PATHS").sort(), [...all].sort());

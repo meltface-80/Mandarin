@@ -106,6 +106,9 @@
  *     and /api/health by C# (test/Mandarin.Tests/PagesCsharpTests.cs; the first test here).
  *   - v0.8.50 (stage 7): the program alone, no Node server anywhere: every pin here is held on it
  *     (test/server.js); the Node server's code went in stage 7 part 6.
+ *   - item 652: no page at all (Mandarin is used from its Android app): "/" one line saying so, the
+ *     page's files, Shelf's page, the sign-in page and deep links gone.
+ *   - item 653: Shelf and the wall display gone, their lists, content and switches with them.
  */
 const ports = require("./ports");
 const test = require("node:test");
@@ -119,7 +122,7 @@ const { createServer, built } = require("./server");
 
 const skip = built();
 
-test("which server answers: sign-in, the gate, the page and the library in C#", { skip, timeout: 60000 }, async () => {
+test("which server answers: sign-in, the gate, no page and the library in C#", { skip, timeout: 60000 }, async () => {
   const lib = makeLibrary();
   const PORT = ports.port(), B = "http://127.0.0.1:" + PORT;
   const srv = createServer({ port: PORT, musicDir: lib.music, dataDir: lib.data, serverIp: "127.0.0.1",
@@ -139,11 +142,11 @@ test("which server answers: sign-in, the gate, the page and the library in C#", 
     assert.deepEqual([x.status, x.by], [401, "C#"], "the gate, before an account");
     assert.equal((await x.r.json()).setup_required, true);
     x = await by("/", { redirect: "manual" });
-    assert.deepEqual([x.status, x.by], [302, "C#"], "a page, to the sign-in page");
+    assert.deepEqual([x.status, x.by], [200, "C#"], "no page (item 652): the one line saying to use the app");
+    assert.match(await x.r.text(), /^Mandarin is used from its Android app/);
 
     const token = await signIn(B);   // setup and SRP, against C#
     const H = { Authorization: "Bearer " + token };
-    await fetch(B + "/api/settings/shelf", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, H), body: JSON.stringify({ enabled: true }) });   // a new install: Shelf off until switched on (v1.0.2)
     x = await by("/api/auth/devices", { headers: H });
     assert.deepEqual([x.status, x.by], [200, "C#"], "the devices");
     assert.equal((await x.r.json()).devices.length, 1);
@@ -165,38 +168,13 @@ test("which server answers: sign-in, the gate, the page and the library in C#", 
     // The Node server's loopback-only routes: never through the front door.
     x = await by("/internal/dash/nope", { redirect: "manual" });
     assert.deepEqual([x.status, x.by], [404, "C#"], "/internal/ answered 404 at the door");
-    // The page and its files (v0.8.3): C#, behind the gate; everything outside public/ passed on.
-    for (const p of ["/", "/index.html", "/app.js", "/style.css", "/srp.js", "/manifest.json"]) {
-      x = await by(p, { headers: H });
-      assert.deepEqual([x.status, x.by], [200, "C#"], "the page's file " + p);
-    }
-    const page = await by("/", { headers: H });
-    const again = await by("/", { headers: Object.assign({ "If-None-Match": page.r.headers.get("etag") }, H) });
-    assert.equal(again.status, 304, "a copy still current: not modified");
-    x = await by("/style.css", { headers: H });
-    const tag = x.r.headers.get("etag");
-    assert.equal((await by("/style.css", { headers: Object.assign({ "If-None-Match": tag }, H) })).status, 304, "the stylesheet, a copy still current");
-    // Shelf (v0.8.28): its page, the file as it is; and its list, with the version.
-    for (const p of ["/shelf", "/shelf/"]) {
-      x = await by(p, { headers: H });
-      assert.deepEqual([x.status, x.by], [200, "C#"], "Shelf's page " + p);
-      assert.match(x.r.headers.get("content-type"), /^text\/html; charset=utf-8$/i);
-      assert.match(await x.r.text(), /<title>Mandarin Shelf<\/title>/);
-    }
-    const shelfPage = await by("/shelf", { headers: H });
-    assert.equal((await by("/shelf", { headers: Object.assign({ "If-None-Match": shelfPage.r.headers.get("etag") }, H) })).status, 304, "Shelf's page, still current");
-    x = await by("/shelf", { redirect: "manual" });
-    assert.deepEqual([x.status, x.by, x.r.headers.get("location")], [302, "C#", "/login?next=%2Fshelf"], "Shelf signed out: to sign in, and back");
-    x = await by("/api/shelf/albums", { headers: H });
-    assert.deepEqual([x.status, x.by], [200, "C#"], "Shelf's list");
-    assert.equal((await x.r.json()).version, require("../package.json").version, "with Mandarin's version");
-    x = await by("/app.js");
-    assert.equal(x.status, 401, "the page's files still behind the gate");
-    // The sign-in page, the wall display's and the page for a deep link: C#'s since v0.8.48 (test/Mandarin.Tests/PagesCsharpTests.cs).
-    for (const p of ["/login", "/display", "/library"]) {
+    // No page (item 652): its files, Shelf's, the sign-in page and a deep link's all gone, signed in or not.
+    for (const p of ["/index.html", "/app.js", "/style.css", "/manifest.json", "/shelf", "/login", "/display", "/library"]) {
       x = await by(p, { headers: H, redirect: "manual" });
-      assert.deepEqual([x.status, x.by], [200, "C#"], p + ": answered by C#");
+      assert.deepEqual([x.status, x.by], [404, "C#"], p + ": not there");
     }
+    x = await by("/api/shelf/albums", { headers: H });
+    assert.deepEqual([x.status, x.by], [404, "C#"], "no Shelf (item 653)");
     // v0.8.16: hearts and Listen later made by C# (an album that isn't there, said by C#).
     const J = Object.assign({ "Content-Type": "application/json" }, H);
     for (const p of ["/api/favourites", "/api/listen-later"]) {

@@ -14,29 +14,10 @@ const { FakeQobuz } = require("./fake-qobuz");
 const { signIn } = require("./auth-helper");
 const { createServer, built } = require("./server");
 const { until } = require("./helpers");
-const { Browser, findBrowser } = require("./browser-harness");
 
 const skip = built() || (!haveFfmpeg() && "ffmpeg is not installed");
-const noBrowser = !findBrowser() && !process.env.CI && "no Chromium or Chrome (set CHROME_PATH)";
 
 /* The page: [pick] albums picked on Home's Library row (in that order), the select menu opened, [act] tapped. What the menu offered, and what was said. */
-const PICK = (pick, act, titles) => `(async () => {
-  const sleep = ms => new Promise(r => setTimeout(r, ms));
-  const until = async (fn, ms = 20000) => { const t0 = Date.now(); for (;;) { const v = fn(); if (v) return v; if (Date.now() - t0 > ms) return null; await sleep(50); } };
-  const shown = e => !!e && e.getClientRects().length > 0;
-  const tile = o => document.querySelector('#home-library .album[data-offset="' + o + '"]');
-  // Each tile as the library has it now (Home's row drawn again after a merge).
-  if (!await until(() => ${JSON.stringify(pick)}.every((o, i) => tile(o) && tile(o).querySelector(".album-title") && tile(o).querySelector(".album-title").textContent.trim() === ${JSON.stringify(titles)}[i]))) return { error: "no tiles: " + [...document.querySelectorAll("#home-library .album")].map(e => e.dataset.offset) };
-  const toast = document.getElementById("toast");
-  toast.textContent = "";
-  window.__enterAlbumSelectMode();
-  for (const o of ${JSON.stringify(pick)}) tile(o).click();
-  document.getElementById("select-menu-btn").click();
-  const items = [...document.querySelectorAll("#select-menu [data-sel-act]")].map(e => e.textContent);
-  document.querySelector('#select-menu [data-sel-act="${act}"]').click();
-  const said = await until(() => toast.textContent);
-  return { items, said };
-})()`;
 test("item 512: albums merged into one, the first volume first, kept through scans, and unmerged", { skip, timeout: 300000 }, async (t) => {
   const lib = makeLibrary();
   // Motion I and Motion II, of your own files, a folder each.
@@ -109,25 +90,5 @@ test("item 512: albums merged into one, the first volume first, kept through sca
     for (const title of ["Motion I", "Motion II"]) assert.ok(s[title], title + " in " + JSON.stringify(Object.keys(s)));
     assert.deepEqual(tracks(s["Motion II"].offset), ["1-1 Track II-1", "1-2 Track II-2"]);
     assert.equal(s["Motion I"].merged, false);
-  });
-  await t.test("the page: Motion I and II picked, Merge albums in the select menu; the merged one picked alone, Unmerge", { skip: noBrowser }, async () => {
-    // A scan under way rightly refuses a merge ("A scan is running"), and the steps before can leave one going (item
-    // 515: the page's merge refused so, now and then): each step waits for the library to be still, as the owner would.
-    await scanned();
-    let s = await shelf();
-    const b = await Browser.launch({ width: 412, height: 800 });
-    try {
-      const page = await b.page(base + "/", { cookies: [{ name: "musicd_session", value: token, url: base }], touch: true });
-      const merged = await page.eval(PICK([s["Motion II"].offset, s["Motion I"].offset], "merge", ["Motion II", "Motion I"]));
-      assert.deepEqual(merged, { items: ["Play now", "Play next", "Add to end of queue", "Listen later", "Merge albums", "Clear selection"], said: "Merged 2 albums into “Motion”" });
-      await scanned();
-      s = await shelf();
-      assert.deepEqual(s.Motion, { offset: s.Motion.offset, discs: 2, merged: true });
-      const apart = await page.eval(PICK([s.Motion.offset], "unmerge", ["Motion"]));
-      assert.deepEqual(apart, { items: ["Play now", "Play next", "Add to end of queue", "Listen later", "Unmerge", "Clear selection"], said: "“Motion” unmerged" });
-      s = await shelf();
-      assert.ok(s["Motion I"] && s["Motion II"] && !s.Motion, JSON.stringify(Object.keys(s)));
-      assert.deepEqual(page.errors, []);
-    } finally { await b.close(); }
   });
 });

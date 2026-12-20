@@ -40,7 +40,6 @@ object AudioDevices {
     const val HIDE_NOTE = "Tick the devices to hide. Hidden ones are listed below; tick one to bring it back."
     const val ZONE_INFO = "Choose which room, renderer or phone the Play, Queue and transport controls target."
     const val DEVICES_INFO = "Every player Mandarin can see: Sonos rooms, phones running the app, and UPnP/DLNA renderers found on the network. Tap one for its name and what it can play. The network is searched every minute; Look again searches now. Hide / unhide takes devices you don't use off this list (ticked, then OK); hidden ones are listed again, under Hidden, when you tap it next, and a tick brings one back."
-    const val WAVEFORM_INFO = "Off by default. Draws the shape of the track on the Now playing progress bar and the wall display, read from the audio itself. The first play of a track decodes it (a second or two); every result is stored, so it is instant afterwards."
 
     /** A device's state as the row says it. */
     fun stateWord(state: String, online: Boolean) = when (state) { "playing" -> "Playing"; "paused" -> "Paused"; else -> if (online) "Idle" else "Offline" }
@@ -88,9 +87,6 @@ object AudioDevices {
             "A hidden device stays off this list; one that can be switched off has been, so it leaves the zone picker too. To bring one back, tap Hide / unhide again: hidden devices are listed at the bottom under Hidden. Tick the one you want and tap OK."
         else "They are back on the list, switched off until you switch them on.")
     }
-
-    /** What the server says of Waveform (GET /api/settings/waveform), as the page's note under its switch. */
-    fun waveformNote(on: Boolean) = if (on) "On. Each track is analysed the first time it plays and kept, so it is instant after that." else "Off. The progress bar stays a plain line."
 
     /** What is said when a device is switched on or off from its row or its page. */
     fun enabledSaid(name: String, on: Boolean) = if (on) "$name is on — it’s in the zone picker now" else "$name is off"

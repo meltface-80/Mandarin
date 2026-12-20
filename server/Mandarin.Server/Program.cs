@@ -7,7 +7,7 @@
 // environment (Config.cs). See server/README.md.
 //
 //   PORT                 the port Mandarin is reached on (3500)
-//   MANDARIN_APP_DIR     where the page is (public/; found by itself)
+//   MANDARIN_APP_DIR     where the install's files are (package.json; found by itself)
 using System.Net;
 using Mandarin.Server;
 
@@ -60,13 +60,6 @@ if (args.Length == 2 && args[0] == "db") return Schema.Command(args[1]);
 // `mandarin-server score`: the identification scan's scorer asked directly, a
 // line of JSON in and one out (Identify/ScoreCommand.cs), for the tests.
 if (args.Length >= 1 && args[0] == "score") return Mandarin.Server.Identify.ScoreCommand.Run();
-// `mandarin-server waveform <file> [seconds]`: a file's waveform as /api/waveform keeps it (Waveforms.cs).
-if (args.Length >= 2 && args[0] == "waveform")
-{
-    var peaks = await Waveforms.Decode(args[1], args.Length > 2 && double.TryParse(args[2], System.Globalization.CultureInfo.InvariantCulture, out var secs) ? secs : 0);
-    Console.WriteLine(peaks == null ? "null" : Convert.ToBase64String(peaks));
-    return peaks == null ? 1 : 0;
-}
 int port = int.TryParse(Environment.GetEnvironmentVariable("PORT"), out var p) && p > 0 ? p : 3500;
 // `mandarin-server --health`: a health check (v0.8.50, HealthRoutes.cs):
 // GET /api/health on this port, 0 when it answers 200.
@@ -92,7 +85,7 @@ if (args.Length == 2 && args[0] == "backup") return await Mandarin.Server.Admin.
 // said so, rather than a second server started beside the one running, its jobs and Tailscale with it (item 310).
 if (args.Length > 0)
 {
-    Console.Error.WriteLine($"mandarin-server: no command \"{string.Join(' ', args)}\" in Mandarin {version}. Its commands: --version, --health, config, reset-password, backup, db, scan, tags, waveform, bitperfect");
+    Console.Error.WriteLine($"mandarin-server: no command \"{string.Join(' ', args)}\" in Mandarin {version}. Its commands: --version, --health, config, reset-password, backup, db, scan, tags, bitperfect");
     return 2;
 }
 Db.File = Path.Combine(dataDir, "musicd.db");
@@ -106,10 +99,9 @@ LogHeader.StartSnapshots();
 Mandarin.Server.Admin.BridgeLogsKept.Start();
 string appDir = Environment.GetEnvironmentVariable("MANDARIN_APP_DIR") ?? Server.FindAppDir();
 // A database put back from a backup goes in now, before it opens (Admin/Restore.cs);
-// then the database made, or brought up to date (Schema.cs); a new one is a
-// new install, whose optional parts start as a new install's do (Features.cs).
+// then the database made, or brought up to date (Schema.cs).
 Mandarin.Server.Admin.Backup.SwapStaged(dataDir, Server.Log);
-try { if (!Schema.Bring(dataDir, Server.Log).Existed) Features.NewInstall(); }
+try { Schema.Bring(dataDir, Server.Log); }
 catch (Exception e) when (e is Microsoft.Data.Sqlite.SqliteException or IOException or UnauthorizedAccessException)
 {
     Server.Log($"[server] the database couldn't be brought up to date ({e.Message}); stopping");
@@ -208,17 +200,14 @@ Auth.UseBodyLimit(app);
 app.Use((ctx, next) => { Auth.SayPlain(ctx); return next(ctx); });   // plain http from outside the home network, said (item 367)
 app.Use((ctx, next) => Auth.Gate(ctx, () => next(ctx)));
 
-// SQ-tool (SqTool.cs, item 288): its own page and server, at /sq-tool/, behind the gate.
-SqTool.Use(app, appDir, dataDir);
-
-// The page and its files (Pages.cs), behind the gate as before.
-Pages.Use(app, Path.Combine(appDir, "public"));
 // The library (Library.cs): read from the copy held here (Library.State.cs).
 Library.Use(app);
 // Covers (Images.cs).
 Images.Use(app, dataDir);
 // An album's booklets, their pages drawn in data/booklets (v0.8.33, Booklets.cs).
 Booklets.Init(dataDir);
+// An album's Extra: its pictures' tiles and views, made in data/album-thumbs and data/album-views (item 662, AlbumThumbs.cs).
+AlbumThumbs.Init(dataDir);
 // Music files, as they are or converted (Streams.cs, Transcoder.cs).
 Streams.Use(app);
 // A Mandarin Bridge's continuous PCM (item 322: Renderers/Slim/SlimStream.cs), signed as a track is.
@@ -228,15 +217,13 @@ Downloads.Use(app);
 // Routes are chosen only after that: the static files step aside for any
 // request a route has already matched, and the catch-all below matches all.
 app.UseRouting();
-// A deep link, the page for any address it opens, once no route here took it (v0.8.48, Pages.cs).
-Pages.UseDeepLinks(app);
 
 // Which server answered (Server.cs), and the account's routes (Auth.cs).
 Routes.Map(app, version);
 Auth.Map(app);
 
-// What no route took is not there, as Express said it (Pages.NotThere.cs).
-// Under a catch-all pattern, so a deep link still takes the page first (Pages.cs Unclaimed).
+// What no route took is not there, as Express said it (Pages.NotThere.cs). Mandarin has no page (item 652): it is used
+// from its Android app, and a browser at its address is told so.
 app.MapFallback("/{**catch-all}", Pages.NotThere);
 
 // Restart and Shut down from Settings (PowerRoutes.cs).

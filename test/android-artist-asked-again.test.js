@@ -12,7 +12,6 @@ const fs = require("fs");
 const path = require("path");
 
 const SCREEN = fs.readFileSync(path.join(__dirname, "..", "android/app/src/main/java/com/musicd/server/android/ArtistScreen.kt"), "utf8");
-const PAGE = fs.readFileSync(path.join(__dirname, "..", "public/app/artist-about.js"), "utf8");
 
 test("who they are is asked at every visit, the rest of a recent page kept", () => {
   assert.match(SCREEN, /if \(kept\?\.albums != null && ArtistPages\.kept\.fresh\(key\)\) \{ whoTheyAre\(\); return@LaunchedEffect \}/);
@@ -26,6 +25,3 @@ test("asked again every few seconds while the server is still looking, its answe
   assert.match(who, /if \(!got\.pending\) return/);
 });
 
-test("the page asks again too while the server is still looking", () => {
-  assert.match(PAGE, /a && a\.pending && n < 4 && alive\(\) \? new Promise\(r => setTimeout\(r, 3000\)\)\.then\(\(\) => about\(n \+ 1\)\) : a/);
-});

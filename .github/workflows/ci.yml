@@ -54,41 +54,6 @@ jobs:
       - name: The gates' own tests
         run: node --test test/quality-gates.test.js test/parity-gate.test.js
 
-  # SQ-tool's own tests (sq-tool/, item 288): the recorder and comparer Mandarin serves at /sq-tool/,
-  # tested as it was standalone, Python 3 with numpy.
-  sqtool:
-    name: SQ-tool's own tests
-    if: inputs.ffmpeg != 'mandarin-os'   # Mandarin OS's run is the suite alone
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
-        with:
-          persist-credentials: false
-      - name: numpy
-        run: python3 -m pip install --quiet numpy
-      # ffmpeg (item 413): comparing two songs at different sample rates resamples one with its soxr; the same
-      # static build as the suite's below, from the same cache.
-      - name: Restore ffmpeg
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6
-        with:
-          path: ~/ffmpeg-static
-          key: ffmpeg-static-amd64-release-v1
-      - name: Install ffmpeg
-        run: |
-          set -e
-          if ! ~/ffmpeg-static/ffmpeg -version >/dev/null 2>&1; then
-            mkdir -p ~/ffmpeg-static
-            curl -sSL --retry 5 --retry-all-errors --retry-delay 5 --max-time 300 -o /tmp/ffmpeg.tar.xz https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz
-            tar -xJf /tmp/ffmpeg.tar.xz --strip-components=1 -C ~/ffmpeg-static --wildcards '*/ffmpeg' '*/ffprobe'
-          fi
-          echo "$HOME/ffmpeg-static" >> "$GITHUB_PATH"
-          v=$(~/ffmpeg-static/ffmpeg -version)
-          echo "${v%%$'\n'*}"
-      - name: Tests (sq-tool/tests)
-        working-directory: sq-tool
-        run: python3 -m unittest discover -s tests
-
   # The suite, in parts that run at once (v0.8.49): the test files dealt out to
   # three jobs (node's --test-shard, each file in one of them), so the whole run
   # takes the time of a third of it rather than nine minutes end to end. Since
@@ -176,11 +141,6 @@ jobs:
       # (test/server.js).
       - name: Build the C# server
         run: ./server/build.sh
-      - name: Syntax check of the page
-        run: node --check public/app.js
-      # SQ-tool's numpy (item 288): Mandarin starts it in its tests (test/sq-tool.test.js), as an install does.
-      - name: numpy
-        run: python3 -m pip install --quiet numpy
       # Kept to a file as well: the tests that failed are said again at the end,
       # where a log read from its tail finds them, and their files run once more
       # on their own (.github/retry-failed.sh): a pass then is a warning on the

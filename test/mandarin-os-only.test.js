@@ -3,7 +3,7 @@
 /*
  * Mandarin OS is the one way Mandarin is installed (item 426): no public installer of the server's own. Its installer is
  * Mandarin OS's, in the image's own files (os/mkosi.extra/usr/lib/mandarin-os/linux-install.sh), and nothing the
- * public reads (the README, the Pages site in every language, the page and the app) points to another: no install
+ * public reads (the README, the Pages site in every language and the app) points to another: no install
  * line, no "Install on Linux", no systemd service of its own to start again or reset a password in.
  */
 const test = require("node:test");
@@ -26,8 +26,7 @@ test("the server's installer is Mandarin OS's own, and no other is offered", () 
 });
 
 test("nothing public points to another way to install the server", () => {
-  const files = ["README.md", "public/index.html", "public/login.html", "public/login.js", "public/app/settings-account.js",
-    "public/app/power.js",
+  const files = ["README.md",
     ...fs.readdirSync(path.join(ROOT, "docs")).filter(f => f.endsWith(".html")).map(f => "docs/" + f),
     ...fs.readdirSync(path.join(ROOT, "docs", "i18n")).filter(f => f.endsWith(".json")).map(f => "docs/i18n/" + f)];
   for (const f of files) for (const re of GONE) assert.doesNotMatch(read(f), re, f);

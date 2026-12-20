@@ -21,7 +21,7 @@ import java.nio.ByteOrder
  * Media3's DefaultAudioSink runs its processor chain only on 16-bit input;
  * a 24-bit or float decode (Stage 2's libopus) bypasses it on the way to a
  * float AudioTrack. Here every PCM buffer is turned into 64-bit float,
- * the preamp and the bands run (public/biquad.js's maths, in Dsp.kt), and
+ * the preamp and the bands run (test/biquad.js's maths, in Dsp.kt), and
  * the result goes to the sink as float — whatever the decoder gave, so a
  * change of setting never needs the sink reconfigured. Off, the audio is
  * still passed as float: the same path, nothing done to it.

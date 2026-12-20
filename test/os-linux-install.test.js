@@ -43,7 +43,7 @@ test("Mandarin installed on Mandarin OS as a systemd service, only what is signe
     assert.equal(r.status, 0, r.stdout + r.stderr);
     const opt = path.join(root, "opt", "mandarin");
     assert.equal(sh(`"${opt}/server/bin/mandarin-server" --version`).trim(), VERSION);
-    assert.ok(fs.existsSync(path.join(opt, "public", "index.html")), "the page");
+    assert.ok(fs.existsSync(path.join(opt, "package.json")) && fs.existsSync(path.join(opt, "README.md")), "the bundle's files");
     assert.ok(fs.existsSync(path.join(root, "var", "lib", "mandarin")), "the data folder");
     const unit = fs.readFileSync(path.join(root, "etc", "systemd", "system", "mandarin.service"), "utf8");
     for (const l of ["User=mandarin", "Environment=MANDARIN_APP_DIR=/opt/mandarin", "Environment=DATA_DIR=/var/lib/mandarin", "Environment=MUSIC_DIR=/srv/music",
@@ -51,7 +51,7 @@ test("Mandarin installed on Mandarin OS as a systemd service, only what is signe
       assert.ok(unit.split("\n").includes(l), l + " in:\n" + unit);
     }
     const calls = fs.readFileSync(log, "utf8");
-    assert.match(calls, /^apt-get install -y -q --no-install-recommends ffmpeg poppler-utils python3 python3-numpy curl ca-certificates openssl libicu74$/m);
+    assert.match(calls, /^apt-get install -y -q --no-install-recommends ffmpeg poppler-utils python3 curl ca-certificates openssl libicu74$/m);
     assert.match(calls, /^useradd --system .*--groups audio mandarin$/m);
     assert.match(calls, /^systemctl daemon-reload$/m);
     assert.match(calls, /^systemctl enable --now mandarin\.service$/m);

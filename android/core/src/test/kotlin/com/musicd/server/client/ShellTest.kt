@@ -35,8 +35,6 @@ class ShellTest {
         assertEquals("picks?zone=z", ShellRoute.picks("z"))
     }
 
-    // The native screens are drawn in the page's own graphite and brass: each
-    // colour as style.css's dark "hifi" palette has it.
     /**
      * Every route of the shell's has a screen in the app's graph (NativeShell.kt): a route built and navigated to with
      * no destination for it brings the app down (bug list item 59: the booklet's, never declared, crashed the app on
@@ -55,38 +53,20 @@ class ShellTest {
         for ((name, _) in routes) assertTrue("ShellRoute.$name has no composable(ShellRoute.$name …) in NativeShell.kt or ShellRoutes.kt", Regex("composable\\(\\s*ShellRoute\\.$name\\b").containsMatchIn(src))
     }
 
-    @Test fun `the palette is the page's`() {
-        val css = listOf("../../public/style.css", "../public/style.css", "public/style.css").map { File(it) }.first { it.exists() }.readText()
-        val start = css.indexOf("[data-theme=\"dark\"][data-palette=\"hifi\"] {")
-        assertTrue("the palette's block", start >= 0)
-        val block = css.substring(start, css.indexOf("\n}", start))
-        for ((name, argb) in Palette.tokens) {
-            val m = Regex("--$name:\\s*#([0-9a-fA-F]{6});").find(block)
-            assertTrue("--$name in the palette", m != null)
-            assertEquals("--$name", 0xFF000000L or m!!.groupValues[1].toLong(16), argb)
-        }
-        // The translucent ones: rgba(r,g,b,a), the alpha to the nearest of 255.
-        for ((name, argb) in Palette.rgbaTokens) {
-            val m = Regex("--$name:\\s*rgba\\((\\d+),(\\d+),(\\d+),(\\.?\\d+)\\);").find(block)
-            assertTrue("--$name in the palette", m != null)
-            val (r, g, b, a) = m!!.destructured
-            val want = (Math.round(a.toDouble() * 255).toLong() shl 24) or (r.toLong() shl 16) or (g.toLong() shl 8) or b.toLong()
-            assertEquals("--$name", want, argb)
-        }
-    }
-
     private fun app(name: String) = File("../app/src/main/java/com/musicd/server/android/$name").readText()
     private fun body(src: String, head: String) = src.substringAfter(head).substringBefore("\n}\n")
 
-    @Test fun `a screen chosen from the menu or the row opens over Home in one step, Home never drawn between (item 199)`() {
+    @Test fun `a screen chosen from Settings or the row opens over Home in one step, Home never drawn between (item 199)`() {
         // Before, every screen over Home was closed first and the one chosen opened after: Home showed for a moment.
-        val tap = body(app("MenuDrawer.kt"), "internal fun menuTap(")
+        val tap = body(app("SettingsActions.kt"), "internal fun settingsTap(")
         assertFalse(tap, tap.contains("toHome(nav)"))
-        assertTrue(tap.contains("\"settings\" -> overHome(nav, ShellRoute.settings())"))
+        assertTrue(tap.contains("overHome(nav, ShellRoute.pitchfork("))
         val routes = app("ShellRoutes.kt")
         val row = body(routes, "internal fun navTap(")
-        assertTrue(row.contains("\"library\" -> overHome(nav, ShellRoute.library("))
-        assertTrue(row.contains("\"artists\" -> overHome(nav, ShellRoute.artists("))
+        assertTrue(row.contains("\"settings\" -> overHome(nav, ShellRoute.settings())"))
+        assertTrue(row.contains("overHome(nav, ShellRoute.search("))
+        // The Library and Artists are Home's icons, not the row's (item 656).
+        assertFalse(row, row.contains("\"library\"") || row.contains("\"artists\""))
         assertTrue(body(routes, "internal fun overHome(").contains("nav.navigate(route) { popUpTo(ShellRoute.HOME) }"))
     }
 
@@ -98,11 +78,13 @@ class ShellTest {
         assertTrue(body(app("ShellRoutes.kt"), "internal fun inPlace(").contains("popUpTo(here) { inclusive = true }"))
     }
 
-    @Test fun `the menu stays while the screen chosen is drawn under it, then slides away (item 199)`() {
-        // It was taken away at once, and the screen under it (Home, mostly) showed before the one chosen came.
-        val menu = app("MenuDrawer.kt")
-        assertTrue(menu.contains("if (open || drawn) MenuDrawer("))
-        assertTrue(menu.contains("withFrameNanos { }; withFrameNanos { }; slide.animateTo(-1f"))
-        assertTrue("a second tap while it goes does nothing", menu.contains("onItem = { if (NativeShell.menuOpen.value) menuTap("))
+    @Test fun `no side menu, Settings is one screen in its place (item 670)`() {
+        assertFalse(File("../app/src/main/java/com/musicd/server/android/MenuDrawer.kt").exists())
+        val shell = app("NativeShell.kt")
+        assertFalse(shell, shell.contains("menuOpen") || shell.contains("MenuOver("))
+        assertTrue("Restart and Shut down still asked over every screen", shell.contains("PowerOver(client)"))
+        val row = app("TouchNav.kt")
+        assertTrue(row.contains("onTap(\"settings\")"))
+        assertFalse(row, row.contains("onTap(\"menu\")"))
     }
 }

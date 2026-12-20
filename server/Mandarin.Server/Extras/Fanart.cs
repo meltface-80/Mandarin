@@ -1,5 +1,5 @@
-// Fanart.cs — FanArt.tv, for artist photos (artist pages, Credits/CreditFinder.cs;
-// the wall display, HousekeepingRoutes.cs): where it is and the key it is asked with,
+// Fanart.cs — FanArt.tv, for artist photos (artist pages, Credits/CreditFinder.cs):
+// where it is and the key it is asked with,
 // Mandarin's own (item 491) unless one was saved before.
 namespace Mandarin.Server.Extras;
 

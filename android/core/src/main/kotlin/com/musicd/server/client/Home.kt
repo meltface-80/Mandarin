@@ -46,29 +46,24 @@ data class SmartPicks(val day: String, val enabled: Boolean, val serviceReady: B
     }
 }
 
-/** A genre as the filter sheet lists it (/api/filters/genres): its name and "n albums". */
-data class Genre(val title: String, val subtitle: String, val count: Int) {
-    companion object {
-        fun list(j: JSONObject): List<Genre> = j.optJSONArray("genres").each { Genre(it.optString("title", ""), it.optString("subtitle", ""), it.optInt("count", 0)) }
-    }
-}
+/**
+ * A family on the Genres screen (/api/filters/parents, item 673): its [key] (its icon, and the wall's filter), its
+ * [title] and how many albums it has ([subtitle] "n albums"). The server says which genres are in which.
+ */
+data class ParentGenre(val key: String, val title: String, val count: Int, val subtitle: String) {
+    /** The wall a tap opens: the family's albums, headed with its name. */
+    fun filter(): WallFilter = WallFilter("parent", key, null, title)
 
-/** A sub-genre of a group (/api/home/genre-groups): its name, and how many albums, for the weighted pick. */
-data class GenreSub(val title: String, val count: Int)
-
-/** Home's genre groups: Pop and Rock/Metal under the [parent] genre, where the library has one ("Pop/Rock"); none from the C# server (it is flat). */
-data class GenreGroups(val parent: String?, val pop: List<GenreSub>, val rockmetal: List<GenreSub>) {
     companion object {
-        fun parse(j: JSONObject): GenreGroups {
-            fun subs(k: String) = j.optJSONArray(k).each { GenreSub(it.optString("title", ""), it.optInt("count", 0)) }
-            return GenreGroups(j.text("parent"), subs("pop"), subs("rockmetal"))
-        }
+        fun list(j: JSONObject): List<ParentGenre> =
+            j.optJSONArray("parents").each { ParentGenre(it.optString("key", ""), it.optString("title", ""), it.optInt("count", 0), it.optString("subtitle", "")) }
+                .filter { it.key.isNotEmpty() }
     }
 }
 
 /**
- * The filter a wall of random albums is drawn with (the page's activeFilter): a [type] ("genre") and its [value];
- * a group's card ([label] "Rock/Metal") names its [parent] and the sub-genre it chose this time as the value.
+ * The filter a wall of random albums is drawn with (the page's activeFilter): a [type] ("genre", or "parent" for a
+ * Genres screen family, item 673) and its [value]; [label] the wall's heading where the value isn't ("Rock" for "rock").
  */
 data class WallFilter(val type: String, val value: String, val parent: String? = null, val label: String? = null) {
     /** The wall's heading: the group's label, else the value. */
@@ -92,45 +87,6 @@ data class WallFilter(val type: String, val value: String, val parent: String? =
         private fun dec(s: String) = runCatching { java.net.URLDecoder.decode(s, "UTF-8") }.getOrDefault(s)
     }
 }
-
-/** One of Home's Browse by genre cards: a genre of its own, or a group ([group] its sub-genres under [parent]) that picks one of them each tap. */
-data class GenreCard(val label: String, val genre: String?, val group: List<GenreSub>?, val parent: String?) {
-    /** The filter a tap applies: the genre, or one of the group's sub-genres, the commoner the likelier (the page's pickWeightedSub). */
-    fun filter(random: kotlin.random.Random = kotlin.random.Random.Default): WallFilter {
-        if (group.isNullOrEmpty()) return WallFilter("genre", genre ?: label)
-        var total = 0.0
-        for (s in group) total += maxOf(1, s.count)
-        var r = random.nextDouble() * total
-        for (s in group) { r -= maxOf(1, s.count); if (r <= 0) return WallFilter("genre", s.title, parent, label) }
-        return WallFilter("genre", group.last().title, parent, label)
-    }
-
-    companion object {
-        private val POP_ROCK = Regex("pop\\s*/\\s*rock", RegexOption.IGNORE_CASE)
-        const val MAX = 12
-
-        /**
-         * The cards as the page builds them (device-power.js, loadHomeGenres): Rock/Metal and Pop first where the library
-         * has the parent, then the commonest genres (the parent itself left out), twelve at most and an even count.
-         */
-        fun build(genres: List<Genre>, groups: GenreGroups): List<GenreCard> {
-            val cards = ArrayList<GenreCard>()
-            val parent = groups.parent
-            if (parent != null && (groups.rockmetal.isNotEmpty() || groups.pop.isNotEmpty())) {
-                if (groups.rockmetal.isNotEmpty()) cards += GenreCard("Rock/Metal", null, groups.rockmetal, parent)
-                if (groups.pop.isNotEmpty()) cards += GenreCard("Pop", null, groups.pop, parent)
-            }
-            for (g in genres.take(16)) {
-                if (parent != null && POP_ROCK.containsMatchIn(g.title)) continue
-                cards += GenreCard(g.title, g.title, null, null)
-            }
-            var n = minOf(cards.size, MAX)
-            if (n % 2 == 1) n -= 1
-            return cards.take(n)
-        }
-    }
-}
-
 
 /** Random Album's choice (/api/pick-unheard): one not heard in a year, or any until Mandarin has a year's listening. */
 data class PickedAlbum(val album: AlbumSummary) {

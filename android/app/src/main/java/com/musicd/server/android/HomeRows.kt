@@ -1,15 +1,16 @@
 package com.musicd.server.android
 
-import android.content.Context
-import android.content.Intent
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.musicd.server.client.AlbumSummary
+import com.musicd.server.client.ArtistsWall
 import com.musicd.server.client.Failure
-import com.musicd.server.client.GenreCard
+import com.musicd.server.client.ParentGenre
+import com.musicd.server.client.HomeIcons
 import com.musicd.server.client.HomeLayoutSync
 import com.musicd.server.client.HomeRow
 import com.musicd.server.client.HomeRowsSettings
@@ -17,6 +18,10 @@ import com.musicd.server.client.LibraryClient
 import com.musicd.server.client.LibraryView
 import com.musicd.server.client.Pick
 import com.musicd.server.client.ServerClient
+import com.musicd.server.client.ServiceBrowse
+import com.musicd.server.client.ServicePage
+import android.content.Context
+import android.content.Intent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -61,7 +66,12 @@ internal object HomeKept {
     val layout = mutableStateListOf<HomeRow>()
     val rows: Map<String, RowKept> = listOf("unplayed", "later", "favourites", "history", "random", "library", "downloads", "phone").associateWith { RowKept() }
     val picks = mutableStateListOf<Pick>()
-    val genres = mutableStateListOf<GenreCard>()
+    /** The Artists icon's pictures (item 657): the first four of the Artists wall, in its order. */
+    val artists = mutableStateListOf<String>()
+    /** Home's Qobuz and Tidal icons' pictures (item 658): each account's four newest favourites, by service. */
+    val serviceFavourites = mutableStateMapOf<String, List<String>>()
+    /** The Genres screen's families (item 673), as the server last said them. */
+    val genres = mutableStateListOf<ParentGenre>()
     var genresNote by mutableStateOf<String?>(null)
     /** A row of the last visit's failed, worth asking again (item 157: Home asks again — [AskAgain] — rather than keep "Couldn’t load."). */
     var failed by mutableStateOf(false)
@@ -88,7 +98,7 @@ internal object HomeKept {
     /** Everything kept forgotten, for the rows to be read afresh: the app gone offline, or back online (item 109). */
     fun reset() {
         rows.values.forEach { it.albums.clear(); it.note = null; it.at = 0 }
-        picks.clear(); genres.clear(); genresNote = null; aotd = null
+        picks.clear(); artists.clear(); serviceFavourites.clear(); genres.clear(); genresNote = null; aotd = null
         phoneKeys.clear(); downloads.clear(); serverAlbums.clear()
         BookmarksKept.reset()
         SectionsKept.reset()
@@ -114,7 +124,7 @@ internal object HomeKept {
         // Read once the app's changes under way are made (an album just put on Listen later; item 85).
         scope.launch {
             ServerWrites.drained()
-            scope.launch { layout(lib) }
+            scope.launch { layout(lib); serviceFavourites(client) }
             scope.launch { refreshAotd(client) }
             if (!ttlFresh) scope.launch {
                 unplayedLoaded = false
@@ -133,8 +143,9 @@ internal object HomeKept {
             scope.launch { plainRow("library", lib) { it.albums(0, 30, order).albums } }
             scope.launch { val got = withContext(Dispatchers.IO) { runCatching { lib.smartPicks().picks }.getOrNull() }; if (got != null && (got.isNotEmpty() || picks.isEmpty())) { picks.clear(); picks.addAll(got) } }
             // Read again when the other rows are (not only once an app's run, as they were): what the server says of them
-            // changes, its genres in English since it said them in French; the cards shown stay until the answer comes.
+            // changes, a family's count with the library; the tiles shown stay until the answer comes.
             if (!genresLoaded || !ttlFresh) scope.launch { genres(lib) }
+            scope.launch { artistCovers(context, lib) }
             scope.launch { loadDownloads(context, client) }
         }
     }
@@ -209,9 +220,30 @@ internal object HomeKept {
         }
     }
 
+    /** The genres read again for the Genres screen (item 657), opened before Home's read answered or long after it. */
+    suspend fun loadGenres(client: ServerClient) { if (!genresLoaded) genres(LibraryClient { client.getJson(it) }) }
+
+    /** The Artists icon's pictures (item 657): the Artists wall's first four, in the order it was last left in; kept as they were when the server can't say. */
+    private suspend fun artistCovers(context: Context, lib: LibraryClient) {
+        val sort = context.getSharedPreferences("artists", Context.MODE_PRIVATE).getString("sort", "az") ?: "az"
+        val got = withContext(Dispatchers.IO) { runCatching { lib.artistsWall(ArtistsWall.path(sort, 0, limit = HomeIcons.COVERS)).artists }.getOrNull() } ?: return
+        val covers = HomeIcons.covers(got.map(ArtistsWall::art))
+        if (covers != artists.toList()) { artists.clear(); artists.addAll(covers) }
+    }
+
+    /** Each signed-in service's icon on Home, its four newest favourites (item 658); kept as they were when the service can't say. */
+    private suspend fun serviceFavourites(client: ServerClient) {
+        for (s in listOf("qobuz", "tidal")) {
+            if (layout.none { it.id == s && on(it) }) continue
+            val got = withContext(Dispatchers.IO) { runCatching { ServicePage.parse(s, client.getJson(ServiceBrowse.tabPath(s, ServiceBrowse.FAVOURITES), ServiceBrowse.WAIT_MS)).albums }.getOrNull() } ?: continue
+            val covers = HomeIcons.covers(got.map { it.image })
+            if (covers != serviceFavourites[s]) serviceFavourites[s] = covers
+        }
+    }
+
     private suspend fun genres(lib: LibraryClient) {
         if (genres.isEmpty()) genresNote = "Loading…"
-        val r = withContext(Dispatchers.IO) { runCatching { lib.genreCards() } }
+        val r = withContext(Dispatchers.IO) { runCatching { lib.parentGenres() } }
         r.onSuccess { cards ->
             if (cards.isNotEmpty()) { genres.clear(); genres.addAll(cards); genresNote = null; genresLoaded = true }
             else if (genres.isEmpty()) genresNote = "No genres found."

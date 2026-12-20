@@ -38,14 +38,46 @@ class SettingsTest {
         assertNull(AccountDevices.passwordProblem("old", "longenough", "longenough"))
     }
 
-    @Test fun `the lists in the page's order, and Settings' address`() {
-        assertEquals(listOf("account", "folders", "streaming", "playback", "identify", "setup", "timemachine", "backup", "sqtool", "system"), SettingsLists.HOME.map { it.pane })
-        // Wall Display and Shelf one page, Shelf's switch on it (item 622): no Shelf page.
-        assertEquals(listOf("Smart Picks", "Home Screen", "UI Settings", "Wall Display and Shelf", "Downloads", "Away from home"), SettingsLists.SETUP.map { it.title })
-        assertEquals("no Shelf page (item 622)", false, SettingsLists.SETUP.any { it.pane == "shelfset" })
-        assertEquals("no Share Card page (item 336)", false, SettingsLists.SETUP.any { it.pane == "sharecard" })
-        assertEquals("no API Keys page (item 494)", "Away from home", SettingsLists.SETUP.last().title)
+    @Test fun `the tiles in the owner's order, three to a row, and Settings' address`() {
+        // Item 670, the owner's render: the library's first, then how Mandarin looks, then the rest; Setup's pages among them.
+        assertEquals(listOf("Account", "Music Folders", "Services", "Audio Devices", "Library Scanner", "Export library", "Backup & restore", "Home Screen",
+            "UI Settings", "Smart Picks", "Audio Time Machine", "Pitchfork", "Downloads", "Away from home", "Updates"), SettingsLists.TILES.map { it.title })
+        assertEquals("five full rows of three", 0, SettingsLists.TILES.size % 3)
+        assertEquals("no Setup of its own", false, SettingsLists.TILES.any { it.pane == "setup" })
+        // What moved to Home's icons stays there (Listen later, History, Bookmarks, Qobuz, Tidal); no Shelf (items 622, 653).
+        for (gone in listOf("later", "history", "bookmarks", "qobuz", "tidal", "shelfset", "sharecard")) assertEquals(gone, false, SettingsLists.TILES.any { it.pane == gone })
+        assertEquals(setOf("export", "pitchfork"), SettingsLists.ACTIONS)
+        assertTrue(SettingsLists.TILES.map { it.pane }.containsAll(SettingsLists.ACTIONS))
+        // Three to a row on a phone either way up and on a tablet upright; five on a tablet on its side.
+        assertEquals(3, SettingsLists.columns(412, 915))
+        assertEquals(3, SettingsLists.columns(915, 412))
+        assertEquals(3, SettingsLists.columns(800, 1280))
+        assertEquals(5, SettingsLists.columns(1280, 800))
         assertEquals("settings/home", ShellRoute.settings())
         assertEquals("settings/metadata", ShellRoute.settings("metadata"))
+    }
+
+    @Test fun `the tiles rearranged, one dropped in its new place, the rest moving along, the order kept and read back`() {
+        val panes = { l: List<SettingsRow> -> l.map { it.pane } }
+        val all = panes(SettingsLists.TILES)
+        // Never rearranged: the tiles as they come.
+        assertEquals(all, panes(SettingsLists.ordered(emptyList())))
+        // Updates dropped first: the rest move along one.
+        val updatesFirst = SettingsLists.moved(SettingsLists.TILES, all.indexOf("system"), 0)
+        assertEquals(listOf("system", "account", "folders"), panes(updatesFirst).take(3))
+        assertEquals(all.size, updatesFirst.size)
+        // Account dropped third: those it passes move back one.
+        assertEquals(listOf("folders", "streaming", "account", "playback"), panes(SettingsLists.moved(SettingsLists.TILES, 0, 2)).take(4))
+        // Out of range or nowhere to go: as it was.
+        assertEquals(SettingsLists.TILES, SettingsLists.moved(SettingsLists.TILES, 0, 99))
+        assertEquals(SettingsLists.TILES, SettingsLists.moved(SettingsLists.TILES, 3, 3))
+        // Kept as text and read back the same.
+        val kept = SettingsLists.orderText(updatesFirst)
+        assertEquals(updatesFirst, SettingsLists.ordered(SettingsLists.orderOf(kept)))
+        // A tile new since the order was kept goes where the tiles have it after those named; a pane gone is passed over.
+        assertEquals(listOf("ui", "account"), panes(SettingsLists.ordered(listOf("ui", "gone", "account", "ui"))).take(2))
+        assertEquals(all.size, SettingsLists.ordered(listOf("ui", "gone", "account")).size)
+        assertEquals(listOf("ui", "account", "folders"), panes(SettingsLists.ordered(listOf("ui", "account"))).take(3))
+        assertEquals(emptyList<String>(), SettingsLists.orderOf(null))
     }
 }

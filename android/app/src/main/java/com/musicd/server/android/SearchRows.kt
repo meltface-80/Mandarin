@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -131,12 +132,16 @@ internal fun ServiceArtistStrip(artists: List<ServiceArtist>, onTap: (ServiceArt
 @Composable
 internal fun ServiceAlbumTile(a: ServiceAlbum, fav: Boolean, prefs: WallPrefs, onFav: () -> Unit, onOpen: () -> Unit) {
     val name = if (a.service == "tidal") "Tidal" else "Qobuz"
-    Column(Modifier.parity("search.service-album service-browser.album", Contract.label("search.service-album", if (a.artist.isEmpty()) 1 else 0, a.title, a.artist)).fillMaxWidth().clickable(onClick = onOpen)) {
-        val cover = rememberWebImage(a.image)
-        val corners = RoundedCornerShape(12.dp)
+    val cover = rememberWebImage(a.image)
+    // A card as the library's albums are (item 672, AlbumCard).
+    AlbumCard(Modifier.parity("search.service-album service-browser.album", Contract.label("search.service-album", if (a.artist.isEmpty()) 1 else 0, a.title, a.artist)).fillMaxWidth().clickable(onClick = onOpen), art = {
+        val corners = RoundedCornerShape(CARD_COVER_CORNER.dp)
         Box(Modifier.parity("search.service-album-art service-browser.album-art").fillMaxWidth().aspectRatio(1f).clip(corners).background(paletteColor(Palette.BG_ELEV_2)).border(1.dp, Color.White.copy(alpha = 0.06f), corners)) {
-            if (cover != null) Image(cover, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            if (cover != null) Image(cover, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (a.streamable) 1f else 0.4f })
             else Text("♪", Modifier.align(Alignment.Center), color = paletteColor(Palette.TEXT_FAINT), fontSize = 48.sp, lineHeight = 48.sp)
+            // Not streamed here (item 669): the cover dimmed and said so, bottom left, as Qobuz's own app greys it.
+            if (!a.streamable) Text("Unavailable", Modifier.parity("search.service-album-unavailable service-browser.album-unavailable").align(Alignment.BottomStart).padding(6.dp)
+                .clip(RoundedCornerShape(5.dp)).background(Color(0xCC0A0E14)).padding(horizontal = 7.dp, vertical = 2.dp), color = Color.White, fontSize = 11.sp, lineHeight = 15.sp, fontWeight = FontWeight.W600)
             // The service's mark, top right, as the library's tiles wear it (item 565; CoverMarks.kt).
             TileMark(a.service, Modifier.parity("search.service-album-source service-browser.album-source"))
             // The favourite under it, bottom right: a dark disc with +, brass with ✓ once it is one (.qobuz-tile-fav).
@@ -145,16 +150,25 @@ internal fun ServiceAlbumTile(a: ServiceAlbum, fav: Boolean, prefs: WallPrefs, o
                 Text(if (fav) "✓" else "+", color = if (fav) Color(0xFF1A1A1A) else Color.White.copy(alpha = 0.92f), fontSize = if (fav) 14.sp else 17.sp, lineHeight = 26.sp, fontWeight = FontWeight.W600)
             }
         }
-        val title = (12 * prefs.text).sp; val titleLine = (15 * prefs.text).sp
-        val faint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-        val text = buildAnnotatedString {
-            append(a.title)
-            if (a.version.isNotEmpty()) withStyle(SpanStyle(fontWeight = FontWeight.W400, color = faint)) { append(" " + a.version) }
+    }) {
+        Box {
+            WordsRoom((12 * prefs.text).sp, (15 * prefs.text).sp, (10.5 * prefs.text).sp, (13.65 * prefs.text).sp)
+            Column {
+                val title = (12 * prefs.text).sp; val titleLine = (15 * prefs.text).sp
+                val faint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                val text = buildAnnotatedString {
+                    append(a.title)
+                    if (a.version.isNotEmpty()) withStyle(SpanStyle(fontWeight = FontWeight.W400, color = faint)) { append(" " + a.version) }
+                }
+                Text(text, Modifier.parity("search.service-album-title service-browser.album-title").padding(top = 11.dp).lineBox(title, titleLine), color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = title, lineHeight = titleLine, fontWeight = FontWeight.W600, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(a.artist, Modifier.parity("search.service-album-artist service-browser.album-artist").padding(top = 1.dp).lineBox((10.5 * prefs.text).sp, (13.65 * prefs.text).sp), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = (10.5 * prefs.text).sp, lineHeight = (13.65 * prefs.text).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // Its year, faint under the artist, as the library's cards (item 679).
+                if (a.year.isNotEmpty()) Text(a.year, Modifier.parity("search.service-album-year service-browser.album-year").padding(top = 1.dp).lineBox((10.5 * prefs.text).sp, (13.65 * prefs.text).sp), color = paletteColor(Palette.TEXT_FAINT),
+                    fontSize = (10.5 * prefs.text).sp, lineHeight = (13.65 * prefs.text).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
-        Text(text, Modifier.parity("search.service-album-title service-browser.album-title").padding(top = 11.dp).lineBox(title, titleLine), color = MaterialTheme.colorScheme.onSurface,
-            fontSize = title, lineHeight = titleLine, fontWeight = FontWeight.W600, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Text(a.artist, Modifier.parity("search.service-album-artist service-browser.album-artist").padding(top = 1.dp).lineBox((10.5 * prefs.text).sp, (13.65 * prefs.text).sp), color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = (10.5 * prefs.text).sp, lineHeight = (13.65 * prefs.text).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

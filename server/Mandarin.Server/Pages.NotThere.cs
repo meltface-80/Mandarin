@@ -10,12 +10,23 @@ namespace Mandarin.Server;
 
 internal static partial class Pages
 {
+    /// <summary>What a browser at Mandarin's address is told: there is no page, only the Android app (item 652).</summary>
+    public const string UseTheApp = "Mandarin is used from its Android app: https://meltface-80.github.io/Mandarin/apps.html\n";
+
     public static async Task NotThere(HttpContext ctx)
     {
         ctx.Response.Headers["X-Mandarin-Answered"] = "C#";
         var p = ctx.Request.Path.Value ?? "/";
         if (await Unreadable(ctx) is { } refused) { await Http.Error(ctx, refused.Status, refused.Words); return; }
         if (p == "/api" || p.StartsWith("/api/", StringComparison.Ordinal)) { await Http.Error(ctx, 404, $"No such endpoint: {ctx.Request.Method} {(p.Length > 4 ? p[4..] : "/")}"); return; }
+        // Mandarin has no page (item 652): used from its Android app alone. A browser at its address is told so, in a line.
+        if (p == "/" && (HttpMethods.IsGet(ctx.Request.Method) || HttpMethods.IsHead(ctx.Request.Method)))
+        {
+            ctx.Response.ContentType = "text/plain; charset=utf-8";
+            ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
+            if (HttpMethods.IsGet(ctx.Request.Method)) await ctx.Response.WriteAsync(UseTheApp);
+            return;
+        }
         ctx.Response.StatusCode = 404;
         ctx.Response.ContentType = "text/html; charset=utf-8";
         var said = System.Net.WebUtility.HtmlEncode($"Cannot {ctx.Request.Method} {p}");

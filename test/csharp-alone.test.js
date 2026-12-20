@@ -4,7 +4,7 @@
  * stage 7 part 1 of old/csharp-migration.md): started by test/server.js
  * as the image will start it, it stands on its own — the account and the
  * sign-in, the scan made at the start and the library read from it, the
- * pages, the rooms and devices (none here), a heart (the library's state its
+ * no page (item 652), the rooms and devices (none here), a heart (the library's state its
  * own: the version moves and the copy is read again), /api/health — every
  * answer its own. Runs wherever the program is built, through the C# server
  * or not: nothing here is a Node server's.
@@ -31,7 +31,7 @@ async function until(fn, ms = 30000, what = "") {
   }
 }
 
-test("the C# server alone: the account, the scan, the library, the pages, the rooms, a heart, health", { skip, timeout: 120000 }, async () => {
+test("the C# server alone: the account, the scan, the library, no page, the rooms, a heart, health", { skip, timeout: 120000 }, async () => {
   const lib = makeLibrary();
   const PORT = ports.port();
   const srv = await start({ port: PORT, musicDir: lib.music, dataDir: lib.data });
@@ -41,16 +41,16 @@ test("the C# server alone: the account, the scan, the library, the pages, the ro
       const r = await fetch(B + p, init);
       return { status: r.status, by: r.headers.get("x-mandarin-answered") || "nobody", type: r.headers.get("content-type"), json: await r.clone().json().catch(() => null), text: await r.text() };
     };
-    // Before the account: the sign-in state, the gate, the sign-in page.
+    // Before the account: the sign-in state, the gate, no page.
     let x = await ask("/api/auth/status");
     assert.deepEqual([x.status, x.by, x.json.setup_required], [200, "C#", true]);
     x = await ask("/api/library/albums");
     assert.deepEqual([x.status, x.json.setup_required], [401, true]);
     x = await ask("/", { redirect: "manual" });
-    assert.equal(x.status, 302, "to the sign-in page");
+    assert.deepEqual([x.status, x.by], [200, "C#"], "no page (item 652)");
+    assert.match(x.text, /^Mandarin is used from its Android app/);
     x = await ask("/login");
-    assert.deepEqual([x.status, x.by], [200, "C#"]);
-    assert.match(x.text, /<html/i);
+    assert.equal(x.status, 401, "no sign-in page: the gate");
     // The account made, the sign-in (SRP, against this server alone).
     const token = await signIn(B);
     const H = { Authorization: "Bearer " + token, "Content-Type": "application/json" };
@@ -62,8 +62,8 @@ test("the C# server alone: the account, the scan, the library, the pages, the ro
     const one = x.json.albums[0];
     x = await ask("/api/album?offset=" + one.offset, { headers: H });
     assert.deepEqual([x.status, x.json.tracks.length], [200, 3]);
-    // The page and its files, Home's rows, the search: answered here.
-    for (const p of ["/", "/app.js", "/api/home/history", "/api/home/unplayed", "/api/home/genre-groups", "/api/search?q=song", "/api/artists", "/api/library/facets",
+    // Home's rows, the search: answered here.
+    for (const p of ["/api/home/history", "/api/home/unplayed", "/api/home/genre-groups", "/api/search?q=song", "/api/artists", "/api/library/facets",
       "/api/zones", "/api/outputs", "/api/audio-devices", "/api/filters/genres", "/api/library/folders"]) {
       x = await ask(p, { headers: H });
       assert.deepEqual([p, x.status, x.by], [p, 200, "C#"]);

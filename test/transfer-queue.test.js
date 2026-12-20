@@ -50,7 +50,7 @@ test("the queue goes with the phone, home and away", { skip, timeout: 180000 }, 
   await srv.start();
   const phoneToken = await signIn(B);   // kind "android"
   const browserToken = await (async () => {
-    const SRP = require("../public/srp");
+    const SRP = require("./srp");
     const ch = await post(B, "/api/auth/challenge", { username: "tester" });
     const s = SRP.clientStart();
     const p = SRP.clientProof("tester", "correct horse battery staple", ch.salt, ch.iterations, s, ch.B);

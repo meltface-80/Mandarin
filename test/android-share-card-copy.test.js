@@ -4,8 +4,7 @@
  * image in place of Share…, so the card is pasted where it is wanted (a forum's post) rather than sent to an app chosen
  * from Android's share sheet. Android's clipboard holds a content:// address to the card's PNG, through the app's
  * FileProvider, which the app it is pasted into reads; Download stays. The clipboard and the paste are a device's alone,
- * so this reads the app's source, as the other android-*.test.js do. The browser's card is as it was (its Copy image
- * where the browser copies pictures, and Share…).
+ * so this reads the app's source, as the other android-*.test.js do.
  */
 const test = require("node:test");
 const assert = require("node:assert");
@@ -38,20 +37,17 @@ test("copied as a picture: the PNG through the app's FileProvider, its address o
   assert.match(fs.readFileSync(path.join(__dirname, "..", "android/app/src/main/res/xml/file_paths.xml"), "utf8"), /<cache-path name="shares" path="shared\/" \/>/);
 });
 
-test("the contract: Copy image the app's too, Share… the page's alone", () => {
-  assert.ok(!contract.copy.only, "Copy image is no longer the page's alone");
-  assert.equal(contract.share.only, "page");
-  assert.ok(contract.share.why);
+test("the contract: Copy image and Download, no Share…", () => {
+  assert.ok(contract.copy && !contract.copy.only, "Copy image the app's");
+  assert.equal(contract.share, undefined, "Share… went with the page (item 652)");
 });
 
 test("the card's Mandarin logo is the app's own, so it is drawn with the server off (item 542)", () => {
   const sheet = read("ShareSheet.kt");
   const load = sheet.slice(sheet.indexOf("suspend fun load()"), sheet.indexOf("private suspend fun paint("));
-  // Not fetched from the server (offline there is none): the app's copy of the page's duck tile.
+  // Not fetched from the server (offline there is none): the app's own duck tile.
   assert.doesNotMatch(load, /icons\/duck-tile\.png/);
   assert.match(load, /BitmapFactory\.decodeResource\(context\.resources, R\.drawable\.share_logo\)/);
   const res = "android/app/src/main/res/drawable-nodpi/share_logo.png";
   assert.ok(fs.existsSync(path.join(__dirname, "..", res)), res);
-  // The very picture the page's card draws, so the two cards match.
-  assert.deepStrictEqual(fs.readFileSync(path.join(__dirname, "..", res)), fs.readFileSync(path.join(__dirname, "..", "public/icons/duck-tile.png")));
 });

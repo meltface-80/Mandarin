@@ -20,7 +20,6 @@ const { haveFfmpeg, makeLibrary, probe } = require("./fixtures");
 const { FakeHousehold } = require("./fake-sonos");
 const { FakeTidal } = require("./fake-tidal");
 const { signIn } = require("./auth-helper");
-const { Browser, findBrowser } = require("./browser-harness");
 
 const skip = !haveFfmpeg() && "ffmpeg is not installed";
 const PORT = ports.port(), B = "http://127.0.0.1:" + PORT;
@@ -163,49 +162,6 @@ test("Tidal: the device sign-in, the library, CD and hi-res (DASH) to a room, a 
       assert.equal((await api("settings/tidal/signin", { url: back })).status, 410);
     });
 
-    await t.test("the page: signed in shows the Tidal browser, an album grid, a tap opens the album's page", { skip: !findBrowser() && !process.env.CI && "no Chromium or Chrome (set CHROME_PATH)" }, async () => {
-      const b = await Browser.launch({ width: 390, height: 844 });
-      let r;
-      try {
-        const page = await b.page(B + "/", { cookies: [{ name: "musicd_session", value: token, url: B }] });
-        r = await page.eval(`(async () => {
-          const sleep = ms => new Promise(r => setTimeout(r, ms));
-          const $ = id => document.getElementById(id);
-          const until = async (f, ms = 8000) => { const t0 = Date.now(); for (;;) { const v = f(); if (v) return v; if (Date.now() - t0 > ms) return null; await sleep(50); } };
-          const out = {};
-          out.shown = !!(await until(() => !$("tidal-toggle").classList.contains("hidden")));
-          out.menu_item = !$("menu-item-tidal").classList.contains("hidden");
-          $("tidal-toggle").click();
-          await until(() => !$("tidal-overlay").classList.contains("hidden"));
-          await until(() => document.querySelector('#tidal-tabs [data-qtab="top"]'));
-          document.querySelector('#tidal-tabs [data-qtab="top"]').click();
-          const list = $("tidal-nr-list");
-          await until(() => list.querySelectorAll(".album.qobuz-tile").length >= 3);
-          out.grid = list.classList.contains("album-grid");
-          out.tiles = [...list.querySelectorAll(".album.qobuz-tile")].map(t => t.querySelector(".album-title").textContent + " | " + t.querySelector(".qobuz-tile-fav").textContent).sort();
-          const other = [...list.querySelectorAll(".album.qobuz-tile")].find(t => t.querySelector(".album-title").textContent === "T Other");
-          other.click();
-          const modal = $("album-modal");
-          await until(() => !modal.classList.contains("hidden") && $("modal-title").textContent === "T Other");
-          await until(() => modal.querySelectorAll(".overflow-menu .sel-menu-item").length);
-          out.page_menu = [...modal.querySelectorAll(".overflow-menu .sel-menu-item")].map(x => x.textContent);
-          out.source = $("modal-source").className;
-          modal.querySelector("[data-close]").click();
-          await until(() => modal.classList.contains("hidden"));
-          await until(() => !$("tidal-overlay").classList.contains("is-under") && !$("tidal-overlay").classList.contains("hidden"));
-          out.back_on_top = !$("tidal-overlay").classList.contains("is-under") && !$("tidal-overlay").classList.contains("hidden");
-          return out;
-        })()`);
-        assert.deepEqual(page.errors, []);
-      } finally { await b.close(); }
-      assert.equal(r.shown, true, "☰ → Tidal once signed in");
-      assert.equal(r.menu_item, true);
-      assert.equal(r.grid, true);
-      assert.deepEqual(r.tiles, ["T Album | ✓", "T Hi-Res | ✓", "T Other | +"]);
-      assert.ok(r.page_menu.includes("Add to Tidal favourites"), r.page_menu.join(", "));
-      assert.ok(/tidal/.test(r.source), "the Tidal mark on the page's cover: " + r.source);
-      assert.equal(r.back_on_top, true);
-    });
 
     await t.test("a CD album to a room: one address, FLAC as it comes", async () => {
       const t1 = (await api("library/albums?sort=album")).albums.find(a => a.title === "T Album");

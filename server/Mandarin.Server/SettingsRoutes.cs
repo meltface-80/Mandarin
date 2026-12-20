@@ -1,5 +1,5 @@
-// SettingsRoutes.cs — settings that are only kept and read (v0.8.7): the wall
-// display, Smart Picks' switch and hour, and Home's rows. From
+// SettingsRoutes.cs — settings that are only kept and read (v0.8.7): Smart
+// Picks' switch and hour, and Home's rows. From
 // lib/server/api-library.js, rule for rule. Each is a setting in the database,
 // read afresh when it is needed, so a change takes at once.
 using System.Globalization;
@@ -30,33 +30,6 @@ internal static partial class Library
         cmd.ExecuteNonQuery();
     }
     private static JsonNode? Copy(JsonNode? n) => n?.DeepClone();
-
-    // ------------------------------------------------------- wall display
-
-    private static JsonObject Display(SqliteConnection c) => new()
-    {
-        ["enabled"] = Copy(Setting(c, "displayEnabled", true)),
-        ["seconds"] = Copy(Setting(c, "displaySeconds", 20))
-    };
-    private static Task<bool> DisplaySettings(HttpContext ctx, Snapshot s, LibState st)
-    {
-        using var c = Db.Open();
-        return Send(ctx, Display(c));
-    }
-    private static async Task<bool> SaveDisplaySettings(HttpContext ctx, Snapshot s, LibState st)
-    {
-        var b = await Auth.Body(ctx);
-        if (b == null) return true;   // "Bad JSON", answered
-        using var c = Db.Open();
-        if (b["enabled"] is JsonValue ev && ev.TryGetValue<bool>(out var en)) SetSetting(c, "displayEnabled", en);
-        if (b["seconds"] is { } sec)
-        {
-            var n = Js.ParseInt(sec);
-            if (n != int.MinValue && n >= 5 && n <= 60) SetSetting(c, "displaySeconds", n);
-        }
-        var o = Display(c);
-        return await Send(ctx, new JsonObject { ["ok"] = true, ["enabled"] = o["enabled"]?.DeepClone(), ["seconds"] = o["seconds"]?.DeepClone() });
-    }
 
     // -------------------------------------------------------- Smart Picks
 
@@ -117,9 +90,12 @@ internal static partial class Library
     // ("playlists", the playlists taken out; "lotw", the record labels) is passed over. "bookmarks", the
     // Library's bookmarks (item 567), is the first of the owner's: one a saved layout lacks goes at their top.
     // A Qobuz or Tidal section added from its browser ("svc:…", item 568, HomeSections.cs) is a row too, with its parts.
-    private static readonly string[] HomeRowIds = ["phone", "downloads", "bookmarks", "later", "unplayed", "favourites", "history", "picks", "random", "library", "genres"];
+    private static readonly string[] HomeRowIds = ["phone", "downloads", "bookmarks", "later", "unplayed", "favourites", "history", "picks", "random", "library", "artists", "genres", "qobuz", "tidal"];
     // Home's layout read, changed and written by one at a time: a section added while a layout is saved keeps both.
     private static readonly object HomeRowsLock = new();
+    // Qobuz's and Tidal's icons (item 658): their favourites, so nothing to show until signed in.
+    private static string? ServiceRowUnavailable(string id) => id is not ("qobuz" or "tidal") ? null
+        : CatalogueOf(id) is { } svc && svc.Connected() ? null : "Sign in to " + (id == "qobuz" ? "Qobuz" : "Tidal") + " in Settings → Services";
 
     // The rows of a layout: as kept ([kept] null: a section's parts are its row's), or as a page or an app saves it
     // (a section only by the id of one [kept], and one switched off forgotten).
@@ -153,6 +129,8 @@ internal static partial class Library
             if (seen.Contains(id)) continue;
             if (id is "downloads" or "phone") rows.Insert(0, (id, id != "downloads", null));
             else if (id == "bookmarks") rows.Insert(rows.TakeWhile(r => r.Id is "downloads" or "phone").Count(), (id, true, null));
+            // Artists, an icon of Home's own (item 657): beside the Library's, where a saved layout lacks it.
+            else if (id == "artists") { var lib = rows.FindIndex(r => r.Id == "library"); rows.Insert(lib < 0 ? rows.Count : lib + 1, (id, true, null)); }
             else rows.Add((id, id != "downloads", null));
         }
         return rows;
@@ -169,7 +147,7 @@ internal static partial class Library
     private static JsonArray HomeRowsAnswer(SqliteConnection c)
     {
         var picksOn = Js.Truthy(Setting(c, "smartPicksEnabled", true));
-        return RowsJson(HomeRows(c), id => id == "picks" && !picksOn ? "Smart Picks is off in Settings" : null);
+        return RowsJson(HomeRows(c), id => id == "picks" && !picksOn ? "Smart Picks is off in Settings" : ServiceRowUnavailable(id));
     }
 
     private static Task<bool> HomeRowsSettings(HttpContext ctx, Snapshot s, LibState st)

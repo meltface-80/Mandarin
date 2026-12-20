@@ -6,8 +6,8 @@
 #   program  mandarin-server-linux-x64.gz and mandarin-server-linux-arm64.gz, each built at VERSION (server/build.sh,
 #            self-contained, one file; arm64 cross-built), the x64 one checked to say VERSION, and their SHA-256 sums in
 #            mandarin-server.sha256
-#   bundle   musicd-server-VERSION.tar.gz: the page, package.json (its version VERSION), README.md, CHANGELOG.md,
-#            LICENSE and SQ-tool's Python, under musicd-server/
+#   bundle   musicd-server-VERSION.tar.gz: package.json (its version VERSION), README.md, CHANGELOG.md and LICENSE,
+#            under musicd-server/
 # Needs the .NET 10 SDK (program), node (bundle).
 set -euo pipefail
 what="${1:?program|bundle}" v="${2:?the version}" out="${3:?the folder made into}"
@@ -32,9 +32,8 @@ case "$what" in
   bundle)
     tmp="$(mktemp -d)"
     trap 'rm -rf "$tmp"' EXIT
-    mkdir -p "$tmp/musicd-server/sq-tool"
-    cp -r package.json public README.md CHANGELOG.md LICENSE "$tmp/musicd-server/"
-    cp -r sq-tool/sqtool "$tmp/musicd-server/sq-tool/"
+    mkdir -p "$tmp/musicd-server"
+    cp -r package.json README.md CHANGELOG.md LICENSE "$tmp/musicd-server/"
     # Its version VERSION: a release's package.json as it is; a test build's (1.3.2-t5) with its own number in it.
     node -e 'const fs = require("fs"), [f, v] = process.argv.slice(1), p = JSON.parse(fs.readFileSync(f, "utf8"));
       if (p.version !== v) { p.version = v; fs.writeFileSync(f, JSON.stringify(p, null, 2) + "\n"); }' "$tmp/musicd-server/package.json" "$v"

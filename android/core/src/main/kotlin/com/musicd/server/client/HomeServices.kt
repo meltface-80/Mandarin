@@ -37,6 +37,12 @@ object HomeServices {
     /** Whether row [id] is a section's. */
     fun isSection(id: String): Boolean = id.startsWith(PREFIX)
 
+    /** A section's name on its Home icon and its wall: its service before its pill's name ("Qobuz Favourites", item 666), unless the name says it. */
+    fun iconName(s: HomeSection): String {
+        val service = ServiceBrowse.name(s.service)
+        return if (s.title.startsWith(service, ignoreCase = true)) s.title else "$service ${s.title}"
+    }
+
     /** The section row [r] is, whole (its service one of the two, its tab and title said), or none. */
     fun section(r: HomeRow): HomeSection? {
         if (!isSection(r.id)) return null
@@ -82,7 +88,7 @@ object HomeServices {
     fun addBody(service: String, tab: ServiceTab): JSONObject = JSONObject().put("service", service).put("tab", tab.id).put("title", tab.label.trim())
 
     /** The section's tab, as its browser asks for it. */
-    fun tab(s: HomeSection): ServiceTab = ServiceTab(s.tab, s.title, if (s.tab == "new-releases") "new-releases" else "featured")
+    fun tab(s: HomeSection): ServiceTab = ServiceTab(s.tab, s.title, ServiceBrowse.kindOf(s.tab))
 
     /** Where a section's albums are read: the browser's own list. */
     fun path(s: HomeSection): String = ServiceBrowse.tabPath(s.service, tab(s))

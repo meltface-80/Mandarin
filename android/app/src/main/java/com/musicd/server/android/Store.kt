@@ -45,6 +45,29 @@ object Store {
             .apply()
     }
 
+    /**
+     * The same server found at another address (item 667): its id and this phone's sign-in moved with it. [setServer]
+     * alone forgot both, the sign-in being kept for one address, and the app went to its sign-in screen.
+     */
+    fun moveServer(context: Context, address: ServerAddress) {
+        val token = token(context)
+        val id = serverId(context)
+        setServer(context, address)
+        if (id != null) setServerId(context, id)
+        if (token != null) setToken(context, token)
+    }
+
+    /**
+     * The server picked on the connect screen and answering there (item 667): home, and the id it answers with now the
+     * one kept. A kept id the server no longer answered with had the phone take its home server for another one, and go
+     * away, to 127.0.0.1:34500, on its own Wi-Fi.
+     */
+    fun chooseServer(context: Context, address: ServerAddress, id: String?) {
+        setServer(context, address)
+        if (id != null) setServerId(context, id)
+        setAway(context, false)
+    }
+
     /** This phone's sign-in to the current server, or null. */
     fun token(context: Context): String? {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -90,6 +113,10 @@ object Store {
     fun offlineMode(context: Context): Boolean = prefs(context).getBoolean("offline_mode", false)
     fun setOfflineMode(context: Context, on: Boolean) { prefs(context).edit().putBoolean("offline_mode", on).apply() }
 
+    /** Settings' tiles in the owner's order (item 674, core SettingsLists.orderText), null until rearranged. */
+    fun settingsOrder(context: Context): String? = prefs(context).getString("settings_order", null)
+    fun setSettingsOrder(context: Context, order: String) { prefs(context).edit().putString("settings_order", order).apply() }
+
     /** The side menu as last seen (core Menu.keep, item 122), for it to open the same. */
     fun menuKept(context: Context): String? = prefs(context).getString("menu_kept", null)
     fun setMenuKept(context: Context, kept: String) { prefs(context).edit().putString("menu_kept", kept).apply() }
@@ -102,9 +129,6 @@ object Store {
 
     fun localView(context: Context): String? = prefs(context).getString("local_view", null)
     fun setLocalView(context: Context, json: String) { prefs(context).edit().putString("local_view", json).apply() }
-    /** The native Shelf's own keeps (item 207), as the page keeps them in localStorage: "order" (the order last chosen), "help" (the help seen). */
-    fun shelf(context: Context, key: String): String? = prefs(context).getString("shelf_$key", null)
-    fun setShelf(context: Context, key: String, value: String) { prefs(context).edit().putString("shelf_$key", value).apply() }
 
     fun usbDirect(context: Context): Boolean = prefs(context).getBoolean("usb_direct", false)
     fun setUsbDirect(context: Context, on: Boolean) { prefs(context).edit().putBoolean("usb_direct", on).apply() }

@@ -46,9 +46,11 @@ test("server-assets.sh: a test build's bundle carries its own version; a release
   const dev = bundle("9.9.9-t5");
   assert.equal(JSON.parse(dev.pkg).version, "9.9.9-t5");
   assert.equal(JSON.parse(dev.pkg).name, "musicd-server");
-  for (const n of ["musicd-server/public/index.html", "musicd-server/sq-tool/sqtool/", "musicd-server/CHANGELOG.md", "musicd-server/LICENSE"]) {
+  for (const n of ["musicd-server/README.md", "musicd-server/CHANGELOG.md", "musicd-server/LICENSE"]) {
     assert.ok(dev.names.includes(n), n + " in the bundle");
   }
+  assert.ok(!dev.names.some(n => n.startsWith("musicd-server/public/")), "no page (item 652)");
+  assert.ok(!dev.names.some(n => n.startsWith("musicd-server/sq-tool/")), "no SQ-tool (item 661)");
   const own = require("../package.json").version;
   assert.equal(bundle(own).pkg, read("package.json"), "a release's package.json, byte for byte");
 });

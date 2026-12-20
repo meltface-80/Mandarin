@@ -1,11 +1,8 @@
 package com.musicd.server.android
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -23,8 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,18 +33,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -60,21 +49,21 @@ import com.musicd.server.client.ServerClient
 import com.musicd.server.client.SetupSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import androidx.compose.ui.unit.em
 
 /*
  * Setup's small pages of Settings natively (the group T of old/plan-android-native.md, T2; bug list item 78),
- * as the page's (docs/specs/screens.json, settings-picks, -ui and -display; style.css .settings-row,
+ * as the page's (docs/specs/screens.json, settings-picks, -ui and -away; style.css .settings-row,
  * .switch, .settings-select, .settings-range): each row a setting's name with its ⓘ and its switch, list or button; a
  * list opens as the WebView's did, the phone's own list of choices. What the server keeps is saved there at once; what
  * the page keeps on this device (UI Settings) is handed to it and kept by the app too.
  */
 
 /** One of Setup's pages the app draws here ([pane], the page's name for it). */
-internal val SETUP_PANES = setOf("smartpicks", "ui", "display", "away", "homescreen")
+internal val SETUP_PANES = setOf("smartpicks", "ui", "away", "homescreen")
 
 @Composable
 internal fun SettingsSetupPane(pane: String, client: () -> ServerClient?, onBack: () -> Unit) {
@@ -86,11 +75,10 @@ internal fun SettingsSetupPane(pane: String, client: () -> ServerClient?, onBack
         when (pane) {
             "smartpicks" -> PicksPane(client, onBack, showInfo)
             "ui" -> UiPane(client, onBack, showInfo)
-            "display" -> DisplayPane(client, onBack, showInfo)
             "away" -> AwayPane(client, onBack, showInfo)
             else -> HomeScreenPane(client, onBack)
         }
-        info?.let { InfoTip(it, Modifier.parity("settings-picks.info settings-ui.info settings-display.info settings-away.info")) }
+        info?.let { InfoTip(it, Modifier.parity("settings-picks.info settings-ui.info settings-away.info")) }
     }
 }
 
@@ -167,8 +155,9 @@ private fun UiPane(client: () -> ServerClient?, onBack: () -> Unit, info: (Strin
     // The share card's genres (item 566): the server's switch, on until switched off (item 584), as last seen, then the server's (item 198).
     val kept = remember { keptSetting("share-card") }
     var genres by remember { mutableStateOf(kept?.optBoolean("genres", true) ?: true) }
+    var review by remember { mutableStateOf(kept?.optBoolean("review", true) ?: true) }   // and its review (item 663)
     var known by remember { mutableStateOf(kept != null) }
-    LaunchedEffect(Unit) { readSetting(client, "share-card")?.let { genres = it.optBoolean("genres", true); known = true } }
+    LaunchedEffect(Unit) { readSetting(client, "share-card")?.let { genres = it.optBoolean("genres", true); review = it.optBoolean("review", true); known = true } }
     SettingsFrame {
         SettingsHead(Modifier.parity("settings-ui.back", Contract.label("settings-ui.back")).clip(CircleShape).clickable(onClick = onBack), R.drawable.np_back,
             "UI Settings", Modifier.parity("settings-ui.heading"))
@@ -195,59 +184,17 @@ private fun UiPane(client: () -> ServerClient?, onBack: () -> Unit, info: (Strin
                 }, known)
             }
         }
-        SetupNote("Off by default. Kept on the server: both apps draw the same card.", Modifier.parity("settings-ui.share-note").padding(bottom = 12.dp))
-    }
-}
-
-@Composable
-private fun DisplayPane(client: () -> ServerClient?, onBack: () -> Unit, info: (String) -> Unit) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val kept = remember { keptSetting("display") }   // as last seen, then the server's (item 198)
-    var on by remember { mutableStateOf(kept?.optBoolean("enabled") ?: false) }
-    var seconds by remember { mutableStateOf(kept?.optInt("seconds", 10) ?: 10) }
-    var known by remember { mutableStateOf(kept != null) }
-    LaunchedEffect(Unit) { readSetting(client, "display")?.let { on = it.optBoolean("enabled"); seconds = it.optInt("seconds", seconds); known = true } }
-    fun save() = saveSetting(scope, context, client, "display", JSONObject().put("enabled", on).put("seconds", seconds), null, undo = {}) { j ->
-        if (!j.optBoolean("ok")) setupToast(context, "Display settings didn't persist — check the data volume")
-    }
-    SettingsFrame {
-        SettingsHead(Modifier.parity("settings-display.back", Contract.label("settings-display.back")).clip(CircleShape).clickable(onClick = onBack), R.drawable.np_back,
-            "Wall Display and Shelf", Modifier.parity("settings-display.heading"))
         Block {
-            SetupRow("Wall display", Modifier.parity("settings-display.name"), Modifier.parity("settings-display.info", Contract.label("settings-display.info", 0, "Wall display")).clickable { info(DISPLAY_INFO) }) {
-                Toggle(on, Modifier.parity("settings-display.enabled", Contract.label("settings-display.enabled")).clickable { on = !on; save() }, known)
+            val name = "Review on the share card"
+            SetupRow(name, Modifier.parity("settings-ui.name"), Modifier.parity("settings-ui.info", Contract.label("settings-ui.info", 0, name)).clickable { info(SHARE_REVIEW_INFO) }) {
+                Toggle(review, Modifier.parity("settings-ui.share-review", Contract.label("settings-ui.share-review")).clickable {
+                    val was = review; review = !review
+                    saveSetting(scope, context, client, "share-card", JSONObject().put("review", review), SetupSettings.shareReviewSaid(review), undo = { review = was },
+                        failed = "Couldn't change the share card: ") { j -> review = j.optBoolean("review", review) }
+                }, known)
             }
-            SetupRow("Rotate every ${seconds}s", Modifier.parity("settings-display.name"), null) {
-                // The page's range (.settings-range): 5 to 60 seconds, 180 at most; the value beside it as it moves, saved once let go.
-                val frac = (seconds - 5) / 55f
-                RangeTrack(frac, Modifier.parity("settings-display.seconds", Contract.label("settings-display.seconds")).width(180.dp).height(22.dp).pointerInput(Unit) {
-                    fun at(x: Float) { seconds = (5 + Math.round((x / size.width).coerceIn(0f, 1f) * 55)).toInt() }
-                    detectTapGestures { at(it.x); save() }
-                }.pointerInput(Unit) {
-                    fun at(x: Float) { seconds = (5 + Math.round((x / size.width).coerceIn(0f, 1f) * 55)).toInt() }
-                    detectHorizontalDragGestures(onDragEnd = { save() }) { change, _ -> at(change.position.x) }
-                })
-            }
-            ShelfRow(client, info)
         }
-    }
-}
-
-/** Shelf on or off (item 622: under the wall display's, on its page; Shelf has no page of its own): saved at once, the side menu's Shelf with it. */
-@Composable
-private fun ShelfRow(client: () -> ServerClient?, info: (String) -> Unit) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val kept = remember { keptSetting("shelf") }   // as last seen, then the server's (item 198)
-    var on by remember { mutableStateOf(kept?.optBoolean("enabled") ?: false) }
-    var known by remember { mutableStateOf(kept != null) }
-    LaunchedEffect(Unit) { readSetting(client, "shelf")?.let { on = it.optBoolean("enabled"); known = true } }
-    SetupRow("Shelf", Modifier.parity("settings-display.name"), Modifier.parity("settings-display.info", Contract.label("settings-display.info", 0, "Shelf")).clickable { info(SHELF_INFO) }) {
-        Toggle(on, Modifier.parity("settings-display.shelf", Contract.label("settings-display.shelf")).clickable {
-            val was = on; on = !on
-            saveSetting(scope, context, client, "shelf", JSONObject().put("enabled", on), null, undo = { on = was }, failed = "Couldn't change Shelf: ") { j -> on = j.optBoolean("enabled", on); NavShelf.on.value = on }
-        }, known)
+        SetupNote("Both on by default. Kept on the server: both apps draw the same card.", Modifier.parity("settings-ui.share-note").padding(bottom = 12.dp))
     }
 }
 
@@ -315,19 +262,6 @@ internal fun SetupButton(words: String, busy: Boolean, modifier: Modifier) {
     }
 }
 
-/** The range's track (the page's in the accent): the part chosen in the accent, the rest light, the 16 thumb at [frac]. */
-@Composable
-private fun RangeTrack(frac: Float, modifier: Modifier) {
-    val accent = paletteColor(Palette.ACCENT)
-    Canvas(modifier) {
-        val r = 8.dp.toPx(); val h = 4.dp.toPx(); val y = size.height / 2
-        val x = r + (size.width - 2 * r) * frac.coerceIn(0f, 1f)
-        drawRoundRect(Color(0xFFEFEFEF), Offset(0f, y - h / 2), Size(size.width, h), CornerRadius(h / 2))
-        drawRoundRect(accent, Offset(0f, y - h / 2), Size(x, h), CornerRadius(h / 2))
-        drawCircle(accent, r, Offset(x, y))
-    }
-}
-
 /** The ⓘ's help (.settings-info-toast): along the foot, over the page, until it has been read. */
 @Composable
 internal fun BoxScope.InfoTip(text: String, modifier: Modifier) {
@@ -335,5 +269,19 @@ internal fun BoxScope.InfoTip(text: String, modifier: Modifier) {
     Box(modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 88.dp).widthIn(max = minOf(400, (LocalConfiguration.current.screenWidthDp * 0.92f).toInt()).dp)
         .clip(box).background(paletteColor(Palette.BG_ELEV_2)).border(1.dp, paletteColor(Palette.BORDER), box).padding(horizontal = 18.dp, vertical = 12.dp)) {
         Text(text, color = paletteColor(Palette.TEXT), fontSize = 14.sp, lineHeight = 21.sp)
+    }
+}
+
+/**
+ * A page's head (.settings-pane-head): the brass disc, 40 round with its 20 glyph dark on it ([disc], its key and tap;
+ * [icon]), and the title in the serif, 8 apart, [below] under (18, the page having no line under it since item 101; the list's own head, 14).
+ */
+@Composable
+internal fun SettingsHead(disc: Modifier, icon: Int, title: String, heading: Modifier, below: Int = 18) {
+    Row(Modifier.fillMaxWidth().padding(bottom = below.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(disc.size(40.dp).background(paletteColor(Palette.ACCENT), CircleShape), contentAlignment = Alignment.Center) {
+            Icon(painterResource(icon), contentDescription = null, tint = paletteColor(Palette.ON_ACCENT), modifier = Modifier.size(20.dp))
+        }
+        Text(title, heading, color = paletteColor(Palette.TEXT), fontFamily = youngSerif, fontSize = 22.sp, lineHeight = 31.sp, letterSpacing = 0.01.em)
     }
 }

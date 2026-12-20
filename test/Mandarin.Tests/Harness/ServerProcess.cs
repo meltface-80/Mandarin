@@ -126,7 +126,7 @@ public sealed class ServerProcess
     private static string FindRoot()
     {
         for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent)
-            if (File.Exists(Path.Combine(d.FullName, "public", "index.html")) && Directory.Exists(Path.Combine(d.FullName, "server"))) return d.FullName;
+            if (File.Exists(Path.Combine(d.FullName, "package.json")) && Directory.Exists(Path.Combine(d.FullName, "server"))) return d.FullName;
         throw new InvalidOperationException("the repository's root isn't above " + AppContext.BaseDirectory);
     }
 }

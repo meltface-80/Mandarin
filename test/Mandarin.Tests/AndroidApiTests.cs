@@ -34,8 +34,7 @@ public sealed partial class AndroidApiTests
         // Its Why these picks and Tune (item 550; core's PicksTune.kt).
         ("smart_picks_why", "/api/smart-picks/why"),
         ("smart_picks_tune", "/api/smart-picks/tune"),
-        ("genres", "/api/filters/genres"),
-        ("genre_groups", "/api/home/genre-groups"),
+        ("genre_parents", "/api/filters/parents"),   // the Genres screen's families (item 673)
         ("favourites", "/api/favourites"),
         ("listen_later", "/api/listen-later"),
         ("pick_unheard", "/api/pick-unheard"),

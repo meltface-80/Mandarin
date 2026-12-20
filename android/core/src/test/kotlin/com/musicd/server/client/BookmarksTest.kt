@@ -3,6 +3,7 @@ package com.musicd.server.client
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -79,7 +80,7 @@ class BookmarksTest {
         assertEquals("Bookmarks", HomeRowsSettings.TITLES["bookmarks"])
         assertEquals(listOf("phone", "downloads", "bookmarks"), HomeRowsSettings.TITLES.keys.take(3))
         assertEquals(listOf("Bookmarks"), Contract.labels["library.bookmarks"])
-        assertEquals(listOf("Bookmarks"), Contract.labels["menu.bookmarks"])
+        assertNull("Home's icon, not a menu row (item 670)", Contract.labels["menu.bookmarks"])
         assertEquals(listOf("Bookmark this view"), Contract.labels["bookmarks.add"])
         assertEquals(listOf("Rename"), Contract.labels["bookmarks.rename"])
         assertEquals(listOf("Delete"), Contract.labels["bookmarks.delete"])

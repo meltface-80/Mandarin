@@ -30,9 +30,9 @@ function keyPair(dir, name) {
 /** Mandarin [version] in [dir]/[tag] (v<version> unless said): the bundle and this machine's server, each signed with [key]. */
 function release(dir, key, version, tag = "v" + version) {
   const v = path.join(dir, tag), b = path.join(dir, "bundle-" + version);
-  fs.mkdirSync(path.join(b, "musicd-server", "public"), { recursive: true });
+  fs.mkdirSync(path.join(b, "musicd-server"), { recursive: true });
   fs.writeFileSync(path.join(b, "musicd-server", "package.json"), JSON.stringify({ name: "musicd-server", version }));
-  fs.writeFileSync(path.join(b, "musicd-server", "public", "index.html"), "<!doctype html><title>Mandarin</title>");
+  fs.writeFileSync(path.join(b, "musicd-server", "README.md"), "# Mandarin\n");
   fs.mkdirSync(v, { recursive: true });
   sh(`tar -czf "${v}/musicd-server-${version}.tar.gz" -C "${b}" musicd-server`);
   fs.writeFileSync(path.join(v, `mandarin-server-${RID}.gz`), zlib.gzipSync(`#!/bin/sh\n[ "$1" = --version ] && echo ${version}\n`));

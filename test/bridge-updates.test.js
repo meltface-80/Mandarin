@@ -1,9 +1,9 @@
 "use strict";
 /*
- * Mandarin Bridges on Settings → Updates (item 291, Admin/BridgeUpdates.cs, bridge/linux Update.cs), end to end with
+ * Mandarin Bridges' updates, as the app's Settings → Updates asks them (item 291, Admin/BridgeUpdates.cs, bridge/linux Update.cs), end to end with
  * Mandarin Bridge for Linux itself and a GitHub of the test's own:
  *   - the Bridge listed with its build, the build published for its machine (the release's sidecar), and an update;
- *   - on the page, Check for update as the server's row: Up to date, then a newer build found at once (item 293);
+ *   - Check for update, asked afresh: a newer build found at once (item 293);
  *   - Update: the Bridge fetches the release itself, checks the tarball against the sidecar's checksum, unpacks it
  *     and stops; started again (as systemd does), the program installed hands over to the update;
  *   - an update that fails as it starts let go, the program installed running on;
@@ -22,7 +22,6 @@ const ports = require("./ports");
 const { haveFfmpeg, makeLibrary, FFMPEG } = require("./fixtures");
 const { FakeHousehold } = require("./fake-sonos");
 const { signIn } = require("./auth-helper");
-const { Browser, findBrowser } = require("./browser-harness");
 
 const ROOT = path.join(__dirname, "..");
 const BRIDGE = path.join(ROOT, "bridge", "linux", "bin", "mandarin-bridge");
@@ -167,35 +166,8 @@ test("a Mandarin Bridge offered its update on Settings → Updates, and updated 
   // A newer build published: GitHub's answer is kept a minute, so the list says nothing yet; asked afresh (Check for
   // update, item 293), it is there, and the Bridge has an update.
   const newer = () => { published = { commit: "fffffff", version: "9.9.9" }; };
-  if (findBrowser()) {
-    // On the page's Settings → Updates: its row under the server's, its name and version, Check for update, as the
-    // server's row; a tap says Up to date, then, a newer build published, Update available.
-    const b = await Browser.launch({ width: 412, height: 915 });
-    try {
-      const page = await b.page(B + "/", { cookies: [{ name: "musicd_session", value: token, url: B }] });
-      const seen = () => page.eval(`[...document.querySelectorAll("#update-bridges .settings-row")].map(x =>
-        [x.querySelector('[data-parity="settings-system.name"]').textContent, x.querySelector('[data-parity="settings-system.bridge-update"]').textContent])`);
-      const tap = () => page.eval(`document.querySelector('#update-bridges [data-parity="settings-system.bridge-update"]').click()`);
-      await page.eval(`(async () => {
-        const sleep = ms => new Promise(r => setTimeout(r, ms));
-        for (let i = 0; i < 100 && !document.querySelector("#settings-toggle"); i++) await sleep(100);
-        document.querySelector("#settings-toggle").click(); await sleep(300);
-        document.querySelector('.settings-nav-item[data-pane="system"]').click();
-      })()`);
-      const name = row.name + " · Bridge v" + dac.version;
-      assert.deepEqual(await until(async () => { const r = await seen(); return r.length && r; }), [[name, "Check for update"]]);
-      await tap();
-      assert.deepEqual(await until(async () => { const r = await seen(); return r[0][1] === "Up to date" && r; }, 10000), [[name, "Up to date"]]);
-      assert.deepEqual(await until(async () => { const r = await seen(); return r[0][1] === "Check for update" && r; }, 10000), [[name, "Check for update"]]);
-      newer();
-      assert.equal((await api("update/bridges")).bridges.find(b => b.id === ID).available, false, "GitHub's answer kept");
-      await tap();
-      assert.deepEqual(await until(async () => { const r = await seen(); return r[0][1] === "Update available" && r; }, 10000), [[name, "Update available"]]);
-    } finally { await b.close(); }
-  } else {
-    newer();
-    assert.equal((await api("update/bridges")).bridges.find(b => b.id === ID).available, false, "GitHub's answer kept");
-  }
+  newer();
+  assert.equal((await api("update/bridges")).bridges.find(b => b.id === ID).available, false, "GitHub's answer kept");
   const fresh = (await api("update/bridges?fresh=1")).bridges.find(b => b.id === ID);
   assert.deepEqual([fresh.available, fresh.latest], [true, { commit: "fffffff", version: "9.9.9" }], JSON.stringify(fresh));
 
@@ -204,30 +176,6 @@ test("a Mandarin Bridge offered its update on Settings → Updates, and updated 
   assert.equal((await api("update/bridges/apply", { id: ID })).status, 200);
   const refused = await until(async () => { const d = await (await fetch(BR + "/dac.json")).json(); return d.update.state === "failed" && d.update; });
   assert.equal(refused.says, "The update couldn't be installed: GitHub answered 503 (ServiceUnavailable)");
-  if (findBrowser()) {
-    // On the page: Try the update again, and under the row what the Bridge said. A Bridge's long name, as on a phone
-    // (412 wide), wraps beside the button, the button's words left on one line (item 327: they were a letter a line).
-    const b = await Browser.launch({ width: 412, height: 915 });
-    try {
-      const page = await b.page(B + "/", { cookies: [{ name: "musicd_session", value: token, url: B }] });
-      await page.eval(`(async () => {
-        const sleep = ms => new Promise(r => setTimeout(r, ms));
-        for (let i = 0; i < 100 && !document.querySelector("#settings-toggle"); i++) await sleep(100);
-        document.querySelector("#settings-toggle").click(); await sleep(300);
-        document.querySelector('.settings-nav-item[data-pane="system"]').click();
-      })()`);
-      const seen = await until(async () => { const r = await page.eval(`(() => {
-        const btn = document.querySelector('#update-bridges [data-parity="settings-system.bridge-update"]');
-        const why = document.querySelector('#update-bridges [data-parity="settings-system.bridge-why"]');
-        if (!btn || !why) return null;
-        document.querySelector('#update-bridges [data-parity="settings-system.name"]').textContent = "Mandarin Bridge (DietPi) · Bridge v0.3.0";
-        const text = document.createRange(); text.selectNodeContents(btn);
-        return { words: btn.textContent, why: why.textContent, lines: text.getClientRects().length };
-      })()`); return r; }, 10000);
-      assert.deepEqual([seen.words, seen.why], ["Try the update again", refused.says]);
-      assert.equal(seen.lines, 1, "the button's words on one line beside a long name");
-    } finally { await b.close(); }
-  }
   away = false;
 
   // GitHub's hourly limit used up (item 437): the Bridge's check says so, and how long is left, not "Nothing published";
@@ -242,27 +190,6 @@ test("a Mandarin Bridge offered its update on Settings → Updates, and updated 
   const asked = asks.length;
   assert.match(String((await api("update/bridges?fresh=1")).bridges.find(b => b.id === ID).error), LIMIT);
   assert.equal(asks.length, asked, "GitHub not asked while its limit is used up");
-  if (findBrowser()) {
-    // On the page: the Bridge's row Check for update, why under it; the server's why under its row.
-    const b = await Browser.launch({ width: 412, height: 915 });
-    try {
-      const page = await b.page(B + "/", { cookies: [{ name: "musicd_session", value: token, url: B }] });
-      await page.eval(`(async () => {
-        const sleep = ms => new Promise(r => setTimeout(r, ms));
-        for (let i = 0; i < 100 && !document.querySelector("#settings-toggle"); i++) await sleep(100);
-        document.querySelector("#settings-toggle").click(); await sleep(300);
-        document.querySelector('.settings-nav-item[data-pane="system"]').click();
-      })()`);
-      const seen = await until(async () => page.eval(`(() => {
-        const q = s => document.querySelector(s), why = q('#update-bridges [data-parity="settings-system.bridge-why"]'), server = q('[data-parity="settings-system.check-why"]');
-        return why && server && !server.classList.contains("hidden")
-          && [q('#update-bridges [data-parity="settings-system.bridge-update"]').textContent, why.textContent, server.textContent];
-      })()`), 10000);
-      assert.equal(seen[0], "Check for update");
-      assert.match(seen[1], LIMIT);
-      assert.match(seen[2], LIMIT);
-    } finally { await b.close(); }
-  }
   await until(async () => {
     const row = (await api("update/bridges?fresh=1")).bridges.find(b => b.id === ID);
     return row.error == null && row.latest && row;

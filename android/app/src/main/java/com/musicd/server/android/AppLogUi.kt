@@ -6,7 +6,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -15,6 +14,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraph
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.compose.runtime.getValue
 
 /*
  * The log's watch on the shell (bug list item 121, while logging is on; the log build's, item 116): each move with the
@@ -61,10 +61,9 @@ internal fun LogTrace(nav: NavHostController) {
         onDispose { nav.removeOnDestinationChangedListener(moved) }
     }
     val entry by nav.currentBackStackEntryAsState()
-    val menu by NativeShell.menuOpen
     val power by PowerKept.asking
     val ask by RoomAsk.drawn
-    val shown = logName(entry) + (if (menu) "+menu" else "") + (if (power != null) "+power" else "") + (if (ask) "+move-question" else "")
+    val shown = logName(entry) + (if (power != null) "+power" else "") + (if (ask) "+move-question" else "")
     SideEffect {
         val now = SystemClock.uptimeMillis()
         val found = AppLog.trace.shown(shown, now)

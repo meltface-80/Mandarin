@@ -1,6 +1,6 @@
 {
   "name": "musicd-server",
-  "version": "1.3.17",
+  "version": "1.3.18",
   "description": "A music server for your local files that plays to Sonos rooms and UPnP/DLNA renderers (WiiM, Chord Poly). MusicD Remote's interface; hi-res to 24/48 for Sonos, bit-perfect or upsampled for renderers.",
   "license": "MIT",
   "author": "Lewis Menzies (Music Duck / MusicD)",
@@ -20,11 +20,10 @@
     "lint": "tools/lint/node_modules/.bin/eslint -c tools/lint/eslint.config.js --suppressions-location tools/lint/eslint-suppressions.json .",
     "lint:prune": "tools/lint/node_modules/.bin/eslint -c tools/lint/eslint.config.js --suppressions-location tools/lint/eslint-suppressions.json --prune-suppressions .",
     "api": "node tools/api-map.js",
-    "names": "node tools/quality/page-names.js",
     "typecheck": "node tools/quality/tscheck.js && tools/lint/node_modules/.bin/tsc -p tools/lint/tsconfig.json",
     "parity": "node tools/quality/parity.js",
     "i18n": "node tools/docs/i18n.js",
-    "gates": "npm run lines && npm run api && npm run typecheck && npm run lint && npm run names && npm run parity",
+    "gates": "npm run lines && npm run api && npm run typecheck && npm run lint && npm run parity",
     "check": "npm run gates && npm test"
   },
   "devDependencies": {

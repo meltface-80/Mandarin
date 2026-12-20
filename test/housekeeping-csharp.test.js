@@ -6,9 +6,7 @@
  *   - /api/status: the library's part and the rooms', the scan as it went;
  *   - Clean up (Settings → Library Scanner): what could go counted, and the
  *     albums whose folder has gone from the disk removed; each refusal in the
- *     Node server's words; a service's kind still the services' own;
- *   - the wall display's content: nothing playing, a room playing (its track
- *     from the hub), switched off.
+ *     Node server's words; a service's kind still the services' own.
  *
  * Held to the Node server's own answers until v0.8.50, when it went; on the
  * program alone (test/server.js) since.
@@ -63,7 +61,7 @@ const same = async (s, p, what, body) => {
   return mine;
 };
 
-test("/api/status, Clean up and the wall display's content, answered by the C# server", { skip, timeout: 180000 }, async (t) => {
+test("/api/status and Clean up, answered by the C# server", { skip, timeout: 180000 }, async (t) => {
   const lib = makeLibrary();
   const house = new FakeHousehold();
   await house.start();
@@ -71,7 +69,7 @@ test("/api/status, Clean up and the wall display's content, answered by the C# s
   // Not watched here (a quiet longer than the test): each scan is the one asked for.
   const s = await serve(t, lib, { MANDARIN_WATCH_QUIET_MS: "600000" }, { sonosHosts: [ports.host(0)] });
   await until(async () => (await albums(s)) === 3 && idle(s), 30000, "the first scan");
-  const kitchen = await until(async () => (await s.get("/api/zones")).j.zones.find(z => z.display_name === "Kitchen"), 30000, "the rooms");
+  await until(async () => (await s.get("/api/zones")).j.zones.find(z => z.display_name === "Kitchen"), 30000, "the rooms");
 
   await t.test("/api/status: the library, the scan and the rooms", async () => {
     const st = await same(s, "/api/status", "/api/status");
@@ -118,24 +116,7 @@ test("/api/status, Clean up and the wall display's content, answered by the C# s
     assert.deepEqual(c.j.files, { albums: 0, tracks: 0, folders: 0 });
     // The folder back: its album with it.
     fs.renameSync(away, gone);
-    r = await s.post("/api/library/rescan", {});
+    await s.post("/api/library/rescan", {});
     await until(async () => (await albums(s)) === 3 && idle(s), 30000, "the folder back");
-  });
-
-  await t.test("the wall display's content: nothing playing, a room playing, and the display switched off", async () => {
-    let r = await same(s, "/api/display/content?zone=RINCON_NOTHING", "nothing playing");
-    assert.deepEqual(r.j, { artistPhotos: [], review: null, video: null });
-    // A room playing an album: its track from the hub, the rest made here (no write-up, no photos: nothing off this machine is asked).
-    const one = (await s.get("/api/library/albums?sort=album")).j.albums.find(a => a.title === "Album One");
-    r = await s.post("/api/play", { offset: one.offset, zone_or_output_id: kitchen.zone_id, kind: "play_now" });
-    assert.equal(r.status, 200, JSON.stringify(r.j));
-    const playing = "/api/display/content?zone=" + encodeURIComponent(kitchen.zone_id);
-    await until(async () => { const z = (await s.get("/api/zone-state?zone=" + encodeURIComponent(kitchen.zone_id))).j.zone; return z && z.now_playing && z.now_playing.line1; }, 30000, "the room to play");
-    r = await same(s, playing, "a room playing: its track from the hub");
-    assert.deepEqual(r.j, { artistPhotos: [], review: null, bio: null, bios: [], moreAlbums: { artist: null, label: null } });
-    s.ctx.db.setSetting("displayEnabled", false);
-    r = await same(s, "/api/display/content?zone=x", "switched off");
-    assert.deepEqual([r.status, r.j], [403, { error: "Wall display is turned off in Settings" }]);
-    s.ctx.db.setSetting("displayEnabled", true);
   });
 });

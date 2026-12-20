@@ -51,7 +51,7 @@ or the page does changes. The page itself stays HTML, CSS and JavaScript.
 | Stage | What | Branch |
 |---|---|---|
 | T0 | The project, the harness, CI; SRP, the version check, favourites, mounts | `v1.0.6-tests-csharp-0-groundwork` |
-| T1a | 17 files that need no fakes: cpu, db, http-body, listen-later, music-folders, power, queue-moves, soap-retry, topology, version-compare, watch, waveform, home-rows, relay, case, identify-verdicts, page-script | `v1.0.6-tests-csharp-1-core` |
+| T1a | 16 files that need no fakes (a 17th, waveform, went with the waveforms in item 654): cpu, db, http-body, listen-later, music-folders, power, queue-moves, soap-retry, topology, version-compare, watch, home-rows, relay, case, identify-verdicts, page-script | `v1.0.6-tests-csharp-1-core` |
 | T1b | 10 more of the server alone: config-csharp, identify-pack, phone-resume, library-kept, pages-csharp, downloads, folder-names, playlists, nothing-behind, album-folders | `v1.0.6-tests-csharp-2-core` |
 | T1c | 11 more: engine, power-csharp, cpu-alone, stream, security, backup-sealed, local-output, dsp, scans-csharp, update-alone, tailscale-builtin; `test/StandIns` for the programs the server starts | `v1.0.6-tests-csharp-3-core` |
 | T1d | Six held to the recordings: db-csharp, share-csharp, backup-csharp, artfind-csharp, extras-csharp, conversions-csharp; `JsJson`, `JsGen`, `Golden` | `v1.0.6-tests-csharp-4-golden` |

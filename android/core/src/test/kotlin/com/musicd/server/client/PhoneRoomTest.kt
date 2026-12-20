@@ -143,7 +143,7 @@ class PhoneRoomTest {
         assertEquals("owner", client.getJson("/api/auth/status").getString("username"))
         assertEquals(2, LibraryClient(client).albums().total)
         assertTrue(LibraryClient(client).homeRows().isEmpty())
-        assertFalse(client.getJson("/api/settings/waveform").has("enabled"))
+        assertFalse(client.getJson("/api/settings/smart-picks").has("enabled"))
         try { client.post("/api/favourites", JSONObject()); fail("needs the server") } catch (e: ServerClient.ServerException) {
             assertEquals(503, e.status); assertEquals(PhoneAnswers.OFFLINE, e.message)
         }

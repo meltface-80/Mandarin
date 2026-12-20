@@ -192,28 +192,6 @@ internal static partial class Library
         return Send(ctx, o);
     }
 
-    /* The Shelf's album view's "More by <artist>" (item 206; Rouen's /api/album/more): the album's lead artist's other
-       albums (`by`), and the albums they appear on (`appears`). The lead artist is the first name of the credit's split.
-       The album looked at — the same title and credit — is left out once, so a reissue of the same name stays. */
-    private static Task<bool> AlbumMore(HttpContext ctx, Snapshot s, LibState st)
-    {
-        var title = Names.JsTrim(Q(ctx, "title") ?? "");
-        var credit = Names.JsTrim(Q(ctx, "artist") ?? "");
-        if (credit.Length == 0) return Send(ctx, new JsonObject { ["error"] = "artist required" }, 400);
-        var artist = Names.SplitArtists(credit).FirstOrDefault(n => n.Length > 0) ?? credit;
-        var (primary, featured) = ArtistAlbumsOf(s, artist, ActOf(ctx));
-        var tN = Names.Fold(title);
-        var cN = Names.Fold(credit);
-        var skipped = false;
-        var others = primary.Where(al =>
-        {
-            if (skipped || Names.Fold(al.Title) != tN || Names.Fold(al.Artist) != cN) return true;
-            skipped = true;
-            return false;
-        }).ToList();
-        return Send(ctx, new JsonObject { ["artist"] = artist, ["by"] = AlbumList(s, others), ["appears"] = AlbumList(s, featured) });
-    }
-
     /* library.artistAlbums(name): the albums credited to the act first, then those it is on (an album's similar albums too, Credits/SimilarRoute.cs). */
     private static (List<Album> Primary, List<Album> Featured) ArtistAlbumsOf(Snapshot s, string artist, (bool Given, long? Id) act = default)
     {
@@ -257,6 +235,11 @@ internal static partial class Library
 
     private static Task<bool> GenresRoute(HttpContext ctx, Snapshot s, LibState st) =>
         Send(ctx, new JsonObject { ["genres"] = new JsonArray(GenreCounts(s).Select(g => (JsonNode)new JsonObject { ["title"] = g.Title, ["subtitle"] = AlbumsWord(g.Count) }).ToArray()) });
+
+    /* The Genres screen (item 673): each family with albums, in its order, and how many it has. */
+    private static Task<bool> ParentsRoute(HttpContext ctx, Snapshot s, LibState st) =>
+        Send(ctx, new JsonObject { ["parents"] = new JsonArray(GenreParents.Counts(s.Shown.Select(al => al.Genres)).Select(p => (JsonNode)new JsonObject
+        { ["key"] = p.Parent.Key, ["title"] = p.Parent.Title, ["count"] = p.Count, ["subtitle"] = AlbumsWord(p.Count) }).ToArray()) });
 
     private static Task<bool> DecadesRoute(HttpContext ctx, Snapshot s, LibState st)
     {
