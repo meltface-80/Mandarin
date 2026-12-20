@@ -234,7 +234,7 @@ internal object HomeKept {
     private suspend fun serviceFavourites(client: ServerClient) {
         for (s in listOf("qobuz", "tidal")) {
             if (layout.none { it.id == s && on(it) }) continue
-            val got = withContext(Dispatchers.IO) { runCatching { ServicePage.parse(s, client.getJson(ServiceBrowse.tabPath(s, ServiceBrowse.FAVOURITES))).albums }.getOrNull() } ?: continue
+            val got = withContext(Dispatchers.IO) { runCatching { ServicePage.parse(s, client.getJson(ServiceBrowse.tabPath(s, ServiceBrowse.FAVOURITES), ServiceBrowse.WAIT_MS)).albums }.getOrNull() } ?: continue
             val covers = HomeIcons.covers(got.map { it.image })
             if (covers != serviceFavourites[s]) serviceFavourites[s] = covers
         }

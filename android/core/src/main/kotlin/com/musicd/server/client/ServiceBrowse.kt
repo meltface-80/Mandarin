@@ -28,6 +28,9 @@ data class ServicePage(val albums: List<ServiceAlbum>, val artists: List<Service
 object ServiceBrowse {
     const val PAGE_SIZE = 50
 
+    /** How long a list asked of the service through the server is waited for (item 668): the server asks the service, which can be slow. */
+    const val WAIT_MS = 30_000
+
     /** The service's name as the browser shows it. */
     fun name(service: String) = if (service == "tidal") "Tidal" else "Qobuz"
 
