@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Changed - Every album grid's cards are one height (item 679): the title, the artist and the year, each in one line ending with … when it is too long, never running onto a second. Cards no longer say how many versions an album has (its page's Versions tab still lists them). The library, every wall, Similar albums on an artist's page, Search and the Qobuz and Tidal browsers alike.
 - Fixed - The share card of a Qobuz or Tidal album carries its genres (item 678), as its page shows them, while UI Settings' Genres on the share card is on. The server names genres only for its own albums, so a streamed album's card had none; the card now takes the album page's where the server names none. One of the phone's own albums opened from its page gets them the same way.
 - Changed - Home's row under the greeting is laid out as its icons are (item 677): Album of the day is a card the size of a Home icon (its cover with ★ Today, its title under a hairline), and Random Album and the Audio Time Machine's tiles share the place beside it, two to a row in three rows, together the size of one icon. Today's album shows its title alone now, so it is no taller than the icons.
 - Fixed - Genres' Alternative & Indie tile is named "Alt. & Indie", as the app shortens it elsewhere (item 675): the long name ran to two lines and pushed the tile's album count out of sight. Its wall is headed the same.

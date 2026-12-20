@@ -6,14 +6,13 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** An album's versions as the server answers them (item 345): the tile's mark, the page's pills and Make main's words. */
+/** An album's versions as the server answers them (item 345): the page's pills and Make main's words. */
 class AlbumVersionsTest {
-    @Test fun `a tile says how many versions its album has, one of one says nothing`() {
+    @Test fun `an album knows how many versions it has, and which it is (the card says neither since item 679)`() {
         val main = AlbumSummary.parse(JSONObject("""{"offset":7,"title":"Metallic 'KO (2015 Remaster)","subtitle":"Iggy and The Stooges","versions":2,"version":"2015 Remaster · 24/96"}"""))
         assertEquals(2, main.versions)
         assertEquals("2015 Remaster · 24/96", main.version)
-        assertEquals("2 versions", AlbumVersion.mark(main))
-        assertNull(AlbumVersion.mark(AlbumSummary.parse(JSONObject("""{"offset":8,"title":"Peter Gabriel"}"""))))
+        assertNull(AlbumSummary.parse(JSONObject("""{"offset":8,"title":"Peter Gabriel"}""")).versions)
     }
 
     @Test fun `an album's page lists its versions, the main first and marked, the one open known`() {

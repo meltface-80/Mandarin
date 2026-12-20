@@ -51,9 +51,6 @@ data class AlbumVersion(val album: AlbumSummary, val label: String, val main: Bo
             return if (all.mapNotNull { it.from }.distinct().size > 1) all else all.map { it.copy(from = null) }
         }
 
-        /** The tile's line under the artist ("2 versions"); null for an album of one. */
-        fun mark(a: AlbumSummary): String? = a.versions?.takeIf { it > 1 }?.let { "$it versions" }
-
         /** The head over an album page's versions ("2 versions"). */
         fun head(n: Int): String = "$n versions"
 
