@@ -6,8 +6,8 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
-| 664 | An album's date: the original release under its cover, whichever version is shown; a version's re-release or remaster year in () after the album's name; local and streamed albums alike | `664-original-release-date` | Open |
-| 663 | The share card's review: a switch in UI Settings, beside Genres on the share card, kept on the server so both apps draw the same card | `663-share-card-review` | In progress |
+| 664 | An album's date: the original release under its cover, whichever version is shown; a version's re-release or remaster year in () after the album's name; local and streamed albums alike | `664-original-release-date` | In progress |
+| 663 | The share card's review: a switch in UI Settings, beside Genres on the share card, kept on the server so both apps draw the same card | `663-share-card-review` | Ready to test |
 | 662 | Extra on an album's page, as Rouen has it: every picture and PDF in its folders, a tab (a button on a tablet held sideways) and a viewer; what box sets (item 659) show a disc's scans with | `662-album-extra` | Ready to test |
 | 661 | SQ-tool removed: its page, its server side, the Python tool and its Settings row (the owner's call with item 652: no page for Mandarin) | `661-remove-sq-tool` | Ready to test |
 | 660 | FiiO SR11: better support for its particular DLNA implementation | `660-fiio-sr11` | Open |
