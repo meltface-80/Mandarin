@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+## v1.3.18
+
+Mandarin is its Android app now: it finds the server by itself, and Home, Settings and Genres are grids of tiles. Box sets and an album's Extra come from Rouen. With Mandarin OS 0.1.27.
+
+**What's new**
+
+- New - Box sets: an album of two discs or more opens with a Discs tab, each disc with its own page; classical albums are laid out by work and movement
+- New - Extra on an album's page: every picture and PDF in its folders, with a viewer
+- New - Qobuz and Tidal as Home icons, with a link to your Favourites
+- New - Settings' tiles in your own order: press and hold, drag, then OK
+- New - A switch for the review on the share card, beside the one for genres
+- New - A Qobuz or Tidal album's tracks not streamed in your country are listed greyed as Unavailable
+
+**What's changed**
+
+- Changed - Mandarin is used from its Android app, which finds the server by itself: nothing to type
+- Changed - Home is a grid of icons, each showing its first four albums; Album of the day is the size of an icon, with Random Album and the Audio Time Machine beside it
+- Changed - Settings is one screen of tiles, the side menu folded into it; the bar along the foot is Settings, Home and Search
+- Changed - Genres is one screen of fifteen genre families, each a tile with its icon and album count
+- Changed - Albums in every grid are cards with the title, artist and year on a line each
+- Changed - Recently played on Home opens your full listening history
+- Removed - Shelf, the wall display, the waveform and SQ-tool
+
+**What's fixed**
+
+- Fixed - The share card of a Qobuz or Tidal album shows its genres, from its page and from Now playing
+- Fixed - The date under an album's cover is its original release, whichever version is shown
+- Fixed - Qobuz Favourites no longer time out
+- Fixed - An album page's tabs fit a phone's width
+
+### Every change
+
 - Fixed - Now playing's share card of a Qobuz or Tidal album carries its genres too (item 680), as the album page's card has since item 678: with no page to take them from, it finds the album's page as a tap on the album's name does, only when the card wants genres and the server names none.
 - Changed - Every album grid's cards are one height (item 679): the title, the artist and the year, each in one line ending with … when it is too long, never running onto a second. Cards no longer say how many versions an album has (its page's Versions tab still lists them). The library, every wall, Similar albums on an artist's page, Search and the Qobuz and Tidal browsers alike.
 - Fixed - The share card of a Qobuz or Tidal album carries its genres (item 678), as its page shows them, while UI Settings' Genres on the share card is on. The server names genres only for its own albums, so a streamed album's card had none; the card now takes the album page's where the server names none. One of the phone's own albums opened from its page gets them the same way.
