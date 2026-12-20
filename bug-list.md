@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 667 | After item 655 the app signed itself out and stayed on 127.0.0.1:34500 (away) on the home Wi-Fi, typing the address too: a server found elsewhere kept the sign-in and id; a server picked on the connect screen is home, with the id it answers now; Connect not held while the look is out | `667-connect-keeps-home` | In progress |
 | 666 | Home's icons as cards (a raised, framed card each, its covers inset, its name under a hairline); a Qobuz or Tidal section added to Home named with its service ("Qobuz Favourites") | `666-home-tile-cards` | Ready to test |
 | 665 | An album page's tabs cut off at both ends on a phone ("CKS … EXTR"): the row takes the page's whole width, Tracks to Extra shown whole | `665-album-tabs-width` | Ready to test |
 | 664 | An album's date: the original release under its cover, whichever version is shown; a version's re-release or remaster year in () after the album's name; local and streamed albums alike | `664-original-release-date` | Ready to test |

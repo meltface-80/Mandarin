@@ -45,6 +45,29 @@ object Store {
             .apply()
     }
 
+    /**
+     * The same server found at another address (item 667): its id and this phone's sign-in moved with it. [setServer]
+     * alone forgot both, the sign-in being kept for one address, and the app went to its sign-in screen.
+     */
+    fun moveServer(context: Context, address: ServerAddress) {
+        val token = token(context)
+        val id = serverId(context)
+        setServer(context, address)
+        if (id != null) setServerId(context, id)
+        if (token != null) setToken(context, token)
+    }
+
+    /**
+     * The server picked on the connect screen and answering there (item 667): home, and the id it answers with now the
+     * one kept. A kept id the server no longer answered with had the phone take its home server for another one, and go
+     * away, to 127.0.0.1:34500, on its own Wi-Fi.
+     */
+    fun chooseServer(context: Context, address: ServerAddress, id: String?) {
+        setServer(context, address)
+        if (id != null) setServerId(context, id)
+        setAway(context, false)
+    }
+
     /** This phone's sign-in to the current server, or null. */
     fun token(context: Context): String? {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

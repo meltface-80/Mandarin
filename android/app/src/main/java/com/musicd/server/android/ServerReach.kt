@@ -220,11 +220,9 @@ internal class ServerReach(private val a: MainActivity) {
         if (Store.isAway(a) || Net.localIpv4().isEmpty()) return false
         val was = Store.server(a) ?: return false
         val id = Store.serverId(a)
-        val now = ServerLook.same(id, was.port) ?: return false
-        if (now == was) return false
+        val now = ServerLook.moved(was, id) ?: return false
         AppLog.line("REACH", "the server moved on the network: $was → $now")
-        Store.setServer(a, now)
-        Store.setServerId(a, id)   // the same server, its id kept
+        Store.moveServer(a, now)   // the same server: its id and this phone's sign-in kept (item 667)
         main.post { if (!a.isFinishing) moved() }
         return true
     }
