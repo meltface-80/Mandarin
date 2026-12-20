@@ -35,17 +35,14 @@
   <p class="lead" data-i18n="away.lead">Leave the house and the Android app keeps working over mobile data. No ports are opened on your router: the phone reaches the server over Tailscale, a private network between your own devices.</p>
 <h2 data-i18n="away.set-up-once.title">Set up once — Tailscale is built in</h2>
   <ol class="plain">
-    <li data-i18n="away.set-up-once.li1">On the server, open <b>Settings → Setup → Away from home</b> and tap <b>Sign in to Tailscale</b>. Sign in on
+    <li data-i18n="away.set-up-once.li1">On the server, open <b>Settings → Away from home</b> and tap <b>Sign in to Tailscale</b>. Sign in on
         Tailscale's page (a free account is enough). The server joins your tailnet by itself as <b>musicd</b>.</li>
-    <li data-i18n="away.set-up-once.li2">On the phone, sign Mandarin's app in to the same account: <b>Settings → Setup → Away from home → This phone</b>.
+    <li data-i18n="away.set-up-once.li2">On the phone, sign Mandarin's app in to the same account: <b>Settings → Away from home → This phone</b>.
         The app carries its own Tailscale too — no Tailscale app needed.</li>
     <li data-i18n="away.set-up-once.li3">Open Mandarin once at home: the app learns the server's tailnet address.</li>
   </ol>
-  <p data-i18n="away.set-up-once.p1">From then on the app follows the phone's network: on your Wi-Fi it uses the server's home address; on mobile data it
-     goes over its own Tailscale, and the page, the queue and the music carry on without a reload.</p>
+  <p data-i18n="away.set-up-once.p1">From then on the app follows the phone's network: on your Wi-Fi it uses the server's home address; on mobile data it goes over its own Tailscale, and the queue and the music carry on without a pause.</p>
 
-  <p data-i18n="away.set-up-once.p2">Anything else signed in to your tailnet — an iPhone with the Tailscale app, a laptop — opens the address
-     <i>Away from home</i> shows.</p>
 
   <h2 data-i18n="away.use-tailscale-not.title">Use Tailscale, not a port forward</h2>
   <p data-i18n="away.use-tailscale-not.p1">Mandarin speaks plain http, as a server at home has no certificate: safe at home, and over Tailscale, whose own link
@@ -54,12 +51,8 @@
      network.</p>
 
   <h2 data-i18n="away.away-only-phone.title">Away, only the phone plays</h2>
-  <p data-i18n="away.away-only-phone.p1">Whatever reaches the server from outside your home network — Tailscale included — is offered one room: the phone
-     asking, as <i>This phone</i>. The Sonos rooms aren't listed, and nothing away can play to them, pause, group or mute
-     them, or reach another phone. The server decides this by where each request comes from, so it holds for any device:
-     an iPhone or a laptop on Tailscale can browse the library but has nothing to play to. At home everything is as
-     before.</p>
-  <p data-i18n="away.away-only-phone.p2">Away, tracks stream as <b>Opus 256 kbps</b> by default (about a quarter of a CD-quality FLAC's data), made as Mallard makes it: the file at its own quality in 64-bit float, 3 dB of headroom, resampled to Opus's 48 kHz by soxr at its very high quality, encoded from 32-bit float, and the 3 dB written back into its header for the phone to give back where it can't clip. A Qobuz or Tidal track is made the same way; each is made once and kept. <b>Settings → Setup → Downloads → Stream as</b> in the app can send the original files instead, as they are, up to 24/192. Albums you've downloaded play from the phone. On a weak signal the track that's playing comes first: the tracks after it are fetched only once it has enough. With Opus, the tracks ahead follow the phone out of the house (v1.3.16): any not yet wholly on the phone comes as Opus, while the playing track, and the next once the player has begun it, finish as they started; back home, they come as the file itself again.</p>
+  <p data-i18n="away.away-only-phone.p1">Whatever reaches the server from outside your home network — Tailscale included — is offered one room: the phone asking, as <i>This phone</i>. The Sonos rooms aren't listed, and nothing away can play to them, pause, group or mute them, or reach another phone. The server decides this by where each request comes from. At home every room is there.</p>
+  <p data-i18n="away.away-only-phone.p2">Away, tracks stream as <b>Opus 256 kbps</b> by default (about a quarter of a CD-quality FLAC's data), made as Mallard makes it: the file at its own quality in 64-bit float, 3 dB of headroom, resampled to Opus's 48 kHz by soxr at its very high quality, encoded from 32-bit float, and the 3 dB written back into its header for the phone to give back where it can't clip. A Qobuz or Tidal track is made the same way; each is made once and kept. <b>Settings → Downloads → Stream as</b> in the app can send the original files instead, as they are, up to 24/192. Albums you've downloaded play from the phone. On a weak signal the track that's playing comes first: the tracks after it are fetched only once it has enough. With Opus, the tracks ahead follow the phone out of the house (v1.3.16): any not yet wholly on the phone comes as Opus, while the playing track, and the next once the player has begun it, finish as they started; back home, they come as the file itself again.</p>
   <p data-i18n="away.away-only-phone.p3">At home the app keeps its own Tailscale running only while the phone is playing, so walking out of the house doesn't
      stop the music; back home, the phone plays from home again, and the engine stops as soon as the app is off screen
      or the phone stops playing. Away, while the phone's player is paused and the app is off screen, the tracks ahead

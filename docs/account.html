@@ -34,27 +34,14 @@
   <h1 data-i18n="account.h1">Your account</h1>
   <p class="lead" data-i18n="account.lead">One account, kept on the server itself — nothing online — or, if you'd rather, none.</p>
 <ol class="plain">
-    <li data-i18n="account.top.li1">Open <code>http://&lt;server-ip&gt;:3500</code> on a device <b>on your home network</b> (a browser, the iPhone
-        home-screen app, or the Android app) and choose a username and password, <b>or</b> tap <b>Use without an
-        account</b>.</li>
+    <li data-i18n="account.top.li1">Open <b>Mandarin Remote</b> on a phone or tablet <b>on your home network</b>: it finds the server by itself. Choose a username and password, <b>or</b> tap <b>Use without an account</b>.</li>
     <li data-i18n="account.top.li2">With an account, every other device signs in with it once and is remembered.</li>
     <li data-i18n="account.top.li3"><b>Settings → Account</b> lists every device, with a <i>Sign out</i> button for each, and changes the password.</li>
   </ol>
 
   <h2 data-i18n="account.ask-for-sign.title">Ask for a sign-in</h2>
-  <p data-i18n="account.ask-for-sign.p1"><b>Settings → Account → Ask for a sign-in</b> (on the page and in the Android app) switches the sign-in on or off.
-     An install that had an account before v1.1.8 keeps asking until you switch it off. Off, anything on your home
-     network or on your own Tailscale network comes straight in (with the built-in Tailscale, only your own devices on
-     it: not one shared in from someone else's tailnet, nor an address your internet provider gives from the same
-     range): a TV showing the shelf or the wall needs nothing typed. Each browser and app is still a device of its own,
-     listed in <b>Settings → Account</b>. From anywhere else (a port forwarded to the internet) a sign-in is still
-     needed, and with no account there is none to give. Switching it on with no account asks you to create the account
-     first; devices let in without the password while it was off are signed out at that moment, and sign in with the account from then on. Switching it off asks for the password again.</p>
-  <p data-i18n="account.ask-for-sign.p2">With the sign-in off, a device comes in without one only when it asks for the server by a name used at home — its
-     address, a bare name, or one ending .local, .lan, .home.arpa or .ts.net — so another web site can't reach it
-     through a name of its own. Anything but a read must come from Mandarin's own page or the Android app: a page of
-     another site open in a browser at home can't restart the server, change a setting or restore a backup. A device let
-     in without a password works only from home and your tailnet, never from the internet.</p>
+  <p data-i18n="account.ask-for-sign.p1"><b>Settings → Account → Ask for a sign-in</b> switches the sign-in on or off. Off, anything on your home network or on your own Tailscale network comes straight in (with the built-in Tailscale, only your own devices on it). Each phone or tablet is still a device of its own, listed in <b>Settings → Account</b>. From anywhere else (a port forwarded to the internet) a sign-in is still needed. Switching it on with no account asks you to create the account first, and devices let in without the password are signed out at that moment. Switching it off asks for the password again.</p>
+  <p data-i18n="account.ask-for-sign.p2">With the sign-in off, a device comes in without one only when it asks for the server by a name used at home — its address, a bare name, or one ending .local, .lan, .home.arpa or .ts.net — so another web site can't reach it through a name of its own, and a page of another site open at home can't restart the server, change a setting or restore a backup. A device let in without a password works only from home and your tailnet, never from the internet.</p>
   <p data-i18n="account.ask-for-sign.p3">Behind a reverse proxy (an nginx, Caddy or <code>tailscale serve</code> on the same machine, or one elsewhere on
      your network), name it in <code>TRUSTED_PROXIES</code> (<code>TRUSTED_PROXIES=127.0.0.1</code> for one on the same
      machine) and have it say who asked (<code>X-Forwarded-For</code>, <code>X-Real-IP</code> or
