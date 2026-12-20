@@ -160,10 +160,10 @@
       }
     },
     "nav": {
-      "page": "the row along the foot of the screen (#touch-nav): Menu, Home and Search under the mini player, evenly across it (item 656: the Library and Artists are Home's icons now, item 657; item 296: Menu the row's first, on every screen and Now playing too), a phone held upright (offline is said at the top of the screen: offline-sign)",
+      "page": "the row along the foot of the screen (#touch-nav): Settings, Home and Search under the mini player, evenly across it (item 670: Settings in the side menu's place, one screen; item 656: the Library and Artists are Home's icons now, item 657), on every screen, Settings and Now playing too, a phone held upright (offline is said at the top of the screen: offline-sign)",
       "native": ["android/app/src/main/java/com/musicd/server/android/TouchNav.kt"],
       "items": {
-        "menu": { "kind": "action", "label": "Menu" },
+        "settings": { "kind": "action", "label": "Settings" },
         "home": { "kind": "action", "label": "Home" },
         "search": { "kind": "action", "label": "Search" }
       }
@@ -468,30 +468,6 @@
         "review-score": { "kind": "shows", "each": true, "when": "the review has a score" }
       }
     },
-    "menu": {
-      "page": "the side menu (#menu-overlay, the row's Menu): the drawer from the left over a dimmed screen, Mandarin's mark and name with the power button (Restart, Shut down), the Offline mode switch in the app, then Pitchfork, Qobuz, Tidal, Listen later, History, Bookmarks (item 567), Rescan library with how old the library is, Export library (the library's own files as a CSV for Mandarin Migration, item 436), and Settings; a tap beside it closes it. Offline, Pitchfork, Qobuz, Tidal, History, Rescan library and Export library say \"Offline\" in the page's toast (the app's, Android's) and the menu stays open (item 571)",
-      "native": ["android/app/src/main/java/com/musicd/server/android/MenuDrawer.kt"],
-      "preview": false,
-      "items": {
-        "close": { "kind": "action", "label": "Close the menu" },
-        "brand": { "kind": "shows" },
-        "power": { "kind": "action", "label": "Restart or shut down Mandarin" },
-        "power-restart": { "kind": "action", "label": "Restart", "in": "power" },
-        "power-shutdown": { "kind": "action", "label": "Shut down", "in": "power", "when": "the server can shut itself down" },
-        "offline": { "kind": "action", "label": "Offline mode", "when": "in the Android app", "only": "app", "why": "Offline mode is the app's own switch (item 646)" },
-        "offline-sub": { "kind": "shows", "when": "in the Android app", "only": "app", "why": "Offline mode is the app's own switch (item 646)" },
-        "pitchfork": { "kind": "action", "label": "Pitchfork" },
-        "qobuz": { "kind": "action", "label": "Qobuz", "when": "signed in to Qobuz" },
-        "tidal": { "kind": "action", "label": "Tidal", "when": "signed in to Tidal" },
-        "later": { "kind": "action", "label": "Listen later" },
-        "history": { "kind": "action", "label": "History" },
-        "bookmarks": { "kind": "action", "label": "Bookmarks" },
-        "rescan": { "kind": "action", "label": "Rescan library" },
-        "rescan-sub": { "kind": "shows", "when": "the server has said how old the library is" },
-        "export": { "kind": "action", "label": "Export library" },
-        "settings": { "kind": "action", "label": "Settings" }
-      }
-    },
     "group": {
       "page": "Group zones (Play on's Group zones…): the page's sheet up from the foot, a row for each speaker the room's first may play with, ticked when in the room, the first kept and said to keep playing, another room's said; Cancel and Apply",
       "native": ["android/app/src/main/java/com/musicd/server/android/RoomSheets.kt"],
@@ -524,7 +500,7 @@
       }
     },
     "pitchfork": {
-      "page": "Pitchfork (the side menu's Pitchfork): the magazine over the whole screen, its title and ✕ and the tabs Latest Reviews and Best New Music pinned at its head, the reviews as a woven mosaic of covers three across (every third a large one, left then right), each with its score (gold for Best New Music), BNM, and the album and artist over the foot of the cover",
+      "page": "Pitchfork (Settings' Pitchfork): the magazine over the whole screen, its title and ✕ and the tabs Latest Reviews and Best New Music pinned at its head, the reviews as a woven mosaic of covers three across (every third a large one, left then right), each with its score (gold for Best New Music), BNM, and the album and artist over the foot of the cover",
       "native": ["android/app/src/main/java/com/musicd/server/android/PitchforkScreen.kt"],
       "preview": false,
       "items": {
@@ -575,7 +551,7 @@
       }
     },
     "service-browser": {
-      "page": "the Qobuz or Tidal browser (the side menu's Qobuz or Tidal, signed in; Home's Qobuz or Tidal icon opens it on Favourites, item 658): over the whole screen, its title and ✕, the search field and the tabs (New Releases, Favourites: the account's favourite albums newest first, item 658; then the service's own lists) pinned at its head, the line saying what is shown, the albums as the wall's tiles with the service's mark at each cover's top right and its favourite (+ or ✓) at the bottom right (item 565); a search's artists as a strip of round pictures above its albums, and Load more; a section pill held offers Add to Home above it (item 568)",
+      "page": "the Qobuz or Tidal browser (Home's Qobuz or Tidal icon opens it on Favourites, item 658): over the whole screen, its title and ✕, the search field and the tabs (New Releases, Favourites: the account's favourite albums newest first, item 658; then the service's own lists) pinned at its head, the line saying what is shown, the albums as the wall's tiles with the service's mark at each cover's top right and its favourite (+ or ✓) at the bottom right (item 565); a search's artists as a strip of round pictures above its albums, and Load more; a section pill held offers Add to Home above it (item 568)",
       "native": ["android/app/src/main/java/com/musicd/server/android/ServiceBrowserScreen.kt", "android/app/src/main/java/com/musicd/server/android/SearchRows.kt", "android/app/src/main/java/com/musicd/server/android/HomeAddPop.kt"],
       "preview": false,
       "items": {
@@ -684,25 +660,23 @@
       }
     },
     "settings": {
-      "page": "Settings (the side menu's Settings): over the whole screen, ✕ and Settings at the head, a row a section (its icon and name: Account, Music Folders, Services, Audio Devices, Library Scanner, Setup, Audio Time Machine, Backup & restore, Updates), the server's version and View on GitHub at the foot",
-      "native": ["android/app/src/main/java/com/musicd/server/android/SettingsScreen.kt"],
+      "page": "Settings (the row's Settings; item 670: the side menu and Settings made one screen, all of it seen at once with nothing to scroll): ✕, Settings and the red power button (Restart, Shut down) at the head; the Offline mode switch; Rescan library with how old the library is; the tiles, three to a row, five on a tablet on its side, each a card with its icon over its name (Account, Music Folders, Services, Audio Devices, Library Scanner, Export library, Backup & restore, Home Screen, UI Settings, Smart Picks, Audio Time Machine, Pitchfork, Downloads, Away from home, Updates: Setup's pages among the rest, no Setup of its own); the server's version and View on GitHub; the row along the foot. Offline, Pitchfork, Rescan library and Export library say \"Offline\" in Android's toast and Settings stays (item 571)",
+      "native": ["android/app/src/main/java/com/musicd/server/android/SettingsGrid.kt", "android/app/src/main/java/com/musicd/server/android/SettingsActions.kt", "android/app/src/main/java/com/musicd/server/android/SettingsScreen.kt"],
       "preview": false,
       "items": {
         "close": { "kind": "action", "label": "Close settings" },
         "heading": { "kind": "shows" },
+        "power": { "kind": "action", "label": "Restart or shut down Mandarin" },
+        "power-restart": { "kind": "action", "label": "Restart", "in": "power" },
+        "power-shutdown": { "kind": "action", "label": "Shut down", "in": "power", "when": "the server can shut itself down" },
+        "power-close": { "kind": "action", "label": "Close the power choices", "in": "power" },
+        "offline": { "kind": "action", "label": "Offline mode", "only": "app", "why": "Offline mode is the app's own switch (item 646)" },
+        "offline-sub": { "kind": "shows", "only": "app", "why": "Offline mode is the app's own switch (item 646)" },
+        "rescan": { "kind": "action", "label": "Rescan library" },
+        "rescan-sub": { "kind": "shows", "when": "the server has said how old the library is" },
         "item": { "kind": "action", "label": "{section}", "each": true },
         "version": { "kind": "shows" },
         "repo": { "kind": "action", "label": "View on GitHub" }
-      }
-    },
-    "settings-setup": {
-      "page": "Settings' Setup: Back, Setup, a row a page (Smart Picks, Home Screen, UI Settings, the app's Downloads, Away from home)",
-      "native": ["android/app/src/main/java/com/musicd/server/android/SettingsScreen.kt"],
-      "preview": false,
-      "items": {
-        "back": { "kind": "action", "label": "Back to settings" },
-        "heading": { "kind": "shows" },
-        "item": { "kind": "action", "label": "{page}", "each": true }
       }
     },
     "settings-account": {
@@ -1034,7 +1008,7 @@
       }
     },
     "history": {
-      "page": "Listening History (item 552), from the side menu's History: Back, its title; a search (title, artist, album) and the sort (newest first, oldest first, artist, title); every track heard to its share, newest first, an album's tracks heard one after another as that album's one entry: its cover, its title, its artist and how many tracks (a track: its artist and album), when, and ✕ to take it off; tapped, it plays again (the album, or the track alone); what's said when there's nothing yet or nothing matches; and how much of a track is heard before it counts (50% to 100%, 90% unless set)",
+      "page": "Listening History (item 552), from Home's History: Back, its title; a search (title, artist, album) and the sort (newest first, oldest first, artist, title); every track heard to its share, newest first, an album's tracks heard one after another as that album's one entry: its cover, its title, its artist and how many tracks (a track: its artist and album), when, and ✕ to take it off; tapped, it plays again (the album, or the track alone); what's said when there's nothing yet or nothing matches; and how much of a track is heard before it counts (50% to 100%, 90% unless set)",
       "native": ["android/app/src/main/java/com/musicd/server/android/HistoryScreen.kt"],
       "preview": false,
       "items": {
@@ -1051,7 +1025,7 @@
       }
     },
     "bookmarks": {
-      "page": "The Library's Bookmarks (item 567, Mallard's), from the Library's ribbon after Focus and Sort (Back to the Library) or the side menu's Bookmarks and Home's Bookmarks row (Back to Home): Back, its title; Bookmark this view with the Library's view in a line under it (its sort and way, and how many Focus choices), which asks a name (Name this bookmark, the line given) and keeps it; each bookmark: a 2 × 2 of the first four albums its view shows, its name and its line, tapped the Library opens as it saved it; Rename (Rename this bookmark) and Delete (asked first); what's said when there are none",
+      "page": "The Library's Bookmarks (item 567, Mallard's), from the Library's ribbon after Focus and Sort (Back to the Library) or Home's Bookmarks icon (Back to Home): Back, its title; Bookmark this view with the Library's view in a line under it (its sort and way, and how many Focus choices), which asks a name (Name this bookmark, the line given) and keeps it; each bookmark: a 2 × 2 of the first four albums its view shows, its name and its line, tapped the Library opens as it saved it; Rename (Rename this bookmark) and Delete (asked first); what's said when there are none",
       "native": ["android/app/src/main/java/com/musicd/server/android/BookmarksScreen.kt"],
       "preview": false,
       "items": {
@@ -1224,7 +1198,7 @@
       }
     },
     "power-cover": {
-      "page": "the screen over everything while the server is away after Restart or Shut down from the side menu's power button (#power-cover, power.js): what is happening, and how it comes back",
+      "page": "the screen over everything while the server is away after Restart or Shut down from Settings' power button (#power-cover, power.js): what is happening, and how it comes back",
       "native": ["android/app/src/main/java/com/musicd/server/android/PowerOver.kt"],
       "preview": false,
       "items": {

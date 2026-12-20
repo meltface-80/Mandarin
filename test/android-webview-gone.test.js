@@ -61,7 +61,7 @@ test("Now playing's album found as the page found it, no Shelf, the old update d
   // In Now playing's place in one step (item 199: inPlace), not closed first and opened after.
   assert.match(read(APP + "ShellRoutes.kt"), /what == "album" && arg != null && arg\.toLongOrNull\(\) != null -> inPlace\(nav, ShellRoute\.album\(arg\.toLong\(\)/);
   // No Shelf, native or in the browser (item 653).
-  assert.doesNotMatch(read(APP + "MenuDrawer.kt"), /"shelf"/);
+  assert.doesNotMatch(read(APP + "SettingsGrid.kt") + read(APP + "SettingsActions.kt"), /"shelf"/);
   assert.doesNotMatch(read(APP + "ShellHand.kt"), /\/shelf"/);
   const upd = read(APP + "AppUpdate.kt");
   assert.doesNotMatch(upd, /fun check\(|AlertDialog\.Builder\(activity\)\s+\.setTitle\("Update Mandarin"\)/);

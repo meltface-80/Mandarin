@@ -56,13 +56,14 @@ class ShellTest {
     private fun app(name: String) = File("../app/src/main/java/com/musicd/server/android/$name").readText()
     private fun body(src: String, head: String) = src.substringAfter(head).substringBefore("\n}\n")
 
-    @Test fun `a screen chosen from the menu or the row opens over Home in one step, Home never drawn between (item 199)`() {
+    @Test fun `a screen chosen from Settings or the row opens over Home in one step, Home never drawn between (item 199)`() {
         // Before, every screen over Home was closed first and the one chosen opened after: Home showed for a moment.
-        val tap = body(app("MenuDrawer.kt"), "internal fun menuTap(")
+        val tap = body(app("SettingsActions.kt"), "internal fun settingsTap(")
         assertFalse(tap, tap.contains("toHome(nav)"))
-        assertTrue(tap.contains("\"settings\" -> overHome(nav, ShellRoute.settings())"))
+        assertTrue(tap.contains("overHome(nav, ShellRoute.pitchfork("))
         val routes = app("ShellRoutes.kt")
         val row = body(routes, "internal fun navTap(")
+        assertTrue(row.contains("\"settings\" -> overHome(nav, ShellRoute.settings())"))
         assertTrue(row.contains("overHome(nav, ShellRoute.search("))
         // The Library and Artists are Home's icons, not the row's (item 656).
         assertFalse(row, row.contains("\"library\"") || row.contains("\"artists\""))
@@ -77,11 +78,13 @@ class ShellTest {
         assertTrue(body(app("ShellRoutes.kt"), "internal fun inPlace(").contains("popUpTo(here) { inclusive = true }"))
     }
 
-    @Test fun `the menu stays while the screen chosen is drawn under it, then slides away (item 199)`() {
-        // It was taken away at once, and the screen under it (Home, mostly) showed before the one chosen came.
-        val menu = app("MenuDrawer.kt")
-        assertTrue(menu.contains("if (open || drawn) MenuDrawer("))
-        assertTrue(menu.contains("withFrameNanos { }; withFrameNanos { }; slide.animateTo(-1f"))
-        assertTrue("a second tap while it goes does nothing", menu.contains("onItem = { if (NativeShell.menuOpen.value) menuTap("))
+    @Test fun `no side menu, Settings is one screen in its place (item 670)`() {
+        assertFalse(File("../app/src/main/java/com/musicd/server/android/MenuDrawer.kt").exists())
+        val shell = app("NativeShell.kt")
+        assertFalse(shell, shell.contains("menuOpen") || shell.contains("MenuOver("))
+        assertTrue("Restart and Shut down still asked over every screen", shell.contains("PowerOver(client)"))
+        val row = app("TouchNav.kt")
+        assertTrue(row.contains("onTap(\"settings\")"))
+        assertFalse(row, row.contains("onTap(\"menu\")"))
     }
 }

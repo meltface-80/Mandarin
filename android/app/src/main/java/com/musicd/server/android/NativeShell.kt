@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
@@ -23,6 +22,7 @@ import com.musicd.server.client.ServerClient
 import com.musicd.server.client.ShellRoute
 import com.musicd.server.client.WallPrefs
 import org.json.JSONObject
+import androidx.compose.runtime.getValue
 
 /**
  * The app's frame (old/plan-android-native.md): Compose, its navigation and Mandarin's own colours, the whole
@@ -65,8 +65,6 @@ internal object NativeShell {
      * all night behind a phone switched off.
      */
     val onScreen = mutableStateOf(false)
-    /** The side menu open over the screen (item 67; MenuDrawer.kt): the row's Menu opens it, Back closes it. */
-    val menuOpen = mutableStateOf(false)
 
     /** A screen setting [name] (as ScreenPrefs names it) set to [value], or taken out: kept, and Home drawn to it. */
     fun keep(name: String, value: String?) = keepAll(ScreenPrefs.with(prefs ?: store?.let { Store.homePrefs(it) }, name, value))
@@ -111,9 +109,8 @@ internal object NativeShell {
     /** The row's button on Home: Home itself goes to its top; the Library and the search open over it. */
     fun homeNav(what: String) { nav?.let { navTap(it, what) } }
 
-    /** Back: the side menu closes, else the screen on top (true); on Home, nothing of the app's to close (false). */
+    /** Back: the screen on top closes (true); on Home, nothing of the app's to close (false). */
     fun back(): Boolean {
-        if (menuOpen.value) { menuOpen.value = false; return true }
         val n = nav ?: return false
         if (n.currentDestination?.route == ShellRoute.HOME) return false
         return n.popBackStack()
@@ -295,7 +292,7 @@ private fun Shell(client: () -> ServerClient?) {
                 entry.arguments?.getString(ShellRoute.NAME).orEmpty(), entry.arguments?.getInt(ShellRoute.PAGES) ?: 0, client, onBack = { nav.popBackStack() })
         }
     }
-    MenuOver(nav, client)   // the side menu over whichever screen is on (item 67)
+    PowerOver(client)   // Restart and Shut down asked from Settings, and the server's time away (item 96)
     RoomAskOver(client)   // the question whether to move what's playing to the room chosen (item 68)
     OfflineToastOver()   // offline, said at the top over every screen (item 134)
     }
