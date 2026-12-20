@@ -161,8 +161,11 @@ internal fun ServiceAlbumTile(a: ServiceAlbum, fav: Boolean, prefs: WallPrefs, o
                     if (a.version.isNotEmpty()) withStyle(SpanStyle(fontWeight = FontWeight.W400, color = faint)) { append(" " + a.version) }
                 }
                 Text(text, Modifier.parity("search.service-album-title service-browser.album-title").padding(top = 11.dp).lineBox(title, titleLine), color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = title, lineHeight = titleLine, fontWeight = FontWeight.W600, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    fontSize = title, lineHeight = titleLine, fontWeight = FontWeight.W600, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(a.artist, Modifier.parity("search.service-album-artist service-browser.album-artist").padding(top = 1.dp).lineBox((10.5 * prefs.text).sp, (13.65 * prefs.text).sp), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = (10.5 * prefs.text).sp, lineHeight = (13.65 * prefs.text).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // Its year, faint under the artist, as the library's cards (item 679).
+                if (a.year.isNotEmpty()) Text(a.year, Modifier.parity("search.service-album-year service-browser.album-year").padding(top = 1.dp).lineBox((10.5 * prefs.text).sp, (13.65 * prefs.text).sp), color = paletteColor(Palette.TEXT_FAINT),
                     fontSize = (10.5 * prefs.text).sp, lineHeight = (13.65 * prefs.text).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }

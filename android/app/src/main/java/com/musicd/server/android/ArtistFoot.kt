@@ -86,7 +86,7 @@ private fun SimilarAct(a: ArtistSimilar.Act, client: () -> ServerClient?, onArti
 
 /**
  * A similar album, the library's (the server sends no other), as the page's album tile (the page's buildAlbumTile): the
- * tile's cover and badges (TileArt), the title in two lines and who by in one at UI Settings' size, Home's width.
+ * tile's cover and badges (TileArt), the title, who by and the year in a line each (item 679) at UI Settings' size, Home's width.
  */
 @Composable
 private fun SimilarAlbumTile(al: SimilarAlbum, prefs: WallPrefs, coverPx: Int, client: () -> ServerClient?, onTap: () -> Unit) {
@@ -101,10 +101,12 @@ private fun SimilarAlbumTile(al: SimilarAlbum, prefs: WallPrefs, coverPx: Int, c
             WordsRoom(title, titleLine, artist, artistLine)
             Column {
                 Text(a.title.ifEmpty { "Untitled" }, Modifier.parity("artist.similar-album-title").padding(top = 11.dp).lineBox(title, titleLine), color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = title, lineHeight = titleLine, fontWeight = FontWeight.W600, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    fontSize = title, lineHeight = titleLine, fontWeight = FontWeight.W600, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val by = al.artist.ifEmpty { a.subtitle }
                 if (by.isNotEmpty()) Text(by, Modifier.parity("artist.similar-album-artist").padding(top = 1.dp).lineBox(artist, artistLine), color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = artist, lineHeight = artistLine, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                cardYear(a.year)?.let { Text(it, Modifier.parity("artist.similar-album-year").padding(top = 1.dp).lineBox(artist, artistLine), color = paletteColor(Palette.TEXT_FAINT),
+                    fontSize = artist, lineHeight = artistLine, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
         }
     }

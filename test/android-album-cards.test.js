@@ -2,7 +2,7 @@
 /*
  * Every album grid's albums as cards, in the style of Home's icons (bug list item 672; Home's, item 666): each album on
  * the raised ground in a hairline frame, rounded, its cover inset with Home's smaller corners, a hairline across under it
- * and its title and artist under that, the room for a two-line title kept so a row's cards end together. The Library's
+ * and its words under that, their room kept so a row's cards end together. The Library's
  * and every wall's, the Search's, an artist's, Similar albums and the Qobuz and Tidal browsers' alike.
  */
 const test = require("node:test");
@@ -27,7 +27,7 @@ test("every grid's album tile is a card, its cover with the card's corners and i
     const tile = body(read(file), head);
     assert.match(tile, /AlbumCard\(Modifier\.parity\(/, file + ": a card, its key on it");
     assert.match(tile, /CARD_COVER_CORNER/, file + ": the inset cover's corners");
-    assert.match(tile, /WordsRoom\(/, file + ": the room for a two-line title kept");
+    assert.match(tile, /WordsRoom\(/, file + ": the room for its words kept");
     assert.doesNotMatch(tile, /^ {4}Column\(Modifier\.parity/m, file + ": not the bare column it was");
   }
 });

@@ -54,8 +54,8 @@ import com.musicd.server.client.WallPrefs
  * the cover square with its corners, the raised ground under it and "♪"
  * where there is none; the rate on it bottom left (brass when better than
  * CD), the service's mark top right, two discs bottom right; the title under
- * it in two lines at most, the artist in one, each at UI Settings' text
- * size. In UI Settings' List layout the same as a row: a 52 cover, the title
+ * it, the artist and the year, each in one line cut with "…" (item 679), at
+ * UI Settings' text size. In UI Settings' List layout the same as a row: a 52 cover, the title
  * over the artist, a chevron. A tap opens the album; a long press starts
  * selecting, with this tile the first pick, and a selected tile wears the
  * page's ring and tick.
@@ -64,41 +64,43 @@ import com.musicd.server.client.WallPrefs
 /** The album [a] as a tile of the grid: its cover [coverPx] wide, its text at [prefs]' size; [selected] with the ring and tick; [badge] ★ Today on today's album, [dl] a download's state. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun AlbumTile(a: AlbumSummary, prefs: WallPrefs, coverPx: Int, client: () -> ServerClient?, selected: Boolean = false, onLongPress: () -> Unit = {}, badge: String? = null, dl: String? = null, fourLines: Boolean = false, onOpen: () -> Unit) {
+internal fun AlbumTile(a: AlbumSummary, prefs: WallPrefs, coverPx: Int, client: () -> ServerClient?, selected: Boolean = false, onLongPress: () -> Unit = {}, badge: String? = null, dl: String? = null, onOpen: () -> Unit) {
     val cover = rememberTileCover(a.imageKey, coverPx, client)
     AlbumCard(Modifier.parity("library.album wall.album artist.album home.album search.album", Contract.label("library.album", if (a.subtitle.isEmpty()) 1 else 0, a.title.ifEmpty { "Untitled" }, a.subtitle))
         .fillMaxWidth().combinedClickable(onLongClick = onLongPress, onClick = onOpen),
         art = { TileArt(a, cover, selected, Modifier.fillMaxWidth().aspectRatio(1f), today = badge, dl = dl, corner = CARD_COVER_CORNER) }) {
         // The page's phone sizes (style.css, max-width 767px, and the hifi palette's .album-meta and .album-title): the title
-        // 12px at 600 in two lines of 1.25, a 1 gap, the artist 10.5px in one line of 1.3; each in its line box (Type.kt).
+        // 12px at 600 in a line of 1.25, a 1 gap, the artist and the year 10.5px each in a line of 1.3; each in its line box (Type.kt).
         val title = (12 * prefs.text).sp; val titleLine = (15 * prefs.text).sp
         val artist = (10.5 * prefs.text).sp; val artistLine = (13.65 * prefs.text).sp
-        // Room kept for a title of two lines and the artist, so the cards of a row end together (item 672); on Home's rows
-        // ([fourLines], item 536) for its versions too, so a row is one height whichever tiles are on screen.
+        // Room kept for the three lines, so every card of a grid is one height (items 672, 679).
         Box {
-            WordsRoom(title, titleLine, artist, artistLine, versions = fourLines)
+            WordsRoom(title, titleLine, artist, artistLine)
             Column {
                 Text(a.title.ifEmpty { "Untitled" }, Modifier.parity("library.album-title wall.album-title artist.album-title home.album-title search.album-title").padding(top = 11.dp).lineBox(title, titleLine), color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = title, lineHeight = titleLine, fontWeight = FontWeight.W600, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    fontSize = title, lineHeight = titleLine, fontWeight = FontWeight.W600, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (a.subtitle.isNotEmpty()) Text(a.subtitle, Modifier.parity("library.album-artist wall.album-artist artist.album-artist home.album-artist search.album-artist").padding(top = 1.dp).lineBox(artist, artistLine), color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = artist, lineHeight = artistLine, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                // One of several versions of its album (item 345): how many, faint under the artist.
-                com.musicd.server.client.AlbumVersion.mark(a)?.let { Text(it, Modifier.parity("library.album-versions wall.album-versions artist.album-versions home.album-versions search.album-versions").padding(top = 1.dp).lineBox(artist, artistLine),
-                    color = paletteColor(Palette.TEXT_FAINT), fontSize = artist, lineHeight = artistLine, maxLines = 1) }
+                // Its year, faint under the artist (item 679; no versions' count).
+                cardYear(a.year)?.let { Text(it, Modifier.parity("library.album-year wall.album-year artist.album-year home.album-year search.album-year").padding(top = 1.dp).lineBox(artist, artistLine),
+                    color = paletteColor(Palette.TEXT_FAINT), fontSize = artist, lineHeight = artistLine, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
         }
     }
 }
 
-/** The room a tile's words take at most, as its own are drawn (a title of two lines, the artist, and its [versions]): unseen and unspoken, behind them. */
+/** The room a card's words take, as its own are drawn (the title, the artist and the year, a line each; item 679): unseen and unspoken, behind them. */
 @Composable
-internal fun WordsRoom(title: TextUnit, titleLine: TextUnit, artist: TextUnit, artistLine: TextUnit, versions: Boolean = false) {
+internal fun WordsRoom(title: TextUnit, titleLine: TextUnit, artist: TextUnit, artistLine: TextUnit) {
     Column(Modifier.alpha(0f).clearAndSetSemantics {}) {
-        Text("M\nM", Modifier.padding(top = 11.dp).lineBox(title, titleLine), fontSize = title, lineHeight = titleLine, fontWeight = FontWeight.W600, maxLines = 2)
+        Text("M", Modifier.padding(top = 11.dp).lineBox(title, titleLine), fontSize = title, lineHeight = titleLine, fontWeight = FontWeight.W600, maxLines = 1)
         Text("M", Modifier.padding(top = 1.dp).lineBox(artist, artistLine), fontSize = artist, lineHeight = artistLine, maxLines = 1)
-        if (versions) Text("M", Modifier.padding(top = 1.dp).lineBox(artist, artistLine), fontSize = artist, lineHeight = artistLine, maxLines = 1)
+        Text("M", Modifier.padding(top = 1.dp).lineBox(artist, artistLine), fontSize = artist, lineHeight = artistLine, maxLines = 1)
     }
 }
+
+/** A card's year as its third line shows it (item 679): none unknown. */
+internal fun cardYear(year: Int?): String? = year?.takeIf { it > 0 }?.toString()
 
 /** The corners of a cover inset in its card: Home's icons' covers' (HomeIcons.kt). */
 internal const val CARD_COVER_CORNER = 6
