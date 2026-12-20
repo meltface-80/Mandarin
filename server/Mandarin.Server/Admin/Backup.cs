@@ -33,7 +33,7 @@ internal static partial class Backup
     // Settings a person sets, and nothing the server keeps for itself.
     public static readonly string[] SettingsKeys = ["homeRows", "identify",
         "mbpack_dir", "music_folders", "radioZones", "replaygain",
-        "shareCardGenres", "shareCardReview", "shareReviews", "shareServices", "smartPicksDest", "smartPicksEnabled", "smartPicksHour", "smartPicksTune", "backupSchedule", "transferQueue", "bookmarks", "timeMachine", "timeMachinePresets"];
+        "shareCardGenres", "shareCardReview", "shareCardShowsReview", "shareReviews", "shareServices", "smartPicksDest", "smartPicksEnabled", "smartPicksHour", "smartPicksTune", "backupSchedule", "transferQueue", "bookmarks", "timeMachine", "timeMachinePresets"];
     public static readonly string[] CollectionTables = ["favourites", "listen_later", "album_edits", "track_edits", "album_matches", "album_splits", "album_joins", "album_merges"];
     // The Qobuz and Tidal sign-ins travel with the keys: tokens, never a password. AcoustID's key since item 414c.
     public static readonly string[] KeyKeys = ["acoustidKey", "fanartKey", "qobuz", "qobuzSettings", "tidal", "tidalSettings"];

@@ -101,9 +101,9 @@ internal static partial class Library
         o["release_date"] = dayNow ?? (al != null && !string.IsNullOrEmpty(al.Date) ? al.Date : year);
         o["album"] = TJs.Truthy(bios) ? Field(bios, "album") : null;
         o["artist"] = TJs.Truthy(bios) ? Field(bios, "artist") : null;
-        // The album's genres, its main first, and whether the share card carries them (item 566, ShareCardSettings.cs).
+        // The album's genres, its main first, and whether the share card carries them and the review (items 566 and 663, ShareCardSettings.cs).
         o["genres"] = al != null ? al.Genres.Select(g => (object?)g).ToList() : new List<object?>();
-        o["card"] = new JsObj { ["genres"] = ShareCardGenresOn() };
+        o["card"] = new JsObj { ["genres"] = ShareCardGenresOn(), ["review"] = ShareCardReviewOn() };
         return await SendJs(ctx, o);
     }
 

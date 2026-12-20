@@ -68,4 +68,5 @@ internal val UI_INFO = listOf(
     "The size of all the other text: the side menu, Home's greeting and row headings, Settings, the album and Now playing views, the queue and the player bar. The names under tiles and the grid screen title have their own settings.",
     "How album and label grid screens are laid out. Auto fits as many columns as the screen suits (and follows Tile size). 3 or 2 columns fixes the count on every screen. List shows one row per album.",
     "The size of album and label tiles on every screen. On the Home carousels it sets the tile width; on a grid screen in Auto layout it sets how many columns fit — bigger tiles, fewer columns. On a small screen a 10% step may not change the column count, only the carousels.")
+internal const val SHARE_REVIEW_INFO = "The album's review on the share card, under a hairline, with whose words they are. Off, the card leaves it out and is shorter."
 internal const val SHARE_GENRES_INFO = "The album's genres on the share card, under the artist's name: its main genre first, then up to three more, in two rows at most. The card grows to hold them."

@@ -284,6 +284,7 @@ internal object ContractLabels1 {
         "settings-ui.layout" to listOf("Grid layout"),
         "settings-ui.tile" to listOf("Tile size"),
         "settings-ui.share-genres" to listOf("Genres on the share card"),
+        "settings-ui.share-review" to listOf("Review on the share card"),
         "settings-away.back" to listOf("Back to settings"),
         "settings-away.enabled" to listOf("Built-in Tailscale"),
         "settings-away.signin" to listOf("Sign in to Tailscale"),

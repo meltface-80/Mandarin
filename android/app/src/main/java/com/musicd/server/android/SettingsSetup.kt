@@ -154,8 +154,9 @@ private fun UiPane(client: () -> ServerClient?, onBack: () -> Unit, info: (Strin
     // The share card's genres (item 566): the server's switch, on until switched off (item 584), as last seen, then the server's (item 198).
     val kept = remember { keptSetting("share-card") }
     var genres by remember { mutableStateOf(kept?.optBoolean("genres", true) ?: true) }
+    var review by remember { mutableStateOf(kept?.optBoolean("review", true) ?: true) }   // and its review (item 663)
     var known by remember { mutableStateOf(kept != null) }
-    LaunchedEffect(Unit) { readSetting(client, "share-card")?.let { genres = it.optBoolean("genres", true); known = true } }
+    LaunchedEffect(Unit) { readSetting(client, "share-card")?.let { genres = it.optBoolean("genres", true); review = it.optBoolean("review", true); known = true } }
     SettingsFrame {
         SettingsHead(Modifier.parity("settings-ui.back", Contract.label("settings-ui.back")).clip(CircleShape).clickable(onClick = onBack), R.drawable.np_back,
             "UI Settings", Modifier.parity("settings-ui.heading"))
@@ -182,7 +183,17 @@ private fun UiPane(client: () -> ServerClient?, onBack: () -> Unit, info: (Strin
                 }, known)
             }
         }
-        SetupNote("Off by default. Kept on the server: both apps draw the same card.", Modifier.parity("settings-ui.share-note").padding(bottom = 12.dp))
+        Block {
+            val name = "Review on the share card"
+            SetupRow(name, Modifier.parity("settings-ui.name"), Modifier.parity("settings-ui.info", Contract.label("settings-ui.info", 0, name)).clickable { info(SHARE_REVIEW_INFO) }) {
+                Toggle(review, Modifier.parity("settings-ui.share-review", Contract.label("settings-ui.share-review")).clickable {
+                    val was = review; review = !review
+                    saveSetting(scope, context, client, "share-card", JSONObject().put("review", review), SetupSettings.shareReviewSaid(review), undo = { review = was },
+                        failed = "Couldn't change the share card: ") { j -> review = j.optBoolean("review", review) }
+                }, known)
+            }
+        }
+        SetupNote("Both on by default. Kept on the server: both apps draw the same card.", Modifier.parity("settings-ui.share-note").padding(bottom = 12.dp))
     }
 }
 

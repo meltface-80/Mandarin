@@ -6,17 +6,19 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
-| 662 | Extra on an album's page, as Rouen has it: every picture and PDF in its folders, a tab (a button on a tablet held sideways) and a viewer; what box sets (item 659) show a disc's scans with | `662-album-extra` | In progress |
-| 661 | SQ-tool removed: its page, its server side, the Python tool and its Settings row (the owner's call with item 652: no page for Mandarin) | `661-remove-sq-tool` | In progress |
+| 664 | An album's date: the original release under its cover, whichever version is shown; a version's re-release or remaster year in () after the album's name; local and streamed albums alike | `664-original-release-date` | Open |
+| 663 | The share card's review: a switch in UI Settings, beside Genres on the share card, kept on the server so both apps draw the same card | `663-share-card-review` | In progress |
+| 662 | Extra on an album's page, as Rouen has it: every picture and PDF in its folders, a tab (a button on a tablet held sideways) and a viewer; what box sets (item 659) show a disc's scans with | `662-album-extra` | Ready to test |
+| 661 | SQ-tool removed: its page, its server side, the Python tool and its Settings row (the owner's call with item 652: no page for Mandarin) | `661-remove-sq-tool` | Ready to test |
 | 660 | FiiO SR11: better support for its particular DLNA implementation | `660-fiio-sr11` | Open |
-| 659 | Box sets as Rouen has them (2.1.2–2.1.4): every album of two discs or more opens as a box set, its discs each under its own line with a play button and a page of its own; classical box sets and every classical album laid out by works and movements | `659-box-sets` | In progress |
-| 658 | Qobuz and Tidal as Home icons, like the others, each showing its newest favourites, and a link to the service's Favourites in its browser | `658-service-home-icons` | In progress |
-| 657 | Home as a grid of icons, the carousels retired: each row an icon showing its first four albums 2×2 (Library's following its sort, Genres' with a genres symbol, Artists one of its own); 2 columns on a phone in portrait, 3 on a tablet in portrait, 5 in landscape; Settings → Home Screen's order from top to bottom read left to right; the Audio Time Machine and Album of the day as they are | `657-home-icon-grid` | In progress |
-| 656 | The bottom bar: the side menu, Home and Search only (Library and Artists move to Home's icons) | `656-bottom-bar` | In progress |
+| 659 | Box sets as Rouen has them (2.1.2–2.1.4): every album of two discs or more opens as a box set, its discs each under its own line with a play button and a page of its own; classical box sets and every classical album laid out by works and movements | `659-box-sets` | Ready to test |
+| 658 | Qobuz and Tidal as Home icons, like the others, each showing its newest favourites, and a link to the service's Favourites in its browser | `658-service-home-icons` | Ready to test |
+| 657 | Home as a grid of icons, the carousels retired: each row an icon showing its first four albums 2×2 (Library's following its sort, Genres' with a genres symbol, Artists one of its own); 2 columns on a phone in portrait, 3 on a tablet in portrait, 5 in landscape; Settings → Home Screen's order from top to bottom read left to right; the Audio Time Machine and Album of the day as they are | `657-home-icon-grid` | Ready to test |
+| 656 | The bottom bar: the side menu, Home and Search only (Library and Artists move to Home's icons) | `656-bottom-bar` | Ready to test |
 | 655 | The app finds its server by itself (no address or port to type), and the server answers only the Android app (a handshake), its players, Bridges and Mandarin OS's system page keeping their own ways in | `655-app-only` | Open |
-| 654 | Waveforms removed, and the code that makes them | `654-remove-waveforms` | In progress |
-| 653 | Shelf and the wall display removed, server and app | `653-remove-shelf-wall` | In progress |
-| 652 | No page: Mandarin is used from its Android app alone. The server serves no page (a browser at its address is told to use the app); the page's files, the parts of the server that served them, and their tests and gates are gone | `652-no-web-page` | In progress |
+| 654 | Waveforms removed, and the code that makes them | `654-remove-waveforms` | Ready to test |
+| 653 | Shelf and the wall display removed, server and app | `653-remove-shelf-wall` | Ready to test |
+| 652 | No page: Mandarin is used from its Android app alone. The server serves no page (a browser at its address is told to use the app); the page's files, the parts of the server that served them, and their tests and gates are gone | `652-no-web-page` | Ready to test |
 | 651 | Repository tidiness: the empty out1.wav tracked at the root removed | `651-tidy-repo` | In progress |
 | 650 | CI, the rest: a numbered release only from main; version inputs passed through env, not written into the script; ci.yml's own permissions; the dev-only npm advisories (fast-xml-parser, semver, eslint's minimatch) fixed by hand; the image's downloads pinned or checked where it is safe | `650-ci-lows` | In progress |
 | 649 | Mandarin OS, the rest: Samba follows links only inside /data; the USB ownership fix never follows a link; the system page refuses a negative length, counts failed sign-ins per address, and doesn't name the share's user where the page doesn't need it | `649-os-lows` | In progress |
