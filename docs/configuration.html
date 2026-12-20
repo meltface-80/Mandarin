@@ -50,10 +50,9 @@
       <tr><td>PLAYBACK_CORES</td><td data-i18n="configuration.top.td13">auto</td><td data-i18n="configuration.top.td14">Processor cores kept for playback alone: one, or two while DSP is in use. <code>1</code> or <code>2</code> fixes the number; <code>0</code> shares every core. Settings → Library Scanner → Processor shows the split.</td></tr>
       <tr><td>MUSIC_DIR</td><td>/music</td><td data-i18n="configuration.top.td15">The first music folder, until you change the list in Settings → Music Folders (Mandarin OS sets it to <code>/data/Storage</code>).</td></tr>
       <tr><td>TRUSTED_PROXIES</td><td>—</td><td data-i18n="configuration.top.td16">Reverse proxies whose word on who asked is believed (addresses or ranges, comma-separated): <code>127.0.0.1</code> for an nginx, Caddy or <code>tailscale serve</code> on the same machine. The built-in Tailscale needs nothing here.</td></tr>
-      <tr><td>TS_AUTHKEY</td><td>—</td><td data-i18n="configuration.top.td17">Sign the server's built-in Tailscale in with an auth key instead of from Settings → Setup → Away from home.</td></tr>
+      <tr><td>TS_AUTHKEY</td><td>—</td><td data-i18n="configuration.top.td17">Sign the server's built-in Tailscale in with an auth key instead of from Settings → Away from home.</td></tr>
       <tr><td>TS_HOSTNAME</td><td data-i18n="configuration.top.td18">musicd</td><td data-i18n="configuration.top.td19">The server's name on your tailnet.</td></tr>
       <tr><td>TAILSCALE</td><td data-i18n="configuration.top.td20">on</td><td data-i18n="configuration.top.td21"><code>off</code> leaves the built-in Tailscale out (Tailscale on the host still works).</td></tr>
-      <tr><td>SQTOOL_PYTHON</td><td>python3</td><td data-i18n="configuration.top.td22">The Python 3 (with numpy) that runs <a href="sq-tool.html">SQ-tool</a>.</td></tr>
       <tr><td>TAILSCALE_ADDRESS</td><td data-i18n="configuration.top.td23">auto</td><td data-i18n="configuration.top.td24">The server's address away from home, if the one found on the host's <code>tailscale0</code> isn't the one to use — an IP, a MagicDNS name, or a full <code>https://</code> address. See <a href="away.html">Away from home</a>.</td></tr>
       <tr><td>MUSICBRAINZ_URL</td><td>musicbrainz.org</td><td data-i18n="configuration.top.td25">Another MusicBrainz web service (a mirror) for the identification scan, release days and an album write-up's year.</td></tr>
       <tr><td>IDENTIFY</td><td data-i18n="configuration.top.td26">on</td><td data-i18n="configuration.top.td27"><code>0</code> leaves the identification scan out entirely.</td></tr>
@@ -63,9 +62,7 @@
       <tr><td>DEBUG</td><td>—</td><td data-i18n="configuration.top.td33">Log every API call.</td></tr>
     </table>
   </div>
-  <p style="margin-top:16px" data-i18n="configuration.top.p1">The waveform, Smart Picks, the wall display and the Home rows are set
-     in the app's Settings and saved in the data folder. The FanArt.tv and AcoustID keys (artist photos, albums matched
-     by sound) come with Mandarin: there is nothing to enter.</p>
+  <p style="margin-top:16px" data-i18n="configuration.top.p1">Smart Picks and Home are set in the app's Settings and saved in the data folder. The FanArt.tv and AcoustID keys (artist photos, albums matched by sound) come with Mandarin: there is nothing to enter.</p>
   <nav class="pager"><a class="back" href="index.html" data-i18n="site.back">← Back to contents</a><a class="pill" href="features.html" data-i18n="configuration.next">Next: Features →</a></nav>
 </main>
 

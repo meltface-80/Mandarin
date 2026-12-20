@@ -34,7 +34,7 @@
   <h1 data-i18n="how-it-works.h1">How it works</h1>
   <p class="lead" data-i18n="how-it-works.lead">Mandarin is a server and an Android app. The server scans your library and plays it to Sonos rooms, UPnP/DLNA streamers, Mandarin Bridges and the Android app.</p>
 <div class="flow" style="margin-top:6px">
-    <div class="node"><b data-i18n="how-it-works.top.b1">Your phone or browser</b><span data-i18n="how-it-works.top.span1">Mandarin's own interface</span></div>
+    <div class="node"><b data-i18n="how-it-works.top.b1">Your phone or tablet</b><span data-i18n="how-it-works.top.span1">Mandarin Remote, the Android app</span></div>
     <div class="arrow">&rarr;</div>
     <div class="node mid" data-i18n="how-it-works.top.div1"><b>Mandarin</b><span>library, queue, conversion</span></div>
     <div class="arrow">&rarr;</div>
@@ -60,8 +60,7 @@
         re-read files whose size or date changed, on the cores playback doesn't keep.</li>
     <li data-i18n="how-it-works.top.li2"><b>Album names.</b> The identification scan looks each album up by what its files carry (a release id, barcode,
         catalogue number, ISRCs), then by name: in the MusicBrainz pack first (every release, v1.3.10), then on MusicBrainz and iTunes. It scores each release against the tracks and
-        their lengths, and lays the names over the album, never on the files, with the MusicBrainz pack, loudness
-        measuring and the waveforms alongside. Each verdict gets a confidence from all its evidence (how it was found, how many
+        their lengths, and lays the names over the album, never on the files, with the MusicBrainz pack and loudness measuring alongside. Each verdict gets a confidence from all its evidence (how it was found, how many
         tracks' lengths agree, the names), shown with its reasons; a release you turn down is never proposed again, the kind of
         edition you choose for an artist is preferred for their other albums, and a new pack looks again at what it couldn't
         place. An album still unsure after all that is matched by how it sounds: each track's Chromaprint fingerprint, made on
@@ -99,9 +98,7 @@
         author.</li>
     <li data-i18n="how-it-works.top.li6"><b>Audio.</b> Each queued item is an address on the server. Within 24/48 it serves the file as stored, with byte
         ranges; above that, ffmpeg writes FLAC 24/48 to the cache and the speaker is served from the growing file.</li>
-    <li data-i18n="how-it-works.top.li7"><b>The interface.</b> Mandarin's own page, served by the server and shown in the browser and the iPhone
-        home-screen app, talking to the server's <code>/api</code>. The Android app draws the same screens natively and
-        asks the same <code>/api</code>.</li>
+    <li data-i18n="how-it-works.top.li7"><b>The app.</b> Mandarin Remote, drawn natively on Android (Kotlin and Jetpack Compose), talking to the server's <code>/api</code>.</li>
     <li data-i18n="how-it-works.top.li8"><b>The server.</b> One program in C# (.NET, built to a single self-contained file: no .NET or Node.js needed to
         run it). It began in v0.8.1 as a front door before the original Node.js server, took its parts over one by one
         with each held to the Node server's own answers, and has been the whole server since v0.9.0.</li>
@@ -125,9 +122,7 @@
      <code>0</code> shares every core; <code>PLAYBACK_CORE=&lt;n&gt;</code> picks the core.</p>
 
   <h2 id="development" data-i18n="how-it-works.development.title">Building and testing</h2>
-  <p data-i18n="how-it-works.development.p1">The source is on <a href="https://github.com/meltface-80/Mandarin">GitHub</a>: the server in <code>server/</code>,
-     the page in <code>public/</code>, the Android app in <code>android/</code>, Mandarin Bridge in <code>bridge/</code>
-     and Mandarin OS in <code>os/</code>.</p>
+  <p data-i18n="how-it-works.development.p1">The source is on <a href="https://github.com/meltface-80/Mandarin">GitHub</a>: the server in <code>server/</code>, the Android app in <code>android/</code>, Mandarin Bridge in <code>bridge/</code> and Mandarin OS in <code>os/</code>.</p>
   <div class="codebox"><button class="copy-btn" data-copy data-copied="Copied" data-i18n-attr="data-copied:site.copied" data-i18n="site.copy">Copy</button>
 <pre>./server/build.sh   # the server (.NET 10 SDK) into server/bin/mandarin-server
 ./engine/build.sh   # the audio engine (.NET 10 SDK and clang), for Mandarin Bridge for Linux
@@ -141,9 +136,7 @@ npm run gates       # the quality gates (docs/quality-plan.md)</pre>
     <li data-i18n="how-it-works.development.li1">The end-to-end test starts two fake Sonos rooms on 127.0.0.11/12:1400, plays a CD-quality album and a 24/96
         album through the real server, and checks what the "speaker" fetched: bit-perfect FLAC for the first, FLAC 24/48
         for the second. It needs ffmpeg on the PATH (or <code>FFMPEG_PATH</code>).</li>
-    <li data-i18n="how-it-works.development.li2">The browser tests open the page itself in headless Chromium or Chrome — at a phone, a tablet, and a
-        computer with a mouse (which shows the Wall Display) — and check Home, the album view and Now playing. They use the browser already installed (or
-        <code>CHROME_PATH</code>), with no extra packages, and are skipped where there is none.</li>
+    <li data-i18n="how-it-works.development.li2">The browser tests open Mandarin OS's system page and this site in headless Chromium or Chrome and check what they show. They use the browser already installed (or <code>CHROME_PATH</code>), with no extra packages, and are skipped where there is none.</li>
     <li data-i18n="how-it-works.development.li3">Every route the server answers is listed in <code>docs/specs/api.md</code>: its method, its address, who may ask
         and the file and line that answers it. <code>node tools/api-map.js write</code> writes it from the sources, and
         the gates fail while it is out of date.</li>
