@@ -66,16 +66,17 @@ import com.musicd.server.client.WallPrefs
 @Composable
 internal fun AlbumTile(a: AlbumSummary, prefs: WallPrefs, coverPx: Int, client: () -> ServerClient?, selected: Boolean = false, onLongPress: () -> Unit = {}, badge: String? = null, dl: String? = null, fourLines: Boolean = false, onOpen: () -> Unit) {
     val cover = rememberTileCover(a.imageKey, coverPx, client)
-    Column(Modifier.parity("library.album wall.album artist.album home.album search.album", Contract.label("library.album", if (a.subtitle.isEmpty()) 1 else 0, a.title.ifEmpty { "Untitled" }, a.subtitle))
-        .fillMaxWidth().combinedClickable(onLongClick = onLongPress, onClick = onOpen)) {
-        TileArt(a, cover, selected, Modifier.fillMaxWidth().aspectRatio(1f), today = badge, dl = dl)
-        // The page's phone sizes (style.css, max-width 767px, and the hifi palette's .album-meta and .album-title): 11 under the
-        // cover, the title 12px at 600 in two lines of 1.25, a 1 gap, the artist 10.5px in one line of 1.3; each in its line box (Type.kt).
+    AlbumCard(Modifier.parity("library.album wall.album artist.album home.album search.album", Contract.label("library.album", if (a.subtitle.isEmpty()) 1 else 0, a.title.ifEmpty { "Untitled" }, a.subtitle))
+        .fillMaxWidth().combinedClickable(onLongClick = onLongPress, onClick = onOpen),
+        art = { TileArt(a, cover, selected, Modifier.fillMaxWidth().aspectRatio(1f), today = badge, dl = dl, corner = CARD_COVER_CORNER) }) {
+        // The page's phone sizes (style.css, max-width 767px, and the hifi palette's .album-meta and .album-title): the title
+        // 12px at 600 in two lines of 1.25, a 1 gap, the artist 10.5px in one line of 1.3; each in its line box (Type.kt).
         val title = (12 * prefs.text).sp; val titleLine = (15 * prefs.text).sp
         val artist = (10.5 * prefs.text).sp; val artistLine = (13.65 * prefs.text).sp
-        // On Home's rows ([fourLines], item 536): room kept for the most words a tile has, so a row is one height whichever tiles are on screen.
+        // Room kept for a title of two lines and the artist, so the cards of a row end together (item 672); on Home's rows
+        // ([fourLines], item 536) for its versions too, so a row is one height whichever tiles are on screen.
         Box {
-            if (fourLines) FourLines(title, titleLine, artist, artistLine)
+            WordsRoom(title, titleLine, artist, artistLine, versions = fourLines)
             Column {
                 Text(a.title.ifEmpty { "Untitled" }, Modifier.parity("library.album-title wall.album-title artist.album-title home.album-title search.album-title").padding(top = 11.dp).lineBox(title, titleLine), color = MaterialTheme.colorScheme.onSurface,
                     fontSize = title, lineHeight = titleLine, fontWeight = FontWeight.W600, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -89,13 +90,31 @@ internal fun AlbumTile(a: AlbumSummary, prefs: WallPrefs, coverPx: Int, client: 
     }
 }
 
-/** The room a tile's words take at most, as its own are drawn (a title of two lines, the artist, its versions): unseen and unspoken, behind them. */
+/** The room a tile's words take at most, as its own are drawn (a title of two lines, the artist, and its [versions]): unseen and unspoken, behind them. */
 @Composable
-private fun FourLines(title: TextUnit, titleLine: TextUnit, artist: TextUnit, artistLine: TextUnit) {
+internal fun WordsRoom(title: TextUnit, titleLine: TextUnit, artist: TextUnit, artistLine: TextUnit, versions: Boolean = false) {
     Column(Modifier.alpha(0f).clearAndSetSemantics {}) {
         Text("M\nM", Modifier.padding(top = 11.dp).lineBox(title, titleLine), fontSize = title, lineHeight = titleLine, fontWeight = FontWeight.W600, maxLines = 2)
         Text("M", Modifier.padding(top = 1.dp).lineBox(artist, artistLine), fontSize = artist, lineHeight = artistLine, maxLines = 1)
-        Text("M", Modifier.padding(top = 1.dp).lineBox(artist, artistLine), fontSize = artist, lineHeight = artistLine, maxLines = 1)
+        if (versions) Text("M", Modifier.padding(top = 1.dp).lineBox(artist, artistLine), fontSize = artist, lineHeight = artistLine, maxLines = 1)
+    }
+}
+
+/** The corners of a cover inset in its card: Home's icons' covers' (HomeIcons.kt). */
+internal const val CARD_COVER_CORNER = 6
+
+/**
+ * An album of a grid as a card (item 672, as Home's icons are, item 666): on the raised ground in a hairline frame,
+ * rounded, its cover ([art]) inset 8 all round, a hairline across under it, and its [words] under that, 10 in at the sides
+ * and the foot. [modifier] carries its key and its tap.
+ */
+@Composable
+internal fun AlbumCard(modifier: Modifier, art: @Composable () -> Unit, words: @Composable () -> Unit) {
+    val card = RoundedCornerShape(12.dp)
+    Column(modifier.clip(card).background(paletteColor(Palette.BG_ELEV)).border(1.dp, paletteColor(Palette.BORDER), card)) {
+        Box(Modifier.fillMaxWidth().padding(8.dp)) { art() }
+        HorizontalDivider(color = paletteColor(Palette.BORDER))
+        Box(Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, bottom = 10.dp)) { words() }
     }
 }
 
@@ -129,11 +148,11 @@ internal fun AlbumRow(a: AlbumSummary, prefs: WallPrefs, coverPx: Int, client: (
 
 /** The cover square: [cover] once fetched, "♪" where the album has none; the badges on it; [selected], the page's ring and tick; [today] ★ Today top left, [dl] a download's state bottom left over a dimmed cover. */
 @Composable
-internal fun TileArt(a: AlbumSummary, cover: ImageBitmap?, selected: Boolean, modifier: Modifier, today: String?, dl: String?) {
+internal fun TileArt(a: AlbumSummary, cover: ImageBitmap?, selected: Boolean, modifier: Modifier, today: String?, dl: String?, corner: Int = 12) {
     val badge = Color(0x9E0A0E14)   // the page's rgba(10, 14, 20, .62)
     val onBadge = Color.White.copy(alpha = 0.92f)
     // The hifi palette's sleeve: corners of 12 and a faint white ring just inside the edge, no shadow (style.css, [data-palette="hifi"] .album-art-wrap).
-    val corners = RoundedCornerShape(12.dp)
+    val corners = RoundedCornerShape(corner.dp)
     Box(modifier.parity("library.album-art wall.album-art artist.album-art home.album-art search.album-art").clip(corners).background(paletteColor(Palette.BG_ELEV_2))
         .border(if (selected) 2.5.dp else 1.dp, Color.White.copy(alpha = if (selected) 0.35f else 0.06f), corners)) {
         if (cover != null) Image(cover, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().alpha(if (dl != null) 0.55f else 1f))
