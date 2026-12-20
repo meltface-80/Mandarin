@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 678 | The share card of a Qobuz or Tidal album has no genres though its page shows them (Temples' Sun Restructured: Rock on the page, none on the card) | `678-share-card-streamed-genres` | In progress |
 | 673 | Genres as one screen in Settings' style (the owner's render): the parent genres only (Rock, Metal, Alternative & Indie, Pop, Electronic, Hip-Hop, R&B & Soul, Jazz, Blues, Folk, Country, Classical, Reggae, World, Soundtracks), each a tile with its own icon and how many albums | `673-parent-genres` | Ready to test |
 | 672 | Every album grid's albums as cards in Home's tiles' style: raised, framed, rounded, the cover inset, the title and artist under a hairline | `672-album-tile-cards` | Ready to test |
 | 671 | History in Recently played: the side menu's History gone (item 670), Home's Recently played opens the Listening History screen with its search and sort | `671-history-in-recently-played` | In progress |

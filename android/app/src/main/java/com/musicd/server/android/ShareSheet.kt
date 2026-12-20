@@ -83,10 +83,10 @@ private const val COPY = "Copy image"
  */
 @Composable
 internal fun ShareSheet(title: String, artist: String, imageKey: String?, reserve: Dp, client: () -> ServerClient?,
-                         release: String? = null, source: String? = null, onClose: () -> Unit) {
+                         release: String? = null, source: String? = null, genres: List<String> = emptyList(), onClose: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val s = remember(title, artist) { ShareState(title, artist, imageKey, client, scope, context, release, source) }
+    val s = remember(title, artist) { ShareState(title, artist, imageKey, client, scope, context, release, source, genres) }
     LaunchedEffect(title, artist) { s.load() }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
@@ -166,7 +166,9 @@ internal class ShareState(private val title: String, private val artist: String,
                           /** Its date where the answer has none: one of the phone's own albums', from its tags (item 541). */
                           private val release: String? = null,
                           /** Its service, "qobuz" or "tidal": its mark on the card's cover (item 565). */
-                          private val source: String? = null) {
+                          private val source: String? = null,
+                          /** The album page's genres: the card's where the server names none, a streamed album's (item 678). */
+                          private val genres: List<String> = emptyList()) {
     var card by mutableStateOf<Bitmap?>(null)
     var failed by mutableStateOf(false)
     var saved by mutableStateOf("Download")
@@ -188,9 +190,9 @@ internal class ShareState(private val title: String, private val artist: String,
                     else runCatching { c.bytes(c.imageUrl(k, 800)).let { BitmapFactory.decodeByteArray(it, 0, it.size) } }.getOrNull() } }
                 // The app's own copy of the page's duck tile: the server's is none to have offline (item 542).
                 val logo = async { runCatching { BitmapFactory.decodeResource(context.resources, R.drawable.share_logo) }.getOrNull() }
-                val first = (runCatching { lib.shareCard(title, artist, true) }.getOrNull() ?: CardFields.NONE).orRelease(release)
+                val first = (runCatching { lib.shareCard(title, artist, true) }.getOrNull() ?: CardFields.NONE).orRelease(release).orGenres(genres)
                 paint(painter, first, cover.await(), logo.await())
-                val later = full.await()?.orRelease(release) ?: return@withContext
+                val later = full.await()?.orRelease(release)?.orGenres(genres) ?: return@withContext
                 if (later.signature != first.signature) paint(painter, later, cover.await(), logo.await())
             }
         } catch (e: Exception) {

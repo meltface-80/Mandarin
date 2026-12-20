@@ -11,13 +11,21 @@ import org.json.JSONObject
 
 /** What the card shows: the release (raw), the review and whose words they are, Pitchfork's score and flag, the genres (item 566). */
 data class CardFields(val releaseRaw: String, val reviewText: String, val reviewSource: String, val score: Double?, val bestNew: Boolean,
-                      val genres: List<String> = emptyList()) {
+                      val genres: List<String> = emptyList(),
+                      /** Whether UI Settings' switch has the genres on the card (`card.genres`): what [orGenres] keeps to. */
+                      val genresOn: Boolean = false) {
     /** What decides whether the card must be drawn again once the full answer comes. */
     val signature: String get() = listOfNotNull(releaseRaw, reviewText, reviewSource, score?.let(::num).orEmpty(), bestNew.toString(),
         genres.joinToString("/").ifEmpty { null }).joinToString("|")
 
     /** With [raw] as its date where the answer had none: the phone's own album's from its tags, the server off or not knowing it (item 541). */
     fun orRelease(raw: String?): CardFields = if (releaseRaw.isEmpty() && !raw.isNullOrEmpty()) copy(releaseRaw = raw) else this
+
+    /**
+     * With [page]'s genres, the album page's own, where the answer had none while the switch is on (item 678): a Qobuz or
+     * Tidal album, or one of the phone's own, is none of the server's albums, so it names no genres for it.
+     */
+    fun orGenres(page: List<String>): CardFields = if (genres.isEmpty() && genresOn) copy(genres = CardGenres.pick(page)) else this
 
     companion object {
         val NONE = CardFields("", "", "", null, false)
@@ -33,7 +41,7 @@ data class CardFields(val releaseRaw: String, val reviewText: String, val review
             val score = a?.takeIf { it.has("score") && !it.isNull("score") }?.optDouble("score")?.takeIf { !it.isNaN() }
             val review = a?.let { text(it, "description") }?.let(ShareCard::trimReview).orEmpty()
             val source = if (review.isNotEmpty()) a?.let { text(it, "description_source") }.orEmpty() else ""
-            return CardFields(release, review, source, score, a?.optBoolean("isBestNewMusic") ?: false, CardGenres.parse(j))
+            return CardFields(release, review, source, score, a?.optBoolean("isBestNewMusic") ?: false, CardGenres.parse(j), CardGenres.on(j))
         }
     }
 }
