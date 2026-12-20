@@ -56,4 +56,28 @@ class SettingsTest {
         assertEquals("settings/home", ShellRoute.settings())
         assertEquals("settings/metadata", ShellRoute.settings("metadata"))
     }
+
+    @Test fun `the tiles rearranged, one dropped in its new place, the rest moving along, the order kept and read back`() {
+        val panes = { l: List<SettingsRow> -> l.map { it.pane } }
+        val all = panes(SettingsLists.TILES)
+        // Never rearranged: the tiles as they come.
+        assertEquals(all, panes(SettingsLists.ordered(emptyList())))
+        // Updates dropped first: the rest move along one.
+        val updatesFirst = SettingsLists.moved(SettingsLists.TILES, all.indexOf("system"), 0)
+        assertEquals(listOf("system", "account", "folders"), panes(updatesFirst).take(3))
+        assertEquals(all.size, updatesFirst.size)
+        // Account dropped third: those it passes move back one.
+        assertEquals(listOf("folders", "streaming", "account", "playback"), panes(SettingsLists.moved(SettingsLists.TILES, 0, 2)).take(4))
+        // Out of range or nowhere to go: as it was.
+        assertEquals(SettingsLists.TILES, SettingsLists.moved(SettingsLists.TILES, 0, 99))
+        assertEquals(SettingsLists.TILES, SettingsLists.moved(SettingsLists.TILES, 3, 3))
+        // Kept as text and read back the same.
+        val kept = SettingsLists.orderText(updatesFirst)
+        assertEquals(updatesFirst, SettingsLists.ordered(SettingsLists.orderOf(kept)))
+        // A tile new since the order was kept goes where the tiles have it after those named; a pane gone is passed over.
+        assertEquals(listOf("ui", "account"), panes(SettingsLists.ordered(listOf("ui", "gone", "account", "ui"))).take(2))
+        assertEquals(all.size, SettingsLists.ordered(listOf("ui", "gone", "account")).size)
+        assertEquals(listOf("ui", "account", "folders"), panes(SettingsLists.ordered(listOf("ui", "account"))).take(3))
+        assertEquals(emptyList<String>(), SettingsLists.orderOf(null))
+    }
 }
