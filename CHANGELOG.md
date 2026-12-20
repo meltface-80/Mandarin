@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed - The share card of a Qobuz or Tidal album carries its genres (item 678), as its page shows them, while UI Settings' Genres on the share card is on. The server names genres only for its own albums, so a streamed album's card had none; the card now takes the album page's where the server names none. One of the phone's own albums opened from its page gets them the same way.
 - Changed - Home's row under the greeting is laid out as its icons are (item 677): Album of the day is a card the size of a Home icon (its cover with ★ Today, its title under a hairline), and Random Album and the Audio Time Machine's tiles share the place beside it, two to a row in three rows, together the size of one icon. Today's album shows its title alone now, so it is no taller than the icons.
 - Fixed - Genres' Alternative & Indie tile is named "Alt. & Indie", as the app shortens it elsewhere (item 675): the long name ran to two lines and pushed the tile's album count out of sight. Its wall is headed the same.
 - New - Settings' tiles can be put in your own order (item 674). Press and hold any tile and they all wobble, as an iPhone's apps do. Drag a tile and let go over another's place: it drops there and the rest move along one. OK at the top, in the power button's place, keeps the order (on the phone) and stops the wobbling; Back leaves the order as it was. A tile added in a later version goes after the ones you've placed.

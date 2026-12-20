@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 678 | The share card of a Qobuz or Tidal album has no genres though its page shows them (Temples' Sun Restructured: Rock on the page, none on the card) | `678-share-card-streamed-genres` | Ready to test |
 | 677 | Home's top row the size of Home's icons: Album of the day a Home tile's size, Random Album and the Audio Time Machine's tiles two to a row in three rows beside it, filling a tile's size | `677-home-today-row` | Ready to test |
 | 675 | Genres' Alternative & Indie tile named "Alt. & Indie": its name ran to two lines and pushed its album count out of the tile | `675-alt-indie-short` | Ready to test |
 | 674 | Settings' tiles rearranged: a long press and they wobble (as an iPhone's apps), a tile dragged and let go drops in its new place with the rest moving along, OK at the top keeps the order | `674-settings-rearrange` | Ready to test |

@@ -57,8 +57,14 @@ object CardGenres {
 
     /** The genres the card carries, from its extras answer: the album's, four at most, only while card.genres is true. */
     fun parse(j: JSONObject): List<String> {
-        if (j.optJSONObject("card")?.optBoolean("genres", false) != true) return emptyList()
+        if (!on(j)) return emptyList()
         val list = j.optJSONArray("genres") ?: return emptyList()
-        return (0 until list.length()).mapNotNull { list.opt(it)?.takeIf { v -> v != JSONObject.NULL }?.toString() }.filter { it.isNotEmpty() }.take(MAX)
+        return pick((0 until list.length()).mapNotNull { list.opt(it)?.takeIf { v -> v != JSONObject.NULL }?.toString() })
     }
+
+    /** Whether UI Settings' switch has the genres on the card: the answer's `card.genres` (none said: off). */
+    fun on(j: JSONObject): Boolean = j.optJSONObject("card")?.optBoolean("genres", false) == true
+
+    /** The genres the card carries of [genres]: none empty, [MAX] at most, the main first. */
+    fun pick(genres: List<String>): List<String> = genres.filter { it.isNotEmpty() }.take(MAX)
 }
