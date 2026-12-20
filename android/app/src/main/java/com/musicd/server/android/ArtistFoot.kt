@@ -94,12 +94,18 @@ private fun SimilarAlbumTile(al: SimilarAlbum, prefs: WallPrefs, coverPx: Int, c
     val cover = rememberTileCover(a.imageKey, coverPx, client)
     val title = (12 * prefs.text).sp; val titleLine = (15 * prefs.text).sp
     val artist = (10.5 * prefs.text).sp; val artistLine = (13.65 * prefs.text).sp
-    Column(Modifier.parity("artist.similar-album", Contract.label("artist.similar-album", 0, a.title)).width((144 * prefs.tile).dp).clickable(onClick = onTap)) {
-        Box(Modifier.parity("artist.similar-album-art").fillMaxWidth().aspectRatio(1f)) { TileArt(a, cover, false, Modifier.fillMaxSize(), today = null, dl = null) }
-        Text(a.title.ifEmpty { "Untitled" }, Modifier.parity("artist.similar-album-title").padding(top = 11.dp).lineBox(title, titleLine), color = MaterialTheme.colorScheme.onSurface,
-            fontSize = title, lineHeight = titleLine, fontWeight = FontWeight.W600, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        val by = al.artist.ifEmpty { a.subtitle }
-        if (by.isNotEmpty()) Text(by, Modifier.parity("artist.similar-album-artist").padding(top = 1.dp).lineBox(artist, artistLine), color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = artist, lineHeight = artistLine, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    // A card as the grids' albums are (item 672, AlbumCard).
+    AlbumCard(Modifier.parity("artist.similar-album", Contract.label("artist.similar-album", 0, a.title)).width((144 * prefs.tile).dp).clickable(onClick = onTap),
+        art = { Box(Modifier.parity("artist.similar-album-art").fillMaxWidth().aspectRatio(1f)) { TileArt(a, cover, false, Modifier.fillMaxSize(), today = null, dl = null, corner = CARD_COVER_CORNER) } }) {
+        Box {
+            WordsRoom(title, titleLine, artist, artistLine)
+            Column {
+                Text(a.title.ifEmpty { "Untitled" }, Modifier.parity("artist.similar-album-title").padding(top = 11.dp).lineBox(title, titleLine), color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = title, lineHeight = titleLine, fontWeight = FontWeight.W600, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                val by = al.artist.ifEmpty { a.subtitle }
+                if (by.isNotEmpty()) Text(by, Modifier.parity("artist.similar-album-artist").padding(top = 1.dp).lineBox(artist, artistLine), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = artist, lineHeight = artistLine, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
     }
 }
