@@ -56,10 +56,11 @@ import com.musicd.server.client.Album
 import com.musicd.server.client.AlbumCredits
 import com.musicd.server.client.AlbumVersion
 import com.musicd.server.client.CatalogueVersion
-import com.musicd.server.client.catalogueVersions
 import com.musicd.server.client.AlbumExtras
 import com.musicd.server.client.ArtistAct
 import com.musicd.server.client.Booklet
+import com.musicd.server.client.BoxSet
+import com.musicd.server.client.Disc
 import com.musicd.server.client.Extra
 import com.musicd.server.client.Contract
 import com.musicd.server.client.Failure
@@ -118,7 +119,10 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
     var credits by remember(offset) { mutableStateOf<AlbumCredits?>(null) }   // who played, wrote and made it (item 132)
     // Its Extra (item 662): every picture and booklet in its folders; the book button lists the booklets among them.
     val files = rememberAlbumFiles(shown, album, phone, client)
-    val booklets = remember(files) { files.filter { it.booklet }.take(20).map { it.asBooklet() } }
+    var open by remember(offset) { mutableStateOf<Disc?>(null) }   // a box set's disc, its page shown in the box's place (item 659)
+    // A box's Extra is what lies outside its discs' folders, a disc's its own folder's (item 659); the book button's, the booklets among them.
+    val extra = remember(files, open, album?.box) { album?.box?.takeIf { it.size >= 2 }?.let { b -> open?.let { BoxSet.files(files, it) } ?: BoxSet.own(files, b) } ?: files }
+    val booklets = remember(extra) { extra.filter { it.booklet }.take(20).map { it.asBooklet() } }
     var viewing by remember(offset) { mutableStateOf<Int?>(null) }   // Extra's viewer open, at this file
     var picks by remember(offset) { mutableStateOf<List<Int>?>(null) }   // selecting tracks: their places, in order of picking
     // Whether the album is on this phone, following the downloads as they go (the page's ⋯ reads the same store through its bridge).
@@ -141,6 +145,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
     var again by remember(offset) { mutableStateOf(false) }
     val room = followRoom(zone, client)
     BackHandler(onBack = onBack)
+    BackHandler(enabled = open != null) { open = null; tab = "tracks" }   // a disc's page: Back to its box
 
     AskAgain(again) { loads++ }
     LaunchedEffect(offset, loads) {
@@ -184,12 +189,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
         }
     }
     // The album on Qobuz and Tidal the library hasn't (item 555): its rows on the Versions tab; ⊕ and ⊖ there.
-    var catalogue by remember(offset) { mutableStateOf<List<CatalogueVersion>>(emptyList()) }
-    LaunchedEffect(shown, refresh) {
-        val c = client() ?: return@LaunchedEffect
-        if (phone != null) return@LaunchedEffect   // the phone's own album has no versions
-        catalogue = withContext(Dispatchers.IO) { runCatching { c.catalogueVersions(shown) }.getOrNull() } ?: emptyList()
-    }
+    val catalogue = rememberCatalogue(offset, shown, refresh, phone != null, client)
     fun fav(f: FavAsk) {
         val c = client() ?: return
         scope.launch {
@@ -225,6 +225,21 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
             } finally { starting = false }
         }
     }
+    // Some of its tracks played in order (Play next last to first): a selection, a disc (item 659), a disc shuffled ([ordered] false).
+    fun playSome(p: List<Int>, act: String, ordered: Boolean = true) {
+        val a = album ?: return
+        if (phone != null) (if (ordered) p.sorted() else p).let { if (act == "play_next") it.reversed() else it }.forEachIndexed { n, i -> playPhone(i, if (act == "play_next" || n == 0) act else "queue") }
+        else client()?.takeIf { zone.isNotEmpty() }?.let { c -> scope.launch { toast(withContext(Dispatchers.IO) { playPicks(c, a, p, zone, act, ordered) }) } } ?: toast("Pick a zone first")
+    }
+    // The album played, or on a disc's page the disc (Radio still the box's).
+    fun playAll(a: Album, kind: String, said: String) {
+        val d = open?.takeIf { kind != "radio" }
+        if (d != null) BoxSet.indices(a, d.n).let { p -> if (kind == "shuffle") playSome(p.shuffled(), "play_now", false) else playSome(p, kind) }
+        else if (phone != null) playPhone(-1, kind) else play(said) { it.playAlbum(shown, a.album.title, a.album.subtitle, zone, kind) }
+    }
+    fun openDisc(d: Disc) { open = d; tab = if (BoxSet.files(files, d).isNotEmpty()) "extra" else "tracks" }
+    val review = rememberDiscReview(open, album, extras, client)
+    val headCover = album?.let { rememberDiscCover(shown, open, it, 640, client) }.takeIf { open != null } ?: cover
     // Made on the app's lane of changes to what Home shows (item 85): to the end if this page closes, and before Home reads.
     fun mark(block: (ServerClient) -> Unit) {
         val c = client() ?: return
@@ -263,7 +278,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
             }
             fun LazyListScope.sleeveItems(a: Album) {
                 // Centred under the sleeve, as a phone's (item 539: even on a tablet too), About's genres and score under it.
-                item { BoxWithConstraints { PhoneHead(a, cover, minOf(maxWidth, 300.dp), extras, onPage, badges = {
+                item { BoxWithConstraints { PhoneHead(discHead(a, open), headCover, minOf(maxWidth, 300.dp), extras, onPage, badges = {
                     ServiceMark(a.album.source, page = true, modifier = Modifier.parity("album.source"))   // its service's, top right (item 565)
                     if (booklets.isNotEmpty()) BookletButton(booklets, disc, Modifier.align(Alignment.BottomEnd)) { onBooklet(shown, it) }
                 }) { discs -> onStepTo(discs.items[discs.index].offset, zone, discs) } } }
@@ -275,17 +290,17 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                     Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 22.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         AlbumHeartButton(a.album.source, serviceFav, favourite, onLike = { favourite = !favourite; val on = favourite; mark { it.favourite(shown, on) } }, onAdd = { setService(a, true) })
                         val pill = ButtonDefaults.buttonColors(containerColor = brass, contentColor = MaterialTheme.colorScheme.onPrimary)
-                        Button(onClick = { if (phone != null) playPhone(-1, "play_now") else play("") { it.playAlbum(shown, a.album.title, a.album.subtitle, zone, "play_now") } }, enabled = !starting, colors = pill, contentPadding = PaddingValues(horizontal = 8.dp),
+                        Button(onClick = { playAll(a, "play_now", "") }, enabled = !starting, colors = pill, contentPadding = PaddingValues(horizontal = 8.dp),
                             modifier = Modifier.parity("album.play-now", Contract.label("album.play-now")).weight(1f).height(42.dp)) { Text(Contract.label("album.play-now"), fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
-                        Button(onClick = { if (phone != null) playPhone(-1, "queue") else play("Queued") { it.playAlbum(shown, a.album.title, a.album.subtitle, zone, "queue") } }, enabled = !starting, colors = pill, contentPadding = PaddingValues(horizontal = 8.dp),
+                        Button(onClick = { playAll(a, "queue", "Queued") }, enabled = !starting, colors = pill, contentPadding = PaddingValues(horizontal = 8.dp),
                             modifier = Modifier.parity("album.queue", Contract.label("album.queue")).weight(1f).height(42.dp)) { Text(Contract.label("album.queue"), fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
                         val dlState = download.optString("state", "none")
                         val dlLabel = downloadWords(download, phone == null && (a.album.source == null || a.album.source == "local"))
                         val bridge = (context as? Activity)?.let { DownloadsBridge(it) }
                         MoreMenu(a, later, onLater = { later = !later; val on = later; mark { it.listenLater(shown, on) } },
                             onMain = a.versions.firstOrNull { it.current }?.takeIf { !it.main && phone == null }?.let { v -> { makeMain(v.album.offset) } },
-                            onPlay = { kind, said -> if (phone != null) playPhone(-1, kind) else play(said) { it.playAlbum(shown, a.album.title, a.album.subtitle, zone, kind) } }, onPage = { what, arg -> if (what == "album-edit") editing = true else if (what == "share") sharing = true else onPage(what, arg) },
-                            download = dlLabel?.takeIf { bridge != null },
+                            onPlay = { kind, said -> playAll(a, kind, said) }, onPage = { what, arg -> if (what == "album-edit") editing = true else if (what == "share") sharing = true else onPage(what, arg) },
+                            download = dlLabel?.takeIf { bridge != null && open == null },   // a disc's page: none (item 659)
                             onDownload = {
                                 val b = bridge ?: return@MoreMenu
                                 when (dlState) { "done" -> b.remove(shown.toInt()); "downloading", "queued", "waiting" -> b.open(); else -> b.download(shown.toInt(), a.album.title, a.album.subtitle) }
@@ -306,10 +321,11 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                 val onPick = { i: Int -> val p = picks; picks = if (p == null) listOf(i) else if (i in p) (p - i).ifEmpty { null } else p + i }
                 val onPlay = { i: Int, kind: String, said: String -> if (phone != null) playPhone(i, kind) else play("$said: ${a.tracks[i].title}") { it.playTrack(shown, i, a.tracks[i].title, a.album.title, a.album.subtitle, zone, kind) } }
                 // A classical album's works and movements (item 49), else the plain list; a work plays as a selection of its tracks would (Play next last to first).
+                val box = if (a.box.size >= 2) BoxView(shown, a.box, open, ::openDisc) { d -> playSome(BoxSet.indices(a, d.n), "play_now") } else null
                 if (a.classical) albumWorks(a, playingId, room.view?.playing == true, picks, onPick, onPlay, onPlayWork = { w, kind, said ->
                     play("$said: ${w.title}") { c -> playWork(c, a, shown, w, kind, zone) }
-                })
-                else albumTracks(a, playingId, room.view?.playing == true, picks, onPick, onPlay, head)
+                }, box, client)
+                else albumTracks(a, playingId, room.view?.playing == true, picks, onPick, onPlay, head, box, client)
             }
             val a = album
             // The foot keeps room for the mini player and the row, as the page's does; the head starts below the corner discs.
@@ -323,9 +339,10 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
             else if (tabletSideways()) Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
                 LazyColumn(Modifier.weight(0.3f).fillMaxHeight(), contentPadding = pad) {
                     headItems(a); credited(this)
+                    if (a.box.size >= 2) albumDiscs(a, shown, open, client, head = true, onOpen = ::openDisc)   // its Discs (item 659)
                     albumAbout(null, more, client, onAlbum = { id -> onAlbum(id, zone) }, onArtist = { onPage("artist", it) }, onUrl = ::openUrl)
                 }
-                AlbumWordsColumn(a, extras?.review, client, ::openUrl, Modifier.weight(0.33f).fillMaxHeight().padding(top = 64.dp, bottom = foot))
+                AlbumWordsColumn(a, review, client, ::openUrl, Modifier.weight(0.33f).fillMaxHeight().padding(top = 64.dp, bottom = foot))
                 LazyColumn(Modifier.weight(0.37f).fillMaxHeight(), contentPadding = pad) { trackItems(a) }
             }
             // A phone held upright (item 349): the head, then the tabs, held at the top as the page scrolls, and the one open.
@@ -336,22 +353,23 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                 // The tab's count: the library's versions (the album itself, where it has none) and the services' (item 555).
                 val versions = if (catalogue.isEmpty()) a.versions.size else maxOf(a.versions.size, 1) + catalogue.size
                 LazyColumn(Modifier.fillMaxSize().clipUnderTabs(held).padding(horizontal = 18.dp), state = list, contentPadding = pad) {
-                    item { PhoneHead(a, cover, minOf(maxWidth * 0.67f, 300.dp), extras, onPage, badges = {
+                    item { PhoneHead(discHead(a, open), headCover, minOf(maxWidth * 0.67f, 300.dp), extras, onPage, badges = {
                         ServiceMark(a.album.source, page = true, modifier = Modifier.parity("album.source"))   // its service's, top right (item 565)
                         if (booklets.isNotEmpty()) BookletButton(booklets, disc, Modifier.align(Alignment.BottomEnd)) { onBooklet(shown, it) }
                     }) { discs -> onStepTo(discs.items[discs.index].offset, zone, discs) } }
                     actionItem(a)
-                    phoneTabs(tab, versions, tabsScroll, files.isNotEmpty()) { tab = it }
+                    phoneTabs(tab, versions, tabsScroll, extra.isNotEmpty(), a.box.size >= 2) { tab = it }
                     when (tab) {
                         "credits" -> { albumCredits(credits, client, onArtist = { onPage("artist", it) }, head = false); if (credits?.credits.isNullOrEmpty()) item { Text(AlbumVersion.NO_CREDITS, Modifier.parity("album.tab-empty").padding(vertical = 24.dp), color = dim) } }
-                        "about" -> { aboutHead(a, extras, onPage); albumAbout(extras?.review, more, client, onAlbum = { id -> onAlbum(id, zone) }, onArtist = { onPage("artist", it) }, onUrl = ::openUrl) }
+                        "about" -> { aboutHead(a, extras, onPage); albumAbout(review, more, client, onAlbum = { id -> onAlbum(id, zone) }, onArtist = { onPage("artist", it) }, onUrl = ::openUrl) }
                         "versions" -> albumVersions(a, catalogue, client, onOpen = { v -> shown = v.album.offset; tab = "tracks" },
                             onPlay = { v -> play("") { it.playAlbum(v.album.offset, v.album.title, v.album.subtitle, zone, "play_now") } }, onMain = { v -> makeMain(v.album.offset) }, onFav = ::fav)
-                        "extra" -> extraGrid(shown, files, Extra.columns(maxWidth.value.toInt()), client) { viewing = it }
+                        "extra" -> extraGrid(shown, extra, Extra.columns(maxWidth.value.toInt()), client) { viewing = it }
+                        "discs" -> albumDiscs(a, shown, open, client, head = false, onOpen = ::openDisc)
                         else -> trackItems(a, head = false)
                     }
                 }
-                HeldTabs(held, tab, versions, tabsScroll, files.isNotEmpty()) { tab = it }
+                HeldTabs(held, tab, versions, tabsScroll, extra.isNotEmpty(), a.box.size >= 2) { tab = it }
             }
             // Back at the corner, over the glow (item 373: Share is in the ⋯, and no previous and next of its own).
             FilledIconButton(onClick = onBack, colors = disc, modifier = Modifier.parity("album.back", Contract.label("album.back")).padding(start = 12.dp, top = 12.dp).size(40.dp).align(Alignment.TopStart)) {
@@ -360,24 +378,11 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
             Row(Modifier.align(Alignment.TopEnd).padding(end = 12.dp, top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 // Selecting tracks, their menu at the corner, as on the page.
                 val p = picks
-                val a = album
-                if (p != null && a != null) SelectMenu(p, onAct = { act ->
-                    when (act) {
-                        "clear" -> picks = null
-                        "later" -> { later = true; mark { it.listenLater(shown, true) }; toast("Added to Listen later"); picks = null }
-                        // The phone's own: each to its player, in order (Play next last to first), as the page's playTracks.
-                        else -> if (phone != null) {
-                            val order = p.sorted().let { if (act == "play_next") it.reversed() else it }
-                            order.forEachIndexed { n, i -> playPhone(i, if (act == "play_next" || n == 0) act else "queue") }
-                            picks = null
-                        } else {
-                            val c = client()
-                            if (c == null || zone.isEmpty()) toast("Pick a zone first")
-                            else scope.launch { toast(withContext(Dispatchers.IO) { playPicks(c, a, p, zone, act) }); picks = null }
-                        }
-                    }
+                if (p != null && album != null) SelectMenu(p, onAct = { act ->
+                    picks = null
+                    when (act) { "clear" -> Unit; "later" -> { later = true; mark { it.listenLater(shown, true) }; toast("Added to Listen later") }; else -> playSome(p, act) }
                 })
-                if (p == null && files.isNotEmpty() && tabletSideways()) ExtraButton(disc) { viewing = 0 }   // Extra's, a tablet held sideways (item 662)
+                if (p == null && extra.isNotEmpty() && tabletSideways()) ExtraButton(disc) { viewing = 0 }   // Extra's, a tablet held sideways (item 662)
             }
             if (chrome) Column(Modifier.align(Alignment.BottomCenter)) {
                 MiniPlayer(zone, room, client, onOpen = { onNowPlaying(zone) }, onRoom = { id -> zone = id; onRoom(id) }, onPage = onPage)
@@ -387,7 +392,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
             // Its Share card (item 75), centred above the mini player and the row, as the page keeps room for them.
             if (sharing) album?.let { ShareSheet(it.album.title, it.album.subtitle, it.album.imageKey, 144.dp, client, it.releaseDate, source = it.album.source) { sharing = false } }
             if (editing) album?.let { AlbumEditSheet(shown, it.album.title, it.album.subtitle, client, onClose = { editing = false }, onChanged = { loads++ }) }
-            viewing?.let { at -> ExtraViewer(shown, files, at, client, onBooklet = { b -> onBooklet(shown, b) }, onClose = { viewing = null }) }
+            viewing?.let { at -> ExtraViewer(shown, extra, at, client, onBooklet = { b -> onBooklet(shown, b) }, onClose = { viewing = null }) }
         }
     }
 }

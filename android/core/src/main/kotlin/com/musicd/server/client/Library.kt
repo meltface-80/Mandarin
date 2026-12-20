@@ -156,7 +156,7 @@ data class AlbumPage(val albums: List<AlbumSummary>, val offset: Int, val total:
 }
 
 /** One of an album's tracks: [length] in seconds, [subtitle] as the page shows it ("0:03"). */
-data class Track(val id: Long, val title: String, val subtitle: String, val length: Double, val quality: String?, val mqa: Mqa? = null) {
+data class Track(val id: Long, val title: String, val subtitle: String, val length: Double, val quality: String?, val mqa: Mqa? = null, val disc: Long? = null) {
     /** Its subtitle as the page splits it: who else is on it ("Artist B · 4:05" → "Artist B"), and its length ("4:05"). */
     val sub: String get() = split().first
     val lengthText: String get() = split().second
@@ -167,7 +167,8 @@ data class Track(val id: Long, val title: String, val subtitle: String, val leng
     }
 
     companion object {
-        fun parse(j: JSONObject) = Track(j.getLong("track_id"), j.getString("title"), j.optString("subtitle", ""), j.optDouble("length", 0.0), j.str("quality"), Mqa.parse(j.optJSONObject("mqa")))
+        fun parse(j: JSONObject) = Track(j.getLong("track_id"), j.getString("title"), j.optString("subtitle", ""), j.optDouble("length", 0.0), j.str("quality"), Mqa.parse(j.optJSONObject("mqa")),
+            if (j.has("disc") && !j.isNull("disc")) j.optLong("disc") else null)
     }
 }
 
@@ -212,7 +213,9 @@ data class Album(
     /** Its album's versions, the main first, this one among them (item 345); empty where it is the only one. */
     val versions: List<AlbumVersion> = emptyList(),
     /** Its release date where its page carries one ("2011-09-30"): the phone's own album's, from its tags (item 541). */
-    val releaseDate: String? = null
+    val releaseDate: String? = null,
+    /** Two discs or more: a box set, its discs in order (item 659). */
+    val box: List<Disc> = emptyList()
 ) {
     /** Set out as works: at least one of them named (an album with none is the plain list). */
     val classical: Boolean get() = works.any { it.title != null }
@@ -236,7 +239,8 @@ data class Album(
                 conductor = a.str("conductor"),
                 performers = a.optJSONArray("performers").strings(),
                 versions = AlbumVersion.list(j.optJSONArray("versions")),
-                releaseDate = a.str("release_date")
+                releaseDate = a.str("release_date"),
+                box = j.optJSONArray("box").items(Disc::parse)
             )
         }
     }

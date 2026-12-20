@@ -38,8 +38,9 @@ object Extra {
 
     /** The URL paths of a file: its tile, its view and the file itself, in the order a picture is tried. */
     fun thumbPath(offset: Long, id: String) = "/api/album/file/thumb?offset=$offset&id=$id"
+    fun viewPath(offset: Long, id: String) = "/api/album/file/view?offset=$offset&id=$id"
     fun viewPaths(offset: Long, f: AlbumFile): List<String> {
-        val view = "/api/album/file/view?offset=$offset&id=${f.id}"
+        val view = viewPath(offset, f.id)
         val file = "/api/album/file?offset=$offset&id=${f.id}"
         // The server's JPEG first: a phone isn't sent a 60 MB scan where a picture its own size will do.
         return listOf(view, file)

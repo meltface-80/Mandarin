@@ -35,7 +35,7 @@ class AlbumVersionsTest {
         val (main, other) = a.versions
         assertEquals(listOf("2015 Remaster", "24-bit / 96 kHz", "12 tracks · 43:45 · 2015"), listOf(main.name, main.format, main.facts))
         assertEquals(listOf("Metallic 'KO", "16-bit / 44.1 kHz", "1 track · 1976"), listOf(other.name, other.format, other.facts))
-        assertEquals(listOf("Tracks", "Credits", "About", "Versions", "Extra"), Contract.labels["album.tab"])
+        assertEquals(listOf("Tracks", "Discs", "Credits", "About", "Versions", "Extra"), Contract.labels["album.tab"])
         assertEquals(listOf("Version actions"), Contract.labels["album.version-more"])
     }
 

@@ -68,6 +68,10 @@ internal static partial class AlbumFiles
         return items;
     }
 
+    /// <summary>An album's folder as Extra reads it (a set's above its discs), or null where there's none.</summary>
+    public static string? HomeOf(Album al, IEnumerable<string> roots) =>
+        al.Service != null ? null : Home(TrackPaths(al.Id), roots.Select(Same).ToHashSet(StringComparer.Ordinal));
+
     /// <summary>The album's folder: the one its tracks are in, or above its disc folders; null where there's none to read.</summary>
     internal static string? Home(IReadOnlySet<string> tracks, IReadOnlySet<string> roots)
     {
