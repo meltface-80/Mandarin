@@ -38,13 +38,21 @@ class SettingsTest {
         assertNull(AccountDevices.passwordProblem("old", "longenough", "longenough"))
     }
 
-    @Test fun `the lists in the page's order, and Settings' address`() {
-        assertEquals(listOf("account", "folders", "streaming", "playback", "identify", "setup", "timemachine", "backup", "system"), SettingsLists.HOME.map { it.pane })
-        // No Wall Display and Shelf page (item 653).
-        assertEquals(listOf("Smart Picks", "Home Screen", "UI Settings", "Downloads", "Away from home"), SettingsLists.SETUP.map { it.title })
-        assertEquals("no Shelf page (item 622)", false, SettingsLists.SETUP.any { it.pane == "shelfset" })
-        assertEquals("no Share Card page (item 336)", false, SettingsLists.SETUP.any { it.pane == "sharecard" })
-        assertEquals("no API Keys page (item 494)", "Away from home", SettingsLists.SETUP.last().title)
+    @Test fun `the tiles in the owner's order, three to a row, and Settings' address`() {
+        // Item 670, the owner's render: the library's first, then how Mandarin looks, then the rest; Setup's pages among them.
+        assertEquals(listOf("Account", "Music Folders", "Services", "Audio Devices", "Library Scanner", "Export library", "Backup & restore", "Home Screen",
+            "UI Settings", "Smart Picks", "Audio Time Machine", "Pitchfork", "Downloads", "Away from home", "Updates"), SettingsLists.TILES.map { it.title })
+        assertEquals("five full rows of three", 0, SettingsLists.TILES.size % 3)
+        assertEquals("no Setup of its own", false, SettingsLists.TILES.any { it.pane == "setup" })
+        // What moved to Home's icons stays there (Listen later, History, Bookmarks, Qobuz, Tidal); no Shelf (items 622, 653).
+        for (gone in listOf("later", "history", "bookmarks", "qobuz", "tidal", "shelfset", "sharecard")) assertEquals(gone, false, SettingsLists.TILES.any { it.pane == gone })
+        assertEquals(setOf("export", "pitchfork"), SettingsLists.ACTIONS)
+        assertTrue(SettingsLists.TILES.map { it.pane }.containsAll(SettingsLists.ACTIONS))
+        // Three to a row on a phone either way up and on a tablet upright; five on a tablet on its side.
+        assertEquals(3, SettingsLists.columns(412, 915))
+        assertEquals(3, SettingsLists.columns(915, 412))
+        assertEquals(3, SettingsLists.columns(800, 1280))
+        assertEquals(5, SettingsLists.columns(1280, 800))
         assertEquals("settings/home", ShellRoute.settings())
         assertEquals("settings/metadata", ShellRoute.settings("metadata"))
     }

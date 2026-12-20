@@ -1,5 +1,6 @@
 package com.musicd.server.android
 
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -84,11 +85,14 @@ internal fun NavGraphBuilder.moreRoutes(nav: NavHostController, client: () -> Se
             onNav = { what -> navTap(nav, what) },
             onPage = { what, arg -> handOver(nav, what, arg) })
     }
-    // Settings (item 76): its list, Setup's, and every page of it.
+    // Settings (item 76): its tiles (item 670: the side menu's and Setup's with them), and every page of it.
     composable(ShellRoute.SETTINGS, arguments = listOf(navArgument(ShellRoute.PANE) { type = NavType.StringType; defaultValue = "home" })) { entry ->
+        val context = LocalContext.current
         SettingsScreen(entry.arguments?.getString(ShellRoute.PANE).orEmpty(), client,
             onBack = { nav.popBackStack() },
-            onOpen = { pane -> nav.navigate(ShellRoute.settings(pane)) }
+            onOpen = { pane -> nav.navigate(ShellRoute.settings(pane)) },
+            onAct = { what -> settingsTap(nav, what, context) },
+            onNav = { what -> navTap(nav, what) }
         )
     }
     // The Artists wall (item 130), the row's Artists; an artist's page over it.
@@ -142,9 +146,9 @@ internal fun toHome(nav: NavHostController) {
 }
 
 /**
- * The row along the foot: Menu opens the side menu over the screen showing (item 296); the rest close every screen over
- * Home (however deep: a wall, an album from it, an artist from that; item 63), then Home goes to its top, or the search
- * opens over it. The Library and Artists are Home's icons (items 656, 657), not the row's.
+ * The row along the foot: each closes every screen over Home (however deep: a wall, an album from it, an artist from
+ * that; item 63), then Home goes to its top, or Settings or the search opens over it (item 670: Settings in the side
+ * menu's place, one screen). The Library and Artists are Home's icons (items 656, 657), not the row's.
  */
 internal fun navTap(nav: NavHostController, what: String) {
     AppLog.line("ROW", "button $what")
@@ -152,7 +156,7 @@ internal fun navTap(nav: NavHostController, what: String) {
         "home" -> { toHome(nav); NativeShell.landHome() }
         // Opened over Home in one step (item 199): Home was drawn for a moment between the screen left and this one.
         "search" -> { SearchKept.reset(""); overHome(nav, ShellRoute.search("", NativeShell.zone)) }
-        "menu" -> NativeShell.menuOpen.value = true   // over the screen showing (item 296); an item chosen closes the screens over Home (menuTap)
+        "settings" -> overHome(nav, ShellRoute.settings())
     }
 }
 

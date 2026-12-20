@@ -26,10 +26,10 @@ import com.musicd.server.client.Contract
 
 /**
  * The touch layout's row along the foot of the screen, natively
- * (docs/specs/screens.json, nav; style.css, `.touch-nav`): Menu (item 296: the side menu over whichever screen is
- * showing, Now playing too; it was at Home's top left from item 210), Home and Search, each an equal share of the row
+ * (docs/specs/screens.json, nav; style.css, `.touch-nav`): Settings (item 670: one screen, in the side menu's place;
+ * the menu was the row's first from item 296), Home and Search, each an equal share of the row
  * (item 656: the Library and Artists are Home's icons now, item 657), the one the screen is on ([lit]: "home",
- * "search") in brass. Each tap is the page's own button's ([onTap], by name), so
+ * "search", "settings") in brass. Each tap is the page's own button's ([onTap], by name), so
  * there is one way to do each thing. Offline is said at the top of the
  * screen now (OfflineToast.kt, item 134), not in the row.
  */
@@ -38,7 +38,7 @@ internal fun TouchNav(lit: String, onTap: (String) -> Unit, modifier: Modifier =
     Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outline)
         Row(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            NavButton(R.drawable.tn_menu, Contract.label("nav.menu"), false, Modifier.weight(1f).parity("nav.menu", Contract.label("nav.menu")).clickable { onTap("menu") })
+            NavButton(R.drawable.mn_settings, Contract.label("nav.settings"), lit == "settings", Modifier.weight(1f).parity("nav.settings", Contract.label("nav.settings")).clickable { onTap("settings") })
             NavButton(R.drawable.tn_home, Contract.label("nav.home"), lit == "home", Modifier.weight(1f).parity("nav.home", Contract.label("nav.home")).clickable { onTap("home") })
             NavButton(R.drawable.tn_search, Contract.label("nav.search"), lit == "search", Modifier.weight(1f).parity("nav.search", Contract.label("nav.search")).clickable { onTap("search") })
         }

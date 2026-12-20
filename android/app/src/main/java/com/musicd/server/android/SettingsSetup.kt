@@ -52,6 +52,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import androidx.compose.ui.unit.em
 
 /*
  * Setup's small pages of Settings natively (the group T of old/plan-android-native.md, T2; bug list item 78),
@@ -268,5 +269,19 @@ internal fun BoxScope.InfoTip(text: String, modifier: Modifier) {
     Box(modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 88.dp).widthIn(max = minOf(400, (LocalConfiguration.current.screenWidthDp * 0.92f).toInt()).dp)
         .clip(box).background(paletteColor(Palette.BG_ELEV_2)).border(1.dp, paletteColor(Palette.BORDER), box).padding(horizontal = 18.dp, vertical = 12.dp)) {
         Text(text, color = paletteColor(Palette.TEXT), fontSize = 14.sp, lineHeight = 21.sp)
+    }
+}
+
+/**
+ * A page's head (.settings-pane-head): the brass disc, 40 round with its 20 glyph dark on it ([disc], its key and tap;
+ * [icon]), and the title in the serif, 8 apart, [below] under (18, the page having no line under it since item 101; the list's own head, 14).
+ */
+@Composable
+internal fun SettingsHead(disc: Modifier, icon: Int, title: String, heading: Modifier, below: Int = 18) {
+    Row(Modifier.fillMaxWidth().padding(bottom = below.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(disc.size(40.dp).background(paletteColor(Palette.ACCENT), CircleShape), contentAlignment = Alignment.Center) {
+            Icon(painterResource(icon), contentDescription = null, tint = paletteColor(Palette.ON_ACCENT), modifier = Modifier.size(20.dp))
+        }
+        Text(title, heading, color = paletteColor(Palette.TEXT), fontFamily = youngSerif, fontSize = 22.sp, lineHeight = 31.sp, letterSpacing = 0.01.em)
     }
 }
