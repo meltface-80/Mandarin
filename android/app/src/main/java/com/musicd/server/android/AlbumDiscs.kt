@@ -113,7 +113,7 @@ internal fun LazyListScope.albumDiscs(a: Album, offset: Long, open: Disc?, clien
 
 /** A disc's page's head: the disc's name for the album's, and "From {box} · disc 1 of 13" under it; the box's own as it is. */
 internal fun discHead(a: Album, open: Disc?): Album =
-    open?.let { d -> a.copy(album = a.album.copy(title = d.label, box = com.musicd.server.client.Box(a.album.title, d.n.toInt(), a.box.size))) } ?: a
+    open?.let { d -> a.copy(album = a.album.copy(title = d.label, baseTitle = null, box = com.musicd.server.client.Box(a.album.title, d.n.toInt(), a.box.size)), versionYear = null) } ?: a
 
 /**
  * A disc's page's review (as Rouen's box-sets.md §4.1): the album the disc is, found by its title and the box's artist,

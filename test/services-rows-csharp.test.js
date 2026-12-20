@@ -118,13 +118,24 @@ test("Qobuz's and Tidal's library rows, written by the C# server as the Node ser
     return v && typeof v.text === "string" ? Object.assign({}, v, { text: v.text.replace(/,"held":(true|false)/g, "") }) : v;
   };
   const step = (p, body) => named(p).replace(/offset=(\d+)/, (m, id) => "offset=<" + keyOf(id) + ">") + (body ? " " + JSON.stringify(body) : "");
+  /*
+   * An album page's dates (item 664), new since the recording: its original release, the album's own year to the day
+   * where it knows one (an album of one version), and no year in brackets; the rest held to the recording.
+   */
+  const datesApart = (c) => {
+    const a = c.j && c.j.album;
+    if (!a || !("original_date" in a)) return c.text;
+    assert.ok(String(a.original_date).startsWith(String(a.year)), "the original's date in its year: " + a.original_date + " " + a.year);
+    assert.equal(a.version_year, undefined, "one version: nothing in brackets");
+    return c.text.replace(/,"original_date":"[^"]*"/, "");
+  };
   // The same request of each: answered by C#, and the Node server's own the same, word for word.
   const same = async (p, body) => {
     const c = await call(B, p, body);
     assert.equal(c.by, "C#", p + ": answered by the C# server");
     const n = await theirs("same: " + step(p, body), p, body);
     assert.equal(c.status, n.status, p + ": " + c.text + " against " + n.text);
-    assert.equal(named(c.text), n.text, p);
+    assert.equal(named(p.startsWith("album?") ? datesApart(c) : c.text), n.text, p);
     return c;
   };
 
@@ -341,7 +352,7 @@ test("Qobuz's and Tidal's library rows, written by the C# server as the Node ser
       raw.prepare("INSERT INTO cache(ns, key, value, ts) VALUES('qobuz-kept', 'qobuz:q100', ?, ?)").run(was.value, was.ts);
       await stale();
     } });
-    assert.equal(named(c.text), n.text, "the same page");
+    assert.equal(named(datesApart(c)), n.text, "the same page");
     assert.equal(cacheRow("qobuz-kept", "qobuz:q100"), null);
     // A favourite on the service not kept here: kept as the page opens.
     qobuz.favourites.add("q100");
@@ -354,7 +365,7 @@ test("Qobuz's and Tidal's library rows, written by the C# server as the Node ser
       raw.prepare("DELETE FROM cache WHERE ns = 'qobuz-kept' AND key = 'qobuz:q100'").run();
       await stale();
     }, fix: (t) => sansSince(named(t)) });
-    assert.equal(sansSince(named(k.text)), kn.text, "the same page");
+    assert.equal(sansSince(named(datesApart(k))), kn.text, "the same page");
     // A purchase stays, whatever the favourite.
     qobuz.favourites.delete("q100");
     qobuz.purchases.add("q100");

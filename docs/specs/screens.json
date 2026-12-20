@@ -1248,7 +1248,7 @@
         "artist": { "kind": "action", "label": "{artist}", "each": true, "when": "the album names no composer" },
         "composer": { "kind": "action", "label": "{composer}", "each": true, "when": "the album names a composer: the composers' line in the artists' place, a tap opening their page" },
         "performers": { "kind": "shows", "when": "the album names a composer: who performs it, the conductor named as such, under the composers" },
-        "date": { "kind": "shows", "when": "its release date is known: on the facts line, centred under the cover (item 349)" },
+        "date": { "kind": "shows", "when": "its release date is known: the original release's, whichever version is shown, on the facts line, centred under the cover (items 349, 664)" },
         "facts": { "kind": "shows" },
         "names-note": { "kind": "shows", "when": "named from its folders" },
         "why-note": { "kind": "shows", "when": "a streamed album: why it is in the library" },

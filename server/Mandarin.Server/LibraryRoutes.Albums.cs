@@ -346,6 +346,7 @@ internal static partial class Library
         }).ToArray());
         var album = AlbumJson(s, al);
         album["year"] = al.Year;
+        AlbumDates(s, al, album);   // its original release, and this version's own year (item 664, AlbumDates.cs)
         album["genres"] = new JsonArray(al.Genres.Select(g => (JsonNode)g).ToArray());
         // Object.assign(library.json(al), { year, genres }, the service's): in that order.
         if (service != null) foreach (var k in service.Keys) album[k] = JsonNode.Parse(Tags.Js.Json(service[k])!);

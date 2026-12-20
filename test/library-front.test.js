@@ -108,6 +108,20 @@ const tagged = (r, len, what) => {
  * The Node server's ffmpeg arguments for a conversion, recorded as a template (the file in and out marked, as an
  * ffmpeg with soxr asks), played back as this machine's ffmpeg has it or not.
  */
+/*
+ * An album page's dates (item 664), new since the recording, held apart: its original release (the earliest year
+ * among its versions, to the day where one knows it) and its own year in brackets only where it differs.
+ */
+function datesApart(/** @type {any} */ cj) {
+  const a = cj && cj.album;
+  if (!a || !("original_date" in a)) return cj;
+  const { original_date: original, version_year: own, ...rest } = a;
+  assert.match(String(original), /^\d{4}(-\d{2}(-\d{2})?)?$/, "the original's date: " + original);
+  assert.ok(Number(String(original).slice(0, 4)) <= a.year, "no later than this version's year");
+  assert.equal(own, Number(String(original).slice(0, 4)) === a.year ? undefined : a.year, "its own year in brackets only where it isn't the original's");
+  return Object.assign({}, cj, { album: rest });
+}
+
 const argsFor = (tpl, input, out) => tpl.map(a => a === "<in>" ? input : a === "<out>" ? out : SOXR ? a : a.replace(/resampler=soxr:precision=\d+:/, ""));
 
 test("the library in C# answers as the Node server did", { skip, timeout: 180000 }, async () => {
@@ -138,7 +152,7 @@ test("the library in C# answers as the Node server did", { skip, timeout: 180000
       assert.equal(c.headers.get("x-mandarin-answered"), "C#", label + p + ": answered by C#");
       const want = await rec.want(label + step);
       assert.equal(c.status, want.status, label + p + ": the same status");
-      assert.deepStrictEqual(steady(cj), want.j, label + p + ": the same answer");
+      assert.deepStrictEqual(steady(datesApart(cj)), want.j, label + p + ": the same answer");
       return cj;
     };
     // Smart Picks' settings (item 550): the Node server's keys as it said them, but service_ready, which says now whether
@@ -443,7 +457,7 @@ test("the library in C# answers as the Node server did", { skip, timeout: 180000
       assert.equal(c.headers.get("x-mandarin-answered"), "C#", label + p + ": answered by C#");
       const want = await rec.want(label + p + " " + JSON.stringify(body).slice(0, 80));
       assert.equal(c.status, want.status, label + p + ": the same status");
-      assert.deepStrictEqual(steady(cj), want.j, label + p + ": the same answer");
+      assert.deepStrictEqual(steady(datesApart(cj)), want.j, label + p + ": the same answer");
       return cj;
     };
     await samePost("/api/download/albums", { ids: ids.concat([999999, String(ids[0]), null, 1.5, "x", true]) }, "the phone's albums: ");
