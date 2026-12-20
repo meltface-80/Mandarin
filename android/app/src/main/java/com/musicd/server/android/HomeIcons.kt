@@ -54,7 +54,7 @@ internal class HomeIcon(val id: String, val name: String, val covers: List<Strin
 
 /** What each of Home's icons opens: a row's grid by its id, and the screens of their own. */
 internal class HomeIconTaps(val onWall: (String, String) -> Unit, val onLibrary: () -> Unit, val onPicks: () -> Unit, val onBookmarks: () -> Unit,
-                            val onArtists: () -> Unit, val onGenres: () -> Unit, val onService: (String) -> Unit)
+                            val onArtists: () -> Unit, val onGenres: () -> Unit, val onService: (String) -> Unit, val onHistory: () -> Unit)
 
 /** The icons of the owner's rows that are on, in their order, each with its pictures as last read (HomeKept). */
 internal fun homeIcons(layout: List<HomeRow>, taps: HomeIconTaps): List<HomeIcon> {
@@ -78,7 +78,8 @@ internal fun homeIcons(layout: List<HomeRow>, taps: HomeIconTaps): List<HomeIcon
             else -> {
                 val kept = HomeKept.rows[row.id] ?: continue
                 if (HomeKept.hidesWhenEmpty(row.id) && kept.albums.isEmpty()) continue
-                val tap = if (row.id == "library") taps.onLibrary else ({ taps.onWall(row.id, "") })
+                // Recently played (item 671): Listening History, its search and sort, where its own grid was.
+                val tap = when (row.id) { "library" -> taps.onLibrary; "history" -> taps.onHistory; else -> ({ taps.onWall(row.id, "") }) }
                 out += HomeIcon(row.id, name, HomeIcons.covers(kept.albums.map { it.imageKey }), null, tap)
             }
         }

@@ -30,7 +30,7 @@ test("each icon opens its grid: the Library in its sort, the walls by their row,
   assert.match(body, /"picks" -> if \(HomeKept\.picks\.isNotEmpty\(\)\)[^\n]*taps\.onPicks\)/);
   assert.match(body, /"bookmarks" -> if \(BookmarksKept\.tiles\.isNotEmpty\(\)\)[^\n]*taps\.onBookmarks\)/);
   assert.match(body, /if \(HomeKept\.hidesWhenEmpty\(row\.id\) && kept\.albums\.isEmpty\(\)\) continue/);
-  assert.match(body, /val tap = if \(row\.id == "library"\) taps\.onLibrary else \(\{ taps\.onWall\(row\.id, ""\) \}\)/);
+  assert.match(body, /val tap = when \(row\.id\) \{ "library" -> taps\.onLibrary; "history" -> taps\.onHistory; else -> \(\{ taps\.onWall\(row\.id, ""\) \}\) \}/, "Recently played: Listening History (item 671)");
   assert.match(body, /HomeIcons\.covers\(kept\.albums\.map \{ it\.imageKey \}\)/, "its grid's first four");
   const shell = read("NativeShell.kt");
   assert.match(shell, /onArtists = \{ nav\.navigate\(ShellRoute\.artists\(args\.second\)\) \}/);
