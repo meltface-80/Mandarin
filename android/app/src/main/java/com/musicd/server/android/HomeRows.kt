@@ -9,7 +9,7 @@ import androidx.compose.runtime.setValue
 import com.musicd.server.client.AlbumSummary
 import com.musicd.server.client.ArtistsWall
 import com.musicd.server.client.Failure
-import com.musicd.server.client.GenreCard
+import com.musicd.server.client.ParentGenre
 import com.musicd.server.client.HomeIcons
 import com.musicd.server.client.HomeLayoutSync
 import com.musicd.server.client.HomeRow
@@ -70,7 +70,8 @@ internal object HomeKept {
     val artists = mutableStateListOf<String>()
     /** Home's Qobuz and Tidal icons' pictures (item 658): each account's four newest favourites, by service. */
     val serviceFavourites = mutableStateMapOf<String, List<String>>()
-    val genres = mutableStateListOf<GenreCard>()
+    /** The Genres screen's families (item 673), as the server last said them. */
+    val genres = mutableStateListOf<ParentGenre>()
     var genresNote by mutableStateOf<String?>(null)
     /** A row of the last visit's failed, worth asking again (item 157: Home asks again — [AskAgain] — rather than keep "Couldn’t load."). */
     var failed by mutableStateOf(false)
@@ -142,7 +143,7 @@ internal object HomeKept {
             scope.launch { plainRow("library", lib) { it.albums(0, 30, order).albums } }
             scope.launch { val got = withContext(Dispatchers.IO) { runCatching { lib.smartPicks().picks }.getOrNull() }; if (got != null && (got.isNotEmpty() || picks.isEmpty())) { picks.clear(); picks.addAll(got) } }
             // Read again when the other rows are (not only once an app's run, as they were): what the server says of them
-            // changes, its genres in English since it said them in French; the cards shown stay until the answer comes.
+            // changes, a family's count with the library; the tiles shown stay until the answer comes.
             if (!genresLoaded || !ttlFresh) scope.launch { genres(lib) }
             scope.launch { artistCovers(context, lib) }
             scope.launch { loadDownloads(context, client) }
@@ -242,7 +243,7 @@ internal object HomeKept {
 
     private suspend fun genres(lib: LibraryClient) {
         if (genres.isEmpty()) genresNote = "Loading…"
-        val r = withContext(Dispatchers.IO) { runCatching { lib.genreCards() } }
+        val r = withContext(Dispatchers.IO) { runCatching { lib.parentGenres() } }
         r.onSuccess { cards ->
             if (cards.isNotEmpty()) { genres.clear(); genres.addAll(cards); genresNote = null; genresLoaded = true }
             else if (genres.isEmpty()) genresNote = "No genres found."

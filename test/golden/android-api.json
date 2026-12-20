@@ -418,33 +418,23 @@
       "states": {}
     }
   },
-  "genres": {
-    "path": "/api/filters/genres",
+  "genre_parents": {
+    "path": "/api/filters/parents",
     "answer": {
-      "genres": [
+      "parents": [
         {
-          "title": "Jazz",
+          "key": "rock",
+          "title": "Rock",
+          "count": 1,
           "subtitle": "1 album"
         },
         {
-          "title": "Rock",
+          "key": "jazz",
+          "title": "Jazz",
+          "count": 1,
           "subtitle": "1 album"
         }
       ]
-    }
-  },
-  "genre_groups": {
-    "path": "/api/home/genre-groups",
-    "answer": {
-      "parent": null,
-      "pop": [],
-      "rockmetal": [
-        {
-          "title": "Rock",
-          "count": 1
-        }
-      ],
-      "flat": true
     }
   },
   "favourites": {
