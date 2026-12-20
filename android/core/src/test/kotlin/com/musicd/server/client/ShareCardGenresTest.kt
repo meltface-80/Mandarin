@@ -53,4 +53,17 @@ class ShareCardGenresTest {
         assertEquals("the switch's words, as the page's", listOf("The share card carries the genres", "The share card leaves the genres out"),
             listOf(SetupSettings.shareGenresSaid(true), SetupSettings.shareGenresSaid(false)))
     }
+
+    @Test fun `a streamed album the server doesn't know carries the album page's genres, while the switch is on (item 678)`() {
+        val known = JSONObject("""{"year":2014,"genres":[]}""")
+        val on = CardFields.parse(JSONObject(known.toString()).put("card", JSONObject().put("genres", true)))
+        assertEquals(listOf("Rock", "Psychedelic Rock"), on.orGenres(listOf("Rock", "", "Psychedelic Rock")).genres)
+        assertEquals("four at most", 4, on.orGenres(listOf("A", "B", "C", "D", "E")).genres.size)
+        val off = CardFields.parse(JSONObject(known.toString()).put("card", JSONObject().put("genres", false)))
+        assertEquals("the switch off: none", emptyList<String>(), off.orGenres(listOf("Rock")).genres)
+        assertEquals("no switch said: none", emptyList<String>(), CardFields.parse(known).orGenres(listOf("Rock")).genres)
+        assertEquals("nothing from the server: none", emptyList<String>(), CardFields.NONE.orGenres(listOf("Rock")).genres)
+        val named = CardFields.parse(JSONObject("""{"genres":["Jazz"],"card":{"genres":true}}"""))
+        assertEquals("the server's own kept", listOf("Jazz"), named.orGenres(listOf("Rock")).genres)
+    }
 }
