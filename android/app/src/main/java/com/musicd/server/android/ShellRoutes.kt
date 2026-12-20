@@ -55,7 +55,7 @@ internal fun NavGraphBuilder.moreRoutes(nav: NavHostController, client: () -> Se
         ServiceBrowserScreen(kept, (a?.getString(ShellRoute.ARTIST_ID).orEmpty() to a?.getString("name").orEmpty()).takeIf { it.first.isNotEmpty() }, a?.getString("q").orEmpty(), a?.getString("tab").orEmpty(),
             WallPrefs.parse(NativeShell.prefs), client, onClose = { nav.popBackStack() }, onAlbum = { offset -> nav.navigate(ShellRoute.album(offset, zone, "")) })
     }
-    // Listening History (item 552): the side menu's History; Back returns to the screen under it.
+    // Listening History (item 552): Home's Recently played (item 671); Back returns to Home.
     composable(ShellRoute.HISTORY, arguments = listOf(navArgument(ShellRoute.ZONE) { type = NavType.StringType; defaultValue = "" })) { entry ->
         HistoryScreen(WallPrefs.parse(NativeShell.prefs), entry.arguments?.getString(ShellRoute.ZONE).orEmpty(), client,
             onBack = { nav.popBackStack() },

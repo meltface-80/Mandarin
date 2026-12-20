@@ -64,7 +64,8 @@ private object HistoryKept {
 }
 
 /**
- * Listening History, natively (item 552; docs/specs/screens.json, history; the page's listen-history.js): Back and the
+ * Listening History, natively (item 552; docs/specs/screens.json, history; the page's listen-history.js), Home's Recently
+ * played since item 671, so headed: Back and the
  * heading, the search (title, artist, album; asked a quarter second after the last letter) and the sort, then every
  * entry with its cover, its title, its second line and when it was heard, ✕ taking it off (no asking, as the page);
  * tapped, it plays again in the room (the album, or the track alone); what's said when there's nothing; and at the foot
@@ -132,7 +133,7 @@ internal fun HistoryScreen(prefs: WallPrefs, zoneId: String, client: () -> Serve
     val dim = MaterialTheme.colorScheme.onSurfaceVariant
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = WALL_PADDING) {
-            item { WallHead("History", prefs.copy(layout = "list"), null) }
+            item { WallHead("Recently played", prefs.copy(layout = "list"), null) }
             // The search and the sort side by side (the page's .history-tools, 8 apart).
             item {
                 Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
