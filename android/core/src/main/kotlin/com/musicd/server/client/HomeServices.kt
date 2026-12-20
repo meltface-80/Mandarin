@@ -37,6 +37,12 @@ object HomeServices {
     /** Whether row [id] is a section's. */
     fun isSection(id: String): Boolean = id.startsWith(PREFIX)
 
+    /** A section's name on its Home icon and its wall: its service before its pill's name ("Qobuz Favourites", item 666), unless the name says it. */
+    fun iconName(s: HomeSection): String {
+        val service = ServiceBrowse.name(s.service)
+        return if (s.title.startsWith(service, ignoreCase = true)) s.title else "$service ${s.title}"
+    }
+
     /** The section row [r] is, whole (its service one of the two, its tab and title said), or none. */
     fun section(r: HomeRow): HomeSection? {
         if (!isSection(r.id)) return null

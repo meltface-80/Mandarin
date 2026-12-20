@@ -2,6 +2,7 @@ package com.musicd.server.android
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -62,7 +64,7 @@ internal fun homeIcons(layout: List<HomeRow>, taps: HomeIconTaps): List<HomeIcon
         // A Qobuz or Tidal section (item 568): its albums' covers, the album grid of them tapped.
         HomeServices.section(row)?.let { sec ->
             val albums = SectionsKept.albums[HomeServices.id(sec)].orEmpty()
-            out += HomeIcon(row.id, sec.title, HomeIcons.covers(albums.mapIndexed { i, a -> HomeServices.summary(a, i).imageKey }), null) { taps.onWall(row.id, "") }
+            out += HomeIcon(row.id, HomeServices.iconName(sec), HomeIcons.covers(albums.mapIndexed { i, a -> HomeServices.summary(a, i).imageKey }), null) { taps.onWall(row.id, "") }
             continue
         }
         val name = HomeRowsSettings.TITLES[row.id] ?: continue
@@ -100,16 +102,24 @@ internal fun HomeIconRow(icons: List<HomeIcon>, cols: Int, prefs: WallPrefs, cli
     }
 }
 
-/** An icon: its 2 × 2 (Bookmarks' MarkCovers) or its symbol on the sleeve's ground, its name under it. */
+/**
+ * An icon, a card (item 666): on the raised ground in a hairline frame, rounded, its 2 × 2 (Bookmarks' MarkCovers) or
+ * its symbol inset in it, then a hairline across and its name under that.
+ */
 @Composable
 private fun HomeIconView(icon: HomeIcon, prefs: WallPrefs, client: () -> ServerClient?, modifier: Modifier) {
-    Column(modifier.parity("home.icon", Contract.label("home.icon", 0, icon.name)).clickable(onClick = icon.onTap)) {
-        if (icon.symbol != null) {
-            Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(6.dp)).background(paletteColor(Palette.BG_ELEV_2)), contentAlignment = Alignment.Center) {
-                Icon(painterResource(icon.symbol), contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.parity("home.icon-symbol").fillMaxSize(0.42f))
-            }
-        } else MarkCovers(icon.covers, Modifier.parity("home.icon-art"), client, gap = 2.dp)
-        Text(icon.name, Modifier.parity("home.icon-name").padding(top = 8.dp), color = MaterialTheme.colorScheme.onSurface, fontSize = (13 * prefs.text).sp,
+    val card = RoundedCornerShape(12.dp)
+    Column(modifier.parity("home.icon", Contract.label("home.icon", 0, icon.name)).clip(card).background(paletteColor(Palette.BG_ELEV))
+        .border(1.dp, paletteColor(Palette.BORDER), card).clickable(onClick = icon.onTap)) {
+        Box(Modifier.fillMaxWidth().padding(10.dp)) {
+            if (icon.symbol != null) {
+                Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(6.dp)).background(paletteColor(Palette.BG_ELEV_2)), contentAlignment = Alignment.Center) {
+                    Icon(painterResource(icon.symbol), contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.parity("home.icon-symbol").fillMaxSize(0.42f))
+                }
+            } else MarkCovers(icon.covers, Modifier.parity("home.icon-art"), client, gap = 2.dp)
+        }
+        HorizontalDivider(color = paletteColor(Palette.BORDER))
+        Text(icon.name, Modifier.parity("home.icon-name").padding(horizontal = 12.dp, vertical = 10.dp), color = MaterialTheme.colorScheme.onSurface, fontSize = (13 * prefs.text).sp,
             lineHeight = (17 * prefs.text).sp, fontWeight = FontWeight.W600, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
