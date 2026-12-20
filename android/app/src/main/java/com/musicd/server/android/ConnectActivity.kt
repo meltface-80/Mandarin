@@ -145,6 +145,9 @@ class ConnectActivity : Activity() {
         status.text = message
     }
 
+    /** A server picked by hand (typed, or tapped in the list): the look still out only lists what it finds (item 667). */
+    private var picked = false
+
     private fun showTyped() {
         typed.visibility = View.VISIBLE
         typeIt.visibility = View.GONE
@@ -158,16 +161,21 @@ class ConnectActivity : Activity() {
             status.text = "This phone isn't on a Wi-Fi network. Join the Wi-Fi your Mandarin server is on, then Look again."
             return
         }
-        setBusy(true, "Looking for Mandarin on your Wi-Fi…")
+        // Only Look again waits for the look: Connect, with an address typed, goes at once (item 667).
+        again.isEnabled = false
+        status.text = "Looking for Mandarin on your Wi-Fi…"
+        picked = false
         val last = Store.lastPort(this)
         work.execute {
             val list = ServerLook.look(last) { f -> main.post { addFound(f) } }
             main.post {
                 if (isFinishing) return@post
+                again.isEnabled = true
+                if (picked) return@post
                 when (list.size) {
                     0 -> { setBusy(false, "Mandarin wasn't found on this Wi-Fi. Check this phone is on the same network as the server and " +
                         "Mandarin is running, then Look again, or type its address."); showTyped() }
-                    1 -> tryConnect(list[0].address)
+                    1 -> tryConnect(list[0].address, byHand = false)
                     else -> setBusy(false, "Found ${list.size} Mandarin servers. Pick yours.")
                 }
             }
@@ -194,14 +202,17 @@ class ConnectActivity : Activity() {
         tryConnect(address)
     }
 
-    private fun tryConnect(address: ServerAddress) {
+    private fun tryConnect(address: ServerAddress, byHand: Boolean = true) {
+        if (byHand) picked = true
         setBusy(true, "Connecting to $address…")
-        work.execute {
+        // On its own thread: the look may still be out on [work].
+        Thread {
             val result = runCatching { ServerClient(address, 4000).health() }
+            val id = if (result.isSuccess) ServerLook.idOf(address) else null
             main.post {
                 if (isFinishing) return@post
                 result.onSuccess { h ->
-                    Store.setServer(this, address)
+                    Store.chooseServer(this, address, id)
                     setBusy(false, "Connected — ${h.albums} albums.")
                     startActivity(Intent(this, MainActivity::class.java)
                         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -212,7 +223,7 @@ class ConnectActivity : Activity() {
                         "\n\nCheck that Mandarin is running and this phone is on the same network.")
                 }
             }
-        }
+        }.start()
     }
 
     private fun addFound(f: ServerLook.Found) {

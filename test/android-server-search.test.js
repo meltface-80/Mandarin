@@ -17,7 +17,7 @@ test("the connect screen looks by itself, and connects to the one it finds", () 
   const c = read("ConnectActivity.kt");
   assert.match(c, /setContentView\(scroll\)\s*lookAround\(\)/, "as it opens");
   assert.match(c, /val list = ServerLook\.look\(last\)/);
-  assert.match(c, /1 -> tryConnect\(list\[0\]\.address\)/);
+  assert.match(c, /1 -> tryConnect\(list\[0\]\.address, byHand = false\)/);
   assert.match(c, /text = "Type its address instead"/);
   assert.doesNotMatch(c, /portBox|label\("Port"\)/, "no port to type");
   assert.match(c, /ServerAddress\.parse\(hostBox\.text\.toString\(\), ""\)/, "a typed address's own port, else Mandarin's");
@@ -28,12 +28,12 @@ test("the broadcast is SlimProto's discovery, the answers checked, the /24 asked
   assert.match(l, /DatagramPacket\(q, q\.size, a, ServerSearch\.PORT\)/);
   assert.match(l, /ServerSearch\.parse\(p\.data, p\.length\)/);
   assert.match(l, /Finder\.find\(hosts\)/);
-  assert.match(l, /ServerSearch\.choose\(look\(lastPort\)\.map \{ it\.address to it\.id \}, id\)/);
+  assert.match(l, /ServerSearch\.moveTo\(was, id, look\(was\.port\)\.map \{ it\.address to it\.id \}\)/);
 });
 
 test("a server moved on the home network is found again by its id", () => {
   const r = read("ServerReach.kt");
   assert.match(r, /if \(!ok && mine == seq && rehome\(\)\) return@execute/);
   assert.match(r, /if \(Store\.isAway\(a\) \|\| Net\.localIpv4\(\)\.isEmpty\(\)\) return false/, "at home only");
-  assert.match(r, /Store\.setServer\(a, now\)\s*Store\.setServerId\(a, id\)/);
+  assert.match(r, /Store\.moveServer\(a, now\)/);
 });

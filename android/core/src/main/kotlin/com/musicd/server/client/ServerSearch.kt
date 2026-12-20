@@ -46,4 +46,14 @@ object ServerSearch {
         if (kept != null) return found.firstOrNull { it.second == kept }?.first
         return found.singleOrNull()?.first
     }
+
+    /**
+     * Where this phone's own server has moved to, if it has (item 667): only the one answering with the id kept, and only
+     * at an address other than [was]. With no id kept there is nothing to tell it by, so the phone stays where it is
+     * rather than follow whichever server answered; the phone's sign-in goes with the move (Store.moveServer).
+     */
+    fun moveTo(was: ServerAddress, kept: String?, found: List<Pair<ServerAddress, String?>>): ServerAddress? {
+        if (kept == null) return null
+        return found.firstOrNull { it.second == kept }?.first?.takeIf { it != was }
+    }
 }

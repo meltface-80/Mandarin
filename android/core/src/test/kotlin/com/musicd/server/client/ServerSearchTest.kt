@@ -35,4 +35,14 @@ class ServerSearchTest {
         assertEquals(a, ServerSearch.choose(listOf(a to "id-a"), null))
         assertNull("two, nothing to choose by", ServerSearch.choose(listOf(a to "id-a", b to "id-b"), null))
     }
+
+    @Test fun aMoveIsFollowedOnlyToTheServerWithTheIdKept() {
+        val was = ServerAddress("192.168.0.248", 3500)
+        val moved = ServerAddress("192.168.0.31", 3500)
+        val other = ServerAddress("192.168.0.40", 3500)
+        assertEquals(moved, ServerSearch.moveTo(was, "id-a", listOf(other to "id-b", moved to "id-a")))
+        assertNull("no id kept, nothing to tell it by", ServerSearch.moveTo(was, null, listOf(moved to "id-a")))
+        assertNull("another server alone", ServerSearch.moveTo(was, "id-a", listOf(other to "id-b")))
+        assertNull("still where it was", ServerSearch.moveTo(was, "id-a", listOf(was to "id-a")))
+    }
 }

@@ -42,9 +42,16 @@ internal object ServerLook {
         return out
     }
 
-    /** The phone's own server where its address has changed: the one of [id] found (else the only one, with no id yet). */
-    fun same(id: String?, lastPort: Int): ServerAddress? =
-        ServerSearch.choose(look(lastPort).map { it.address to it.id }, id)
+    /** The phone's own server where it has moved from [was]: only the one answering with the id kept ([id]), item 667. */
+    fun moved(was: ServerAddress, id: String?): ServerAddress? =
+        if (id == null) null else ServerSearch.moveTo(was, id, look(was.port).map { it.address to it.id })
+
+    /** The id the server at [address] answers /api/ping with, or null. Blocking. */
+    fun idOf(address: ServerAddress): String? = runCatching {
+        val c = URL(address.baseUrl + "/api/ping").openConnection() as HttpURLConnection
+        c.connectTimeout = 1500; c.readTimeout = 1500
+        try { if (c.responseCode == 200) ServerId.of(c.inputStream.bufferedReader().use { it.readText() }) else null } finally { c.disconnect() }
+    }.getOrNull()
 
     /** The question sent twice, to every broadcast address this phone has; the Mandarins that answered, by address. */
     private fun broadcast(ms: Long): List<Pair<ServerAddress, String>> {
@@ -89,11 +96,6 @@ internal object ServerLook {
     /** A server that answered, checked: it answers /api/health; its id from /api/ping. */
     private fun confirm(address: ServerAddress, name: String): Found? {
         if (runCatching { ServerClient(address, 1500).health() }.isFailure) return null
-        val id = runCatching {
-            val c = URL(address.baseUrl + "/api/ping").openConnection() as HttpURLConnection
-            c.connectTimeout = 1500; c.readTimeout = 1500
-            try { if (c.responseCode == 200) ServerId.of(c.inputStream.bufferedReader().use { it.readText() }) else null } finally { c.disconnect() }
-        }.getOrNull()
-        return Found(address, name, id)
+        return Found(address, name, idOf(address))
     }
 }
