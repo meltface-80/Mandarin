@@ -141,14 +141,13 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
             item("notices") { NoticeBanners(prefs.menu, client) { what, arg -> handOn(what, arg) } }
             // The greeting at the top; the side menu is the row's first along the foot (item 296: it was here from item 210).
             if (prefs.greeting) item("greeting") { Greeting() }
-            // The strip under the greeting (item 611, HomeTimeMachine.kt): Random Album and the Audio Time Machine's tiles in
-            // rows of three, today's album at the right edge; gone with all of them.
+            // The row under the greeting (items 611, 677; HomeToday.kt): Random Album and the Audio Time Machine's tiles in
+            // one Home tile's place, two to a row in three rows, then today's album as a Home tile; gone with all of them.
             val aotd = HomeKept.aotd.takeIf { prefs.aotd }
             val tmTiles = TimeMachineTiles.shown(TmKept.tiles)
             if (prefs.random || tmTiles.isNotEmpty() || aotd != null) item("today") {
                 Column {
-                    TimeMachineStrip(prefs, spin, prefs.random, tmTiles, tmBusy, ::randomAlbum, ::timeMachine,
-                        aotd?.let { a -> @Composable { AlbumTile(a, prefs, coverPx, client, badge = "★ Today", fourLines = true) { open(listOf(a), 0) } } })
+                    TodayRow(cols, prefs, spin, prefs.random, tmTiles, tmBusy, ::randomAlbum, ::timeMachine, aotd, coverPx, client) { aotd?.let { open(listOf(it), 0) } }
                     Spacer(Modifier.height(ROW_GAP))
                 }
             }

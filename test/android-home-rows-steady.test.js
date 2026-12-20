@@ -5,7 +5,7 @@
  * sideways onto a four-line tile, a row grew and pushed every row under it down, and back again. Every album tile on
  * Home now keeps room for four lines (AlbumTile's `fourLines`, an unseen, unspoken four lines behind its own; every card three since item 672), and the
  * rows, and the strip of Random Album and today's album, are one gap apart, closer than the 50 they were. Home's rows are
- * icons since item 657: today's album is its one album tile.
+ * icons since item 657, and today's album a card of an icon's size since item 677.
  */
 const test = require("node:test");
 const assert = require("node:assert");
@@ -32,11 +32,10 @@ test("an album tile can keep room for four lines of words, unseen and unspoken",
   assert.match(room[1], /maxLines = 2/);
 });
 
-test("today's album on Home keeps that room", () => {
+test("Home holds no album tile: today's album is a card a Home icon's size (item 677)", () => {
   const home = read("HomeScreen.kt");
-  const calls = [...home.matchAll(/\bAlbumTile\(([\s\S]*?)\) \{/g)].map(m => m[1]);
-  assert.equal(calls.length, 1, "today's album, in the strip; Home's rows are icons (item 657)");
-  for (const c of calls) assert.match(c, /fourLines = true/, "AlbumTile(" + c.trim() + " …)");
+  assert.doesNotMatch(home, /\bAlbumTile\(/, "Home's rows are icons (item 657); today's album its own card");
+  assert.match(read("HomeToday.kt"), /private fun TodayCard\(/);
 });
 
 test("Home's rows of icons and its strip are one gap apart", () => {
