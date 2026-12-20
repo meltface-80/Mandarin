@@ -4,8 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /*
- * Settings, typed (the group T of old/plan-android-native.md, T1; bug list item 76): the list and Setup's list
- * as the page has them, the server's version at the list's foot (settings.js's loadVersion), the devices signed in to the
+ * Settings, typed (the group T of old/plan-android-native.md, T1; bug list item 76): its tiles (item 670), the server's version at the list's foot (settings.js's loadVersion), the devices signed in to the
  * account (settings-account.js). The API keys' page went in item 494: Mandarin carries its own, and Last.fm's went.
  */
 
@@ -13,15 +12,25 @@ import org.json.JSONObject
 data class SettingsRow(val pane: String, val title: String)
 
 object SettingsLists {
-    /** The Settings list, in the page's order. */
-    val HOME = listOf(SettingsRow("account", "Account"), SettingsRow("folders", "Music Folders"), SettingsRow("streaming", "Services"),
-        SettingsRow("playback", "Audio Devices"), SettingsRow("identify", "Library Scanner"), SettingsRow("setup", "Setup"), SettingsRow("timemachine", "Audio Time Machine"),
-        SettingsRow("backup", "Backup & restore"), SettingsRow("system", "Updates"))
+    /**
+     * Settings' tiles, three to a row (item 670: the side menu and Settings made one screen, Setup's pages among the rest,
+     * no Setup of its own): the library's first, then how Mandarin looks, then the rest. Export library and Pitchfork
+     * ([ACTIONS]) aren't pages: a tap does them.
+     */
+    val TILES = listOf(SettingsRow("account", "Account"), SettingsRow("folders", "Music Folders"), SettingsRow("streaming", "Services"),
+        SettingsRow("playback", "Audio Devices"), SettingsRow("identify", "Library Scanner"), SettingsRow("export", "Export library"),
+        SettingsRow("backup", "Backup & restore"), SettingsRow("homescreen", "Home Screen"), SettingsRow("ui", "UI Settings"),
+        SettingsRow("smartpicks", "Smart Picks"), SettingsRow("timemachine", "Audio Time Machine"), SettingsRow("pitchfork", "Pitchfork"),
+        SettingsRow("downloads", "Downloads"), SettingsRow("away", "Away from home"), SettingsRow("system", "Updates"))
 
-    /** Setup's list, the app's Downloads before Away from home, as the page puts it in the app. */
-    val SETUP = listOf(SettingsRow("smartpicks", "Smart Picks"), SettingsRow("homescreen", "Home Screen"),
-        SettingsRow("ui", "UI Settings"),
-        SettingsRow("downloads", "Downloads"), SettingsRow("away", "Away from home"))
+    /** The tiles that do something rather than open a page of Settings. */
+    val ACTIONS = setOf("export", "pitchfork")
+
+    /** The tiles to a row: three, five on a tablet (its narrower side at least [TABLET_DP]) on its side. */
+    fun columns(widthDp: Int, heightDp: Int): Int = if (widthDp > heightDp && minOf(widthDp, heightDp) >= TABLET_DP) 5 else 3
+
+    /** A screen whose narrower side is this wide or more is a tablet's (Android's own line, sw600dp). */
+    const val TABLET_DP = 600
 
     const val REPO = "https://github.com/meltface-80/Mandarin"
 

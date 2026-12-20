@@ -12,7 +12,7 @@ const path = require("path");
 const contract = require("../docs/specs/screens.json");
 
 // The keys whose words the page sets in Young Serif, each on a Text of its own in the app.
-const SERIF = ["home.greeting", "library.title", "album-edit.heading", "settings.heading", "settings-setup.heading", "settings-account.heading",
+const SERIF = ["home.greeting", "library.title", "album-edit.heading", "settings.heading", "settings-account.heading",
   "pitchfork.title", "service-browser.title"];
 
 const APP_DIR = path.join(__dirname, "..", "android/app/src/main/java/com/musicd/server/android");

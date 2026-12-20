@@ -36,16 +36,16 @@ test("the row along the foot and Home are the app's own offline", () => {
   assert.ok(!files.some(f => /TouchNav\([^)]*offline/.test(read(f))), "no row says offline");
   assert.match(read("NativeShell.kt"), /OfflineToastOver\(\)/);
   assert.match(read("OfflineToast.kt"), /val kind = OfflineNow\.kind\.value[\s\S]*if \(kind == null\) return/);
-  // The side menu the row's first (item 296: it was at Home's top left from item 210), opened over the screen showing,
-  // not Home first; Now playing has the row too. No Shelf on it (item 653).
+  // Settings the row's first (item 670, in the side menu's place: item 296 put the menu there), opened over Home in
+  // one step; Now playing has the row too. No Shelf on it (item 653).
   assert.doesNotMatch(read("HomeScreen.kt"), /home\.menu/, "Home has no menu button of its own");
   const row = read("TouchNav.kt");
-  assert.ok(row.indexOf('parity("nav.menu"') > 0 && row.indexOf('parity("nav.menu"') < row.indexOf('parity("nav.home"'), "Menu the row's first, before Home");
-  assert.match(body(read("ShellRoutes.kt"), "internal fun navTap("), /"menu" -> NativeShell\.menuOpen\.value = true(?![^\n]*toHome)/, "the menu over the screen showing");
+  assert.ok(row.indexOf('parity("nav.settings"') > 0 && row.indexOf('parity("nav.settings"') < row.indexOf('parity("nav.home"'), "Settings the row's first, before Home");
+  assert.match(body(read("ShellRoutes.kt"), "internal fun navTap("), /"settings" -> overHome\(nav, ShellRoute\.settings\(\)\)/, "Settings over Home");
   assert.match(read("NowPlayingScreen.kt"), /TouchNav\("", onTap = onNav\)/, "Now playing's row");
   assert.match(read("NativeShell.kt"), /NowPlayingScreen\([\s\S]*?onNav = \{ what -> navTap\(nav, what\) \}/, "Now playing's row works as every screen's");
   assert.doesNotMatch(read("TouchNav.kt"), /NavShelf|tn_shelf/);
   assert.match(read("NativeShell.kt"), /startDestination = ShellRoute\.HOME/);
   const nav = read("ShellRoutes.kt");
-  for (const b of ["home", "menu", "search"]) assert.match(body(nav, "internal fun navTap("), new RegExp(`"${b}" ->`), b);   // the Library and Artists on Home since item 656
+  for (const b of ["home", "settings", "search"]) assert.match(body(nav, "internal fun navTap("), new RegExp(`"${b}" ->`), b);   // the Library and Artists on Home since item 656
 });

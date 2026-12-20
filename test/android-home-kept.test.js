@@ -20,33 +20,32 @@ test("nothing pops Home when it finds no screen over it", () => {
   }
 });
 
-test("the menu's items and the row's buttons go back to Home through the one step that keeps it", () => {
+test("Settings' Pitchfork and the row's buttons go back to Home through the one step that keeps it", () => {
   const routes = read("ShellRoutes.kt");
   const step = routes.slice(routes.indexOf("internal fun toHome("), routes.indexOf("\n}\n", routes.indexOf("internal fun toHome(")));
   assert.match(step, /if \(nav\.popBackStack\(ShellRoute\.HOME, false\) \|\| nav\.currentDestination\?\.route == ShellRoute\.HOME\) return/);
   assert.match(step, /nav\.navigate\(ShellRoute\.home\(/, "a stack without Home gets it back");
   assert.doesNotMatch(step, /nav\.popBackStack\(\)/);
-  // Since item 199 the menu's items and the row's Library, Artists and Search open their screen over Home in one
+  // Since item 199 the menu's items (Settings' since item 670) and the row's buttons open their screen over Home in one
   // navigation (overHome): Home got back if the stack lost it, then popUpTo(HOME), never inclusive, so Home stays
   // under the screen opened; nothing in either taps popBackStack, and nothing navigates past that one step.
   const over = routes.slice(routes.indexOf("internal fun overHome("), routes.indexOf("\n}\n", routes.indexOf("internal fun overHome(")));
   assert.match(over, /if \(runCatching \{ nav\.getBackStackEntry\(ShellRoute\.HOME\) \}\.isFailure\) toHome\(nav\)/, "a stack without Home gets it back first");
   assert.match(over, /nav\.navigate\(route\) \{ popUpTo\(ShellRoute\.HOME\) \}/);
   assert.doesNotMatch(over, /inclusive = true|popBackStack\(/, "Home is never popped");
-  const menu = read("MenuDrawer.kt");
-  const tap = menu.slice(menu.indexOf("internal fun menuTap("), menu.indexOf("\n}\n", menu.indexOf("internal fun menuTap(")));
+  const acts = read("SettingsActions.kt");
+  const tap = acts.slice(acts.indexOf("internal fun settingsTap("), acts.indexOf("\n}\n", acts.indexOf("internal fun settingsTap(")));
   // No Shelf since item 653.
   assert.doesNotMatch(tap, /openShelf|"shelf"/);
-  for (const item of ["later", "pitchfork", "qobuz", "tidal", "settings"])
-    assert.match(tap, new RegExp('"' + item + '"[^\\n]*-> overHome\\(nav, '), item);
-  assert.doesNotMatch(tap, /popBackStack\(|nav\.navigate\(/, "every item goes through overHome");
+  assert.match(tap, /if \(what == "pitchfork"\) overHome\(nav, ShellRoute\.pitchfork\(/);
+  assert.doesNotMatch(tap, /popBackStack\(|nav\.navigate\(/, "Pitchfork goes through overHome");
   const row = routes.slice(routes.indexOf("internal fun navTap("), routes.indexOf("\n}\n", routes.indexOf("internal fun navTap(")));
   assert.match(row, /"home" -> \{ toHome\(nav\); NativeShell\.landHome\(\) \}/);
   assert.doesNotMatch(row, /"library"|"artists"/, "the Library and Artists are Home's icons, not the row's (item 656)");
   assert.match(row, /"search" -> \{ SearchKept\.reset\(""\); overHome\(nav, ShellRoute\.search\(/);
   assert.doesNotMatch(row, /"shelf"/, "no Shelf on the row (item 653)");
-  // The row's Menu opens the side menu over the screen showing (item 296: it is on every screen now, Now playing
-  // too); the item chosen then goes back to Home in the one step above (menuTap).
-  assert.match(row, /"menu" -> NativeShell\.menuOpen\.value = true(?![^\n]*toHome)/);
+  // The row's Settings opens over Home in the one step (item 670: in the side menu's place, one screen).
+  assert.match(row, /"settings" -> overHome\(nav, ShellRoute\.settings\(\)\)/);
+  assert.doesNotMatch(row, /"menu"|menuOpen/, "no side menu");
   assert.doesNotMatch(row, /popBackStack\(|nav\.navigate\(/);
 });

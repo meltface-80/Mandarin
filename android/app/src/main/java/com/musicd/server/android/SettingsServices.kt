@@ -59,6 +59,10 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.text.DateFormat
 import java.util.Date
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
+import com.musicd.server.client.SettingsRow
 
 /*
  * Settings → Services natively (the group T of old/plan-android-native.md, T4; bug list item 87), as the page's
@@ -307,3 +311,12 @@ private fun FieldBox(empty: Boolean, hint: String, inner: @Composable () -> Unit
 }
 
 private fun open(context: android.content.Context, url: String) { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
+
+/** A service's row (#settings-overlay .settings-nav-item): 13 and 12 in, its 22 brass icon, 14 on, its name in 15/500. */
+@Composable
+private fun SettingsNavRow(row: SettingsRow, modifier: Modifier) {
+    Row(modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Icon(painterResource(R.drawable.st_services), contentDescription = null, tint = paletteColor(Palette.ACCENT), modifier = Modifier.size(22.dp))
+        Text(row.title, Modifier.weight(1f), color = paletteColor(Palette.TEXT), fontSize = 15.sp, lineHeight = 18.75.sp, fontWeight = FontWeight.W500, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
