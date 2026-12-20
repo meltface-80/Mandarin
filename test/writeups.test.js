@@ -82,8 +82,8 @@ test("a record's write-up: the same from either server", { skip: !haveFfmpeg() &
       album: { description: ALBUM_TEXT, description_source: "Wikipedia", description_url: wikiAlbumUrl, year: "1997", label: null,
         url: pfUrl, source: "Pitchfork", score: 8.4, isBestNewMusic: true },
       artist: { name: "Artist A (band)", description: ARTIST_TEXT, url: wikiArtistUrl, source: "Wikipedia" },
-      // Its genres, and whether the share card carries them: on until switched off (items 566, 584).
-      genres: ["Rock"], card: { genres: true }
+      // Its genres, and whether the share card carries them and the review: on until switched off (items 566, 584, 663).
+      genres: ["Rock"], card: { genres: true, review: true }
     };
     let x = await ask("album/extras?title=Album%20One&artist=Artist%20A");
     assert.deepStrictEqual(x.body, expected);

@@ -116,7 +116,7 @@ public sealed class NothingBehindTests
             Assert.Matches("database is locked", body.Str("error"));
             s.Server.Exec("ROLLBACK");
             held = false;
-            Same(await Answer(s.Api("settings/share-card", new { genres = true })), 200, """{"ok":true,"genres":true}""");
+            Same(await Answer(s.Api("settings/share-card", new { genres = true })), 200, """{"ok":true,"genres":true,"review":true}""");
         }
         finally { if (held) s.Server.Exec("ROLLBACK"); }
     }

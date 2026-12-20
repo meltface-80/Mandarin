@@ -6,7 +6,7 @@ import org.json.JSONObject
  * The share card, typed (the group B of old/plan-android-native.md, B4; bug list item 75): what the card says (from
  * /api/album/extras, as share-card.js's cardFields reads it), and the card's layout, measured as sharecard.js measures
  * it before it draws: the height is a result of the words, so everything is wrapped first. The links and the acts
- * suggested under it went with item 336; the card always carries its review.
+ * suggested under it went with item 336; the card carries its review unless UI Settings switches it off (item 663).
  */
 
 /** What the card shows: the release (raw), the review and whose words they are, Pitchfork's score and flag, the genres (item 566). */
@@ -22,10 +22,13 @@ data class CardFields(val releaseRaw: String, val reviewText: String, val review
     companion object {
         val NONE = CardFields("", "", "", null, false)
 
-        /** From an extras answer (none: the card with title and artist only); the review always, where there is one (item 336). */
+        /**
+         * From an extras answer (none: the card with title and artist only); the review where there is one (item 336),
+         * unless UI Settings' switch has it off (item 663, `card.review`; a server that doesn't say: on).
+         */
         fun parse(j: JSONObject?): CardFields {
             if (j == null) return NONE
-            val a = j.optJSONObject("album")
+            val a = j.optJSONObject("album")?.let { if (j.optJSONObject("card")?.optBoolean("review", true) == false) JSONObject(it.toString()).put("description", "") else it }
             val release = text(j, "year") ?: a?.let { text(it, "year") }.orEmpty()
             val score = a?.takeIf { it.has("score") && !it.isNull("score") }?.optDouble("score")?.takeIf { !it.isNaN() }
             val review = a?.let { text(it, "description") }?.let(ShareCard::trimReview).orEmpty()

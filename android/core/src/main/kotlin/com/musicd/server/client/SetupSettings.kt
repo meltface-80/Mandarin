@@ -34,9 +34,12 @@ object SetupSettings {
         "text" -> num(prefs.text); "title" -> num(prefs.title); "menu" -> num(prefs.menu); "layout" -> prefs.layout; else -> num(prefs.tile)
     }
 
-    /** What Smart Picks' switch says once saved. */
     /** The share card's genres switched (item 566; the page's share-card-prefs.js says the same). */
     fun shareGenresSaid(on: Boolean): String = if (on) "The share card carries the genres" else "The share card leaves the genres out"
+
+    /** The share card's review switched (item 663). */
+    fun shareReviewSaid(on: Boolean): String = if (on) "The share card carries the review" else "The share card leaves the review out"
+    /** What Smart Picks' switch says once saved. */
     fun picksSaid(on: Boolean): String = if (on) "Smart Picks on — the first set builds at the scheduled hour" else "Smart Picks off — nothing runs in the background"
     fun hourSaid(hour: Int): String = "Smart Picks will build at " + (if (hour < 10) "0$hour" else "$hour") + ":00"
     /** Where each day's picks go (item 550): Ask, Library, Listen later; and what is said once one is saved (the page's). */

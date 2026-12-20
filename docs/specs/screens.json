@@ -763,6 +763,7 @@
         "tile": { "kind": "action", "label": "Tile size" },
         "note": { "kind": "shows" },
         "share-genres": { "kind": "action", "label": "Genres on the share card" },
+        "share-review": { "kind": "action", "label": "Review on the share card" },
         "share-note": { "kind": "shows" }
       }
     },
