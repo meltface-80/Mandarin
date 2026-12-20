@@ -194,7 +194,8 @@ internal fun AlbumTabRow(tab: String, versions: Int, scroll: ScrollState, extra:
     val faint = paletteColor(Palette.TEXT_FAINT)
     val brass = MaterialTheme.colorScheme.primary
     Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 44.dp).horizontalScroll(scroll), horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally)) {
+        // The page's whole width (item 665): Tracks to Extra in a row on a phone, sideways only past that (Versions too).
+        Row(Modifier.fillMaxWidth().horizontalScroll(scroll), horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally)) {
             ALBUM_TABS.forEachIndexed { i, t ->
                 if (t == "versions" && versions < 2 || t == "extra" && !extra || t == "discs" && !discs) return@forEachIndexed
                 val on = t == tab
