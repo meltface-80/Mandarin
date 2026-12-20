@@ -157,6 +157,8 @@ private fun Shell(client: () -> ServerClient?) {
                 onBookmarks = { nav.navigate(ShellRoute.bookmarks(args.second)) },
                 onArtists = { nav.navigate(ShellRoute.artists(args.second)) },
                 onGenres = { nav.navigate(ShellRoute.genres(args.second)) },
+                // Qobuz's or Tidal's icon (item 658): its browser, on the account's favourites.
+                onService = { s -> nav.navigate(ShellRoute.serviceBrowser(s, args.second, tab = com.musicd.server.client.ServiceBrowse.FAVOURITES.id)) },
                 onNowPlaying = { id -> nav.navigate(ShellRoute.nowPlaying(id)) { launchSingleTop = true } },
                 onRoom = NativeShell::roomChosen,
                 onNav = NativeShell::homeNav,

@@ -82,7 +82,7 @@ object HomeServices {
     fun addBody(service: String, tab: ServiceTab): JSONObject = JSONObject().put("service", service).put("tab", tab.id).put("title", tab.label.trim())
 
     /** The section's tab, as its browser asks for it. */
-    fun tab(s: HomeSection): ServiceTab = ServiceTab(s.tab, s.title, if (s.tab == "new-releases") "new-releases" else "featured")
+    fun tab(s: HomeSection): ServiceTab = ServiceTab(s.tab, s.title, ServiceBrowse.kindOf(s.tab))
 
     /** Where a section's albums are read: the browser's own list. */
     fun path(s: HomeSection): String = ServiceBrowse.tabPath(s.service, tab(s))

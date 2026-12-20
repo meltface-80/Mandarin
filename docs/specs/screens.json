@@ -298,7 +298,7 @@
       }
     },
     "home": {
-      "page": "Home: the greeting, the strip under it (Random Album, the Audio Time Machine's tiles, Album of the day), then the owner's rows as icons (item 657) in Settings → Home Screen's order read left to right, two to a row on a phone held upright, three on a tablet upright, five on its side: each its grid's first four albums 2 × 2 (the Library's in its sort, Artists' their pictures, Bookmarks' each one's first, Smart Picks' today's, a Qobuz or Tidal section's added from its browser, item 568), the genres a symbol, its name under it; tapped, its grid opens; in the Android app, Downloaded albums and Music on device too; the mini player and the row along the foot are their own screens; a phone held upright",
+      "page": "Home: the greeting, the strip under it (Random Album, the Audio Time Machine's tiles, Album of the day), then the owner's rows as icons (item 657) in Settings → Home Screen's order read left to right, two to a row on a phone held upright, three on a tablet upright, five on its side: each its grid's first four albums 2 × 2 (the Library's in its sort, Artists' their pictures, Bookmarks' each one's first, Smart Picks' today's, Qobuz's and Tidal's the account's newest favourites while signed in, opening its browser on Favourites, item 658, a Qobuz or Tidal section's added from its browser, item 568), the genres a symbol, its name under it; tapped, its grid opens; in the Android app, Downloaded albums and Music on device too; the mini player and the row along the foot are their own screens; a phone held upright",
       "native": ["android/app/src/main/java/com/musicd/server/android/HomeScreen.kt", "android/app/src/main/java/com/musicd/server/android/HomeRows.kt", "android/app/src/main/java/com/musicd/server/android/HomeTiles.kt", "android/app/src/main/java/com/musicd/server/android/HomeTimeMachine.kt", "android/app/src/main/java/com/musicd/server/android/AlbumTile.kt", "android/app/src/main/java/com/musicd/server/android/NoticeBanners.kt", "android/app/src/main/java/com/musicd/server/android/HomeBookmarks.kt", "android/app/src/main/java/com/musicd/server/android/HomeServices.kt", "android/app/src/main/java/com/musicd/server/android/HomeIcons.kt"],
       "preview": false,
       "items": {
@@ -315,7 +315,7 @@
         "tm-icon": { "kind": "shows", "each": true, "when": "an Audio Time Machine tile switched on" },
         "tm-name": { "kind": "shows", "each": true, "when": "an Audio Time Machine tile switched on" },
         "tm-count": { "kind": "shows", "each": true, "when": "On This Day, Turning or A Year Ago with albums to choose from today: how many" },
-        "icon": { "kind": "action", "label": "{row}", "each": true, "when": "a row switched on in Settings → Home Screen with something to show (Not played in 6 months, Listen later, Favourites, Recently played, Smart Picks, Bookmarks and Music on device only while they have; Downloaded albums while anything is on the phone; Random albums, the Library, Artists and Genres always): it opens its grid" },
+        "icon": { "kind": "action", "label": "{row}", "each": true, "when": "a row switched on in Settings → Home Screen with something to show (Not played in 6 months, Listen later, Favourites, Recently played, Smart Picks, Bookmarks and Music on device only while they have; Downloaded albums while anything is on the phone; Qobuz and Tidal while signed in (item 658); Random albums, the Library, Artists and Genres always): it opens its grid" },
         "icon-art": { "kind": "shows", "each": true, "when": "an icon of albums or artists: the first four of its grid, 2 × 2" },
         "icon-symbol": { "kind": "shows", "when": "Genres is on: its symbol, a label tag, in place of covers" },
         "icon-name": { "kind": "shows", "each": true },
@@ -562,7 +562,7 @@
       }
     },
     "service-browser": {
-      "page": "the Qobuz or Tidal browser (the side menu's Qobuz or Tidal, signed in): over the whole screen, its title and ✕, the search field and the tabs (New Releases, then the service's own lists) pinned at its head, the line saying what is shown, the albums as the wall's tiles with the service's mark at each cover's top right and its favourite (+ or ✓) at the bottom right (item 565); a search's artists as a strip of round pictures above its albums, and Load more; a section pill held offers Add to Home above it (item 568)",
+      "page": "the Qobuz or Tidal browser (the side menu's Qobuz or Tidal, signed in; Home's Qobuz or Tidal icon opens it on Favourites, item 658): over the whole screen, its title and ✕, the search field and the tabs (New Releases, Favourites: the account's favourite albums newest first, item 658; then the service's own lists) pinned at its head, the line saying what is shown, the albums as the wall's tiles with the service's mark at each cover's top right and its favourite (+ or ✓) at the bottom right (item 565); a search's artists as a strip of round pictures above its albums, and Load more; a section pill held offers Add to Home above it (item 568)",
       "native": ["android/app/src/main/java/com/musicd/server/android/ServiceBrowserScreen.kt", "android/app/src/main/java/com/musicd/server/android/SearchRows.kt", "android/app/src/main/java/com/musicd/server/android/HomeAddPop.kt"],
       "preview": false,
       "items": {

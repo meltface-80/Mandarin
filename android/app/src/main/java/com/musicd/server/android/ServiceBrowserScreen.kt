@@ -111,18 +111,18 @@ internal object ServiceBrowsers {
 /**
  * The Qobuz or Tidal browser natively (the group B of old/plan-android-native.md, B2; bug list item 73), drawn as the
  * page's (docs/specs/screens.json, service-browser and service-artist; service-browser*.js; style.css .qobuz-*): over the
- * whole screen, its title and ✕, the search field (450 ms after the last key, or Enter) and the tabs (New Releases, then
+ * whole screen, its title and ✕, the search field (450 ms after the last key, or Enter) and the tabs (New Releases, Favourites, then
  * Qobuz's lists or the ones Tidal says) pinned at its head, the line saying what is shown, the albums as tiles with the
  * service's favourite (+ or ✓) on each cover; a search's artists as a strip above its albums; an artist's ‹ Back, their
  * picture, name and biography, their albums with Load more. A tile opens the album's own page natively (the server makes
  * its library rows first, [onAlbum] with its offset); its favourite is read again when the browser comes back.
  * [kept] holds what it shows; [startArtist] an artist to open straight away (the search's), [startSearch] words to search
- * for straight away (Pitchfork's Find on Qobuz). A pill held offers Add to Home above it (item 568, HomeAddPop.kt), the
+ * for straight away (Pitchfork's Find on Qobuz), [startTab] a tab to open on (Home's icons: Favourites, item 658). A pill held offers Add to Home above it (item 568, HomeAddPop.kt), the
  * section then a row of Home's.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun ServiceBrowserScreen(kept: ServiceKept, startArtist: Pair<String, String>?, startSearch: String, prefs: WallPrefs, client: () -> ServerClient?, onClose: () -> Unit, onAlbum: (Long) -> Unit) {
+internal fun ServiceBrowserScreen(kept: ServiceKept, startArtist: Pair<String, String>?, startSearch: String, startTab: String, prefs: WallPrefs, client: () -> ServerClient?, onClose: () -> Unit, onAlbum: (Long) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
@@ -207,6 +207,8 @@ internal fun ServiceBrowserScreen(kept: ServiceKept, startArtist: Pair<String, S
     LaunchedEffect(Unit) {
         if (!kept.started) {
             kept.started = true
+            // Home's Qobuz or Tidal icon: opened on the account's favourites (item 658).
+            if (kept.tabs.any { it.id == startTab }) kept.tab = startTab
             showTab(kept.tab)
             if (startSearch.isNotBlank()) kept.field = startSearch
             startArtist?.let { (id, name) -> if (id.isNotEmpty()) showArtist(id, name) }
