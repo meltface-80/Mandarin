@@ -269,6 +269,9 @@ class ServerClient(
     fun bookletPageUrl(offset: Long, bookletId: String, page: Int, width: Int): String =
         address.baseUrl + "/api/booklet/page?offset=$offset&id=" + enc(bookletId) + "&page=$page&w=$width"
 
+    /** The URL of one of this server's paths (an album's Extra file, item 662). */
+    fun url(path: String): String = address.baseUrl + path
+
     fun imageUrl(imageKey: String, size: Int): String =
         address.baseUrl + "/api/image/" + enc(imageKey) + "?size=" + size
 

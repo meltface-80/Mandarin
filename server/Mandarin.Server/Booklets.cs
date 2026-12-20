@@ -3,12 +3,9 @@
 // book button (BookletRoutes.cs). Drawn here because the Android app's page
 // can't show a PDF itself; a phone fetches only the pages it shows.
 //
-// Where a booklet is looked for: the album's folder, the folder of each of its
-// tracks, the folder above a disc's ("CD 1", "Disc 2"), and the folders one
-// level inside any of those that hold no music ("Scans", "Booklet", "Artwork").
-// A folder with music in it is another album's, so a single loose in an
-// artist's folder never shows the booklets of the artist's albums; nor is a
-// music folder itself looked through. Twenty at most.
+// Where a booklet is looked for: as for every file of the album's Extra
+// (AlbumFiles.cs, item 662), its folder and every folder inside it that is no
+// other album's, a set's folder above its discs. Twenty at most.
 //
 // Drawn with poppler (pdfinfo for the page count, pdftoppm for a page), as
 // covers are drawn with ffmpeg: two at a time, in the background's place
@@ -18,7 +15,6 @@
 // five minutes, so a server given it later needn't be restarted.
 using System.Collections.Concurrent;
 using System.Globalization;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -34,15 +30,8 @@ internal static partial class Booklets
     // A booklet's pages, at most (item 645): the album page makes a picture for each, so a PDF that says it has a
     // hundred thousand (a catalogue, a broken count) shows its first five hundred.
     private const int MostPages = 500;
-    // Past this many folders inside one, it's no album's folder: not looked through.
-    private const int MostFolders = 50;
     private const long KeepBytes = 512L << 20, PruneTo = 384L << 20;
     private static long prunedAt;
-    private static readonly HashSet<string> Music = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ".flac", ".mp3", ".m4a", ".m4b", ".mp4", ".aac", ".alac", ".wav", ".aif", ".aiff", ".aifc",
-        ".ogg", ".oga", ".opus", ".wma", ".dsf", ".dff", ".wv", ".ape", ".mpc",
-    };
     private static readonly SemaphoreSlim Drawing = new(2);
     private static readonly ConcurrentDictionary<string, Task<string?>> Inflight = new();
     // A PDF's page count, by its path, size and time: asked once.
@@ -51,8 +40,6 @@ internal static partial class Booklets
 
     public static void Init(string dataDir) => dir = System.IO.Path.Combine(dataDir, "booklets");
 
-    [GeneratedRegex(@"^(cd|disc|disk)\s*[-_.]?\s*\d+$", RegexOptions.IgnoreCase)]
-    private static partial Regex DiscFolder();
     [GeneratedRegex(@"^Pages:\s+(\d+)\s*$", RegexOptions.Multiline)]
     private static partial Regex PagesLine();
 
@@ -101,83 +88,15 @@ internal static partial class Booklets
     /* Whether pages can be drawn here at all. */
     public static bool Ready => Tools != null;
 
-    /* An album's booklets, looked for afresh (a folder's PDFs can come and go between scans); `roots`: the music folders. */
+    /* An album's booklets: the PDFs of its Extra (AlbumFiles.cs, item 662), so the book button and Extra list the same. */
     public static async Task<List<Booklet>> Of(Album al, IEnumerable<string> roots)
     {
         if (!Ready || al.Service != null) return [];
-        var places = new List<string>();
-        using (var c = Db.Open())
-        {
-            using (var a = c.CreateCommand())
-            {
-                a.CommandText = "SELECT dir FROM albums WHERE id = $id";
-                a.Parameters.AddWithValue("$id", al.Id);
-                if (a.ExecuteScalar() is string d && d.Length > 0) places.Add(d);
-            }
-            using var t = c.CreateCommand();
-            t.CommandText = "SELECT DISTINCT path FROM tracks WHERE album_id = $id";
-            t.Parameters.AddWithValue("$id", al.Id);
-            using var r = t.ExecuteReader();
-            while (r.Read())
-            {
-                if (r.IsDBNull(0) || System.IO.Path.GetDirectoryName(r.GetString(0)) is not { Length: > 0 } folder) continue;
-                places.Add(folder);
-                // A disc's folder: its booklet is usually beside the discs.
-                if (DiscFolder().IsMatch(System.IO.Path.GetFileName(folder)) && System.IO.Path.GetDirectoryName(folder) is { Length: > 0 } up) places.Add(up);
-            }
-        }
-        var music = roots.Select(Same).ToHashSet(StringComparer.Ordinal);
-        var pdfs = new SortedSet<string>(StringComparer.Ordinal);
-        foreach (var place in places.Select(Same).Distinct(StringComparer.Ordinal))
-        {
-            if (music.Contains(place)) continue;
-            Pdfs(place, pdfs, false);
-            try
-            {
-                var subs = Directory.EnumerateDirectories(place).Take(MostFolders + 1).ToList();
-                if (subs.Count <= MostFolders) foreach (var sub in subs) Pdfs(sub, pdfs, true);
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* gone, or not ours to read */ }
-        }
-        var found = new List<Booklet>();
-        foreach (var path in pdfs.OrderBy(p => p, StringComparer.OrdinalIgnoreCase).Take(Most))
-        {
-            FileInfo f;
-            try { f = new FileInfo(path); if (!f.Exists) continue; }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { continue; }
-            var pages = await PageCount(f);
-            if (pages < 1) continue;
-            found.Add(new Booklet(IdOf(f), System.IO.Path.GetFileNameWithoutExtension(path), path, pages));
-        }
-        return found;
+        return [.. (await AlbumFiles.Of(al, roots)).Where(f => f.Kind == "pdf").Take(Most).Select(f => new Booklet(f.Id, f.Name, f.Path, f.Pages))];
     }
 
-    /* A folder's PDFs; `notMusic`: none at all if it holds music (another album's folder). */
-    private static void Pdfs(string folder, ISet<string> into, bool notMusic)
-    {
-        try
-        {
-            var found = new List<string>();
-            foreach (var f in Directory.EnumerateFiles(folder))
-            {
-                if (notMusic && Music.Contains(System.IO.Path.GetExtension(f))) return;
-                if (f.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) && !System.IO.Path.GetFileName(f).StartsWith("._", StringComparison.Ordinal)) found.Add(f);
-            }
-            foreach (var f in found) into.Add(f);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* gone, or not ours to read */ }
-    }
-
-    /* A folder's path as one, however it was written. */
-    private static string Same(string folder)
-    {
-        try { return System.IO.Path.TrimEndingDirectorySeparator(System.IO.Path.GetFullPath(folder)); }
-        catch (Exception e) when (e is ArgumentException or NotSupportedException or PathTooLongException) { return folder; }
-    }
-
-    /* A booklet's id: its path, size and time, so a changed file has a new one (and a new address). */
-    private static string IdOf(FileInfo f) =>
-        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{f.FullName}\n{f.Length}\n{f.LastWriteTimeUtc.Ticks}")))[..16];
+    /* A PDF's pages as poppler counts them (at most 500); 0 where it can't be read, or there's no poppler here. */
+    public static int Pages(FileInfo f) => Ready ? PageCount(f).GetAwaiter().GetResult() : 0;
 
     private static async Task<int> PageCount(FileInfo f)
     {

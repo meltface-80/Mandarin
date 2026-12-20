@@ -60,6 +60,7 @@ import com.musicd.server.client.catalogueVersions
 import com.musicd.server.client.AlbumExtras
 import com.musicd.server.client.ArtistAct
 import com.musicd.server.client.Booklet
+import com.musicd.server.client.Extra
 import com.musicd.server.client.Contract
 import com.musicd.server.client.Failure
 import com.musicd.server.client.LibraryClient
@@ -115,7 +116,10 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
     var extras by remember(offset) { mutableStateOf<AlbumExtras?>(null) }
     var more by remember(offset) { mutableStateOf<AlbumMore?>(null) }
     var credits by remember(offset) { mutableStateOf<AlbumCredits?>(null) }   // who played, wrote and made it (item 132)
-    var booklets by remember(offset) { mutableStateOf<List<Booklet>>(emptyList()) }
+    // Its Extra (item 662): every picture and booklet in its folders; the book button lists the booklets among them.
+    val files = rememberAlbumFiles(shown, album, phone, client)
+    val booklets = remember(files) { files.filter { it.booklet }.take(20).map { it.asBooklet() } }
+    var viewing by remember(offset) { mutableStateOf<Int?>(null) }   // Extra's viewer open, at this file
     var picks by remember(offset) { mutableStateOf<List<Int>?>(null) }   // selecting tracks: their places, in order of picking
     // Whether the album is on this phone, following the downloads as they go (the page's ⋯ reads the same store through its bridge).
     // Read off the main thread (item 158: the phone's storage and the album's file, read as the page was drawn).
@@ -155,8 +159,6 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
             .onFailure { failed = Failure.said(it, "Couldn't load the album") + if (Failure.worthAgain(it)) ". Trying again…" else "" }
         again = album == null && got.exceptionOrNull()?.let(Failure::worthAgain) == true
         val a = album ?: return@LaunchedEffect
-        // Its booklets, as the page asks: an album of your own files only.
-        if (a.album.source == null || a.album.source == "local") booklets = withContext(Dispatchers.IO) { runCatching { lib.booklets(offset) }.getOrNull().orEmpty() }
         extras = withContext(Dispatchers.IO) { runCatching { lib.albumExtras(a.album.title, a.album.subtitle) }.getOrNull() }
         // Its credits (item 132): the server may find them there and then, for a few seconds; the rows under them meanwhile.
         coroutineScope {
@@ -263,7 +265,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                 // Centred under the sleeve, as a phone's (item 539: even on a tablet too), About's genres and score under it.
                 item { BoxWithConstraints { PhoneHead(a, cover, minOf(maxWidth, 300.dp), extras, onPage, badges = {
                     ServiceMark(a.album.source, page = true, modifier = Modifier.parity("album.source"))   // its service's, top right (item 565)
-                    if (booklets.isNotEmpty()) BookletButton(booklets, disc, Modifier.align(Alignment.BottomEnd)) { onBooklet(offset, it) }
+                    if (booklets.isNotEmpty()) BookletButton(booklets, disc, Modifier.align(Alignment.BottomEnd)) { onBooklet(shown, it) }
                 }) { discs -> onStepTo(discs.items[discs.index].offset, zone, discs) } } }
                 aboutHead(a, extras, onPage)
             }
@@ -336,19 +338,20 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                 LazyColumn(Modifier.fillMaxSize().clipUnderTabs(held).padding(horizontal = 18.dp), state = list, contentPadding = pad) {
                     item { PhoneHead(a, cover, minOf(maxWidth * 0.67f, 300.dp), extras, onPage, badges = {
                         ServiceMark(a.album.source, page = true, modifier = Modifier.parity("album.source"))   // its service's, top right (item 565)
-                        if (booklets.isNotEmpty()) BookletButton(booklets, disc, Modifier.align(Alignment.BottomEnd)) { onBooklet(offset, it) }
+                        if (booklets.isNotEmpty()) BookletButton(booklets, disc, Modifier.align(Alignment.BottomEnd)) { onBooklet(shown, it) }
                     }) { discs -> onStepTo(discs.items[discs.index].offset, zone, discs) } }
                     actionItem(a)
-                    phoneTabs(tab, versions, tabsScroll) { tab = it }
+                    phoneTabs(tab, versions, tabsScroll, files.isNotEmpty()) { tab = it }
                     when (tab) {
                         "credits" -> { albumCredits(credits, client, onArtist = { onPage("artist", it) }, head = false); if (credits?.credits.isNullOrEmpty()) item { Text(AlbumVersion.NO_CREDITS, Modifier.parity("album.tab-empty").padding(vertical = 24.dp), color = dim) } }
                         "about" -> { aboutHead(a, extras, onPage); albumAbout(extras?.review, more, client, onAlbum = { id -> onAlbum(id, zone) }, onArtist = { onPage("artist", it) }, onUrl = ::openUrl) }
                         "versions" -> albumVersions(a, catalogue, client, onOpen = { v -> shown = v.album.offset; tab = "tracks" },
                             onPlay = { v -> play("") { it.playAlbum(v.album.offset, v.album.title, v.album.subtitle, zone, "play_now") } }, onMain = { v -> makeMain(v.album.offset) }, onFav = ::fav)
+                        "extra" -> extraGrid(shown, files, Extra.columns(maxWidth.value.toInt()), client) { viewing = it }
                         else -> trackItems(a, head = false)
                     }
                 }
-                HeldTabs(held, tab, versions, tabsScroll) { tab = it }
+                HeldTabs(held, tab, versions, tabsScroll, files.isNotEmpty()) { tab = it }
             }
             // Back at the corner, over the glow (item 373: Share is in the ⋯, and no previous and next of its own).
             FilledIconButton(onClick = onBack, colors = disc, modifier = Modifier.parity("album.back", Contract.label("album.back")).padding(start = 12.dp, top = 12.dp).size(40.dp).align(Alignment.TopStart)) {
@@ -374,6 +377,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                         }
                     }
                 })
+                if (p == null && files.isNotEmpty() && tabletSideways()) ExtraButton(disc) { viewing = 0 }   // Extra's, a tablet held sideways (item 662)
             }
             if (chrome) Column(Modifier.align(Alignment.BottomCenter)) {
                 MiniPlayer(zone, room, client, onOpen = { onNowPlaying(zone) }, onRoom = { id -> zone = id; onRoom(id) }, onPage = onPage)
@@ -383,6 +387,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
             // Its Share card (item 75), centred above the mini player and the row, as the page keeps room for them.
             if (sharing) album?.let { ShareSheet(it.album.title, it.album.subtitle, it.album.imageKey, 144.dp, client, it.releaseDate, source = it.album.source) { sharing = false } }
             if (editing) album?.let { AlbumEditSheet(shown, it.album.title, it.album.subtitle, client, onClose = { editing = false }, onChanged = { loads++ }) }
+            viewing?.let { at -> ExtraViewer(shown, files, at, client, onBooklet = { b -> onBooklet(shown, b) }, onClose = { viewing = null }) }
         }
     }
 }

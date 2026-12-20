@@ -63,6 +63,10 @@ internal static partial class Library
         ["/api/album/extras"] = AlbumExtras,
         ["/api/album/booklets"] = AlbumBooklets,
         ["/api/booklet/page"] = BookletPage,
+        ["/api/album/files"] = AlbumFilesList,   // an album's Extra (item 662, AlbumFileRoutes.cs)
+        ["/api/album/file"] = AlbumFileSend,
+        ["/api/album/file/thumb"] = AlbumFileThumb,
+        ["/api/album/file/view"] = AlbumFileView,
         ["/api/artist-bio"] = ArtistBio,
         // The albums' credits and the acts behind them (bug list item 129, Credits/CreditRoutes.cs).
         ["/api/album/credits"] = AlbumCreditsRoute,
