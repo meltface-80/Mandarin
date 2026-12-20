@@ -1,8 +1,8 @@
 "use strict";
 /*
  * An album's booklets (v0.8.33; server/Mandarin.Server/Booklets.cs and
- * BookletRoutes.cs): the PDFs that came with it, found in its folder and one
- * level down, and their pages drawn by the C# server (poppler's pdftoppm) for
+ * BookletRoutes.cs): the PDFs that came with it, found in its folders as Extra
+ * finds them (item 662, album-files.test.js), and their pages drawn by the C# server (poppler's pdftoppm) for
  * the album page's book button.
  *
  *   - which albums have one, and only those (a single loose in an artist's

@@ -39,6 +39,9 @@ class LibraryClient(private val get: (String) -> JSONObject) {
     /** The album's booklets, the PDFs in its folder (only an album of your own files has any). */
     fun booklets(offset: Long): List<Booklet> = Booklet.list(get("/api/album/booklets?offset=$offset"))
 
+    /** An album's Extra: every picture and booklet in its folders (item 662). */
+    fun albumFiles(offset: Long): List<AlbumFile> = AlbumFile.list(get("/api/album/files?offset=$offset"))
+
     fun search(query: String): SearchResults = SearchResults.parse(get("/api/search?q=" + enc(query)))
 
     /** The search beyond the library (item 61): one [part] of it ("qobuz", "tidal", "pitchfork"), each asked on its own as the page asks. */

@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 662 | Extra on an album's page, as Rouen has it: every picture and PDF in its folders, a tab (a button on a tablet held sideways) and a viewer; what box sets (item 659) show a disc's scans with | `662-album-extra` | In progress |
 | 661 | SQ-tool removed: its page, its server side, the Python tool and its Settings row (the owner's call with item 652: no page for Mandarin) | `661-remove-sq-tool` | In progress |
 | 660 | FiiO SR11: better support for its particular DLNA implementation | `660-fiio-sr11` | Open |
 | 659 | Box sets as Rouen has them (2.1.2–2.1.4): every album of two discs or more opens as a box set, its discs each under its own line with a play button and a page of its own; classical box sets and every classical album laid out by works and movements | `659-box-sets` | Open |

@@ -146,6 +146,19 @@
         "page": { "kind": "shows", "each": true }
       }
     },
+    "extra": {
+      "page": "an album's Extra viewer (item 662, as Rouen's album-extra.md §5): over the album, black, each picture or booklet a slide as big as it fits, swiped",
+      "native": ["android/app/src/main/java/com/musicd/server/android/ExtraViewer.kt"],
+      "items": {
+        "viewer": { "kind": "shows" },
+        "close": { "kind": "action", "label": "Close" },
+        "count": { "kind": "shows" },
+        "picture": { "kind": "action", "label": "{file}", "each": true, "when": "a picture's slide: the tile until its own comes; pinched or double tapped, zoomed" },
+        "booklet": { "kind": "shows", "each": true, "when": "a booklet's slide: its symbol and name" },
+        "open-booklet": { "kind": "action", "label": "Open booklet", "when": "a booklet's slide" },
+        "cant-show": { "kind": "shows", "when": "a picture that can't be shown, neither as it is nor as the server's JPEG" }
+      }
+    },
     "nav": {
       "page": "the row along the foot of the screen (#touch-nav): Menu, Home and Search under the mini player, evenly across it (item 656: the Library and Artists are Home's icons now, item 657; item 296: Menu the row's first, on every screen and Now playing too), a phone held upright (offline is said at the top of the screen: offline-sign)",
       "native": ["android/app/src/main/java/com/musicd/server/android/TouchNav.kt"],
@@ -1220,7 +1233,7 @@
     },
     "album": {
       "page": "an album's page: the album view (#album-modal, not Now playing), opened from a row of albums, a phone held upright; under its tracks its credits (who played, sang, wrote and made it, each opening their page), then the review and the rows of albums",
-      "native": ["android/app/src/main/java/com/musicd/server/android/AlbumScreen.kt", "android/app/src/main/java/com/musicd/server/android/AlbumPhone.kt", "android/app/src/main/java/com/musicd/server/android/AlbumTracks.kt", "android/app/src/main/java/com/musicd/server/android/AlbumAbout.kt", "android/app/src/main/java/com/musicd/server/android/AlbumHead.kt", "android/app/src/main/java/com/musicd/server/android/AlbumHeadParts.kt", "android/app/src/main/java/com/musicd/server/android/AlbumSelect.kt", "android/app/src/main/java/com/musicd/server/android/AlbumWorks.kt", "android/app/src/main/java/com/musicd/server/android/AlbumCreditList.kt", "android/app/src/main/java/com/musicd/server/android/GenreChips.kt", "android/app/src/main/java/com/musicd/server/android/AlbumWide.kt", "android/app/src/main/java/com/musicd/server/android/AlbumHeartButton.kt"],
+      "native": ["android/app/src/main/java/com/musicd/server/android/AlbumScreen.kt", "android/app/src/main/java/com/musicd/server/android/AlbumPhone.kt", "android/app/src/main/java/com/musicd/server/android/AlbumTracks.kt", "android/app/src/main/java/com/musicd/server/android/AlbumAbout.kt", "android/app/src/main/java/com/musicd/server/android/AlbumHead.kt", "android/app/src/main/java/com/musicd/server/android/AlbumHeadParts.kt", "android/app/src/main/java/com/musicd/server/android/AlbumSelect.kt", "android/app/src/main/java/com/musicd/server/android/AlbumWorks.kt", "android/app/src/main/java/com/musicd/server/android/AlbumCreditList.kt", "android/app/src/main/java/com/musicd/server/android/GenreChips.kt", "android/app/src/main/java/com/musicd/server/android/AlbumWide.kt", "android/app/src/main/java/com/musicd/server/android/AlbumHeartButton.kt", "android/app/src/main/java/com/musicd/server/android/AlbumExtra.kt"],
       "preview": false,
       "items": {
         "back": { "kind": "action", "label": ["Back", "Close"] },
@@ -1240,8 +1253,10 @@
         "why-note": { "kind": "shows", "when": "a streamed album: why it is in the library" },
         "box-note": { "kind": "shows", "when": "a disc of a box set" },
         "box-disc": { "kind": "action", "label": "Disc {…}", "each": true, "when": "a disc of a box set" },
-        "tab": { "kind": "action", "label": ["Tracks", "Credits", "About", "Versions"], "each": true, "when": "a phone held upright: the tabs under the head, Versions only where it has some (item 349)" },
+        "tab": { "kind": "action", "label": ["Tracks", "Credits", "About", "Versions", "Extra"], "each": true, "when": "a phone or a tablet held upright: the tabs under the head, Versions only where it has some (item 349), Extra only where its folders hold pictures or booklets (item 662)" },
         "tab-empty": { "kind": "shows", "when": "a tab with nothing to show: no credits known yet" },
+        "extra-tile": { "kind": "action", "label": "{file}", "each": true, "when": "the Extra tab (item 662): a square tile each, the picture or a booklet's symbol over its name, three across on a phone and four on a tablet; a tap opens the viewer there" },
+        "extra-button": { "kind": "action", "label": "Extra", "when": "a tablet held sideways, the album's folders holding pictures or booklets (item 662): at the top right corner, opening the viewer at the first" },
         "about-facts": { "kind": "shows", "when": "the About tab's head: the album's genres and its score (item 349)" },
         "versions": { "kind": "shows", "when": "the Versions tab: how many, and what the list is for (items 345, 349)" },
         "version": { "kind": "action", "label": "{version}", "each": true, "when": "the Versions tab: a row each, the main first; a tap shows it in the page's place" },

@@ -206,6 +206,8 @@ Library.Use(app);
 Images.Use(app, dataDir);
 // An album's booklets, their pages drawn in data/booklets (v0.8.33, Booklets.cs).
 Booklets.Init(dataDir);
+// An album's Extra: its pictures' tiles and views, made in data/album-thumbs and data/album-views (item 662, AlbumThumbs.cs).
+AlbumThumbs.Init(dataDir);
 // Music files, as they are or converted (Streams.cs, Transcoder.cs).
 Streams.Use(app);
 // A Mandarin Bridge's continuous PCM (item 322: Renderers/Slim/SlimStream.cs), signed as a track is.
