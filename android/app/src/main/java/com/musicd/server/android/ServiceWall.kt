@@ -113,7 +113,7 @@ internal fun ServiceWall(id: String, prefs: WallPrefs, zoneId: String, client: (
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         AlbumGrid(listOf(GridBlock(null, shown)), prefs, cols, coverPx, client, loaded || albums.isNotEmpty(), picks.map { it.offset }.toSet(), grid, list,
             onOpen = ::open, onLongPress = { i -> if (!selecting) { selecting = true; pick(i) } }) {
-            WallHead(sec?.title ?: "", prefs, banner)
+            WallHead(sec?.let(HomeServices::iconName) ?: "", prefs, banner)
         }
         WallBack(onBack)
         val corner = Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 12.dp)
