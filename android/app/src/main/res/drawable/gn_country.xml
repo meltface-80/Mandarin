@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Genres screen's icon for Country (a hat) (item 673, the owner's approved render). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M2.5 15.5c4 2.5 15 2.5 19 0 M6 16.3c-.2-5.3 1-9.8 3.3-9.8 1.2 0 1.7 1 2.7 1s1.5-1 2.7-1c2.3 0 3.5 4.5 3.3 9.8 M7.5 12.5c3 .8 6 .8 9 0" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.7"
+        android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000" />
+</vector>

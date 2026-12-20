@@ -91,14 +91,13 @@ class LibraryClient(private val get: (String) -> JSONObject) {
 
     fun albumOfTheDay(): AlbumOfTheDay = AlbumOfTheDay.parse(get("/api/home/album-of-the-day?keep=1"))
 
-    /** Home's other rows (item 57): today's Smart Picks; the genres and their groups, as the Browse by genre cards. */
+    /** Home's other rows (item 57): today's Smart Picks. */
     fun smartPicks(): SmartPicks = SmartPicks.parse(get("/api/smart-picks"))
     /** Smart Picks' Why these picks (null before the first build) and its Tune as kept (item 550, PicksTune.kt). */
     fun picksWhy(): PicksWhy? = PicksWhy.parse(get(PicksWhy.PATH))
     fun picksTune(): TuneView = TuneView.parse(get(TuneView.PATH))
-    fun genres(): List<Genre> = Genre.list(get("/api/filters/genres"))
-    fun genreGroups(): GenreGroups = GenreGroups.parse(get("/api/home/genre-groups"))
-    fun genreCards(): List<GenreCard> = GenreCard.build(genres(), genreGroups())
+    /** The Genres screen's families with albums, in its order (item 673). */
+    fun parentGenres(): List<ParentGenre> = ParentGenre.list(get("/api/filters/parents"))
 
     /** Random Album's choice, to be offered (Play now, Play next, Queue). */
     fun pickUnheard(): PickedAlbum = PickedAlbum.parse(get("/api/pick-unheard"))

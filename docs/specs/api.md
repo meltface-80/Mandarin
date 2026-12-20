@@ -5,7 +5,7 @@ Written by `node tools/api-map.js write` from the C# sources (`server/Mandarin.S
 where the code decides it away from the address (the handler says). "…" ends an address the route takes
 the rest of; a pattern is as the code writes it. What each answers is said beside its handler.
 
-215 routes.
+216 routes.
 
 | Method | Address | Who may ask | Answered in |
 |---|---|---|---|
@@ -84,6 +84,7 @@ the rest of; a pattern is as the code writes it. What each answers is said besid
 | POST | `/api/favourites` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/filters/decades` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/filters/genres` | signed in | `LibraryRoutes.cs` |
+| GET | `/api/filters/parents` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/filters/tags` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/group-outputs` | signed in | `PlaybackRoutes.cs` |
 | GET | `/api/health` | open | `LibraryRoutes.cs` |

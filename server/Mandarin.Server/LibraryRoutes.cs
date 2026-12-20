@@ -32,6 +32,7 @@ internal static partial class Library
         ["/api/artist-discography"] = ArtistDiscography,
         ["/api/settings/default-service"] = DefaultServiceRoute,
         ["/api/filters/genres"] = GenresRoute,
+        ["/api/filters/parents"] = ParentsRoute,   // the Genres screen's families (item 673, GenreParents.cs)
         ["/api/filters/decades"] = DecadesRoute,
         ["/api/favourites"] = Favourites,
         ["/api/listen-later"] = ListenLater,

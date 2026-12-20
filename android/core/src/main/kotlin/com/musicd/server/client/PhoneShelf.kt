@@ -63,6 +63,7 @@ class PhoneShelf(private val downloads: List<ShelfAlbum>, private val music: Pho
         "/api/smart-picks" -> Answer.ok(JSONObject().put("day", "").put("enabled", false).put("service_ready", false).put("building", false).put("picks", JSONArray()))
         "/api/library/facets" -> Answer.ok(JSONObject().put("facets", JSONArray()))
         "/api/filters/genres" -> Answer.ok(JSONObject().put("genres", JSONArray()))
+        "/api/filters/parents" -> Answer.ok(JSONObject().put("parents", JSONArray()))
         "/api/filters/decades" -> Answer.ok(JSONObject().put("decades", JSONArray()))
         "/api/radio" -> Answer.ok(JSONObject().put("enabled", false).put("zones", JSONArray()))
         "/api/search" -> {
@@ -129,7 +130,7 @@ class PhoneShelf(private val downloads: List<ShelfAlbum>, private val music: Pho
         /** The paths [get] answers, so a caller reads the phone's library only for those. */
         val PATHS = setOf("/api/library/albums", "/api/random-albums", "/api/pick-unheard", "/api/home/unplayed", "/api/home/history",
             "/api/home/album-of-the-day", "/api/home/genre-groups", "/api/smart-picks",
-            "/api/library/facets", "/api/filters/genres", "/api/filters/decades", "/api/radio",
+            "/api/library/facets", "/api/filters/genres", "/api/filters/parents", "/api/filters/decades", "/api/radio",
             "/api/search", "/api/artist-albums", "/api/album", "/api/album/extras")
 
         private val ACTIONS = listOf("play_now" to "Play Now", "queue" to "Queue", "play_next" to "Play Next", "shuffle" to "Shuffle")

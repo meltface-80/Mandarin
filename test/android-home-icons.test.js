@@ -2,7 +2,7 @@
 /*
  * Home as a grid of icons (item 657): the owner's rows, in Settings → Home Screen's order read left to right, each an icon
  * of its grid's first four albums 2 × 2, opening that grid; Artists an icon of its own (the Artists wall's first four, in
- * the order it was left in); the genres a symbol, opening the Genres screen of their cards. The rules are core's
+ * the order it was left in); the genres a symbol, opening the Genres screen. The rules are core's
  * (HomeIconsTest); here, that the app draws Home by them and each icon opens what it should.
  */
 const test = require("node:test");
@@ -51,12 +51,10 @@ test("the Library's icon follows its sort, Artists' the Artists wall's, both rea
   assert.match(read("ArtistsScreen.kt"), /saved\.edit\(\)\.putString\("sort", sort\)/, "the wall keeps its order where Home reads it");
 });
 
-test("the genres' cards have a screen of their own, as many to a row as Home's icons", () => {
+test("the genres have a screen of their own, opened before Home's read answered", () => {
   const g = read("GenresScreen.kt");
-  assert.match(g, /val cols = homeColumns\(\)/);
-  assert.match(g, /HomeIcons\.rows\(cards\.withIndex\(\)\.toList\(\), cols\)/);
   assert.match(g, /LaunchedEffect\(Unit\) \{ client\(\)\?\.let \{ HomeKept\.loadGenres\(it\) \} \}/, "opened before Home's read answered: asked for");
-  assert.doesNotMatch(read("HomeScreen.kt"), /GenreCard|genre-grid|GenreGrid/, "no longer on Home itself");
+  assert.doesNotMatch(read("HomeScreen.kt"), /GenreCard|ParentGenre|genre-grid|GenreGrid|FamilyGrid/, "not on Home itself");
 });
 
 test("Qobuz's and Tidal's icons: the account's newest favourites, opening its browser on Favourites (item 658)", () => {
