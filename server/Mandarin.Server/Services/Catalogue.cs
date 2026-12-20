@@ -282,7 +282,7 @@ internal sealed partial class QobuzCatalogue : Catalogue
         if (Js.Truthy(listed) && Js.Truthy(items) && LessEq(P(listed, "total"), P(items, "length")))
             tracks = items as List<object?> ?? throw new InvalidOperationException("Qobuz's tracks aren't a list");
         else tracks = await Api.AlbumTracks(id);
-        return (NormAlbum(a)!, tracks.Where(t => !(P(t, "streamable") is false)).Select(t => NormTrack(t, a)).ToList());
+        return Playable(id, NormAlbum(a)!, tracks, t => !(P(t, "streamable") is false), t => NormTrack(t, a));   // the rest kept aside (item 669)
     }
 
     /* The favourite on Qobuz itself. */
@@ -498,7 +498,7 @@ internal sealed partial class TidalCatalogue : Catalogue
         var art = FetchArt(id, album["image"]);
         var list = await tracks;
         try { await art; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* asked again by EnsureAlbum */ }
-        return (album, list.Where(t => !(P(t, "allowStreaming") is false) && !(P(t, "streamReady") is false)).Select(t => NormTrack(t, a)).ToList());
+        return Playable(id, album, list, t => !(P(t, "allowStreaming") is false) && !(P(t, "streamReady") is false), t => NormTrack(t, a));
     }
 
     /* The favourite on Tidal itself (its token refreshed here when due, v0.8.47). */

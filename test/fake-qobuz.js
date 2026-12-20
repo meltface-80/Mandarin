@@ -48,11 +48,11 @@ class FakeQobuz {
     const out = {
       id: a.id, title: a.title, artist: { id: 1, name: a.artist }, image: { large: `http://127.0.0.1:${this.port}/art/${a.id}.jpg` },
       release_date_original: a.year + "-01-01", label: { name: a.label || "Fake Label" }, genre: { name: "Rock" },
-      maximum_sampling_rate: a.rate / 1000, maximum_bit_depth: a.bits, hires_streamable: a.bits > 16, streamable: true,
+      maximum_sampling_rate: a.rate / 1000, maximum_bit_depth: a.bits, hires_streamable: a.bits > 16, streamable: a.tracks.some(t => t.streamable !== false),
       tracks_count: a.tracks.length, duration: a.tracks.reduce((s, t) => s + t.duration, 0), upc: "000" + a.id
     };
     if (withTracks) out.tracks = { total: a.tracks.length, items: a.tracks.map((t, i) => ({
-      id: t.id, title: t.title, track_number: i + 1, media_number: 1, duration: t.duration, streamable: true,
+      id: t.id, title: t.title, track_number: i + 1, media_number: t.disc || 1, duration: t.duration, streamable: t.streamable !== false,
       performer: { name: a.artist }, maximum_sampling_rate: (t.rate || a.rate) / 1000, maximum_bit_depth: t.bits || a.bits, isrc: "ISRC" + t.id
     })) };
     return out;

@@ -92,7 +92,7 @@ object ServiceBrowse {
     fun favourited(service: String, on: Boolean) = if (on) "Added to ${name(service)} favourites" else "Removed from ${name(service)} favourites"
 
     internal fun albums(service: String, a: JSONArray?): List<ServiceAlbum> = objs(a).map {
-        ServiceAlbum(service, it.optString("id"), it.optString("title"), it.optString("version"), it.optString("artist"), it.optString("image").takeIf { s -> s.isNotEmpty() && s != "null" }, it.optBoolean("favourited", false))
+        ServiceAlbum(service, it.optString("id"), it.optString("title"), it.optString("version"), it.optString("artist"), it.optString("image").takeIf { s -> s.isNotEmpty() && s != "null" }, it.optBoolean("favourited", false), it.optBoolean("streamable", true))
     }
 
     internal fun artists(service: String, a: JSONArray?): List<ServiceArtist> = objs(a).map {
