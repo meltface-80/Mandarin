@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title data-i18n="whats-new.doc-title">What's new in v1.3.17 · Mandarin</title>
-<meta name="description" content="Mandarin v1.3.17, since v1.3.16: the audit's release. The password guards switching the sign-in off and downloading a backup; a safer Android app; failed backups leave nothing behind; Mandarin OS 0.1.25 answers the home network only; Mandarin Bridge 0.3.28 checks what it installs.">
+<title data-i18n="whats-new.doc-title">What's new in v1.3.18 · Mandarin</title>
+<meta name="description" content="Mandarin v1.3.18, since v1.3.17: the Android app finds the server by itself; Home, Settings and Genres are tiles; box sets and every album's Extra; with Mandarin OS 0.1.27.">
 <link rel="icon" href="mandarin-icon.png">
 <link rel="stylesheet" href="site.css">
 </head>
@@ -31,353 +31,37 @@
 </header>
 
 <main class="wrap page">
-  <h1 data-i18n="whats-new.h1">What's new in v1.3.17</h1>
-  <p class="lead" data-i18n="whats-new.lead">Mandarin v1.3.17, since v1.3.16, with Mandarin OS 0.1.25 and Mandarin Bridge v0.3.28. The audit's release: your password guards the big switches, the phone app is safer, backups are steadier, and Mandarin OS answers your home network only.</p>
-<div class="newlist info-cards">
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-17.h31">Your password guards the big switches</h3><p data-i18n="whats-new.v1-3-17.p1">Switching <b>Ask for a sign-in</b> off, and downloading a backup, now ask for the password again, on the page and in the app, so a device's sign-in alone (a lost phone, say) can't open Mandarin to everyone or carry your backups away. Devices let in while there was no account, or while the sign-in was off, are signed out once it is asked for, and sign in with the account from then on.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-17.h32">A safer phone app</h3><p data-i18n="whats-new.v1-3-17.p2">No other app on the phone can play through Mandarin's player with your sign-in: it plays only what the app itself offers, and the lock screen, Bluetooth, Android Auto and widgets work as before. Away from home, the app waits for the VPN before sending anything; an app update installs only when its published checksum matches; and downloaded albums stay out of Android's cloud backup.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-17.h33">Steadier</h3><p data-i18n="whats-new.v1-3-17.p3">A backup that fails leaves nothing behind, and a daily one that fails is tried again an hour later rather than every minute. A track that keeps failing is skipped, so the queue moves on. Clear cache and Cache size in Settings → Downloads no longer hold the app still, and a smaller cache chosen while a track loads no longer freezes it.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-17.h34">Mandarin OS 0.1.25</h3><p data-i18n="whats-new.v1-3-17.p4">Mandarin OS, Mandarin, the shared folder and the Bridges answer your home network only; away from home, the built-in Tailscale reaches Mandarin as before. A USB drive's label is read as plain text, never run. Wrong passwords on the system page are counted for each device, and the shared folder's user is named only once you tap <b>Show</b> and give the password. Installing Mandarin Bridge checks what it downloads first.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-17.h35">Mandarin Bridge 0.3.28</h3><p data-i18n="whats-new.v1-3-17.p5">The Bridge checks the package it installs against its published checksum and Mandarin's release signature. On a Raspberry Pi it works on an Ethernet cable only: its Wi-Fi setup network is gone. Only the Mandarin it plays for can move it onto test builds.</p></div>
+  <h1 data-i18n="whats-new.h1">What's new in v1.3.18</h1>
+  <p class="lead" data-i18n="whats-new.lead">Mandarin v1.3.18, since v1.3.17, with Mandarin OS 0.1.27. The Android app finds the server by itself, and Home, Settings and Genres are tiles.</p>
+  <h2 data-i18n="whats-new.new.title">What's new</h2>
+  <div class="newlist info-cards">
+    <div class="info-card"><h3 data-i18n="whats-new.new.h31">Box sets</h3><p data-i18n="whats-new.new.p1">An album of two discs or more opens on a <b>Discs</b> tab, each disc with its own page. Classical albums are laid out by work and movement.</p></div>
+    <div class="info-card"><h3 data-i18n="whats-new.new.h32">Extra</h3><p data-i18n="whats-new.new.p2">An album's <b>Extra</b> holds every picture and PDF in its folders, with a viewer to swipe through them.</p></div>
+    <div class="info-card"><h3 data-i18n="whats-new.new.h33">Qobuz and Tidal on Home</h3><p data-i18n="whats-new.new.p3">Each is a Home tile of its own, with a link to your Favourites.</p></div>
+    <div class="info-card"><h3 data-i18n="whats-new.new.h34">Settings in your order</h3><p data-i18n="whats-new.new.p4">Press and hold a Settings tile, drag the tiles where you want them, then tap <b>OK</b>.</p></div>
+    <div class="info-card"><h3 data-i18n="whats-new.new.h35">The review on the share card</h3><p data-i18n="whats-new.new.p5">A switch for the album's review on the share card, beside the one for its genres.</p></div>
+    <div class="info-card"><h3 data-i18n="whats-new.new.h36">Unavailable tracks</h3><p data-i18n="whats-new.new.p6">A Qobuz or Tidal album's tracks that aren't streamed in your country are listed greyed, as <i>Unavailable</i>.</p></div>
   </div>
 
-  <div class="note" style="margin-top:22px" data-i18n="whats-new.v1-3-3.note1"><b>Updating:</b> the server from <b>Settings → Updates</b>, the Android app
-     beside it, each Mandarin Bridge from its own row. Mandarin OS updates itself from its system page; 0.1.3 and earlier
-     reinstall 0.1.25 once (<a href="mandarin-os.html#updating">how</a>). Every change is listed in the
-     <a href="https://github.com/meltface-80/Mandarin/blob/main/CHANGELOG.md">changelog</a>.</div>
-
-  <h2 data-i18n="whats-new.before-v1-3-16.title">Before: v1.3.16</h2>
-  <p data-i18n="whats-new.before-v1-3-16.p1">Mandarin v1.3.16, since v1.3.15, with Mandarin OS 0.1.21 and Mandarin Bridge v0.3.26. Away from home, the tracks ahead come as Opus, no longer as the original file over mobile data; the site and the README show the newest versions by themselves.</p>
-<div class="newlist info-cards">
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-16.h31">The tracks ahead follow where you are</h3><p data-i18n="whats-new.v1-3-16.p1">With Opus chosen for away from home, the tracks after the playing one now follow where the phone is. Leave home with them not yet wholly fetched and they come as Opus over mobile data, no longer as the original file; one already wholly on the phone plays from there, with no data. The playing track, and the next once the player has begun reading it, finish in the form they started in. Back home, the tracks ahead come as the file itself again.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-16.h32">The newest versions, by themselves</h3><p data-i18n="whats-new.v1-3-16.p2">This site and the README now take the newest Mandarin (the server and the Android app), Mandarin OS and Mandarin Bridge from the releases themselves. The home page's badges, Downloads, Install, Mandarin OS and Mandarin Bridge show the newest of each as the page opens, in every language; with no answer from GitHub, a page shows the versions it was written with.</p></div>
-  </div>
-
-  <h2 data-i18n="whats-new.before-v1-3-15.title">Before: v1.3.15</h2>
-  <p data-i18n="whats-new.before-v1-3-15.p1">Mandarin v1.3.15, since v1.3.14, with Mandarin OS 0.1.21 and Mandarin Bridge v0.3.26. The Audio Time Machine's tiles play on, album after album, until you stop them; Wall Display and Shelf on one Settings page; one charcoal on every screen; Qobuz's and Tidal's lists open at once.</p>
-<div class="newlist info-cards">
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-15.h31">The Audio Time Machine plays on</h3><p data-i18n="whats-new.v1-3-15.p1">One tap of <b>Spin a Year</b>, <b>Time Drift</b>, <b>A Year Ago</b> or <b>Turning</b> plays an album at once in the zone chosen, and goes on playing albums by the tile's rule, the next put on the end of the queue as each comes to its last seconds, until the room is stopped or something else is played. No album comes twice in one run, and Random Album Radio waits while one plays. On the page and in the app.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-15.h32">What each tile plays</h3><p data-i18n="whats-new.v1-3-15.p2"><b>Spin a Year</b> picks a year and plays its albums; tap it again and it spins another. <b>Time Drift</b> plays the albums in the order they came out, its clock moving on with each. <b>Turning</b> plays the albums reaching a birthday set in the settings, the soonest first. <b>A Year Ago</b> plays what was played on this day a year ago, in the order it was first played; until Mandarin's first play is a year old, a tap says the day it begins. <b>On This Day</b> still offers one album; when today has none, it alone now looks to the days either side.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-15.h33">Wall Display and Shelf</h3><p data-i18n="whats-new.v1-3-15.p3"><b>Settings → Setup → Wall Display</b> is now <b>Wall Display and Shelf</b>, on the page and in the app: Shelf's switch is on it, under the wall display's, and Shelf has no Settings page of its own. The notes shown while either is switched off say where to turn it on.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-15.h34">One charcoal</h3><p data-i18n="whats-new.v1-3-15.p4">Every screen now stands on the same charcoal, on the page and in the app: Settings and its pages, Pitchfork, the Qobuz and Tidal browsers, sign-in, the Wall Display and the pages shown while it or Shelf is off. Cards, sheets and drawers over a screen keep their lighter step.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-15.h35">Qobuz and Tidal lists at once</h3><p data-i18n="whats-new.v1-3-15.p5">Your Qobuz and Tidal favourites are kept on the server, across restarts, so every list of a service's albums (its browser, search, new releases, an artist's) opens without waiting on the service. They are asked again behind the scenes once a few minutes old, and change at once when you add or remove a favourite here. An album's own page still checks with the service.</p></div>
-  </div>
-
-  <h2 data-i18n="whats-new.before-v1-3-14.title">Before: v1.3.14</h2>
-  <p data-i18n="whats-new.before-v1-3-14.p1">Mandarin v1.3.14, since v1.3.13, with Mandarin OS 0.1.21 and Mandarin Bridge v0.3.26. The page is the Android app's on a phone and a tablet, and a computer shows the Wall Display; presets for the Audio Time Machine; an exact release day for every album.</p>
-<div class="newlist info-cards">
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-14.h31">The page is the app's</h3><p data-i18n="whats-new.v1-3-14.p1">On a phone and a tablet, Mandarin's page is laid out as the Android app's. The mini player is docked on the bar at the foot, edge to edge, its progress along its top, at every width. A tablet (a screen whose short side is 600 or more) has the app's tablet screens: Home's rows one line of tiles, Settings over the whole screen, the Library's sheets docked at the foot, an album held sideways in three columns.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-14.h32">A computer shows the Wall Display</h3><p data-i18n="whats-new.v1-3-14.p2">A computer's browser (one with a mouse) now opens the Wall Display alone, for a screen beside the hi-fi. With the Wall Display switched off it shows a page saying to turn it on from a phone, a tablet or the app. Gone with it: Now playing's Reduce size and the other desktop-only layouts.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-14.h33">Shelf on a tablet</h3><p data-i18n="whats-new.v1-3-14.p3">Shelf on a tablet is a phone's, as in the app: it opens on the shelf with the choices and the queue away, the choices come over the whole screen from their tab with <b>Show N albums</b>, and the queue is a drawer from the right. The count and <b>Spin</b> sit on a slim row above the playing album.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-14.h34">Audio Time Machine presets</h3><p data-i18n="whats-new.v1-3-14.p4">Six boxes across the top of <b>Settings → Audio Time Machine</b>, on the page and in the app. Hold one (or tap an empty one) to keep the page's settings in it, under a name if you like; tap it to load them again. The genres are now a list of tick boxes, saved with <b>Save</b>.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-14.h35">A release day for every album</h3><p data-i18n="whats-new.v1-3-14.p5">On This Day and Turning need the day an album came out. Mandarin now finds it from the album's own tags read again, the match Identify applied, MusicBrainz, and the same album on Qobuz or Tidal, and keeps it. <b>Look up</b> tries the rest again.</p></div>
-  </div>
-
+  <h2 data-i18n="whats-new.changed.title">What's changed</h2>
   <ul class="plain">
-    <li data-i18n="whats-new.v1-3-14.li1"><b>Fixed:</b> in the app, Now playing's cover stays one size from track to track: its title takes two lines at most, ending in …</li>
-    <li data-i18n="whats-new.v1-3-14.li2"><b>Fixed:</b> in the app, a setting's list too narrow for its words showed only the first.</li>
-    <li data-i18n="whats-new.v1-3-14.li3"><b>Changed:</b> text sizes go up to +50% everywhere; toasts are one size at any width.</li>
+    <li data-i18n="whats-new.changed.li1">The Android app finds the server on your Wi-Fi by itself: nothing to type.</li>
+    <li data-i18n="whats-new.changed.li2">Home is a grid of tiles, each showing its first four albums. Album of the day is a tile's size, with Random Album and the Audio Time Machine beside it.</li>
+    <li data-i18n="whats-new.changed.li3">Settings is one screen of tiles, and the bar along the foot is Settings, Home and Search.</li>
+    <li data-i18n="whats-new.changed.li4">Genres is one screen of fifteen families, each a tile with its icon and album count.</li>
+    <li data-i18n="whats-new.changed.li5">Albums in every grid show the title, the artist and the year, on a line each.</li>
+    <li data-i18n="whats-new.changed.li6">Recently played on Home opens your full listening history.</li>
   </ul>
 
-  <h2 data-i18n="whats-new.before-v1-3-13.title">Before: v1.3.13</h2>
-  <p data-i18n="whats-new.before-v1-3-13.p1">Mandarin v1.3.13, since v1.3.12, with Mandarin OS 0.1.21 and Mandarin Bridge v0.3.26. The Audio Time Machine: six small tiles on Home, each choosing an album by when it came out or when you played it.</p>
-<div class="newlist info-cards">
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-13.h31">The Audio Time Machine on Home</h3><p data-i18n="whats-new.v1-3-13.p1">Under the greeting, Album of the day now sits at the right edge, and beside it six small tiles in two rows of three: <b>Random Album</b>, <b>On This Day</b>, <b>Turning</b>, <b>Time Drift</b>, <b>A Year Ago</b> and <b>Spin a Year</b>. Tap one for an album, to <b>Play now</b>, <b>Play next</b> or <b>Queue</b>, with a line saying why it was chosen. A tile's corner says how many it has to choose from today.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-13.h32">What each tile chooses</h3><p data-i18n="whats-new.v1-3-13.p2"><b>On This Day</b>: an album that came out on today's date, in any year. <b>Turning</b>: one reaching a birthday you mark (10, 25, 40 or 50 to begin with) this week. <b>Time Drift</b>: the albums in the order they came out, from a year you choose, each moving its clock on. <b>A Year Ago</b>: what you played on this day in years before. <b>Spin a Year</b>: a year, then an album from it.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-13.h33">Settings → Audio Time Machine</h3><p data-i18n="whats-new.v1-3-13.p3">The tiles' order and switches; the years and genres every tile keeps to (Christmas, Holiday, Spoken Word and Comedy left out to begin with); Time Drift's first year and pace; the birthdays Turning marks. Kept on the server, for every device and in backups.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-13.h34">Release days</h3><p data-i18n="whats-new.v1-3-13.p4">On This Day and Turning go by the day an album came out. Where its tags give only the year, Mandarin asks MusicBrainz after each scan. The settings page says how many albums know their day; <b>Look up</b> asks now.</p></div>
-  </div>
-
-  <h2 data-i18n="whats-new.before-v1-3-12.title">Before: v1.3.12</h2>
-  <p data-i18n="whats-new.before-v1-3-12.p1">Mandarin v1.3.12, since v1.3.11, with Mandarin OS 0.1.17 and Mandarin Bridge v0.3.26. Opus away from home made as Mallard makes it, Qobuz and Tidal too; Lossless to the phone as it is; the phone's signal path, checked byte for byte; no clipping on a USB DAC; genres on the share card from the start.</p>
-<div class="newlist info-cards">
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-12.h31">Opus away from home, as Mallard makes it</h3><p data-i18n="whats-new.v1-3-12.p1">Away, the phone gets Opus 256 made from the file at its own quality: in 64-bit float, 3 dB of headroom so the peaks between samples stay whole, resampled to 48 kHz by soxr at its very high quality, encoded from 32-bit float, and the 3 dB written back into its header. A Qobuz or Tidal track comes the same way, made once and kept, instead of hi-res FLAC over your data.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-12.h32">Lossless as it is</h3><p data-i18n="whats-new.v1-3-12.p2"><b>Original</b> to the phone is the file as it is, at home and away, up to 24-bit/192 kHz. Before, anything above 24-bit/48 kHz was converted first.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-12.h33">The phone's signal path</h3><p data-i18n="whats-new.v1-3-12.p3">On <b>This phone</b>, tap the lines under the album on <b>Now playing</b> for every step, from the source to the phone's USB DAC or Android's audio. The phone says what it received and the server checks it: the ✓ shows only where the phone holds the very bytes the server sent.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-12.h34">No clipping on a USB DAC</h3><p data-i18n="whats-new.v1-3-12.p4">To a USB DAC on the phone, Opus's +3 dB is given back by the DAC's volume rather than on the samples, so no peak is pushed past full scale; with fixed volume the track plays 3 dB quieter, for the amplifier to make up. Any sample clipped on the way, by ReplayGain or the DSP, is counted and shown in the signal path.</p></div>
-  </div>
-
+  <h2 data-i18n="whats-new.fixed.title">What's fixed</h2>
   <ul class="plain">
-    <li data-i18n="whats-new.v1-3-12.li1"><b>Changed:</b> the share card carries the album's genres from the start; switch them off in <b>Settings → Setup → UI Settings</b>.</li>
-    <li data-i18n="whats-new.v1-3-12.li2"><b>Fixed:</b> a long main genre after the album's length is shown in full rather than cut short.</li>
-    <li data-i18n="whats-new.v1-3-12.li3"><b>Fixed:</b> the app's <b>Settings → Setup → Downloads</b> says how Opus 256 is made.</li>
+    <li data-i18n="whats-new.fixed.li1">The share card of a Qobuz or Tidal album shows its genres, from its page and from Now playing.</li>
+    <li data-i18n="whats-new.fixed.li2">The date under an album's cover is its original release, whichever version is shown.</li>
+    <li data-i18n="whats-new.fixed.li3">Qobuz Favourites no longer time out.</li>
+    <li data-i18n="whats-new.fixed.li4">An album page's tabs fit a phone's width.</li>
   </ul>
 
-  <h2 data-i18n="whats-new.before-v1-3-11.title">Before: v1.3.11</h2>
-  <p data-i18n="whats-new.before-v1-3-11.p1">Mandarin v1.3.11, since v1.3.10, with Mandarin OS 0.1.17 and Mandarin Bridge v0.3.25.
-     Bookmarks; Qobuz and Tidal sections on Home; the queue goes with the phone; the Shelf as a list on a phone; genres on
-     the album page and the share card; Offline mode by itself.</p>
-<div class="newlist info-cards">
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-11.h31">Bookmarks</h3><p data-i18n="whats-new.v1-3-11.p1">A Library view, its Focus and Sort, saved under a name: tap <b>Bookmarks</b> beside Focus and Sort, then <b>Bookmark this view</b>. Open it again from there, the side menu or Home's Bookmarks row, on every device (web and app).</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-11.h32">Qobuz and Tidal on Home</h3><p data-i18n="whats-new.v1-3-11.p2">In the Qobuz or Tidal browser, hold a section's pill (New Releases, Best Sellers…) and tap <b>Add to Home</b>: it goes to the top of Home as a row, its title opening all its albums to play, queue or select. Move it or switch it off in <b>Settings → Setup → Home Screen</b>.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-11.h33">The queue goes with the phone</h3><p data-i18n="whats-new.v1-3-11.p3">Leaving home, the Android app takes the queue of the zone that played last, waiting for Play; home again, it hands its queue to your Default Home Zone, unless that zone is playing. Set it in <b>Settings → Audio Devices</b>, under the devices.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-11.h34">The Shelf as a list</h3><p data-i18n="whats-new.v1-3-11.p4">On a phone or tablet held upright, the Shelf is a list you scroll: each album's cover, artist and title, genre, quality and year; tap to open, <b>Spin</b> moves the list. On its side, and on a computer, the 3D shelf as before.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-11.h35">Genres</h3><p data-i18n="whats-new.v1-3-11.p5">An album's main genre ends the line under its title, after the length. Switch on <b>Settings → Setup → UI Settings → Genres on the share card</b> for up to four on the share card, under the artist.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-11.h36">Offline mode by itself</h3><p data-i18n="whats-new.v1-3-11.p6">When the server still can't be reached three minutes after the Android app went offline, it switches Offline mode on itself. Offline, Qobuz, Tidal, Pitchfork, History, Rescan library and Export library in the side menu say <i>Offline</i> for a moment.</p></div>
-  </div>
-
-  <ul class="plain">
-    <li data-i18n="whats-new.v1-3-11.li1"><b>Changed:</b> Qobuz's and Tidal's mark at the top right of every cover of theirs, in proportion to it: album pages, Now playing, the mini player, the Shelf, Smart Picks, the browsers and search, and the share card, whose Pitchfork score is now top left.</li>
-    <li data-i18n="whats-new.v1-3-11.li2"><b>Changed:</b> the zone picker has All zones' Pause, Mute and Unmute at the top, and Group zones and Device power under the rooms, as buttons; the volume slider matches it.</li>
-    <li data-i18n="whats-new.v1-3-11.li3"><b>Changed:</b> Home's genre tiles are smaller; a long name wraps inside its tile.</li>
-    <li data-i18n="whats-new.v1-3-11.li4"><b>Fixed:</b> music added while the library was being read no longer has it read once more afterwards for nothing.</li>
-  </ul>
-
-
-  <h2 data-i18n="whats-new.before-v1-3-10.title">Before: v1.3.10</h2>
-  <p data-i18n="whats-new.before-v1-3-10.p1">Mandarin v1.3.10, since v1.3.9, with Mandarin OS 0.1.17 and Mandarin Bridge v0.3.25.
-     Tidal in hi-res; Qobuz and Tidal asked for what each player takes; History; Smart Picks rebuilt; one backup of
-     everything; every MusicBrainz release in the pack.</p>
-<div class="newlist info-cards">
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-10.h31">Tidal in hi-res</h3><p data-i18n="whats-new.v1-3-10.p1">Up to 24/192. In <b>Settings → Services → Tidal</b>, sign out, then <b>Sign in on tidal.com</b>: sign in on Tidal's page, copy the address of the page Tidal shows next (it can't be found: that's expected), paste it into Mandarin and tap <b>Done</b> (<a href="services.html#tidal">how</a>).</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-10.h32">What each player takes</h3><p data-i18n="whats-new.v1-3-10.p2">Qobuz and Tidal are asked for what a player takes as it is: a Sonos room or a 16/44.1 DAC gets the service's CD stream untouched, not hi-res converted down. The <a href="signal-path.html">signal path</a> shows what the service sent, and any conversion as its own step.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-10.h33">History</h3><p data-i18n="whats-new.v1-3-10.p3">Every track you've heard to the end, newest first, under Listen later in the side menu (web and app). Search it, sort it, tap to play again; an album heard through is one entry.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-10.h34">Smart Picks rebuilt</h3><p data-i18n="whats-new.v1-3-10.p4">Artists new to you, near the ones you play most, found through ListenBrainz and played from Qobuz or Tidal. <b>Why these picks</b> says where they came from; <b>Tune</b> sets how far back, how adventurous, genres and decades.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-10.h35">One backup of everything</h3><p data-i18n="whats-new.v1-3-10.p5">Settings, players, collection, the Qobuz and Tidal sign-ins and the whole database, kept on the server: every day if you switch it on, the last 7 kept. A restore brings your Qobuz and Tidal libraries back too.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-10.h36">Every MusicBrainz release</h3><p data-i18n="whats-new.v1-3-10.p6">The MusicBrainz pack holds every release and its artists: an album with no barcode is identified by its title and artist, without asking musicbrainz.org. A pack already downloaded is replaced within a day; it takes about 5 GB.</p></div>
-  </div>
-
-  <ul class="plain">
-    <li data-i18n="whats-new.v1-3-10.li1"><b>New:</b> an album's Versions list the same album on Qobuz and Tidal; <b>⊕</b> adds one to that service's favourites, <b>⊖</b> takes it off.</li>
-    <li data-i18n="whats-new.v1-3-10.li2"><b>New:</b> Mandarin Bridge 0.3.25 for Android plays to a receiver or TV over HDMI, 5.1 and 7.1 as they are (<a href="bridges.html#hdmi">how</a>).</li>
-    <li data-i18n="whats-new.v1-3-10.li3"><b>Changed:</b> one heart for an album across its versions; Favourites lists it once.</li>
-    <li data-i18n="whats-new.v1-3-10.li4"><b>Fixed:</b> one Tidal track only at CD no longer makes every later track CD.</li>
-    <li data-i18n="whats-new.v1-3-10.li5"><b>Fixed:</b> an album taken off your Qobuz or Tidal favourites no longer shows ✓ for a minute.</li>
-    <li data-i18n="whats-new.v1-3-10.li6"><b>Fixed:</b> Smart Picks made no picks while MusicBrainz was busy, or when Qobuz or Tidal was signed in after the library was read.</li>
-    <li data-i18n="whats-new.v1-3-10.li7"><b>Fixed:</b> a page in use is no longer reloaded when the first scan's albums arrive.</li>
-    <li data-i18n="whats-new.v1-3-10.li8"><b>Fixed:</b> Now Playing's ✓ is no longer lost when the Bridge reports while the room is read.</li>
-    <li data-i18n="whats-new.v1-3-10.li9"><b>Fixed:</b> a backup restores on a test build of the release that made it.</li>
-  </ul>
-
-
-  <h2 data-i18n="whats-new.before-v1-3-9.title">Before: v1.3.9</h2>
-  <p data-i18n="whats-new.before-v1-3-9.p1">Mandarin v1.3.9, since v1.3.8, with Mandarin OS 0.1.17 and Mandarin Bridge v0.3.24.
-     Multichannel to a receiver or TV over HDMI, with Now Playing on its screen; the phone's own albums dated offline.</p>
-<div class="newlist info-cards">
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-9.h31">Multichannel as it is</h3><p data-i18n="whats-new.v1-3-9.p1">A 5.1 or 7.1 album goes to a player that plays it with every channel kept, in the right speaker order; any other player gets stereo. Its <a href="signal-path.html">signal path</a> says how many channels were sent.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-9.h32">A receiver or TV over HDMI</h3><p data-i18n="whats-new.v1-3-9.p2">Mandarin Bridge 0.3.24 for Linux and a Raspberry Pi 4 or 5 plays to the receiver or TV on its HDMI port, listed by its own name with the channels it plays (<a href="bridges.html#hdmi">how</a>).</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-9.h33">Now Playing on the TV</h3><p data-i18n="whats-new.v1-3-9.p3">The Bridge draws the cover, the track and how it plays on its HDMI screen; on Mandarin OS 0.1.17 too, with the Bridge beside Mandarin (<a href="bridges.html#now-playing">how</a>).</p></div>
-  </div>
-
-  <ul class="plain">
-    <li data-i18n="whats-new.v1-3-9.li1"><b>Fixed:</b> a 5.1 DSD file plays on a DSD player, as stereo, where it failed.</li>
-    <li data-i18n="whats-new.v1-3-9.li2"><b>Fixed:</b> the phone's own albums, with the server off, show their release date from the files' tags, and the playing track is marked.</li>
-    <li data-i18n="whats-new.v1-3-9.li3"><b>Fixed:</b> the app's share card has the Mandarin logo with the server off.</li>
-  </ul>
-
-
-  <h2 data-i18n="whats-new.before-v1-3-8.title">Before: v1.3.8</h2>
-  <p data-i18n="whats-new.before-v1-3-8.p1">Mandarin v1.3.8, since v1.3.7, with Mandarin OS 0.1.16 and Mandarin Bridge v0.3.21. An even
-     album page with a + to add Qobuz and Tidal albums, one Random albums set, and the page fixed on older iPads.</p>
-  <ul class="plain">
-    <li data-i18n="whats-new.v1-3-8.li1"><b>Changed:</b> an album's page is even: its title and artists centred, and the heart, <b>Play Now</b>, <b>Queue</b> and <b>⋯</b> on one row.</li>
-    <li data-i18n="whats-new.v1-3-8.li2"><b>Changed:</b> a Qobuz or Tidal album not in your favourites there has a <b>+</b> in the heart's place to add it; the heart takes its place once added.</li>
-    <li data-i18n="whats-new.v1-3-8.li3"><b>Fixed:</b> Random albums is one set: Home's row matches the Random albums screen, new only on <b>Refresh</b>, after 24 hours, or every ten minutes in Android Auto.</li>
-    <li data-i18n="whats-new.v1-3-8.li4"><b>Fixed:</b> the web page works on older iPads (iOS 16): the menu, Search, Artists, the mini player, Random Album and album pages.</li>
-    <li data-i18n="whats-new.v1-3-8.li5"><b>Fixed:</b> an album added to your Qobuz or Tidal favourites says so under the artist at once.</li>
-  </ul>
-
-
-  <h2 data-i18n="whats-new.before-v1-3-7.title">Before: v1.3.7</h2>
-  <p data-i18n="whats-new.before-v1-3-7.p1">Mandarin v1.3.7, since v1.3.6, with Mandarin OS 0.1.16 and Mandarin Bridge v0.3.21. Android
-     Auto, the app's Home and Settings, Qobuz covers after a restore and Mandarin OS updates are fixed, and iBroadcast
-     is gone.</p>
-  <ul class="plain">
-    <li data-i18n="whats-new.v1-3-7.li1"><b>Changed:</b> Android Auto's top row is <b>Random albums</b>, <b>Smart Picks</b>, then <b>Downloaded albums</b>.</li>
-    <li data-i18n="whats-new.v1-3-7.li2"><b>Changed:</b> the app's Home rows, and Random Album and today's album above them, sit closer together.</li>
-    <li data-i18n="whats-new.v1-3-7.li3"><b>Removed:</b> iBroadcast. It was experimental and wasn't working as required, so it has been fully removed rather than patched with more fixes trying to make it work as intended. What it left in your library goes at the first start.</li>
-    <li data-i18n="whats-new.v1-3-7.li4"><b>Fixed:</b> Android Auto shows Random albums and Smart Picks as soon as the car connects, at home or away, where they stayed empty until the app was opened on the phone.</li>
-    <li data-i18n="whats-new.v1-3-7.li5"><b>Fixed:</b> the app's Home rows no longer move up and down as you scroll one sideways.</li>
-    <li data-i18n="whats-new.v1-3-7.li6"><b>Fixed:</b> the app's Settings no longer opens now and then with its heading too low.</li>
-    <li data-i18n="whats-new.v1-3-7.li7"><b>Fixed:</b> Qobuz and Tidal covers missing after a backup was put back on a new install are fetched again.</li>
-    <li data-i18n="whats-new.v1-3-7.li8"><b>Fixed:</b> Mandarin OS 0.1.16 starts the new version after an update, where some computers came back on the one they were running. A box on 0.1.15 or earlier may need one shut down and start to get there (<a href="mandarin-os.html#updating">how</a>).</li>
-  </ul>
-
-
-  <h2 data-i18n="whats-new.before-v1-3-6.title">Before: v1.3.6</h2>
-  <p data-i18n="whats-new.before-v1-3-6.p1">Mandarin v1.3.6, since v1.3.5, with Mandarin OS 0.1.15 and Mandarin Bridge v0.3.21. One
-     library from everywhere your music is: an album you have in several places shows once, with its versions; an
-     artist's page shows their whole discography from your default service; and iBroadcast albums get their folders'
-     covers and booklets, and can be merged or deleted.</p>
-<div class="newlist info-cards">
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-6.h31">One album, wherever it is</h3><p data-i18n="whats-new.v1-3-6.p1">An album you have in several places (your files, Qobuz, Tidal, iBroadcast) shows once. Its <b>Versions</b> tab lists every copy with where it is from, its edition and year. The main one is the one you chose, else your default service's, else the best.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-6.h32">Default service and the whole discography</h3><p data-i18n="whats-new.v1-3-6.p2">In <b>Settings → Services</b>, under the services: <b>None</b>, <b>Qobuz</b> or <b>Tidal</b>. An artist's <b>Discography</b> then lists that service's albums of theirs you don't have, under <b>More on Qobuz</b> (or Tidal); a tap opens one in that service's browser. An edition you have isn't listed again.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-6.h33">Merge albums</h3><p data-i18n="whats-new.v1-3-6.p3">Select two or more albums of your own files, or all iBroadcast's, then <b>⋯ → Merge albums</b>: one album of several discs, the first disc first, whichever you picked first. A merged album offers <b>Unmerge</b>.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-6.h34">Delete from iBroadcast</h3><p data-i18n="whats-new.v1-3-6.p4">Select iBroadcast albums, then <b>⋯ → Delete from iBroadcast</b>. You are asked twice: what it does, then <i>Are you sure?</i> No to either lets go of the selection; Yes deletes them from your iBroadcast account and from Mandarin at once.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-6.h35">iBroadcast covers and booklets</h3><p data-i18n="whats-new.v1-3-6.p5">iBroadcast albums you uploaded with Mandarin show their upload folder's cover and booklets (PDFs), kept in Mandarin so they show with the drive away; Settings shows the booklets kept. Backups carry them (<i>iBroadcast covers and booklets</i>). An iBroadcast album with no picture shows a drawn cover.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-6.h36">Keys built in</h3><p data-i18n="whats-new.v1-3-6.p6">Mandarin carries its own AcoustID and FanArt.tv keys: nothing to enter for matching albums by sound or for artists' photos.</p></div>
-  </div>
-
-  <ul class="plain">
-    <li data-i18n="whats-new.v1-3-6.li1"><b>Removed:</b> Last.fm (scrobbling, and <b>Settings → API Keys</b>). Similar artists and albums come from Deezer, with no key.</li>
-    <li data-i18n="whats-new.v1-3-6.li2"><b>Removed:</b> record labels: the Labels screen and its logos, Label of the week on Home, and labels in search. An album's label is still read, and shown in Edit album's <b>Version</b>.</li>
-    <li data-i18n="whats-new.v1-3-6.li3"><b>Fixed:</b> iBroadcast discs uploaded as albums of their own (<i>The Wall (Disc 1)</i>, <i>The Wall (Disc 2)</i>) are one album.</li>
-    <li data-i18n="whats-new.v1-3-6.li4"><b>Fixed:</b> iBroadcast's library is read where iBroadcast moved a track to another album; an album new to the library plays on the first <b>Play Now</b>; signing in works while iBroadcast is slow; and an upload no longer sends files again before iBroadcast has listed them.</li>
-    <li data-i18n="whats-new.v1-3-6.li5"><b>Fixed:</b> away from home, screens opened at home follow and play in this phone's room; Now playing no longer shows the phone's own queue for a server's room after a moment offline.</li>
-    <li data-i18n="whats-new.v1-3-6.li6"><b>Fixed:</b> a cover no longer fails to draw now and then when many are asked for at once.</li>
-    <li data-i18n="whats-new.v1-3-6.li7"><b>Fixed:</b> on a new library, streamed albums brought in before the first scan finished are no longer renamed and added again.</li>
-  </ul>
-
-
-  <h2 data-i18n="whats-new.before-v1-3-5.title">Before: v1.3.5</h2>
-  <p data-i18n="whats-new.before-v1-3-5.p1">Mandarin v1.3.5, since v1.3.4, with Mandarin OS 0.1.12 and Mandarin Bridge v0.3.21. Uploads
-     to iBroadcast are easier to live with: a limit on how much of your internet upload they use, any number of drives
-     at once, and files with long or accented names kept.</p>
-<div class="newlist info-cards">
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-5.h31">Upload bandwidth</h3><p data-i18n="whats-new.v1-3-5.p1">In <b>Settings → Services → iBroadcast → Upload bandwidth</b>: enter your upload speed and choose how much of it uploads may use (25, 50, 75 or 100 %). The rest is left for everything else on your connection.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-5.h32">Upload from several drives</h3><p data-i18n="whats-new.v1-3-5.p2"><b>Upload from</b> takes any number of your drives at once, or <b>All drives</b> (it was <b>All music</b>). Each file is sent once, and a chosen drive that isn't connected is left out.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-5.h33">Long and accented file names</h3><p data-i18n="whats-new.v1-3-5.p3">iBroadcast now keeps files with long or accented names, such as an opera box set's tracks. A file it takes but doesn't keep is no longer sent again on every upload: it is left, and listed with iBroadcast's reason.</p></div>
-  </div>
-
-  <ul class="plain">
-    <li data-i18n="whats-new.v1-3-5.li1"><b>Changed:</b> an upload's speed is shown in Mbps.</li>
-    <li data-i18n="whats-new.v1-3-5.li2"><b>Fixed:</b> <b>Upload from → All music</b> sent nothing where your drives aren't music folders.</li>
-    <li data-i18n="whats-new.v1-3-5.li3"><b>Fixed:</b> an iBroadcast album chosen to play while MusicBrainz is busy is matched by sound the next time you choose it.</li>
-  </ul>
-
-  <h2 data-i18n="whats-new.before-v1-3-4.title">Before: v1.3.4</h2>
-  <p data-i18n="whats-new.before-v1-3-4.p1">Mandarin v1.3.4, since v1.3.3, with Mandarin OS 0.1.12 and Mandarin Bridge v0.3.21. Mandarin
-     now works with iBroadcast: your iBroadcast library is in Mandarin's and plays everywhere Mandarin plays, can be kept
-     on the phone, and is where your own library is uploaded to.</p>
-<div class="newlist info-cards">
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-4.h31">iBroadcast in Mandarin</h3><p data-i18n="whats-new.v1-3-4.p1">Sign in from <b>Settings → Services → iBroadcast</b> with a code, as on a TV. Your iBroadcast albums join the library, on the walls, in search and in Smart Picks.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-4.h32">iBroadcast plays everywhere</h3><p data-i18n="whats-new.v1-3-4.p2">In every room, on every Mandarin Bridge and on the phone, each track as you uploaded it, at its own rate.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-4.h33">Upload to iBroadcast</h3><p data-i18n="whats-new.v1-3-4.p3"><b>Upload now</b>, or each day on a schedule, from all your music or one drive, each file as it is and nothing sent twice. Choose how many files at once, and whether it goes on while music plays at home or away. An upload under way carries on after a restart.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-4.h34">iBroadcast albums like your own</h3><p data-i18n="whats-new.v1-3-4.p4">Kept on the phone with <b>Download to this phone</b>, changed in <b>Edit album</b> (in Mandarin only), and identified by the Album Scanner, by their sound when you choose one to play.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-4.h35">Export library</h3><p data-i18n="whats-new.v1-3-4.p5">In the side menu: your library as a CSV file for Mandarin Migration.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-4.h36">Qobuz upsampled</h3><p data-i18n="whats-new.v1-3-4.p6">Qobuz tracks are upsampled, or made DSD, as your own files are, by each device's <b>Sound</b> settings.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-4.h37">Mandarin Bridge 0.3.21: a player's own DAC</h3><p data-i18n="whats-new.v1-3-4.p7">With no USB DAC plugged in, Mandarin Bridge for Android plays a music player's own DAC (a FiiO R7, say) at each track's own rate. <b>DSD as DoP</b> is a switch to try on players that take it.</p></div>
-  </div>
-
-  <ul class="plain">
-    <li data-i18n="whats-new.v1-3-4.li1"><b>Changed:</b> <b>Settings → Services</b> is a list: Qobuz, Tidal and iBroadcast, each on its own page.</li>
-    <li data-i18n="whats-new.v1-3-4.li2"><b>Changed:</b> <b>Rescan library</b> also brings your Qobuz, Tidal and iBroadcast albums up to date.</li>
-    <li data-i18n="whats-new.v1-3-4.li3"><b>Fixed:</b> the Android app runs smoothly on an album's page while it plays.</li>
-    <li data-i18n="whats-new.v1-3-4.li4"><b>Fixed:</b> a DAC plugged into the Mandarin box no longer gets stuck on "starting" when a track can't be played.</li>
-    <li data-i18n="whats-new.v1-3-4.li5"><b>Fixed:</b> <b>Settings → Updates</b> says why a check failed, such as GitHub's hourly limit.</li>
-    <li data-i18n="whats-new.v1-3-4.li6"><b>Fixed:</b> the server no longer fails as it restarts into an update.</li>
-  </ul>
-
-
-  <h2 data-i18n="whats-new.before-v1-3-3.title">Before: v1.3.3</h2>
-  <p data-i18n="whats-new.before-v1-3-3.p1">Mandarin v1.3.3, since v1.3.2, with Mandarin OS 0.1.12 and Mandarin Bridge v0.3.15. Mandarin
-     now names and completes your albums by itself, passes MQA through untouched to a DAC that decodes it, compares two
-     songs in SQ-tool, and keeps one log of everything.</p>
-<div class="newlist info-cards">
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-3.h31">The Library Scanner</h3><p data-i18n="whats-new.v1-3-3.p1">One switch, <b>Album Scanner</b>, in <b>Settings → Library Scanner</b>: albums identified, ReplayGain measured and missing covers found, with one <b>Progress</b> readout and an optional <b>Schedule</b>. It waits only while Mandarin's own music plays in a room you use, and says which. The albums it can't place wait in <b>Unidentified</b> and <b>To confirm</b>. <a href="features.html">Features →</a></p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-3.h32">Identification that finds your edition</h3><p data-i18n="whats-new.v1-3-3.p2">A disc set is one album, a CD rip is found by its tracks' exact lengths, and the pressing that fits your copy best is the one chosen, the other editions a tap away. Every match says how sure it is and why; <b>To confirm</b> has <b>Apply</b> and <b>Not this</b>, and Mandarin learns from your choices.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-3.h33">Matching by sound</h3><p data-i18n="whats-new.v1-3-3.p3">With a free AcoustID key in <b>Settings → Setup → API Keys</b>, an album no search by name can place is fingerprinted on the server and matched by how it sounds. <b>Match by sound</b> in <b>Edit album</b> does one album at once.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-3.h34">Covers found automatically</h3><p data-i18n="whats-new.v1-3-3.p4">An album with no cover of its own is given one from Apple Music, Deezer or the Cover Art Archive, only when its title, artist and tracks all agree. A cover in its folder or its files, or one you chose, is never touched.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-3.h35">Edit album: the version, and copies apart</h3><p data-i18n="whats-new.v1-3-3.p5"><b>Version</b> shows the pressing's name, label, catalogue number, barcode, country, year and format, each yours to change. Two releases merged into one album come apart, by folder at the next scan or with <b>Split…</b> under <b>Folders and copies</b>. Your files are never changed.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-3.h36">MQA passthrough</h3><p data-i18n="whats-new.v1-3-3.p6">MQA files are recognised and marked with their original rate (<i>MQA · 24/352.8 original</i>), and found under <b>Focus → Format</b>. Mandarin sends MQA untouched to a DAC set to <b>This DAC decodes MQA</b> in <b>Settings → Audio Devices</b>. Mandarin doesn't decode or unfold MQA itself: a DAC that decodes MQA, fully unfolding it, is needed. Any other room plays it as ordinary PCM. <a href="formats.html">What each device is sent →</a></p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-3.h37">SQ-tool compares two songs</h3><p data-i18n="whats-new.v1-3-3.p7"><b>Compare two songs</b> null-tests song A against song B: a verdict in plain words, where in the spectrum they differ, spectrograms and loudness, and the difference to download. The bit-perfect check now works with Mandarin Bridge for Linux and the Raspberry Pi too. <a href="sq-tool.html">SQ-tool →</a></p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-3.h38">One log</h3><p data-i18n="whats-new.v1-3-3.p8">Everything Mandarin says, from the server, Mandarin OS, every Bridge, the app and the page, a line each in time order in one plain-text file, without personal data: on Mandarin OS, <code>smb://&lt;box address&gt;/Data/Logs</code>. <a href="logs.html">Logs →</a></p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-3.h39">Mandarin Bridge 0.3.15: Now Playing</h3><p data-i18n="whats-new.v1-3-3.p9">Mandarin Bridge for Android opens on what it plays: the album's cover, the track, the format the DAC is fed and the DAC it plays to; its settings are behind the cog. <a href="bridges.html">Mandarin Bridge →</a></p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v1-3-3.h310">Mandarin OS 0.1.12</h3><p data-i18n="whats-new.v1-3-3.p10">The one log; internal storage that formats and mounts from the system page as <code>Storage/Internal</code>; a weekly upkeep that waits only for Mandarin's own music; and Mandarin Bridge on the box updating itself again. A box on 0.1.4 or later updates itself to it. <a href="mandarin-os.html">Mandarin OS →</a></p></div>
-  </div>
-
-  <ul class="plain">
-    <li data-i18n="whats-new.v1-3-3.li1"><b>Fixed:</b> a backup restored on another computer keeps that computer's music folders and finds the albums there; the copies of the database kept before a restore can be restored from <b>Backup &amp; restore</b>.</li>
-    <li data-i18n="whats-new.v1-3-3.li2"><b>Fixed:</b> Last.fm no longer scrobbles a track twice when the server restarts while it plays.</li>
-    <li data-i18n="whats-new.v1-3-3.li3"><b>Fixed:</b> Android no longer ends the app for its Tailscale engine while the phone's player is paused away from home.</li>
-    <li data-i18n="whats-new.v1-3-3.li4"><b>Fixed:</b> Mandarin Bridge for Linux updates itself on Mandarin OS and on other computers with systemd 256 or later.</li>
-    <li data-i18n="whats-new.v1-3-3.li5"><b>New:</b> this site in nine languages: choose yours at the top left of any page.</li>
-  </ul>
-
-
-  <h2 data-i18n="whats-new.before-v1-3-2.title">Before: v1.3.2</h2>
-  <p data-i18n="whats-new.before-v1-3-2.p1">Mandarin v1.3.2, since v1.3.1, with Mandarin Bridge v0.3.10 and Mandarin OS 0.1.6. Mandarin OS 0.1.6,
-     which keeps the box's settings when Mandarin is reinstalled; the Android app no longer ended by Android for its
-     built-in Tailscale; and Mandarin OS's addresses given by the box's address.</p>
-<div class="newlist info-cards">
-    <div class="info-card"><h3 data-i18n="whats-new.before-v1-3-2.h31">Mandarin OS 0.1.6</h3><p data-i18n="whats-new.before-v1-3-2.p2"><b>Reinstall Mandarin</b>, on the system page, keeps the box's settings, and the reinstaller's folder, <code>Installer</code>, is at the top of the shared folder, beside <code>Storage</code>. A box on 0.1.4 or later updates itself to it in place, from the system page's <b>Settings</b> or by its weekly upkeep. <a href="mandarin-os.html">Mandarin OS →</a></p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.before-v1-3-2.h32">The app's Tailscale, no longer ended by Android</h3><p data-i18n="whats-new.before-v1-3-2.p3">Android ended the app for the CPU its built-in Tailscale used with nothing going through it. The engine now stops itself when nothing goes through it, or when it is busy for nothing, and starts again in seconds when the app is used; back home, the phone plays from home, no longer through Tailscale. <a href="away.html">Away from home →</a></p></div>
-  </div>
-
-  <ul class="plain">
-    <li data-i18n="whats-new.before-v1-3-2.li1"><b>Fixed:</b> this site and the README give Mandarin OS's addresses by the box's address (<code>http://&lt;box address&gt;/</code>, the address its screen shows), where they gave a name only some devices find.</li>
-  </ul>
-
-
-  <h2 data-i18n="whats-new.before-v1-3-1.title">Before: v1.3.1</h2>
-  <p data-i18n="whats-new.before-v1-3-1.p1">Mandarin v1.3.1, since v1.3.0, with Mandarin Bridge v0.3.10 and Mandarin OS 0.1.4. Mandarin OS
-     arrives, a system made only to run Mandarin, installed from a USB stick; and a handful of fixes.</p>
-<div class="newlist info-cards">
-    <div class="info-card"><h3 data-i18n="whats-new.before-v1-3-1.h31">Mandarin OS 0.1.4</h3><p data-i18n="whats-new.before-v1-3-1.p2">A lightweight operating system made only to run Mandarin Server, on a PC of its own, with its own system page (<code>http://&lt;box address&gt;/</code>) to watch over and look after everything: a shared folder for your music, USB drives mounted as they are plugged in, and a weekly upkeep when nothing plays. Installed from a USB stick made with balenaEtcher, a Linux terminal or EtchDroid on an Android phone. It updates itself in place, and goes back by itself to the version that worked if a new one doesn't start. <a href="mandarin-os.html">Mandarin OS →</a></p></div>
-  </div>
-
-  <ul class="plain">
-    <li data-i18n="whats-new.before-v1-3-1.li1"><b>Fixed:</b> a large library's backup restores, where it was refused as &ldquo;too large&rdquo;.</li>
-    <li data-i18n="whats-new.before-v1-3-1.li2"><b>Fixed:</b> while MusicBrainz is turning requests away, every lookup pauses (a minute, then longer, an hour at most), where it asked again every few seconds.</li>
-    <li data-i18n="whats-new.before-v1-3-1.li3"><b>Fixed:</b> a Mandarin Bridge switched on in <b>Settings → Audio Devices</b> stays on, even while Qobuz's library is updated; a change the server refuses is said.</li>
-    <li data-i18n="whats-new.before-v1-3-1.li4"><b>Fixed:</b> Mandarin Bridge 0.3.10 for Linux updates itself where systemd runs it, as on Mandarin OS.</li>
-    <li data-i18n="whats-new.before-v1-3-1.li5"><b>Fixed:</b> the Android app pauses between tries when the server can't be reached, where it asked again and again.</li>
-    <li data-i18n="whats-new.before-v1-3-1.li6"><b>Changed:</b> what Mandarin says to do (a forgotten password, an empty library, no rooms) fits how it is installed; on Mandarin OS, <b>Shut down</b> shuts the computer down too, and its power button starts it all again.</li>
-  </ul>
-
-  <div class="note" style="margin-top:22px" data-i18n="whats-new.before-v1-3-1.note1"><b>Updating to v1.3.1:</b> the server from <b>Settings → Updates</b>, the Android app
-     beside it, each Mandarin Bridge from its own row. Mandarin OS updates itself from its system page; 0.1.3 and earlier
-     reinstall 0.1.4 once (<a href="mandarin-os.html#updating">how</a>). Every change is listed in the
-     <a href="https://github.com/meltface-80/Mandarin/blob/main/CHANGELOG.md">changelog</a>.</div>
-
-  <h2 data-i18n="whats-new.before-v1-3-0.title">Before: v1.3.0</h2>
-  <p data-i18n="whats-new.before-v1-3-0.p1">Mandarin v1.3.0, since v1.2.5, with Mandarin Bridge v0.3.8. An update following a code review: several
-     under-the-hood fixes and improvements.</p>
-<div class="newlist info-cards">
-    <div class="info-card"><h3 data-i18n="whats-new.before-v1-3-0.h31">Last.fm scrobbling</h3><p data-i18n="whats-new.before-v1-3-0.p2">Everything played, in every room, on a Mandarin Bridge or the phone, is scrobbled to your Last.fm account. Save your Last.fm key's <b>shared secret</b> beside the key in <b>Settings → Setup → API Keys</b>, tap <b>Connect to Last.fm</b> and allow Mandarin on Last.fm's page. <a href="features.html">Features →</a></p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.before-v1-3-0.h32">An artist's page in tabs</h3><p data-i18n="whats-new.before-v1-3-0.p3"><b>Overview</b>, <b>Discography</b> and <b>About</b>, as an album's page has, with no links out to the web. Similar albums are your own library's alone, and genres are in English everywhere (<i>Électronique</i> is <i>Electronic</i>).</p></div>
-  </div>
-
-  <ul class="plain">
-    <li data-i18n="whats-new.before-v1-3-0.li1"><b>Removed:</b> Playlists and Dynamic Playlists, with Qobuz's and Tidal's playlists and favourite tracks brought in as playlists (favourite albums still are).</li>
-    <li data-i18n="whats-new.before-v1-3-0.li2"><b>Fixed:</b> plays, scrobbles and covers kept right through skips, drives mounted late and a DAC unplugged; a USB DAC pulled out of the phone pauses it, as headphones do; Mandarin Bridge 0.3.8.</li>
-    <li data-i18n="whats-new.before-v1-3-0.li3"><b>Improved:</b> security, speed and reliability across the server, the page, the app and Mandarin Bridge. Releases are signed, and the server and Mandarin Bridge install only a signed update.</li>
-  </ul>
-
-  <div class="note" style="margin-top:22px" data-i18n="whats-new.before-v1-3-0.note1"><b>Updating to v1.3.0:</b> the server from <b>Settings → Updates</b>, the
-     Android app beside it, each Mandarin Bridge from its own row. Every change is listed in the
-     <a href="https://github.com/meltface-80/Mandarin/blob/main/CHANGELOG.md">changelog</a>.</div>
-
-  <h2 data-i18n="whats-new.before-v1-2.title">Before: v1.2.5</h2>
-  <p data-i18n="whats-new.before-v1-2.p1">Mandarin v1.2.5, since v1.2.2, with Mandarin Bridge v0.3.4.</p>
-<div class="newlist info-cards">
-    <div class="info-card"><h3 data-i18n="whats-new.before-v1-2.h31">Versions of one album, one album</h3><p data-i18n="whats-new.before-v1-2.p2">An original and its remaster are one tile, <i>2 versions</i> under it. Versions are told by MusicBrainz's release group, else one act and one title with its version words off (<i>2015 Remaster</i>). The main is the highest resolution, or the one you choose with <b>Make this the main version</b>; the album's page lists every version with what tells it apart, a tap showing it in place. <a href="features.html">Features →</a></p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.before-v1-2.h32">An album's page on a phone, redesigned</h3><p data-i18n="whats-new.before-v1-2.p3">The cover on top, the date, rate and length under it, the title across the page; then <b>Tracks</b>, <b>Credits</b>, <b>About</b> and <b>Versions</b> as tabs, centred, held at the top as the page scrolls with the page cut off cleanly under them. Share card is in <b>⋯</b>. In the browser and the Android app.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.before-v1-2.h33">Clipping shown, and Headroom when upsampling</h3><p data-i18n="whats-new.before-v1-2.p4">A track mastered to full scale clips between its samples when upsampled. Mandarin now counts every clipped sample and turns Now playing's line red; <b>Headroom when upsampling</b> (Auto) turns a track down by just what its true peak needs. <a href="upsampling.html">Upsampling →</a></p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.before-v1-2.h34">Keeping up, and a safety net</h3><p data-i18n="whats-new.before-v1-2.p5">The signal path says how fast a track is being made (<i>Keeping up at 4.2× real time</i>). An Output the server can't make in time, or the device can't play, is put back to the last one that played well, the track carrying on. <a href="signal-path.html">Signal path →</a></p></div>
-  </div>
-
-  <h2 data-i18n="whats-new.changed.title">Changed</h2>
-  <ul class="plain">
-    <li data-i18n="whats-new.changed.li1"><b>The music folders are followed as they change:</b> an album shows as it is copied in, a deletion within seconds, and a network share's or a mergerfs folder's changes within half a minute, where they waited for the six-hourly scan.</li>
-    <li data-i18n="whats-new.changed.li2">Search's count (<i>1 artist, 60+ albums</i>) is under the search field, which keeps its width.</li>
-    <li data-i18n="whats-new.changed.li3"><i>Extended</i> ends an edition's title, as Deluxe and Remastered do: <i>Radical Optimism (Extended)</i> is a version of <i>Radical Optimism</i>.</li>
-  </ul>
-
-  <h2 data-i18n="whats-new.security.title">Security</h2>
-  <p data-i18n="whats-new.security.p1">A security audit of this version found fourteen things to put right; every one is fixed.</p>
-  <ul class="plain">
-    <li data-i18n="whats-new.security.li1"><b>Who sent a request</b> is believed from forwarding headers only from the proxies named in <code>TRUSTED_PROXIES</code> and the built-in Tailscale. A reverse proxy on the same machine needs <code>TRUSTED_PROXIES=127.0.0.1</code>. <a href="configuration.html">Configuration →</a></li>
-    <li data-i18n="whats-new.security.li2"><b>Covers from elsewhere</b> are never fetched from the server's own machine or your network (but the Sonos speakers and hosts named in <code>ART_HOSTS</code>).</li>
-    <li data-i18n="whats-new.security.li3"><b>Addresses handed to speakers and players expire</b> after 30 days, and a speaker asking without one gets only what it was handed.</li>
-    <li data-i18n="whats-new.security.li4"><b>Mandarin Bridge's port</b> takes changes only as JSON, never from another site, and never updates backwards. A page on another port of the server's machine can't use your browser's sign-in either.</li>
-    <li data-i18n="whats-new.security.li5"><b>Scripts run only from Mandarin's own pages</b> (a Content-Security-Policy).</li>
-    <li data-i18n="whats-new.security.li6">With the sign-in off, <b>only your own Tailscale devices count as home</b>, not all of Tailscale's address range.</li>
-    <li data-i18n="whats-new.security.li7"><b>Releases can be signed</b>, and the server's and the Linux Bridge's updates checked against Mandarin's release key.</li>
-    <li data-i18n="whats-new.security.li8">Away from home, use Tailscale, never a port forward: the log now says when plain http arrives from outside. The workflows' actions are pinned, and a build that can be published needs the real signing key. <a href="away.html">Away from home →</a></li>
-  </ul>
-
-  <h2 data-i18n="whats-new.fixed.title">Fixed</h2>
-  <ul class="plain">
-    <li data-i18n="whats-new.fixed.li1">An album that mixes sample rates played nothing with <b>Albums as one stream</b> on, when its Output made DSD or upsampled to the highest rate.</li>
-    <li data-i18n="whats-new.fixed.li2">An album deleted from the music folders stayed on its artist's page, in the app and the browser.</li>
-    <li data-i18n="whats-new.fixed.li3">The Android app's album tabs were squashed into a column of letters, and the headings under them said the tabs again.</li>
-    <li data-i18n="whats-new.fixed.li4">Mandarin Bridge's update said only <i>SecureConnectionError</i> when GitHub's certificate was refused; it now says why (a wrong clock, missing certificates).</li>
-  </ul>
-
-  <div class="note" style="margin-top:22px" data-i18n="whats-new.fixed.note1"><b>Updating to v1.2.5:</b> the server from <b>Settings → Updates</b>; the Android app beside it; each Mandarin Bridge from its own row. A reverse proxy on the server's machine
-     needs <code>TRUSTED_PROXIES=127.0.0.1</code>. Every change is listed in the
-     <a href="https://github.com/meltface-80/Mandarin/blob/main/CHANGELOG.md">changelog</a>.</div>
+  <div class="note" style="margin-top:22px" data-i18n="whats-new.update.note1"><b>Updating:</b> the server from <b>Settings → Updates</b>, the Android app beside it. Mandarin OS updates itself from its system page (<a href="mandarin-os.html#updating">how</a>). Every change is listed in the <a href="https://github.com/meltface-80/Mandarin/blob/main/CHANGELOG.md">changelog</a>.</div>
   <nav class="pager"><a class="back" href="index.html" data-i18n="site.back">← Back to contents</a><a class="pill" href="install.html" data-i18n="whats-new.next">Next: Install the server →</a></nav>
 </main>
 
