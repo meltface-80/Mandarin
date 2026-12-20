@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 680 | Now playing's share card of a Qobuz or Tidal album has no genres, though the album page's card has them since item 678 | `680-now-playing-share-genres` | In progress |
 | 679 | Every album grid's cards one height: the title, the artist and the year a line each, cut with … and never a second line; no count of versions (replaces 676's four lines at three to a row) | `679-cards-one-line` | Ready to test |
 | 678 | The share card of a Qobuz or Tidal album has no genres though its page shows them (Temples' Sun Restructured: Rock on the page, none on the card) | `678-share-card-streamed-genres` | Ready to test |
 | 677 | Home's top row the size of Home's icons: Album of the day a Home tile's size, Random Album and the Audio Time Machine's tiles two to a row in three rows beside it, filling a tile's size | `677-home-today-row` | Ready to test |

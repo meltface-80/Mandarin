@@ -83,10 +83,11 @@ private const val COPY = "Copy image"
  */
 @Composable
 internal fun ShareSheet(title: String, artist: String, imageKey: String?, reserve: Dp, client: () -> ServerClient?,
-                         release: String? = null, source: String? = null, genres: List<String> = emptyList(), onClose: () -> Unit) {
+                         release: String? = null, source: String? = null, genres: List<String> = emptyList(),
+                         findGenres: (suspend () -> List<String>)? = null, onClose: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val s = remember(title, artist) { ShareState(title, artist, imageKey, client, scope, context, release, source, genres) }
+    val s = remember(title, artist) { ShareState(title, artist, imageKey, client, scope, context, release, source, genres, findGenres) }
     LaunchedEffect(title, artist) { s.load() }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
@@ -168,13 +169,16 @@ internal class ShareState(private val title: String, private val artist: String,
                           /** Its service, "qobuz" or "tidal": its mark on the card's cover (item 565). */
                           private val source: String? = null,
                           /** The album page's genres: the card's where the server names none, a streamed album's (item 678). */
-                          private val genres: List<String> = emptyList()) {
+                          private val genres: List<String> = emptyList(),
+                          /** Where the page's genres are found when none were handed: Now playing's album's page (item 680), asked only when the card wants them. */
+                          private val findGenres: (suspend () -> List<String>)? = null) {
     var card by mutableStateOf<Bitmap?>(null)
     var failed by mutableStateOf(false)
     var saved by mutableStateOf("Download")
     var copied by mutableStateOf(COPY)
     var err by mutableStateOf<String?>(null)
     private var png: ByteArray? = null
+    private var found: List<String>? = null
     private val bridge get() = (context as? Activity)?.let { ShareBridge(it) }
 
     /** The card from the cache's answer first, then the full one's if it says more. */
@@ -190,15 +194,22 @@ internal class ShareState(private val title: String, private val artist: String,
                     else runCatching { c.bytes(c.imageUrl(k, 800)).let { BitmapFactory.decodeByteArray(it, 0, it.size) } }.getOrNull() } }
                 // The app's own copy of the page's duck tile: the server's is none to have offline (item 542).
                 val logo = async { runCatching { BitmapFactory.decodeResource(context.resources, R.drawable.share_logo) }.getOrNull() }
-                val first = (runCatching { lib.shareCard(title, artist, true) }.getOrNull() ?: CardFields.NONE).orRelease(release).orGenres(genres)
+                val first = withPage((runCatching { lib.shareCard(title, artist, true) }.getOrNull() ?: CardFields.NONE).orRelease(release))
                 paint(painter, first, cover.await(), logo.await())
-                val later = full.await()?.orRelease(release)?.orGenres(genres) ?: return@withContext
+                val later = full.await()?.orRelease(release)?.let { withPage(it) } ?: return@withContext
                 if (later.signature != first.signature) paint(painter, later, cover.await(), logo.await())
             }
         } catch (e: Exception) {
             if (card == null) failed = true
             err = e.message ?: e.toString()
         }
+    }
+
+    /** [f] with the page's genres where the server named none (items 678, 680): those handed, else found once, and only when the card wants them. */
+    private suspend fun withPage(f: CardFields): CardFields {
+        if (f.genres.isNotEmpty() || !f.genresOn) return f
+        val page = genres.ifEmpty { found ?: (findGenres?.let { runCatching { it() }.getOrNull() }.orEmpty()).also { found = it } }
+        return f.orGenres(page)
     }
 
     private suspend fun paint(painter: ShareCardPainter, f: CardFields, cover: Bitmap?, logo: Bitmap?) {
