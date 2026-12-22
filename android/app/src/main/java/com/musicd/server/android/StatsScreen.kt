@@ -61,7 +61,7 @@ private object StatsKept {
  * Stats (item 681): Home's Stats icon opens it. From Listening History, This year (from 1 January) or All time: Back,
  * the title and the two periods, since when the numbers count, then four figures on cards two to a row (minutes
  * listened, albums played, albums played end to end, genres), the most listened album large with its cover, minutes and
- * plays and the next four under it (each tapped opens its album, a streamed one's has no page), and the parent genres'
+ * plays and the next nine under it (the ten most played end to end, item 682) (each tapped opens its album, a streamed one's has no page), and the parent genres'
  * shares of the minutes as bars with their icons. The mini player and the row along the foot under it all. The screens
  * contract's `stats`.
  */
@@ -148,7 +148,7 @@ private fun Figures(s: Stats) {
     }
 }
 
-/** The most listened album large, the next four under it, each tapped opening its album (where the library has it; a streamed one's does nothing). */
+/** The most played album large, the next nine under it, each tapped opening its album (where the library has it; a streamed one's does nothing). */
 @Composable
 private fun TopAlbums(albums: List<StatAlbum>, client: () -> ServerClient?, onAlbum: (Long) -> Unit) {
     Heading("Most listened to album")
@@ -160,7 +160,7 @@ private fun TopAlbums(albums: List<StatAlbum>, client: () -> ServerClient?, onAl
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(first.title, color = paletteColor(Palette.TEXT), fontFamily = youngSerif, fontSize = 19.sp, lineHeight = 24.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(first.artist, color = paletteColor(Palette.TEXT_DIM), fontSize = 14.sp, lineHeight = 19.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(ListenStats.duration(first.minutes) + " · " + ListenStats.plays(first.sittings), color = paletteColor(Palette.ACCENT_TEXT), fontSize = 13.sp,
+            Text(ListenStats.duration(first.minutes) + " · " + ListenStats.plays(first.plays), color = paletteColor(Palette.ACCENT_TEXT), fontSize = 13.sp,
                 lineHeight = 18.sp, fontWeight = FontWeight.W600, maxLines = 1)
         }
     }

@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 682 | Stats: the most listened albums are the ten most played, a play an album heard end to end in one sitting (Qobuz's and Tidal's albums too, kept in the library with their tracks); equal plays, the one played most often (the shortest time between its plays) first, then the latest played; minutes no longer rank them | `682-stats-plays-rank` | In progress |
 | 681 | Stats: a Home tile, the last, its 2 × 2 the last four albums played, opening a stats page for This year or All time from Listening History: minutes listened, albums played, albums played end to end (every track in one sitting), parent genres heard, the most listened album and the next four, the genres' shares of the minutes | `681-stats-page` | In progress |
 | 680 | Now playing's share card of a Qobuz or Tidal album has no genres, though the album page's card has them since item 678 | `680-now-playing-share-genres` | Fixed |
 | 679 | Every album grid's cards one height: the title, the artist and the year a line each, cut with … and never a second line; no count of versions (replaces 676's four lines at three to a row) | `679-cards-one-line` | Ready to test |

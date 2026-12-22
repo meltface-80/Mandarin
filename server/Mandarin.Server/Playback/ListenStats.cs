@@ -7,8 +7,13 @@
 //                   entry: no more than 30 minutes between tracks); an album heard through twice counts twice. Only the
 //                   library's albums, whose tracks are known
 //   genres          how many of the parent genres (GenreParents.cs, the Genres screen's fifteen) were heard
-//   top_albums      the five most listened, by minutes (then sittings, then the latest), each with its minutes and
-//                   how many sittings it was heard in
+//   top_albums      the ten most listened (item 682): by plays, an album's play being once heard end to end in a
+//                   sitting (every track; twice through in one sitting, two plays), or each sitting for an album whose
+//                   tracks aren't known (one no longer in the library, by its names). Equal plays, the one played most
+//                   often wins: the shortest time between its plays on average; one play each (or the same), the
+//                   one played most recently. An album never heard through isn't among them. Each with its plays, its
+//                   minutes and how many sittings it was heard in. Qobuz's and Tidal's albums are library albums
+//                   (Services/Rows.cs), their tracks known, so they count as the library's own do.
 //   genre_shares    the parent genres' shares of the minutes, the five largest and the rest as Other; an album in two
 //                   families gives each half of its minutes; a track whose album has no family isn't counted in them.
 //                   The percents add up to 100.
@@ -24,8 +29,11 @@ internal static class ListenStats
     /// <summary>What the library says of the albums and tracks the history names.</summary>
     public sealed record Lookup(Func<long, AlbumInfo?> Album, IReadOnlyDictionary<long, double> TrackSecs, IReadOnlyDictionary<long, HashSet<long>> AlbumTracks);
 
-    /// <summary>How many albums, and genres, the page lists at most.</summary>
+    /// <summary>How many genres the page lists at most (the rest as Other).</summary>
     public const int Top = 5;
+
+    /// <summary>How many albums the page lists at most.</summary>
+    public const int TopAlbums = 10;
 
     /// <summary>The stats of the <paramref name="rows"/> heard at or after <paramref name="from"/> (ms; 0: all of them).</summary>
     public static JsonObject Compute(IReadOnlyList<ListenHistory.Row> rows, long from, Lookup lib)
@@ -45,7 +53,6 @@ internal static class ListenStats
             var key = Key(r, info);
             if (!albums.TryGetValue(key, out var tally)) albums[key] = tally = new Tally(info);
             tally.Secs += secs;
-            tally.Last = Math.Max(tally.Last, r.Ts);
             var keys = info.Genres.Select(GenreParents.Of).OfType<string>().Distinct().ToList();
             foreach (var k in keys) families[k] = families.GetValueOrDefault(k) + secs / keys.Count;
         }
@@ -53,11 +60,19 @@ internal static class ListenStats
         long through = 0;
         foreach (var (key, run) in Sittings(heard, lib))
         {
-            albums[key].Sittings++;
-            if (run[0].Album is long id && lib.AlbumTracks.TryGetValue(id, out var all) && all.Count > 0) through += Passes(run, all);
+            var tally = albums[key];
+            tally.Sittings++;
+            if (Info(run[0], lib)?.Id is long id && lib.AlbumTracks.TryGetValue(id, out var all) && all.Count > 0)
+            {
+                var passes = Passes(run, all);
+                through += passes.Count;
+                tally.Plays.AddRange(passes);
+            }
+            else tally.Plays.Add(run[^1].Ts);
         }
 
-        var top = albums.Values.OrderByDescending(a => a.Secs).ThenByDescending(a => a.Sittings).ThenByDescending(a => a.Last).Take(Top);
+        var top = albums.Values.Where(a => a.Plays.Count > 0).OrderByDescending(a => a.Plays.Count).ThenBy(a => a.Gap)
+            .ThenByDescending(a => a.Plays.Max()).Take(TopAlbums);
         return new JsonObject
         {
             ["minutes"] = Minutes(total),
@@ -67,7 +82,7 @@ internal static class ListenStats
             ["top_albums"] = new JsonArray([.. top.Select(a => (JsonNode)new JsonObject
             {
                 ["offset"] = a.Info.Id, ["title"] = a.Info.Title, ["artist"] = a.Info.Artist, ["image_key"] = a.Info.ImageKey,
-                ["minutes"] = Minutes(a.Secs), ["sittings"] = a.Sittings,
+                ["plays"] = a.Plays.Count, ["minutes"] = Minutes(a.Secs), ["sittings"] = a.Sittings,
             })]),
             ["genre_shares"] = Shares(families),
         };
@@ -102,21 +117,21 @@ internal static class ListenStats
     private static string Key(ListenHistory.Row r, AlbumInfo info) =>
         info.Id is long id ? "id:" + id : "name:" + Names.Fold(r.Artist) + "\n" + Names.Fold(r.AlbumTitle);
 
-    // How many times one sitting heard every track of its album: the tracks gathered in order, a pass counted (and begun
-    // again) each time they are all there.
-    private static long Passes(List<ListenHistory.Row> entry, HashSet<long> all)
+    // Each time one sitting heard every track of its album, when (its last track): the tracks gathered in order, a pass
+    // counted (and begun again) each time they are all there.
+    private static List<long> Passes(List<ListenHistory.Row> entry, HashSet<long> all)
     {
-        long n = 0;
+        var done = new List<long>();
         var seen = new HashSet<long>();
         foreach (var r in entry)
         {
             if (r.Track is not long t || !all.Contains(t)) continue;
             seen.Add(t);
             if (seen.Count < all.Count) continue;
-            n++;
+            done.Add(r.Ts);
             seen.Clear();
         }
-        return n;
+        return done;
     }
 
     // The families' shares of their minutes, the largest five and the rest as Other, each a whole percent, the percents adding up to 100.
@@ -147,6 +162,10 @@ internal static class ListenStats
     {
         public readonly AlbumInfo Info = info;
         public double Secs;
-        public long Sittings, Last;
+        public long Sittings;
+        public readonly List<long> Plays = [];
+
+        /* The time between its plays on average (ms); none with one play. */
+        public double Gap => Plays.Count < 2 ? 0 : (double)(Plays.Max() - Plays.Min()) / (Plays.Count - 1);
     }
 }

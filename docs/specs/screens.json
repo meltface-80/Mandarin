@@ -1099,7 +1099,7 @@
       }
     },
     "stats": {
-      "page": "Stats (item 681), from Home's Stats icon (Back to Home): Back and its title; This year (from 1 January) and All time, the one shown filled; since when the numbers count, or that nothing has been heard yet; from Listening History, four figures on cards two to a row (minutes listened, albums played, albums played end to end, genres listened to); the most listened album large with its cover, minutes and plays, the next four under it, each opening its album (a streamed one has no page); the parent genres' shares of the minutes, each with its icon, name, percent and bar; what's said when they couldn't be read",
+      "page": "Stats (item 681), from Home's Stats icon (Back to Home): Back and its title; This year (from 1 January) and All time, the one shown filled; since when the numbers count, or that nothing has been heard yet; from Listening History, four figures on cards two to a row (minutes listened, albums played, albums played end to end, genres listened to); the most played album large with its cover, minutes and plays, the next nine under it (the ten most played end to end, equal plays the more often played first, then the latest: item 682), each opening its album (a streamed one has no page); the parent genres' shares of the minutes, each with its icon, name, percent and bar; what's said when they couldn't be read",
       "native": [
         "android/app/src/main/java/com/musicd/server/android/StatsScreen.kt"
       ],

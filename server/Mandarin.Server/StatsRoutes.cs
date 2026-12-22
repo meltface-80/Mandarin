@@ -1,6 +1,6 @@
 // StatsRoutes.cs — the stats page's route (item 681, Playback/ListenStats.cs):
 //   GET /api/stats?period=year|all → { period, year, since, minutes, albums, albums_through, genres, top_albums:
-//       [{ offset, title, artist, image_key, minutes, sittings }], genre_shares: [{ key, title, minutes, percent }] }:
+//       [{ offset, title, artist, image_key, plays, minutes, sittings }] (the ten most played, item 682), genre_shares: [{ key, title, minutes, percent }] }:
 //       this year's (from 1 January, the server's clock; the default) or all of Listening History's; since is when the
 //       numbers start (1 January, or the first track heard), null with nothing heard.
 using System.Text.Json.Nodes;
