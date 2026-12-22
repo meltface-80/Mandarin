@@ -17,14 +17,15 @@ internal static partial class Jobs
      * POST /internal/jobs/watch (the services' favourites looked at now, as
      * the watch's timer looks), POST /internal/jobs/covers[?wide=1] (the
      * cover finder's run made now, its summary answered) and POST /internal/playback/revision (the hub's
-     * change counter set, then bumped).
+     * change counter set, then bumped), POST /internal/jobs/year-report { now } (the year in music made by itself if due
+     * then, item 683: its id, and the look and span a report made then has).
      */
     public static void UseInternal(WebApplication app)
     {
         app.Use(async (ctx, next) =>
         {
             var p = ctx.Request.Path.Value;
-            if (p is not ("/internal/jobs/after-scan" or "/internal/jobs/taste" or "/internal/jobs/prune" or "/internal/jobs/watch" or "/internal/jobs/covers" or "/internal/playback/revision")) { await next(); return; }
+            if (p is not ("/internal/jobs/after-scan" or "/internal/jobs/taste" or "/internal/jobs/prune" or "/internal/jobs/watch" or "/internal/jobs/covers" or "/internal/playback/revision" or "/internal/jobs/year-report")) { await next(); return; }
             var from = ctx.Connection.RemoteIpAddress;
             var given = ctx.Request.Headers["X-Mandarin-Front-Key"].ToString();
             if (from == null || !System.Net.IPAddress.IsLoopback(from) || !HttpMethods.IsPost(ctx.Request.Method)
@@ -44,6 +45,19 @@ internal static partial class Jobs
                 if (rb?["revision"] is JsonValue rv && rv.TryGetValue<double>(out var rev)) lock (hub.Gate) hub.Revision = (long)rev;
                 hub.Bump();
                 await ctx.Response.WriteAsync(new JsonObject { ["ok"] = true, ["revision"] = hub.Revision }.ToJsonString());
+                return;
+            }
+            if (p == "/internal/jobs/year-report")
+            {
+                // The year in music made by itself if due at { now } (ms; item 683): its id, else null.
+                var yb = await System.Net.Http.Json.HttpContentJsonExtensions.ReadFromJsonAsync<JsonObject>(new StreamContent(ctx.Request.Body));
+                var now = yb?["now"] is JsonValue nv && nv.TryGetValue<double>(out var ms) ? DateTimeOffset.FromUnixTimeMilliseconds((long)ms) : DateTimeOffset.Now;
+                var made = await Playback.ListenReports.MakeIfDue(now, Library.MakeYearReport);
+                var (year, spanFrom, spanTo) = Playback.ListenReport.Span(now);
+                await ctx.Response.WriteAsync(new JsonObject
+                {
+                    ["ok"] = true, ["made"] = made, ["season"] = Playback.ListenReport.Season(now.ToLocalTime().DateTime), ["year"] = year, ["from"] = spanFrom, ["to"] = spanTo,
+                }.ToJsonString());
                 return;
             }
             if (p == "/internal/jobs/after-scan")

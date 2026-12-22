@@ -165,6 +165,8 @@ internal static partial class Jobs
         await Playback.Hub.Start(Playback.HubConfig.Of(cfg, dataDir, frontPort), Log);
         // The month's prune of the services' albums only ever played from the browser (v0.8.44): daily.
         Services.Prune.Start();
+        // The year in music made by itself on 24 December (item 683, Playback/ListenReports.cs).
+        Playback.ListenReports.Start(Library.MakeYearReport, Log);
         // Their import and the favourites' watch (v0.8.45): on the Node server's timers.
         Services.Import.Start(cfg);
         Server.Log("[jobs] made here: " + string.Join(", ", Names));

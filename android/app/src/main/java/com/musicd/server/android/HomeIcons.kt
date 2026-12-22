@@ -75,9 +75,10 @@ internal fun homeIcons(layout: List<HomeRow>, taps: HomeIconTaps): List<HomeIcon
             "artists" -> out += HomeIcon(row.id, name, HomeIcons.covers(HomeKept.artists), null, taps.onArtists)
             "genres" -> out += HomeIcon(row.id, name, emptyList(), R.drawable.hm_genres, taps.onGenres)
             // Stats (item 681): the last four albums played (Recently played's), so they change; a chart's symbol until one is.
+            // While the year in music made on 24 December waits, it is named for it, and opens it (item 683).
             "stats" -> {
                 val played = HomeIcons.covers(HomeKept.rows["history"]?.albums.orEmpty().map { it.imageKey })
-                out += HomeIcon(row.id, name, played, if (played.isEmpty()) R.drawable.hm_stats else null, taps.onStats)
+                out += HomeIcon(row.id, HomeKept.readyTitle ?: name, played, if (played.isEmpty()) R.drawable.hm_stats else null, taps.onStats)
             }
             // Qobuz and Tidal (item 658): the account's newest favourites, its browser's Favourites tapped; signed out, no icon (HomeKept.on).
             "qobuz", "tidal" -> out += HomeIcon(row.id, name, HomeIcons.covers(HomeKept.serviceFavourites[row.id].orEmpty()), null) { taps.onService(row.id) }

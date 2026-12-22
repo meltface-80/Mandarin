@@ -19,7 +19,12 @@ test("Stats is Home's last row, its icon the four albums played last", () => {
   assert.match(icons, /"stats" -> \{\s*val played = HomeIcons\.covers\(HomeKept\.rows\["history"\]\?\.albums\.orEmpty\(\)\.map \{ it\.imageKey \}\)/);
   assert.match(icons, /if \(played\.isEmpty\(\)\) R\.drawable\.hm_stats else null, taps\.onStats\)/);
   assert.match(read(APP, "HomeScreen.kt"), /HomeIconTaps\([^)]*onHistory, onStats\)/);
-  assert.match(read(APP, "NativeShell.kt"), /onStats = \{ nav\.navigate\(ShellRoute\.stats\(args\.second\)\) \}/);
+  // The year in music made on 24 December waiting (item 683): the tile bears its title and opens it; else Stats.
+  assert.match(read(APP, "NativeShell.kt"), /onStats = \{ HomeKept\.readyReport\?\.let \{ nav\.navigate\(ShellRoute\.report\(it\)\) \} \?: nav\.navigate\(ShellRoute\.stats\(args\.second\)\) \}/);
+  assert.match(icons, /HomeIcon\(row\.id, HomeKept\.readyTitle \?: name, played,/);
+  const rows = read(APP, "HomeRows.kt");
+  assert.match(rows, /if \(layout\.none \{ it\.id == "stats" && on\(it\) \}\) return/, "read only while the Stats tile is on");
+  assert.match(rows, /readyTitle = YearReports\.tileWords\(l\)/);
 });
 
 test("the screen reads this year's or all time's stats, and opens an album", () => {

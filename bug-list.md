@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 683 | Your year in music: a report of the year so far as seven animated cards in the season's look (Christmas 1 Dec–6 Jan, winter, spring, summer, autumn), made by itself on 24 December (Home's Stats tile names and opens it until opened) or by Report on Stats; kept and listed on Stats; 1–6 January covers the year just ended; the summary shared (share sheet) or saved as a picture | `683-year-report` | In progress |
 | 682 | Stats: the most listened albums are the ten most played, a play an album heard end to end in one sitting (Qobuz's and Tidal's albums too, kept in the library with their tracks); equal plays, the one played most often (the shortest time between its plays) first, then the latest played; minutes no longer rank them | `682-stats-plays-rank` | In progress |
 | 681 | Stats: a Home tile, the last, its 2 × 2 the last four albums played, opening a stats page for This year or All time from Listening History: minutes listened, albums played, albums played end to end (every track in one sitting), parent genres heard, the most listened album and the next four, the genres' shares of the minutes | `681-stats-page` | In progress |
 | 680 | Now playing's share card of a Qobuz or Tidal album has no genres, though the album page's card has them since item 678 | `680-now-playing-share-genres` | Fixed |

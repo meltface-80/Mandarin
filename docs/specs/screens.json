@@ -1099,9 +1099,10 @@
       }
     },
     "stats": {
-      "page": "Stats (item 681), from Home's Stats icon (Back to Home): Back and its title; This year (from 1 January) and All time, the one shown filled; since when the numbers count, or that nothing has been heard yet; from Listening History, four figures on cards two to a row (minutes listened, albums played, albums played end to end, genres listened to); the most played album large with its cover, minutes and plays, the next nine under it (the ten most played end to end, equal plays the more often played first, then the latest: item 682), each opening its album (a streamed one has no page); the parent genres' shares of the minutes, each with its icon, name, percent and bar; what's said when they couldn't be read",
+      "page": "Stats (item 681), from Home's Stats icon (Back to Home): Back and its title; This year (from 1 January) and All time, the one shown filled; since when the numbers count, or that nothing has been heard yet; from Listening History, four figures on cards two to a row (minutes listened, albums played, albums played end to end, genres listened to); the most played album large with its cover, minutes and plays, the next nine under it (the ten most played end to end, equal plays the more often played first, then the latest: item 682), each opening its album (a streamed one has no page); the parent genres' shares of the minutes, each with its icon, name, percent and bar; what's said when they couldn't be read; Report beside the title, the year in music made now, and the reports kept listed at the foot, newest first, each its title, season and when it was made, opening it again (item 683)",
       "native": [
-        "android/app/src/main/java/com/musicd/server/android/StatsScreen.kt"
+        "android/app/src/main/java/com/musicd/server/android/StatsScreen.kt",
+        "android/app/src/main/java/com/musicd/server/android/StatsReports.kt"
       ],
       "preview": false,
       "items": {
@@ -1114,7 +1115,34 @@
         "top": { "kind": "action", "label": "{album}", "when": "an album heard" },
         "album": { "kind": "action", "label": "{album}", "each": true, "when": "two or more albums heard" },
         "genre": { "kind": "shows", "each": true, "when": "a parent genre heard" },
-        "empty": { "kind": "shows", "when": "the numbers couldn't be read" }
+        "empty": { "kind": "shows", "when": "the numbers couldn't be read" },
+        "report": { "kind": "action", "label": "Report" },
+        "past": { "kind": "action", "label": "{report}", "each": true, "when": "a report kept" }
+      }
+    },
+    "year-report": {
+      "page": "The year in music (item 683), from Stats' Report (one made now), a report kept on Stats, or Home's Stats tile while the one made by itself on 24 December waits (it then bears the report's title): seven cards over the whole screen in the season's look (autumn's leaves, winter's snow, Christmas's snow and lights, spring's petals, summer's sun and rising specks; the time of year it was made): Hello (when it was made, its title, the span it covers), Minutes (counted up, in days and hours too, across how many albums), Most played (its cover with a record spinning behind it, its plays end to end and how often), Top 10 (each rising in turn, its plays; why the first wins a tie), Genres (bars growing), Your months (a bar a month, the biggest in the accent; the longest run of days and the favourite time) and the Summary (the most played album and four figures) with Share card (Android's share sheet) and Save (Pictures); bars along the top filling as each card shows, six seconds each, then the next; the right of the screen tapped goes on, the left back; Pause and Play; ✕ closes it; what's said while it is made or opened, or when it couldn't be",
+      "native": [
+        "android/app/src/main/java/com/musicd/server/android/ReportScreen.kt",
+        "android/app/src/main/java/com/musicd/server/android/ReportCards.kt",
+        "android/app/src/main/java/com/musicd/server/android/ReportLooks.kt"
+      ],
+      "preview": false,
+      "items": {
+        "back": { "kind": "action", "label": "Close" },
+        "bars": { "kind": "shows", "when": "the report read" },
+        "count": { "kind": "shows", "when": "the report read" },
+        "pause": { "kind": "action", "label": ["Pause", "Play"], "when": "the report read" },
+        "previous": { "kind": "action", "label": "Back a card", "when": "the report read" },
+        "next": { "kind": "action", "label": "Next card", "when": "the report read" },
+        "card": { "kind": "shows", "when": "the report read" },
+        "words": { "kind": "shows", "each": true, "when": "the report read" },
+        "record": { "kind": "shows", "when": "the most played card, an album played end to end" },
+        "cover": { "kind": "shows", "each": true, "when": "an album played end to end" },
+        "season": { "kind": "shows", "when": "always" },
+        "share": { "kind": "action", "label": "Share card", "when": "the summary card shown" },
+        "save": { "kind": "action", "label": "Save", "when": "the summary card shown" },
+        "note": { "kind": "shows", "when": "the report being made or opened, or it couldn't be" }
       }
     },
     "settings-backup": {
