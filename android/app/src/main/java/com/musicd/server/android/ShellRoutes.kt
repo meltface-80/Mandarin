@@ -91,10 +91,16 @@ internal fun NavGraphBuilder.moreRoutes(nav: NavHostController, client: () -> Se
         StatsScreen(zone, client,
             onBack = { nav.popBackStack() },
             onAlbum = { offset -> nav.navigate(ShellRoute.album(offset, zone, "")) },
+            onReport = { id -> nav.navigate(ShellRoute.report(id)) },
             onNowPlaying = { id -> nav.navigate(ShellRoute.nowPlaying(id)) { launchSingleTop = true } },
             onRoom = NativeShell::roomChosen,
             onNav = { what -> navTap(nav, what) },
             onPage = { what, arg -> handOver(nav, what, arg) })
+    }
+    // The year in music (item 683): over Stats or Home; ✕ returns there.
+    composable(ShellRoute.REPORT, arguments = listOf(navArgument(ShellRoute.REPORT_ID) { type = NavType.LongType; defaultValue = 0L })) { entry ->
+        val id = entry.arguments?.getLong(ShellRoute.REPORT_ID) ?: 0L
+        ReportScreen(id, client, onBack = { HomeKept.reportOpened(id); nav.popBackStack() })
     }
     // Settings (item 76): its tiles (item 670: the side menu's and Setup's with them), and every page of it.
     composable(ShellRoute.SETTINGS, arguments = listOf(navArgument(ShellRoute.PANE) { type = NavType.StringType; defaultValue = "home" })) { entry ->

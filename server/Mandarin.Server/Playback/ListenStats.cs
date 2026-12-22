@@ -12,7 +12,8 @@
 //                   tracks aren't known (one no longer in the library, by its names). Equal plays, the one played most
 //                   often wins: the shortest time between its plays on average; one play each (or the same), the
 //                   one played most recently. An album never heard through isn't among them. Each with its plays, its
-//                   minutes and how many sittings it was heard in. Qobuz's and Tidal's albums are library albums
+//                   minutes, how many sittings it was heard in, and gap_days: the days between its plays on average
+//                   (none with one play). Qobuz's and Tidal's albums are library albums
 //                   (Services/Rows.cs), their tracks known, so they count as the library's own do.
 //   genre_shares    the parent genres' shares of the minutes, the five largest and the rest as Other; an album in two
 //                   families gives each half of its minutes; a track whose album has no family isn't counted in them.
@@ -39,7 +40,7 @@ internal static class ListenStats
     public static JsonObject Compute(IReadOnlyList<ListenHistory.Row> rows, long from, Lookup lib)
     {
         var heard = rows.Where(r => r.Ts >= from).ToList();
-        double Secs(ListenHistory.Row r) => r.Secs is > 0 ? r.Secs.Value : r.Track is long t && lib.TrackSecs.TryGetValue(t, out var d) ? d : 0;
+        double Secs(ListenHistory.Row r) => SecsOf(r, lib);
 
         var albums = new Dictionary<string, Tally>();
         var families = new Dictionary<string, double>();
@@ -82,14 +83,18 @@ internal static class ListenStats
             ["top_albums"] = new JsonArray([.. top.Select(a => (JsonNode)new JsonObject
             {
                 ["offset"] = a.Info.Id, ["title"] = a.Info.Title, ["artist"] = a.Info.Artist, ["image_key"] = a.Info.ImageKey,
-                ["plays"] = a.Plays.Count, ["minutes"] = Minutes(a.Secs), ["sittings"] = a.Sittings,
+                ["plays"] = a.Plays.Count, ["gap_days"] = a.Plays.Count < 2 ? null : Math.Round(a.Gap / 86_400_000, 1), ["minutes"] = Minutes(a.Secs), ["sittings"] = a.Sittings,
             })]),
             ["genre_shares"] = Shares(families),
         };
     }
 
-    // Whole minutes, the nearest.
-    private static long Minutes(double secs) => (long)Math.Round(secs / 60, MidpointRounding.AwayFromZero);
+    /// <summary>How long a track heard is: its own length as kept when heard, else the library's, else none.</summary>
+    public static double SecsOf(ListenHistory.Row r, Lookup lib) =>
+        r.Secs is > 0 ? r.Secs.Value : r.Track is long t && lib.TrackSecs.TryGetValue(t, out var d) ? d : 0;
+
+    /// <summary>Whole minutes, the nearest.</summary>
+    public static long Minutes(double secs) => (long)Math.Round(secs / 60, MidpointRounding.AwayFromZero);
 
     // The album a track heard is on: the library's, else the names it was heard under (a streamed album); none without an album's name.
     private static AlbumInfo? Info(ListenHistory.Row r, Lookup lib)

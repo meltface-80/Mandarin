@@ -62,13 +62,14 @@ private object StatsKept {
  * the title and the two periods, since when the numbers count, then four figures on cards two to a row (minutes
  * listened, albums played, albums played end to end, genres), the most listened album large with its cover, minutes and
  * plays and the next nine under it (the ten most played end to end, item 682) (each tapped opens its album, a streamed one's has no page), and the parent genres'
- * shares of the minutes as bars with their icons. The mini player and the row along the foot under it all. The screens
- * contract's `stats`.
+ * shares of the minutes as bars with their icons. Report beside the title makes the year in music now, and the reports
+ * kept are listed at the foot, each opening again (item 683, StatsReports.kt). The mini player and the row along the
+ * foot under it all. The screens contract's `stats`.
  */
 
-/** The stats screen: [onAlbum] an album's page, by its offset. */
+/** The stats screen: [onAlbum] an album's page, by its offset; [onReport] the year in music, a kept one by its id or one made now (0). */
 @Composable
-internal fun StatsScreen(zoneId: String, client: () -> ServerClient?, onBack: () -> Unit, onAlbum: (Long) -> Unit,
+internal fun StatsScreen(zoneId: String, client: () -> ServerClient?, onBack: () -> Unit, onAlbum: (Long) -> Unit, onReport: (Long) -> Unit,
                          onNowPlaying: (String) -> Unit, onRoom: (String) -> Unit, onNav: (String) -> Unit, onPage: (String, String?) -> Unit) {
     var zone by remember(zoneId) { mutableStateOf(zoneId) }
     val room = followRoom(zone, client)
@@ -94,6 +95,7 @@ internal fun StatsScreen(zoneId: String, client: () -> ServerClient?, onBack: ()
             }
             Text("Stats", Modifier.parity("stats.title").weight(1f), color = paletteColor(Palette.TEXT), fontFamily = youngSerif, fontSize = 24.sp, lineHeight = 32.sp,
                 letterSpacing = 0.01.em, maxLines = 1)
+            ReportButton { onReport(0L) }
         }
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -107,6 +109,7 @@ internal fun StatsScreen(zoneId: String, client: () -> ServerClient?, onBack: ()
                 if (s.topAlbums.isNotEmpty()) TopAlbums(s.topAlbums, client, onAlbum)
                 if (s.genreShares.isNotEmpty()) GenreShares(s.genreShares)
             }
+            PastReports(client, onReport)
         }
         MiniPlayer(zone, room, client, onOpen = { onNowPlaying(zone) }, onRoom = { id -> zone = id; onRoom(id) }, onPage = onPage)
         TouchNav("home", onTap = onNav)

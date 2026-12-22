@@ -5,7 +5,7 @@ Written by `node tools/api-map.js write` from the C# sources (`server/Mandarin.S
 where the code decides it away from the address (the handler says). "…" ends an address the route takes
 the rest of; a pattern is as the code writes it. What each answers is said beside its handler.
 
-222 routes.
+226 routes.
 
 | Method | Address | Who may ask | Answered in |
 |---|---|---|---|
@@ -199,6 +199,9 @@ the rest of; a pattern is as the code writes it. What each answers is said besid
 | POST | `/api/smart-picks/tune/artist` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/smart-picks/why` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/stats` | signed in | `LibraryRoutes.cs` |
+| GET | `/api/stats/report` | signed in | `LibraryRoutes.cs` |
+| GET | `/api/stats/reports` | signed in | `LibraryRoutes.cs` |
+| POST | `/api/stats/reports` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/status` | signed in | `HousekeepingRoutes.cs` |
 | GET | `/api/system/power` | signed in | `PowerRoutes.cs` |
 | POST | `/api/system/restart` | signed in | `PowerRoutes.cs` |
@@ -227,6 +230,7 @@ the rest of; a pattern is as the code writes it. What each answers is said besid
 |  | `/internal/jobs/covers` | the server's own key | `Jobs.Internal.cs` |
 |  | `/internal/jobs/prune` | the server's own key | `Jobs.Internal.cs` |
 |  | `/internal/jobs/watch` | the server's own key | `Jobs.Internal.cs` |
+|  | `/internal/jobs/year-report` | the server's own key | `Jobs.Internal.cs` |
 |  | `/internal/playback/revision` | the server's own key | `Jobs.Internal.cs` |
 | GET | `/server-info` | open | `Server.cs` |
 |  | `/stream/(?:t([0-9]+)\|a([0-9]+(?:_[0-9]+)+))(?:\.(orig\|[0-9]+-[0-9]+w?\|d(?:64\|128\|256)))?\.([a-z0-9]+)` | signed in, or a signed address | `Streams.cs` |

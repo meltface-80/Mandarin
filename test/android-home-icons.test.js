@@ -61,7 +61,7 @@ test("Qobuz's and Tidal's icons: the account's newest favourites, opening its br
   const icons = read("HomeIcons.kt");
   assert.match(icons, /"qobuz", "tidal" -> out \+= HomeIcon\(row\.id, name, HomeIcons\.covers\(HomeKept\.serviceFavourites\[row\.id\]\.orEmpty\(\)\), null\) \{ taps\.onService\(row\.id\) \}/);
   const rows = read("HomeRows.kt");
-  assert.match(rows, /scope\.launch \{ layout\(lib\); serviceFavourites\(client\) \}/, "read once the layout says which are on");
+  assert.match(rows, /scope\.launch \{ layout\(lib\); serviceFavourites\(client\); reports\(client\) \}/, "read once the layout says which are on");
   const favs = rows.slice(rows.indexOf("private suspend fun serviceFavourites("));
   assert.match(favs, /if \(layout\.none \{ it\.id == s && on\(it\) \}\) continue/, "only for an icon that is on, and signed in");
   assert.match(favs, /ServiceBrowse\.tabPath\(s, ServiceBrowse\.FAVOURITES\)/);

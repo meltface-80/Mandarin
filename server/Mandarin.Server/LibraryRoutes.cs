@@ -39,6 +39,8 @@ internal static partial class Library
         ["/api/history"] = HistoryList,   // Listening History (item 552, HistoryRoutes.cs)
         ["/api/settings/history"] = HistorySettings,
         ["/api/stats"] = StatsRoute,   // the stats page (item 681, StatsRoutes.cs)
+        ["/api/stats/reports"] = ReportsList,   // the year in music (item 683, ReportRoutes.cs)
+        ["/api/stats/report"] = ReportOpen,
         ["/api/settings/transfer"] = TransferSettings,   // the queue home and away (item 570, TransferRoutes.cs)
         ["/api/bookmarks"] = BookmarksList,   // the Library's bookmarks (item 567, BookmarkRoutes.cs)
         ["/api/home/genre-groups"] = GenreGroups,
@@ -101,6 +103,7 @@ internal static partial class Library
         ["/api/settings/transfer"] = SaveTransferSettings,
         ["/api/bookmarks"] = SaveBookmark,
         ["/api/bookmarks/delete"] = DeleteBookmark,
+        ["/api/stats/reports"] = ReportMake,   // a year in music made now (item 683, ReportRoutes.cs)
         ["/api/home/services/add"] = AddHomeSection,   // a Qobuz or Tidal section on Home (item 568, HomeSectionRoutes.cs)
         ["/api/home/services/open"] = OpenHomeSectionAlbums,   // its albums made rows, to be played (item 568)
         ["/api/identify/settings"] = IdentifySettings,
