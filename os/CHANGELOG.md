@@ -1,5 +1,9 @@
 # Mandarin OS changelog
 
+## v0.1.28
+
+- New - What CD ripping needs (CD-1): cdparanoia (the secure read), flac (FLAC, tagged), eject and libcdio-utils (a CD's table of contents and CD-Text) are in the image, and Mandarin's user is in the cdrom group, so it can read a USB or internal CD drive and eject its disc; every CD drive is asked every 2 s whether a disc has gone in, which a USB drive can't say by itself. Nothing rips yet: Mandarin itself does, from the version that brings CD ripping
+
 ## v0.1.27
 
 - Changed - SQ-tool is gone from Mandarin (item 661), and with it Python's numpy from the image, which only SQ-tool used. Installing or reinstalling Mandarin takes away the SQ-tool folder an earlier version left in Mandarin's own folder; Mandarin clears what SQ-tool kept in the data folder as it starts
