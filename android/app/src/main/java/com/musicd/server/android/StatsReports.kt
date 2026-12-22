@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.musicd.server.client.Contract
+import com.musicd.server.client.Palette
 import com.musicd.server.client.ReportList
 import com.musicd.server.client.ServerClient
 import com.musicd.server.client.YearReports
