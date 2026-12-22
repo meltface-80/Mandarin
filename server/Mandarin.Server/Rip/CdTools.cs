@@ -38,6 +38,18 @@ internal static class CdTools
         return code == 0 && File.Exists(flac) ? null : "flac couldn't encode it" + (Last(err) is { Length: > 0 } why ? ": " + why : "");
     }
 
+    /// <summary><paramref name="flac"/>'s tags all replaced by <paramref name="tags"/>, and <paramref name="picture"/> added as its front cover (CD-5). Null, or why it failed.</summary>
+    public static async Task<string?> Retag(string flac, IEnumerable<(string Name, string Value)> tags, string? picture = null)
+    {
+        var args = new List<string> { "--remove-all-tags" };
+        foreach (var (name, value) in tags) args.Add("--set-tag=" + name + "=" + value);
+        // A held rip has no picture yet; metaflac won't take --remove with these (one major operation, or shorthand ones).
+        if (picture != null) args.Add("--import-picture-from=" + picture);
+        args.Add(flac);
+        var (code, _, err) = await Covers.Run(Bin("METAFLAC_BIN", "metaflac"), args, null, 1 << 16, TimeSpan.FromMinutes(2));
+        return code == 0 ? null : "metaflac couldn't tag it" + (Last(err) is { Length: > 0 } why ? ": " + why : "");
+    }
+
     /// <summary>The disc in <paramref name="device"/> ejected; whether it was.</summary>
     public static async Task<bool> Eject(string device) =>
         (await Covers.Run(Bin("EJECT_BIN", "eject"), [device], null, 1 << 12, TimeSpan.FromSeconds(30))).Code == 0;

@@ -127,25 +127,66 @@ internal static class RipRelease
         return g is { Length: > 0 } ? CultureInfo.InvariantCulture.TextInfo.ToTitleCase(g) : "";
     }
 
-    /// <summary>What held.json says of a held disc: its ID and TOC, why it is held, its CD-Text, and each release found, in brief.</summary>
-    public static JsonObject Held(string id, CdToc toc, string why, List<JsonObject> found) => new()
+    /// <summary>
+    /// What held.json says of a held disc: its ID and TOC, why it is held, its CD-Text, each release found in brief, and
+    /// its <paramref name="files"/> (each track's file, CD-Text title, AccurateRip result and pre-emphasis).
+    /// </summary>
+    public static JsonObject Held(string id, CdToc toc, string why, List<JsonObject> found, JsonArray files) => new()
     {
         ["disc_id"] = id,
         ["toc"] = toc.MusicBrainzToc(),
         ["why"] = why,
         ["tracks"] = toc.Audio.Count,
         ["cd_text"] = new JsonObject { ["title"] = toc.Title, ["performer"] = toc.Performer },
-        ["found"] = new JsonArray([.. found.Select(r =>
-        {
-            var medium = Media(r).ElementAtOrDefault(Medium(r, id, toc));
-            var label = (r["label-info"] as JsonArray ?? []).OfType<JsonObject>().FirstOrDefault();
-            return (JsonNode)new JsonObject
-            {
-                ["mbid"] = Str(r["id"]), ["title"] = Str(r["title"]), ["artist"] = Credit(r["artist-credit"]),
-                ["date"] = Str(r["date"]), ["country"] = Str(r["country"]), ["label"] = Str(label?["label"]?["name"]),
-                ["catalog"] = Str(label?["catalog-number"]), ["barcode"] = Str(r["barcode"]), ["format"] = Str(medium?["format"]),
-                ["tracks"] = new JsonArray([.. Tracks(medium).Select(t => (JsonNode)Str(t["title"]))]),
-            };
-        })]),
+        ["found"] = new JsonArray([.. found.Select(r => (JsonNode)Brief(r, Media(r).ElementAtOrDefault(Medium(r, id, toc))))]),
+        ["files"] = files,
     };
+
+    /// <summary>A release in brief, as the app lists it: its MBID, title, artist, date, country, label, catalogue number, barcode, and the disc's format and tracks.</summary>
+    public static JsonObject Brief(JsonObject r, JsonObject? medium)
+    {
+        var label = (r["label-info"] as JsonArray ?? []).OfType<JsonObject>().FirstOrDefault();
+        return new JsonObject
+        {
+            ["mbid"] = Str(r["id"]), ["title"] = Str(r["title"]), ["artist"] = Credit(r["artist-credit"]),
+            ["date"] = Str(r["date"]), ["country"] = Str(r["country"]), ["label"] = Str(label?["label"]?["name"]),
+            ["catalog"] = Str(label?["catalog-number"]), ["barcode"] = Str(r["barcode"]), ["format"] = Str(medium?["format"]),
+            ["tracks"] = new JsonArray([.. Tracks(medium).Select(t => (JsonNode)Str(t["title"]))]),
+        };
+    }
+
+    /// <summary>Release <paramref name="mbid"/> as MusicBrainz has it, its media's disc IDs too, or null and why not.</summary>
+    public static async Task<(JsonObject? Release, string Why)> Get(string mbid)
+    {
+        if (Jobs.Mb is not { } mb) return (null, "MusicBrainz isn't set up");
+        try
+        {
+            var answer = await MusicBrainz.Ask(mb.BaseUrl, $"{mb.BaseUrl}/release/{Uri.EscapeDataString(mbid)}?inc={Inc}+discids&fmt=json",
+                [("User-Agent", mb.UserAgent), ("Accept", "application/json")], 20000);
+            return TJs.Json(answer) is { } text && JsonNode.Parse(text) is JsonObject r && Str(r["id"]).Length > 0 ? (r, "") : (null, "MusicBrainz said nothing of it");
+        }
+        catch (LookupError e) { return (null, e.Status == 404 ? "MusicBrainz has no such release" : "MusicBrainz couldn't be reached: " + e.Message); }
+    }
+
+    /// <summary>
+    /// MusicBrainz's releases of <paramref name="album"/> by <paramref name="artist"/> with a disc of <paramref name="tracks"/>
+    /// tracks, in brief (that disc's format; the tracks' titles come once one is chosen); or null and why not.
+    /// </summary>
+    public static async Task<(JsonArray? Found, string Why)> Search(string artist, string album, int tracks)
+    {
+        if (Jobs.Mb is not { } mb) return (null, "MusicBrainz isn't set up");
+        static string Q(string s) => "\"" + s.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal) + "\"";
+        var terms = new List<string> { $"tracksmedium:{tracks}" };
+        if (album.Trim().Length > 0) terms.Add("release:" + Q(album.Trim()));
+        if (artist.Trim().Length > 0) terms.Add("artist:" + Q(artist.Trim()));
+        try
+        {
+            var answer = await MusicBrainz.Ask(mb.BaseUrl, $"{mb.BaseUrl}/release/?query={Uri.EscapeDataString(string.Join(" AND ", terms))}&limit=25&fmt=json",
+                [("User-Agent", mb.UserAgent), ("Accept", "application/json")], 20000);
+            var found = Releases(TJs.Json(answer) is { } text ? JsonNode.Parse(text) : null);
+            return (new JsonArray([.. found.Select(r => (r, m: Media(r).FirstOrDefault(m => (int?)m["track-count"] == tracks)))
+                .Where(x => x.m != null).Select(x => (JsonNode)Brief(x.r, x.m))]), "");
+        }
+        catch (LookupError e) { return (null, e.Status == 404 ? "MusicBrainz found nothing" : "MusicBrainz couldn't be reached: " + e.Message); }
+    }
 }
