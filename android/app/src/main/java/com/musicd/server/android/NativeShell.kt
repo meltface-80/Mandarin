@@ -158,6 +158,8 @@ private fun Shell(client: () -> ServerClient?) {
                 onService = { s -> nav.navigate(ShellRoute.serviceBrowser(s, args.second, tab = com.musicd.server.client.ServiceBrowse.FAVOURITES.id)) },
                 // Recently played (item 671): Listening History, the side menu's History before item 670.
                 onHistory = { nav.navigate(ShellRoute.history(args.second)) },
+                // Stats (item 681): this year's and all time's numbers, over Home.
+                onStats = { nav.navigate(ShellRoute.stats(args.second)) },
                 onNowPlaying = { id -> nav.navigate(ShellRoute.nowPlaying(id)) { launchSingleTop = true } },
                 onRoom = NativeShell::roomChosen,
                 onNav = NativeShell::homeNav,

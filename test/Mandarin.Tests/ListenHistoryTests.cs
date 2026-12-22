@@ -28,6 +28,8 @@ public sealed class ListenHistoryTests
         Assert.Equal(0, Count("listened"));
         await Say(0, 55);
         await Session.Until(() => Task.FromResult(Count("listened") == 1), 10000, "Song 1 heard");
+        // Its length kept with it, as the phone said it (the stats' minutes, item 681).
+        Assert.Equal(60.0, s.Server.Scalar("SELECT secs FROM listened"));
 
         // Its share set to half: Song 2 is History's at 31 seconds.
         Assert.Equal(50, (await s.Api("settings/history", new { share = 50 })).J.Num("share"));

@@ -1,0 +1,152 @@
+// ListenStats.cs — the stats page's numbers (item 681), from Listening History (ListenHistory.cs: a track counts once
+// heard to its share, 90% unless set), for this year (from 1 January on the server's clock) or all of it:
+//   minutes         how long the tracks heard are: each its own length as kept when heard (secs), else the library's
+//   albums          how many different albums had a track heard: a library album by its id, a streamed one by its
+//                   artist and title
+//   albums_through  how many times an album was heard all through, every one of its tracks, in one sitting (History's
+//                   entry: no more than 30 minutes between tracks); an album heard through twice counts twice. Only the
+//                   library's albums, whose tracks are known
+//   genres          how many of the parent genres (GenreParents.cs, the Genres screen's fifteen) were heard
+//   top_albums      the five most listened, by minutes (then sittings, then the latest), each with its minutes and
+//                   how many sittings it was heard in
+//   genre_shares    the parent genres' shares of the minutes, the five largest and the rest as Other; an album in two
+//                   families gives each half of its minutes; a track whose album has no family isn't counted in them.
+//                   The percents add up to 100.
+using System.Text.Json.Nodes;
+
+namespace Mandarin.Server.Playback;
+
+internal static class ListenStats
+{
+    /// <summary>An album as the stats name it: its id in the library (none for a streamed one), names, cover and genres.</summary>
+    public sealed record AlbumInfo(long? Id, string Title, string Artist, string? ImageKey, IReadOnlyList<string> Genres);
+
+    /// <summary>What the library says of the albums and tracks the history names.</summary>
+    public sealed record Lookup(Func<long, AlbumInfo?> Album, IReadOnlyDictionary<long, double> TrackSecs, IReadOnlyDictionary<long, HashSet<long>> AlbumTracks);
+
+    /// <summary>How many albums, and genres, the page lists at most.</summary>
+    public const int Top = 5;
+
+    /// <summary>The stats of the <paramref name="rows"/> heard at or after <paramref name="from"/> (ms; 0: all of them).</summary>
+    public static JsonObject Compute(IReadOnlyList<ListenHistory.Row> rows, long from, Lookup lib)
+    {
+        var heard = rows.Where(r => r.Ts >= from).ToList();
+        double Secs(ListenHistory.Row r) => r.Secs is > 0 ? r.Secs.Value : r.Track is long t && lib.TrackSecs.TryGetValue(t, out var d) ? d : 0;
+
+        var albums = new Dictionary<string, Tally>();
+        var families = new Dictionary<string, double>();
+        double total = 0;
+        foreach (var r in heard)
+        {
+            var secs = Secs(r);
+            total += secs;
+            var info = Info(r, lib);
+            if (info == null) continue;
+            var key = Key(r, info);
+            if (!albums.TryGetValue(key, out var tally)) albums[key] = tally = new Tally(info);
+            tally.Secs += secs;
+            tally.Last = Math.Max(tally.Last, r.Ts);
+            var keys = info.Genres.Select(GenreParents.Of).OfType<string>().Distinct().ToList();
+            foreach (var k in keys) families[k] = families.GetValueOrDefault(k) + secs / keys.Count;
+        }
+
+        long through = 0;
+        foreach (var (key, run) in Sittings(heard, lib))
+        {
+            albums[key].Sittings++;
+            if (run[0].Album is long id && lib.AlbumTracks.TryGetValue(id, out var all) && all.Count > 0) through += Passes(run, all);
+        }
+
+        var top = albums.Values.OrderByDescending(a => a.Secs).ThenByDescending(a => a.Sittings).ThenByDescending(a => a.Last).Take(Top);
+        return new JsonObject
+        {
+            ["minutes"] = Minutes(total),
+            ["albums"] = albums.Count,
+            ["albums_through"] = through,
+            ["genres"] = families.Count,
+            ["top_albums"] = new JsonArray([.. top.Select(a => (JsonNode)new JsonObject
+            {
+                ["offset"] = a.Info.Id, ["title"] = a.Info.Title, ["artist"] = a.Info.Artist, ["image_key"] = a.Info.ImageKey,
+                ["minutes"] = Minutes(a.Secs), ["sittings"] = a.Sittings,
+            })]),
+            ["genre_shares"] = Shares(families),
+        };
+    }
+
+    // Whole minutes, the nearest.
+    private static long Minutes(double secs) => (long)Math.Round(secs / 60, MidpointRounding.AwayFromZero);
+
+    // The album a track heard is on: the library's, else the names it was heard under (a streamed album); none without an album's name.
+    private static AlbumInfo? Info(ListenHistory.Row r, Lookup lib)
+    {
+        if (r.Album is long id && lib.Album(id) is { } al) return al;
+        return r.AlbumTitle.Trim().Length == 0 ? null : new AlbumInfo(null, r.AlbumTitle, r.Artist, null, []);
+    }
+
+    // The sittings: an album's tracks heard one after another, each no more than History's gap (30 minutes) after the last,
+    // a streamed album's as a library one's; a track with no album in none.
+    private static List<(string Key, List<ListenHistory.Row> Run)> Sittings(List<ListenHistory.Row> heard, Lookup lib)
+    {
+        var out_ = new List<(string, List<ListenHistory.Row>)>();
+        foreach (var r in heard)
+        {
+            var info = Info(r, lib);
+            if (info == null) continue;
+            var key = Key(r, info);
+            if (out_.Count > 0 && out_[^1].Item1 == key && r.Ts - out_[^1].Item2[^1].Ts <= ListenHistory.GapMs) out_[^1].Item2.Add(r);
+            else out_.Add((key, [r]));
+        }
+        return out_;
+    }
+
+    private static string Key(ListenHistory.Row r, AlbumInfo info) =>
+        info.Id is long id ? "id:" + id : "name:" + Names.Fold(r.Artist) + "\n" + Names.Fold(r.AlbumTitle);
+
+    // How many times one sitting heard every track of its album: the tracks gathered in order, a pass counted (and begun
+    // again) each time they are all there.
+    private static long Passes(List<ListenHistory.Row> entry, HashSet<long> all)
+    {
+        long n = 0;
+        var seen = new HashSet<long>();
+        foreach (var r in entry)
+        {
+            if (r.Track is not long t || !all.Contains(t)) continue;
+            seen.Add(t);
+            if (seen.Count < all.Count) continue;
+            n++;
+            seen.Clear();
+        }
+        return n;
+    }
+
+    // The families' shares of their minutes, the largest five and the rest as Other, each a whole percent, the percents adding up to 100.
+    private static JsonArray Shares(Dictionary<string, double> families)
+    {
+        var sum = families.Values.Sum();
+        if (sum <= 0) return [];
+        var order = GenreParents.All.Select((p, i) => (p.Key, i)).ToDictionary(x => x.Key, x => x.i);
+        var ranked = families.OrderByDescending(f => f.Value).ThenBy(f => order.GetValueOrDefault(f.Key, 99)).ToList();
+        var parts = ranked.Take(Top).Select(f => (f.Key, Title: GenreParents.All.First(p => p.Key == f.Key).Title, Secs: f.Value)).ToList();
+        if (ranked.Count > Top) parts.Add(("other", "Other", ranked.Skip(Top).Sum(f => f.Value)));
+        var percents = WholePercents(parts.Select(p => p.Secs).ToList(), sum);
+        return [.. parts.Select((p, i) => (JsonNode)new JsonObject { ["key"] = p.Key, ["title"] = p.Title, ["minutes"] = Minutes(p.Secs), ["percent"] = percents[i] })];
+    }
+
+    /// <summary>Whole percents of <paramref name="sum"/> that add up to 100: each rounded down, the points left over given to the largest remainders.</summary>
+    public static List<int> WholePercents(IReadOnlyList<double> parts, double sum)
+    {
+        var exact = parts.Select(p => p * 100 / sum).ToList();
+        var whole = exact.Select(e => (int)Math.Floor(e)).ToList();
+        var left = 100 - whole.Sum();
+        foreach (var i in exact.Select((e, i) => (Rem: e - Math.Floor(e), i)).OrderByDescending(x => x.Rem).ThenBy(x => x.i).Take(Math.Max(0, left)).Select(x => x.i))
+            whole[i]++;
+        return whole;
+    }
+
+    private sealed class Tally(AlbumInfo info)
+    {
+        public readonly AlbumInfo Info = info;
+        public double Secs;
+        public long Sittings, Last;
+    }
+}

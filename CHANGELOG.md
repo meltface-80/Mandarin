@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New - Stats, from a tile at the foot of Home showing the last four albums played: minutes listened, albums played, albums played end to end, genres listened to, your most listened album and genres, for this year or all time (item 681)
+
 ## v1.3.18
 
 Mandarin is its Android app now: it finds the server by itself, and Home, Settings and Genres are grids of tiles. Box sets and an album's Extra come from Rouen. With Mandarin OS 0.1.27.

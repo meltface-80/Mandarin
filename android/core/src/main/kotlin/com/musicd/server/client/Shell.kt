@@ -77,6 +77,9 @@ object ShellRoute {
     /** Genres (item 657): Home's Genres icon's cards, over Home. */
     const val GENRES = "genres?$ZONE={$ZONE}"
     fun genres(zoneId: String): String = "genres?$ZONE=" + enc(zoneId)
+    /** The stats page (item 681): Home's Stats icon, over Home. */
+    const val STATS = "stats?$ZONE={$ZONE}"
+    fun stats(zoneId: String): String = "stats?$ZONE=" + enc(zoneId)
 
     const val Q = "q"
     /** The search (item 61): the words it opens with ([Q], none for an empty field), its albums playing in [ZONE]. */

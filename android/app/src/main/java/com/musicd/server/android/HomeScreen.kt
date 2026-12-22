@@ -59,7 +59,7 @@ private val ROW_GAP = 20.dp
 @Composable
 internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerClient?, onAlbum: (Long, String, NavList) -> Unit, onWall: (String, String) -> Unit, onLibrary: () -> Unit, onPicks: () -> Unit,
                         onBookmarks: () -> Unit, onArtists: () -> Unit, onGenres: () -> Unit, onService: (String) -> Unit, onHistory: () -> Unit,
-                        onNowPlaying: (String) -> Unit, onRoom: (String) -> Unit, onNav: (String) -> Unit, onPage: (String, String?) -> Unit) {
+                        onStats: () -> Unit, onNowPlaying: (String) -> Unit, onRoom: (String) -> Unit, onNav: (String) -> Unit, onPage: (String, String?) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var zone by remember(zoneId) { mutableStateOf(zoneId) }
@@ -133,7 +133,7 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
         val items = albums.filter { it.offset >= 0 }
         onAlbum(a.offset, zone, NavList(items.map { NavItem(it.offset, it.title) }, items.indexOfFirst { it.offset == a.offset }))
     }
-    val taps = HomeIconTaps(onWall, onLibrary, onPicks, onBookmarks, onArtists, onGenres, onService, onHistory)
+    val taps = HomeIconTaps(onWall, onLibrary, onPicks, onBookmarks, onArtists, onGenres, onService, onHistory, onStats)
     val cols = homeColumns()
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         LazyColumn(Modifier.fillMaxSize(), state = HomeKept.list, contentPadding = PaddingValues(top = 14.dp, bottom = 164.dp)) {

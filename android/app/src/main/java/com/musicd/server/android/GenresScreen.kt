@@ -114,8 +114,8 @@ private fun FamilyTile(family: ParentGenre, modifier: Modifier, onTap: () -> Uni
 /** How many families there are (the server's GenreParents.All). */
 private const val ALL_FAMILIES = 15
 
-/** Each family's icon (the owner's render): an amp, a bolt, a cassette, a microphone, a pulse, a turntable, a heart, a horn, a harmonica, an acoustic guitar, a hat, piano keys, a sun, a globe, a clapperboard. */
-private val FAMILY_ICONS = mapOf("rock" to R.drawable.gn_rock, "metal" to R.drawable.gn_metal, "alt" to R.drawable.gn_alt, "pop" to R.drawable.gn_pop,
+/** Each family's icon (the owner's render; the stats' genres too, item 681): an amp, a bolt, a cassette, a microphone, a pulse, a turntable, a heart, a horn, a harmonica, an acoustic guitar, a hat, piano keys, a sun, a globe, a clapperboard. */
+internal val FAMILY_ICONS = mapOf("rock" to R.drawable.gn_rock, "metal" to R.drawable.gn_metal, "alt" to R.drawable.gn_alt, "pop" to R.drawable.gn_pop,
     "electronic" to R.drawable.gn_electronic, "hiphop" to R.drawable.gn_hiphop, "soul" to R.drawable.gn_soul, "jazz" to R.drawable.gn_jazz, "blues" to R.drawable.gn_blues,
     "folk" to R.drawable.gn_folk, "country" to R.drawable.gn_country, "classical" to R.drawable.gn_classical, "reggae" to R.drawable.gn_reggae,
     "world" to R.drawable.gn_world, "film" to R.drawable.gn_film)
