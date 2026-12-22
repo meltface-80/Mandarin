@@ -10,7 +10,7 @@ An audio CD put in a USB or internal CD drive is ripped to FLAC, bit-perfect and
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
-| CD-1 | Mandarin OS: drive support. cdparanoia, flac, eject and a disc-ID tool in the image; the `mandarin` user may use the drive; a rule tells the server a disc is in (a disc already in at start-up too). OS patch number raised | `cd-1-os-drive-support` | To do |
+| CD-1 | Mandarin OS: drive support. cdparanoia, flac, eject and a disc-ID tool in the image; the `mandarin` user may use the drive; a rule tells the server a disc is in (a disc already in at start-up too). OS patch number raised | `cd-1-os-drive-support` | Done |
 | CD-2 | Rip engine: the disc's MusicBrainz disc ID and CD-Text; each track read by cd-paranoia's secure mode (data tracks skipped); AccurateRip checked per track, with the drive's read offset looked up by its model, confirmed on the first matching disc and remembered; FLAC level 8 with `--verify`; failed tracks ripped once more, then an ERROR in the log with the reason and track; ejected when done or failed for good | `cd-2-rip-engine` | To do |
 | CD-3 | Metadata and filing: full tags in every file (album, artist, album artist, title, track and disc numbers with totals, date and original date, genre, label, catalogue number, barcode, ISRC, MusicBrainz IDs, the AccurateRip result); cover embedded and as `cover.jpg`; `Artist/Album (Year)/01 Title.flac`, multi-disc as `1-01 Title.flac` in one folder; written to a temporary folder then moved into place; `rip.log` beside each album; a disc MusicBrainz doesn't know, or matches several releases, ripped to a holding area outside the music folders until chosen in the app | `cd-3-rip-metadata` | To do |
 | CD-4 | Rip destination: "CD rips go to" in Settings → Music folders (server and app): any music folder, or a new folder on internal storage or a USB drive, added to the music folders | `cd-4-rip-destination` | To do |
@@ -20,7 +20,8 @@ An audio CD put in a USB or internal CD drive is ripped to FLAC, bit-perfect and
 
 - **Lossless:** secure read and AccurateRip. A mismatch is a failure. A disc AccurateRip doesn't know passes on the secure read, and the log and `rip.log` say it is unverified.
 - **Already ripped** (same disc ID, its files still there): skipped and ejected; the log says so and where.
-- **Destination:** internal storage by default (`/data/Music/CD Rips`). If the chosen storage isn't there (a USB drive unplugged), the CD is ejected unripped and the log and app say the storage was missing. If internal storage can't be used and no USB drive is set, the CD is ejected and the log says why (full, not writable).
+- **Destination:** the box's own storage drive by default (Storage/Internal, `/data/Storage/Internal/CD Rips`); never the system disk. If the chosen storage isn't there (a USB drive unplugged), the CD is ejected unripped and the log and app say the storage was missing. If the box has no storage drive, or it can't be used, and no USB drive is set, the CD is ejected and the log says why (none, full, not writable).
+- **A rip that fails twice** (a track unreadable, or not matching AccurateRip): nothing from the disc is kept; the ERROR in the log names each failed track and why. Put the disc in again to try again.
 - **Hidden track before track 1:** always skipped.
 - **Pre-emphasis:** kept bit-perfect, with a tag saying the disc has it.
 - **Testing:** built and tested against a fake drive (a recorded table of contents, a stand-in for cd-paranoia); the final test is the owner's, with a real drive, on the test-os image.

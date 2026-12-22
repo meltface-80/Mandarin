@@ -1,0 +1,5 @@
+# Mandarin OS: a CD drive, internal or USB, asked every 2 s whether a disc has gone in or come out (0.1.28, CD-1). Linux
+# polls a drive only when something asks it to (udisks does, on a desktop); without it a USB drive, which can't tell the
+# computer itself, never says a CD went in. Each change is then read by udev's cdrom_id (ID_CDROM_MEDIA_*), which
+# Mandarin watches to start ripping an audio CD.
+ACTION=="add", SUBSYSTEM=="block", KERNEL=="sr[0-9]*", ATTR{events_poll_msecs}="2000"
