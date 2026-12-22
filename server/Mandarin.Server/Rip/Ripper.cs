@@ -18,6 +18,8 @@ namespace Mandarin.Server.Rip;
 internal sealed class Ripper(CdDrive drive)
 {
     private readonly StringBuilder log = new();
+    // Each track's AccurateRip result, kept with a held disc for when it is filed (CD-5).
+    private string[] results = [];
 
     /// <summary>What each drive is doing, for the app: idle drives aren't in it.</summary>
     public static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> Doing = new();
@@ -110,7 +112,7 @@ internal sealed class Ripper(CdDrive drive)
         var shift = offset ?? 0;
         var sums = new AccurateRip.Sum[audio.Count];
         for (var i = 0; i < audio.Count; i++) sums[i] = disc.Write(i, shift, Path.Combine(work, $"{audio[i].Number:00}.wav"));
-        var results = new string[audio.Count];
+        results = new string[audio.Count];
         if (entries == null)
         {
             Say($"not in AccurateRip's database ({unknown}): unverified, ripped by the secure read alone", "WARN");
@@ -190,7 +192,12 @@ internal sealed class Ripper(CdDrive drive)
         var held = Path.Combine(RipFiling.Held, id);
         Say($"disc {id} ripped and held in {held} until it is chosen in the app");
         File.WriteAllText(Path.Combine(work, "rip.log"), log.ToString());
-        File.WriteAllText(Path.Combine(work, "held.json"), RipRelease.Held(id, toc, why, found).ToJsonString());
+        var files = new JsonArray([.. toc.Audio.Select((t, i) => (JsonNode)new JsonObject
+        {
+            ["file"] = Name(t), ["title"] = toc.TrackText.GetValueOrDefault(t.Number).Title ?? $"Track {t.Number}",
+            ["accuraterip"] = results.ElementAtOrDefault(i) ?? "", ["pre_emphasis"] = t.PreEmphasis,
+        })]);
+        File.WriteAllText(Path.Combine(work, "held.json"), RipRelease.Held(id, toc, why, found, files).ToJsonString());
         Directory.CreateDirectory(RipFiling.Held);
         if (Directory.Exists(held)) Directory.Delete(held, true);
         Directory.Move(work, held);

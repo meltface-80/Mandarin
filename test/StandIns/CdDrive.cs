@@ -12,7 +12,7 @@ namespace Mandarin.StandIns;
 /// audio or pre-emphasised, the lead-out, CD-Text, the drive's read offset in samples, and how many times a track's
 /// read fails or comes back wrong) and disc.pcm, the disc's true audio from sector 0 (hidden audio before track 1 too), one 32-bit word a stereo
 /// sample. cdparanoia reads a track as the drive would, every sample the offset early, silence where the drive can't
-/// read; flac copies the WAV it is given and writes its arguments down; eject takes the disc out of udev's record.
+/// read; flac copies the WAV it is given and writes its arguments down, as metaflac does its; eject takes the disc out of udev's record.
 /// Every call is written down in calls.log.
 /// </summary>
 public static class CdDrive
@@ -30,6 +30,7 @@ public static class CdDrive
             "cd-info" => Info(disc),
             "cdparanoia" => Read(dir, disc, args),
             "flac" => Flac(dir, args),
+            "metaflac" => Metaflac(dir, args),
             _ => Eject(),
         };
     }
@@ -122,6 +123,16 @@ public static class CdDrive
         File.Copy(args[^1], args[o + 1], true);
         File.AppendAllText(Path.Combine(dir, "flac.jsonl"), JsonSerializer.Serialize(args) + "\n");
         return 0;
+    }
+
+    // metaflac --remove-all-tags --set-tag=NAME=VALUE… [--import-picture-from=FILE] FLAC (CD-5): its arguments in
+    // metaflac.jsonl, as it would refuse an option it doesn't take; the file must be there.
+    private static int Metaflac(string dir, string[] args)
+    {
+        File.AppendAllText(Path.Combine(dir, "metaflac.jsonl"), JsonSerializer.Serialize(args) + "\n");
+        var ok = File.Exists(args[^1]) && args[..^1].All(a => a == "--remove-all-tags" || a.StartsWith("--set-tag=", StringComparison.Ordinal)
+            || a.StartsWith("--import-picture-from=", StringComparison.Ordinal));
+        return ok ? 0 : 1;
     }
 
     // The disc out: udev's record of every drive says no media.

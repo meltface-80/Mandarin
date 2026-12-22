@@ -75,7 +75,7 @@ public sealed class FakeCd : IAsyncDisposable
             ["CD_INTERNAL_DIR"] = Path.Combine(dir, "Internal"),
             ["MANDARIN_MOUNTINFO"] = Path.Combine(dir, "mountinfo"),
         };
-        foreach (var (name, part) in new[] { ("CD_INFO_BIN", "cd-info"), ("CDPARANOIA_BIN", "cdparanoia"), ("FLAC_BIN", "flac"), ("EJECT_BIN", "eject") })
+        foreach (var (name, part) in new[] { ("CD_INFO_BIN", "cd-info"), ("CDPARANOIA_BIN", "cdparanoia"), ("FLAC_BIN", "flac"), ("METAFLAC_BIN", "metaflac"), ("EJECT_BIN", "eject") })
             env[name] = StandIn.Script(part, Path.Combine(dir, part));
         var cd = new FakeCd { Dir = dir, Env = env, Pcm = pcm };
         Directory.CreateDirectory(cd.Internal);

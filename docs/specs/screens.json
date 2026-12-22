@@ -860,8 +860,8 @@
       }
     },
     "settings-folders": {
-      "page": "Settings' Music Folders: Back, its title; the server's folders, each with its icon, name, path and how many tracks it has (or that it isn't there or can't be read, and what to do), Remove where there is more than one; Add a folder, which browses the server's folders (Cancel, where it is, the mounted drives and shares, Up, the folders in it, Add it, or that it is in the library already); what is said of the folders; on a server that rips CDs (Mandarin OS, CD-4), CD rips go to: the folder, the storage drive's or chosen or why a CD is ejected unripped, Change (browsing as Add a folder does, to Rip CDs to it) and Use the storage drive where another was chosen, and what is said of it; in the app, Music on this phone with its ⓘ: no folder and Choose a folder, or the folder, how many albums and tracks it has and when it was read, Read again, Change folder and Forget",
-      "native": ["android/app/src/main/java/com/musicd/server/android/SettingsFolders.kt"],
+      "page": "Settings' Music Folders: Back, its title; the server's folders, each with its icon, name, path and how many tracks it has (or that it isn't there or can't be read, and what to do), Remove where there is more than one; Add a folder, which browses the server's folders (Cancel, where it is, the mounted drives and shares, Up, the folders in it, Add it, or that it is in the library already); what is said of the folders; on a server that rips CDs (Mandarin OS, CD-4), CD rips go to: the folder, the storage drive's or chosen or why a CD is ejected unripped, Change (browsing as Add a folder does, to Rip CDs to it) and Use the storage drive where another was chosen, and what is said of it, what the drive is doing (CD-5), and Held CDs while any are held, which opens Held CDs; in the app, Music on this phone with its ⓘ: no folder and Choose a folder, or the folder, how many albums and tracks it has and when it was read, Read again, Change folder and Forget",
+      "native": ["android/app/src/main/java/com/musicd/server/android/SettingsFolders.kt", "android/app/src/main/java/com/musicd/server/android/SettingsCdHeld.kt"],
       "preview": false,
       "items": {
         "back": { "kind": "action", "label": "Back to settings" },
@@ -891,6 +891,8 @@
         "rips-change": { "kind": "action", "label": "Change", "when": "the server rips CDs (Mandarin OS)" },
         "rips-default": { "kind": "action", "label": "Use the storage drive", "when": "another folder chosen for CD rips" },
         "rips-note": { "kind": "shows", "when": "the server rips CDs (Mandarin OS)" },
+        "rips-doing": { "kind": "shows", "when": "the server rips CDs (Mandarin OS), its drives read" },
+        "rips-held": { "kind": "action", "label": "Held CDs ({count})", "when": "CDs held until chosen" },
         "divider": { "kind": "shows", "when": "in the app (its own folder of music on the phone)", "only": "app", "why": "the music on the phone is the app's own folder, read by the app alone (item 646)" },
         "local-title": { "kind": "shows", "when": "in the app (its own folder of music on the phone)", "only": "app", "why": "the music on the phone is the app's own folder, read by the app alone (item 646)" },
         "info": { "kind": "action", "label": "About {setting}", "when": "in the app (its own folder of music on the phone)", "only": "app", "why": "the music on the phone is the app's own folder, read by the app alone (item 646)" },
@@ -903,6 +905,33 @@
         "local-error": { "kind": "shows", "when": "in the app, the folder on the phone couldn't be read", "only": "app", "why": "the music on the phone is the app's own folder, read by the app alone (item 646)" },
         "local-rescan": { "kind": "action", "label": "Read again", "when": "in the app, with a folder of music on the phone", "only": "app", "why": "the music on the phone is the app's own folder, read by the app alone (item 646)" },
         "local-forget": { "kind": "action", "label": "Forget", "when": "in the app, with a folder of music on the phone", "only": "app", "why": "the music on the phone is the app's own folder, read by the app alone (item 646)" }
+      }
+    },
+    "settings-cd-held": {
+      "page": "Held CDs (CD-5), from Settings' Music Folders (Back to it): Back and its title; that none are held; each CD ripped and checked but held because MusicBrainz couldn't name it for sure, with its name (its CD-Text, or that it has none, and its number of tracks) and why; the releases found by its disc ID, each with its artist and title, date, country, label, catalogue number, format and barcode, the disc's tracks, and File as this; Search MusicBrainz by artist and album (filled from its CD-Text), only releases with a disc of its number of tracks, each found with File as this, or that none was; File with CD-Text names; Delete the rip, asked first; what went wrong",
+      "native": ["android/app/src/main/java/com/musicd/server/android/SettingsCdHeld.kt"],
+      "preview": false,
+      "items": {
+        "back": { "kind": "action", "label": "Back" },
+        "heading": { "kind": "shows" },
+        "none": { "kind": "shows", "when": "no CD held" },
+        "disc": { "kind": "shows", "each": true, "when": "a CD held" },
+        "name": { "kind": "shows", "each": true, "when": "a CD held" },
+        "why": { "kind": "shows", "each": true, "when": "a CD held" },
+        "found-title": { "kind": "shows", "each": true, "when": "releases found by its disc ID" },
+        "found": { "kind": "shows", "each": true, "when": "releases found by its disc ID" },
+        "file": { "kind": "action", "label": "File as this", "each": true, "when": "releases found by its disc ID" },
+        "search-title": { "kind": "shows", "each": true, "when": "a CD held" },
+        "artist": { "kind": "action", "label": "Artist", "each": true, "when": "a CD held" },
+        "album": { "kind": "action", "label": "Album", "each": true, "when": "a CD held" },
+        "search-note": { "kind": "shows", "each": true, "when": "a CD held" },
+        "search": { "kind": "action", "label": "Search MusicBrainz", "each": true, "when": "a CD held" },
+        "search-said": { "kind": "shows", "each": true, "when": "a search found nothing, or failed" },
+        "result": { "kind": "shows", "each": true, "when": "a search found releases" },
+        "file-result": { "kind": "action", "label": "File as this", "each": true, "when": "a search found releases" },
+        "as-is": { "kind": "action", "label": "File with CD-Text names", "each": true, "when": "a CD held" },
+        "delete": { "kind": "action", "label": "Delete the rip", "each": true, "when": "a CD held" },
+        "error": { "kind": "shows", "when": "the server refused, or couldn't be asked" }
       }
     },
     "settings-downloads": {

@@ -69,7 +69,7 @@ import java.util.Date
  * more; Add a folder, which browses the server's folders (the drives and shares it sees, Up, the folders in it, Add); then
  * Music on this phone, the app's own folder (LocalMusic): Choose a folder, or the folder with Read again, Change and Forget.
  * On a server that rips CDs (Mandarin OS), CD rips go to (CD-4): the folder, Change (the same browsing, to Rip CDs to one)
- * and Use the storage drive.
+ * and Use the storage drive; under it what the drive is doing, and Held CDs, which opens SettingsCdHeld (CD-5).
  * An add or a remove goes on the app's lane of changes to what Home shows (ServerWrites, item 85).
  */
 
@@ -87,6 +87,8 @@ internal fun SettingsFolders(client: () -> ServerClient?, onBack: () -> Unit) {
     var loadingDirs by remember { mutableStateOf(false) }
     var asking by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
     var info by remember { mutableStateOf<String?>(null) }
+    var heldOpen by remember { mutableStateOf(false) }
+    if (heldOpen) { SettingsCdHeld(client) { heldOpen = false }; return }
     LaunchedEffect(info) { val t = info ?: return@LaunchedEffect; delay(minOf(25_000L, 4_000L + t.split(Regex("\\s+")).size * 220L)); info = null }
     suspend fun load() {
         val c = client() ?: run { err = FolderSettings.UNREACHABLE; return }
@@ -151,6 +153,7 @@ internal fun SettingsFolders(client: () -> ServerClient?, onBack: () -> Unit) {
                     Text(buildAnnotatedString { for ((t, bold) in FolderSettings.note()) if (bold) withStyle(SpanStyle(fontWeight = FontWeight.W700)) { append(t) } else append(t) },
                         Modifier.parity("settings-folders.note").padding(top = 6.dp), color = paletteColor(Palette.TEXT_FAINT), fontSize = 12.sp, lineHeight = 17.4.sp)
                     f.cdRips?.let { r -> CdRipsBlock(r, busy, onChange = { err = ""; forRips = true; browse(r.to.substringBeforeLast('/').ifEmpty { "/" }) }, onDefault = { ripsTo("") }) }
+                    if (f.cdRips != null) CdDriveRows(client) { heldOpen = true }   // what the drive is doing, and Held CDs (CD-5, SettingsCdHeld.kt)
                 }
                 if (err.isNotEmpty()) Text(err, Modifier.parity("settings-folders.error").padding(top = 6.dp), color = paletteColor(Palette.DANGER), fontSize = 12.sp, lineHeight = 17.4.sp)
                 if (b == null) {

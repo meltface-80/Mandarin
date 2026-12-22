@@ -160,6 +160,8 @@ internal static partial class Library
             if (await ExportRoute(ctx)) return;
             // Rescan, Reindex and the music folders (v0.8.34, ScanRoutes.cs), once the scans are made here.
             if (await ScanRoute(ctx)) return;
+            // The CD drive and the CDs held until chosen (CD-5, CdRoutes.cs), on a server that rips CDs.
+            if (await CdRoute(ctx)) return;
             // Qobuz's and Tidal's catalogue, read-only (v0.8.39, ServiceRoutes.cs).
             if (await ServiceRoute(ctx)) return;
             // The account's favourites, the browsers' Favourites tab and Home's icons (item 658, ServiceFavouritesRoute.cs).
