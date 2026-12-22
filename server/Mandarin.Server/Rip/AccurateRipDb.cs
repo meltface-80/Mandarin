@@ -1,6 +1,8 @@
 // AccurateRipDb.cs — AccurateRip's database asked about a disc (CD-2 of todo.md), and the drive's read offset found
 // from it: http://www.accuraterip.com, or where ACCURATERIP_URL says (the tests' own). A disc it doesn't know (404),
 // or a database that can't be reached, leaves the rip unverified, never failed.
+using Mandarin.Server.Identify;
+
 namespace Mandarin.Server.Rip;
 
 internal static class AccurateRipDb
@@ -14,13 +16,14 @@ internal static class AccurateRipDb
     {
         try
         {
+            Lookups.Allowed(Base);
             using var r = await Http.GetAsync(AccurateRip.Url(Base, toc));
             if (r.StatusCode == System.Net.HttpStatusCode.NotFound) return (null, "AccurateRip doesn't know the disc");
             if (!r.IsSuccessStatusCode) return (null, $"AccurateRip answered {(int)r.StatusCode}");
             var entries = AccurateRip.Parse(await r.Content.ReadAsByteArrayAsync(), toc.Audio.Count);
             return entries.All(e => e.Count == 0) ? (null, "AccurateRip has no rips of it") : (entries, "");
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or LookupError)
         {
             return (null, "AccurateRip couldn't be reached: " + e.Message);
         }

@@ -27,10 +27,11 @@ internal static class CdTools
         return code == -1 && err == "timed out" ? "the read took longer than 40 minutes" : "cdparanoia couldn't read it" + (Last(err) is { Length: > 0 } why ? ": " + why : "");
     }
 
-    /// <summary><paramref name="wav"/> encoded to <paramref name="flac"/> at level 8, checked as it is written (--verify), with <paramref name="tags"/>. Null, or why it failed.</summary>
-    public static async Task<string?> Encode(string wav, string flac, IEnumerable<(string Name, string Value)> tags)
+    /// <summary><paramref name="wav"/> encoded to <paramref name="flac"/> at level 8, checked as it is written (--verify), with <paramref name="tags"/> and the front cover <paramref name="picture"/>. Null, or why it failed.</summary>
+    public static async Task<string?> Encode(string wav, string flac, IEnumerable<(string Name, string Value)> tags, string? picture = null)
     {
         var args = new List<string> { "-8", "--verify", "--silent", "-f", "-o", flac };
+        if (picture != null) args.Add("--picture=" + picture);
         foreach (var (name, value) in tags) args.AddRange(["-T", name + "=" + value]);
         args.Add(wav);
         var (code, _, err) = await Covers.Run(Bin("FLAC_BIN", "flac"), args, null, 1 << 16, TimeSpan.FromMinutes(20));
