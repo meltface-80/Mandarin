@@ -15,7 +15,7 @@ class ListenStatsTest {
     private val zone = ZoneId.of("Europe/London")
     private val jan1 = LocalDateTime.of(2026, 1, 1, 0, 0).atZone(zone).toInstant().toEpochMilli()
     private val year = JSONObject("""{"period":"year","year":2026,"since":$jan1,"minutes":12480,"albums":214,"albums_through":57,"genres":11,
-        "top_albums":[{"offset":3,"title":"OK Computer","artist":"Radiohead","image_key":"k3","minutes":200,"sittings":12},
+        "top_albums":[{"offset":3,"title":"OK Computer","artist":"Radiohead","image_key":"k3","plays":12,"minutes":200,"sittings":14},
                       {"offset":null,"title":"Kind of Blue","artist":"Miles Davis","image_key":null,"minutes":45,"sittings":1}],
         "genre_shares":[{"key":"rock","title":"Rock","minutes":6000,"percent":48},{"key":"other","title":"Other","minutes":200,"percent":2}]}""")
 
@@ -31,6 +31,7 @@ class ListenStatsTest {
         assertEquals(3L, s.topAlbums[0].offset)
         assertNull(s.topAlbums[1].offset)
         assertNull(s.topAlbums[1].imageKey)
+        assertEquals(listOf(12, 1), s.topAlbums.map { it.plays })   // its plays (item 682), else an older server's sittings
         assertEquals(listOf(48, 2), s.genreShares.map { it.percent })
         assertEquals("other", s.genreShares[1].key)
     }

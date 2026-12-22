@@ -12,10 +12,13 @@ import java.util.Locale
  * ListenStats.cs), from Listening History: this year's or all of it.
  */
 
-/** One of the most listened albums: [offset] its album in the library (none for a streamed one), its [minutes] and the [sittings] it was heard in. */
-data class StatAlbum(val offset: Long?, val title: String, val artist: String, val imageKey: String?, val minutes: Long, val sittings: Int) {
+/**
+ * One of the most listened albums: [offset] its album in the library (none for one no longer in it), its [minutes], and its
+ * [plays]: the times it was heard end to end (item 682; a server from before it, the sittings it was heard in).
+ */
+data class StatAlbum(val offset: Long?, val title: String, val artist: String, val imageKey: String?, val minutes: Long, val plays: Int) {
     /** Its second line: the artist, then how long and how often (“Artist · 3 h 20 min · 12 plays”). */
-    val sub: String get() = listOf(artist, ListenStats.duration(minutes), ListenStats.plays(sittings)).filter { it.isNotEmpty() }.joinToString(" · ")
+    val sub: String get() = listOf(artist, ListenStats.duration(minutes), ListenStats.plays(plays)).filter { it.isNotEmpty() }.joinToString(" · ")
 }
 
 /** A parent genre's share of the minutes ([key] the Genres screen's family, or "other"), a whole [percent]. */
@@ -34,7 +37,8 @@ data class Stats(val period: String, val year: Int, val since: Long?, val minute
             return Stats(j.optString("period", ListenStats.YEAR), j.optInt("year"), long(j, "since"), j.optLong("minutes"), j.optInt("albums"), j.optInt("albums_through"),
                 j.optInt("genres"),
                 (0 until top.length()).mapNotNull { top.optJSONObject(it) }.map { a ->
-                    StatAlbum(long(a, "offset"), text(a, "title"), text(a, "artist"), text(a, "image_key").ifEmpty { null }, a.optLong("minutes"), a.optInt("sittings"))
+                    StatAlbum(long(a, "offset"), text(a, "title"), text(a, "artist"), text(a, "image_key").ifEmpty { null }, a.optLong("minutes"),
+                        if (a.has("plays")) a.optInt("plays") else a.optInt("sittings"))
                 },
                 (0 until shares.length()).mapNotNull { shares.optJSONObject(it) }.map { g -> StatGenre(text(g, "key"), text(g, "title"), g.optLong("minutes"), g.optInt("percent")) })
         }
@@ -66,7 +70,7 @@ object ListenStats {
         return if (m == 0L) "$h h" else "$h h $m min"
     }
 
-    /** How many sittings: “1 play”, “12 plays”. */
+    /** How many plays: “1 play”, “12 plays”. */
     fun plays(n: Int): String = if (n == 1) "1 play" else "$n plays"
 
     /** What heads the numbers: since when they count (“Since 1 January 2026”, “Since 3 May 2025”), or that nothing has been heard yet. */
