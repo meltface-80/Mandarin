@@ -1,13 +1,16 @@
-// Ripper.cs — an audio CD ripped (CD-2 of todo.md): every audio track read by cdparanoia's secure read, put right for
-// the drive's read offset, checked against AccurateRip, encoded to FLAC level 8 (verified as it is written), and the
-// disc ejected. A track that can't be read, or that AccurateRip has other checksums for, is read once more; one that
-// fails again fails the disc, and nothing of it is kept: the ERROR in the log names each track and why (the owner's
-// choice). A disc AccurateRip doesn't know passes on the secure read, said as unverified. Hidden audio before track 1 is
-// never read; a data track is no track of the album. Everything goes into a folder of its own made beside the rips and
-// moved into place only when the disc is done; rip.log in it says what happened. A disc already ripped (its disc ID's
-// folder there, whole) is ejected unread.
+// Ripper.cs — an audio CD ripped (CD-2 and CD-3 of todo.md): every audio track read by cdparanoia's secure read, put
+// right for the drive's read offset, checked against AccurateRip, encoded to FLAC level 8 (verified as it is written),
+// and the disc ejected. A track that can't be read, or that AccurateRip has other checksums for, is read once more; one
+// that fails again fails the disc, and nothing of it is kept: the ERROR in the log names each track and why (the
+// owner's choice). A disc AccurateRip doesn't know passes on the secure read, said as unverified. Hidden audio before
+// track 1 is never read; a data track is no track of the album. The disc is looked up on MusicBrainz first
+// (RipRelease.cs): an album found is tagged in full, with its cover, and filed as Artist/Album (Year) (RipFiling.cs);
+// one not found is held until chosen in the app. Everything is made in a folder of its own in the data folder and moved
+// into place only when the disc is done, with rip.log saying what happened. A disc already ripped, or held, is ejected
+// unread.
 using System.Globalization;
 using System.Text;
+using System.Text.Json.Nodes;
 
 namespace Mandarin.Server.Rip;
 
@@ -40,25 +43,44 @@ internal sealed class Ripper(CdDrive drive)
         if (!ok || CdToc.Parse(info) is not { } toc) { Say($"the disc's table of contents couldn't be read{(ok ? "" : ": " + info)}", "ERROR"); return; }
         var id = toc.MusicBrainzId();
         var audio = toc.Audio;
-        var done = Path.Combine(Rips, id);
-        if (File.Exists(Path.Combine(done, "rip.log")) && audio.All(t => File.Exists(Path.Combine(done, Name(t)))))
+        if (RipFiling.Ripped(id) is { } there)
         {
-            Say($"disc {id} is ripped already, in {done}: ejected");
+            Say($"disc {id} is ripped already, in {there}: ejected");
             return;
         }
-        var work = Path.Combine(Rips, ".ripping-" + id);
+        if (File.Exists(Path.Combine(RipFiling.Held, id, "held.json")))
+        {
+            Say($"disc {id} is ripped already and held in {Path.Combine(RipFiling.Held, id)} until it is chosen in the app: ejected");
+            return;
+        }
+        var work = Path.Combine(Server.DataDir, "CD ripping", id);
         if (Directory.Exists(work)) Directory.Delete(work, true);
         Directory.CreateDirectory(work);
         try
         {
             Say($"disc {id}: {audio.Count} tracks{(toc.Title is { } t ? $", \"{t}\"" : "")}{(toc.Performer is { } p ? $" by {p}" : "")}, in {drive.Model}");
-            if (await Ripped(toc, id, work)) Finish(work, done, id);
+            Doing[drive.Device] = "Looking the disc up";
+            var (album, why, found) = await RipRelease.Find(toc, id);
+            if (album != null && RipRelease.Tracks(RipRelease.Media(album.Release)[album.Medium]).Count != audio.Count)
+            {
+                (why, found, album) = ("MusicBrainz's release has another number of tracks", [album.Release], null);
+            }
+            string? cover = null;
+            if (album != null)
+            {
+                var r = album.Release;
+                Say($"MusicBrainz: {RipRelease.Credit(r["artist-credit"])}, {RipRelease.Str(r["title"])} ({RipRelease.Str(r["date"])} {RipRelease.Str(r["country"])}, {RipRelease.Str(r["id"])}){(why.Length > 0 ? "; " + why : "")}");
+                if (await RipFiling.Cover(album, Path.Combine(work, "cover.jpg"))) cover = Path.Combine(work, "cover.jpg");
+                else Say("the Cover Art Archive has no front cover for it", "WARN");
+            }
+            else Say($"to be held until chosen in the app: {why}", "WARN");
+            if (await Ripped(toc, id, work, album, cover)) Finish(work, id, album, why, found, toc);
         }
         finally { if (Directory.Exists(work)) Directory.Delete(work, true); }
     }
 
     // Read, checked and encoded into [work]; false when the disc failed (said why).
-    private async Task<bool> Ripped(CdToc toc, string id, string work)
+    private async Task<bool> Ripped(CdToc toc, string id, string work, RipAlbum? album, string? cover)
     {
         var audio = toc.Audio;
         string Raw(int i) => Path.Combine(work, $"read-{audio[i].Number:00}.wav");
@@ -116,7 +138,9 @@ internal sealed class Ripper(CdDrive drive)
         {
             Doing[drive.Device] = $"Encoding track {i + 1} of {audio.Count}";
             var wav = Path.Combine(work, $"{audio[i].Number:00}.wav");
-            if (await CdTools.Encode(wav, Path.Combine(work, Name(audio[i])), Tags(toc, id, audio[i], results[i])) is { } why)
+            var tags = album != null ? Tags(album, i + 1, id, audio[i], results[i]) : Tags(toc, id, audio[i], results[i]);
+            var name = album != null ? RipFiling.Name(album, i + 1, tags.First(t => t.Item1 == "TITLE").Item2) : Name(audio[i]);
+            if (await CdTools.Encode(wav, Path.Combine(work, name), tags, cover) is { } why)
             {
                 failed[i] = why;
                 continue;
@@ -147,17 +171,38 @@ internal sealed class Ripper(CdDrive drive)
         return false;
     }
 
-    private void Finish(string work, string done, string id)
+    // Filed as its album, or held until chosen with what MusicBrainz found.
+    private void Finish(string work, string id, RipAlbum? album, string why, List<JsonObject> found, CdToc toc)
     {
-        Say($"disc {id} ripped to {done}");
-        File.WriteAllText(Path.Combine(work, "rip.log"), log.ToString());
         foreach (var f in Directory.GetFiles(work, "*.wav")) File.Delete(f);
-        if (Directory.Exists(done)) Directory.Delete(done, true);
-        Directory.Move(work, done);
+        if (album != null)
+        {
+            var folder = RipFiling.Folder(Rips, album);
+            Say($"disc {id} ripped to {folder}");
+            RipFiling.Keep(id, folder, RipFiling.Move(work, folder, log.ToString()));
+            return;
+        }
+        var held = Path.Combine(RipFiling.Held, id);
+        Say($"disc {id} ripped and held in {held} until it is chosen in the app");
+        File.WriteAllText(Path.Combine(work, "rip.log"), log.ToString());
+        File.WriteAllText(Path.Combine(work, "held.json"), RipRelease.Held(id, toc, why, found).ToJsonString());
+        Directory.CreateDirectory(RipFiling.Held);
+        if (Directory.Exists(held)) Directory.Delete(held, true);
+        Directory.Move(work, held);
     }
 
     /// <summary>A track's file in the rip's folder (its name until the album is known).</summary>
     public static string Name(CdTrack t) => t.Number.ToString("00", CultureInfo.InvariantCulture) + ".flac";
+
+    // MusicBrainz's tags for the album's track, with the disc ID, the AccurateRip result and pre-emphasis.
+    private static List<(string, string)> Tags(RipAlbum album, int n, string id, CdTrack t, string result)
+    {
+        var tags = RipRelease.Tags(album, n);
+        tags.Add(("MUSICBRAINZ_DISCID", id));
+        tags.Add(("ACCURATERIPRESULT", result));
+        if (t.PreEmphasis) tags.Add(("PRE_EMPHASIS", "yes"));
+        return tags;
+    }
 
     // What the disc itself says (CD-Text), its disc ID and the AccurateRip result.
     private static List<(string, string)> Tags(CdToc toc, string id, CdTrack t, string result)

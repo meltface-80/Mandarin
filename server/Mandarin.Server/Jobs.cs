@@ -98,6 +98,7 @@ internal static partial class Jobs
         // Release days and the taste work (v0.8.20): MusicBrainz as itself (no
         // pack), FanArt.tv and Deezer where the configuration says.
         Mb = new MusicBrainz(Text(cfg["musicbrainz_url"]), version);
+        Rip.RipFiling.CoverArt = Text(cfg["coverart_url"]) ?? Extras.CoverCatalogues.Caa;   // a ripped CD's cover (CD-3)
         FanartBase = (Text(cfg["fanart_url"]) ?? Fanart.Base).TrimEnd('/');
         Days = new ReleaseDays(Text(cfg["musicbrainz_url"]), version, Log) { Ready = () => Holds("days") };
         Taste = new Taste(Text(cfg["deezer_url"]), Log)
