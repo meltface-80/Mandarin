@@ -3,6 +3,7 @@
 ## Unreleased
 
 - New - Stats, from a tile at the foot of Home showing the last four albums played: minutes listened, albums played, albums played end to end, genres listened to, your most listened album and genres, for this year or all time (item 681)
+- New - Mandarin OS rips an audio CD as it goes in: every track read by cdparanoia's secure read, put right for the drive's read offset (found from AccurateRip on the first disc it knows, then kept), checked against AccurateRip, saved as FLAC level 8 checked as it is written, and the disc ejected. A track that fails is read once more; a disc with a track failing twice keeps nothing, and the log says which and why. Rips are kept in the data folder for now: where they go, their full tags and covers come next (CD-2)
 
 ## v1.3.18
 
