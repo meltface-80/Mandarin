@@ -90,7 +90,8 @@ internal static partial class Library
     // ("playlists", the playlists taken out; "lotw", the record labels) is passed over. "bookmarks", the
     // Library's bookmarks (item 567), is the first of the owner's: one a saved layout lacks goes at their top.
     // A Qobuz or Tidal section added from its browser ("svc:…", item 568, HomeSections.cs) is a row too, with its parts.
-    private static readonly string[] HomeRowIds = ["phone", "downloads", "bookmarks", "later", "unplayed", "favourites", "history", "picks", "random", "library", "artists", "genres", "qobuz", "tidal"];
+    // Stats (item 681) the last: a saved layout lacks it, so it goes at the end.
+    private static readonly string[] HomeRowIds = ["phone", "downloads", "bookmarks", "later", "unplayed", "favourites", "history", "picks", "random", "library", "artists", "genres", "qobuz", "tidal", "stats"];
     // Home's layout read, changed and written by one at a time: a section added while a layout is saved keeps both.
     private static readonly object HomeRowsLock = new();
     // Qobuz's and Tidal's icons (item 658): their favourites, so nothing to show until signed in.

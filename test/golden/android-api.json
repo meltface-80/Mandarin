@@ -239,6 +239,11 @@
           "id": "tidal",
           "on": true,
           "unavailable": "Sign in to Tidal in Settings \u2192 Services"
+        },
+        {
+          "id": "stats",
+          "on": true,
+          "unavailable": null
         }
       ]
     }

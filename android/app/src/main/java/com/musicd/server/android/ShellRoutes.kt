@@ -14,7 +14,7 @@ import com.musicd.server.client.WallPrefs
 
 /*
  * The native screens' routes past NativeShell.kt's own (it draws nothing; nor does
- * this): the search (item 61), Settings (item 76), History (item 552), Bookmarks (item 567), Genres (item 657), each over
+ * this): the search (item 61), Settings (item 76), History (item 552), Bookmarks (item 567), Genres (item 657), Stats (item 681), each over
  * the screen that opened it, Back returning there.
  */
 internal fun NavGraphBuilder.moreRoutes(nav: NavHostController, client: () -> ServerClient?) {
@@ -80,6 +80,17 @@ internal fun NavGraphBuilder.moreRoutes(nav: NavHostController, client: () -> Se
         GenresScreen(zone, client,
             onBack = { nav.popBackStack() },
             onGenre = { query -> nav.navigate(ShellRoute.wall("genre", zone, query)) },
+            onNowPlaying = { id -> nav.navigate(ShellRoute.nowPlaying(id)) { launchSingleTop = true } },
+            onRoom = NativeShell::roomChosen,
+            onNav = { what -> navTap(nav, what) },
+            onPage = { what, arg -> handOver(nav, what, arg) })
+    }
+    // Stats (item 681): Home's Stats icon; an album opens over it, Back returns to Home.
+    composable(ShellRoute.STATS, arguments = listOf(navArgument(ShellRoute.ZONE) { type = NavType.StringType; defaultValue = "" })) { entry ->
+        val zone = entry.arguments?.getString(ShellRoute.ZONE).orEmpty()
+        StatsScreen(zone, client,
+            onBack = { nav.popBackStack() },
+            onAlbum = { offset -> nav.navigate(ShellRoute.album(offset, zone, "")) },
             onNowPlaying = { id -> nav.navigate(ShellRoute.nowPlaying(id)) { launchSingleTop = true } },
             onRoom = NativeShell::roomChosen,
             onNav = { what -> navTap(nav, what) },

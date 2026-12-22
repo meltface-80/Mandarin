@@ -38,6 +38,7 @@ internal static partial class Library
         ["/api/listen-later"] = ListenLater,
         ["/api/history"] = HistoryList,   // Listening History (item 552, HistoryRoutes.cs)
         ["/api/settings/history"] = HistorySettings,
+        ["/api/stats"] = StatsRoute,   // the stats page (item 681, StatsRoutes.cs)
         ["/api/settings/transfer"] = TransferSettings,   // the queue home and away (item 570, TransferRoutes.cs)
         ["/api/bookmarks"] = BookmarksList,   // the Library's bookmarks (item 567, BookmarkRoutes.cs)
         ["/api/home/genre-groups"] = GenreGroups,

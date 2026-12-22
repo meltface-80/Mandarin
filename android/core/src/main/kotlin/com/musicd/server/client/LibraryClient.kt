@@ -66,6 +66,8 @@ class LibraryClient(private val get: (String) -> JSONObject) {
     fun history(count: Int): AlbumRow = AlbumRow.parse(get("/api/home/history?count=$count"))
     /** Listening History (item 552, ListenHistory.kt): every track heard to its share, searched by [q] and sorted by [sort]. */
     fun listenHistory(q: String, sort: String): HistoryPage = HistoryPage.parse(get(ListenHistory.path(q, sort)))
+    /** The stats page (item 681, ListenStats.kt): this year's ([ListenStats.YEAR]) or all of Listening History's. */
+    fun stats(period: String): Stats = Stats.parse(get(ListenStats.path(period)))
     fun unplayed(months: Int, count: Int): Unplayed = Unplayed.parse(get("/api/home/unplayed?months=$months&count=$count"))
     /**
      * Random albums, [count] of them: the one set the server keeps (item 537), Home's row the head of the wall's, the same

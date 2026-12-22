@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 681 | Stats: a Home tile, the last, its 2 × 2 the last four albums played, opening a stats page for This year or All time from Listening History: minutes listened, albums played, albums played end to end (every track in one sitting), parent genres heard, the most listened album and the next four, the genres' shares of the minutes | `681-stats-page` | In progress |
 | 680 | Now playing's share card of a Qobuz or Tidal album has no genres, though the album page's card has them since item 678 | `680-now-playing-share-genres` | Fixed |
 | 679 | Every album grid's cards one height: the title, the artist and the year a line each, cut with … and never a second line; no count of versions (replaces 676's four lines at three to a row) | `679-cards-one-line` | Ready to test |
 | 678 | The share card of a Qobuz or Tidal album has no genres though its page shows them (Temples' Sun Restructured: Rock on the page, none on the card) | `678-share-card-streamed-genres` | Fixed |

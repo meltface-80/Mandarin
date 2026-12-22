@@ -329,7 +329,7 @@
         "tm-icon": { "kind": "shows", "each": true, "when": "an Audio Time Machine tile switched on" },
         "tm-name": { "kind": "shows", "each": true, "when": "an Audio Time Machine tile switched on" },
         "tm-count": { "kind": "shows", "each": true, "when": "On This Day, Turning or A Year Ago with albums to choose from today: how many" },
-        "icon": { "kind": "action", "label": "{row}", "each": true, "when": "a row switched on in Settings → Home Screen with something to show (Not played in 6 months, Listen later, Favourites, Recently played, Smart Picks, Bookmarks and Music on device only while they have; Downloaded albums while anything is on the phone; Qobuz and Tidal while signed in (item 658); Random albums, the Library, Artists and Genres always): it opens its grid" },
+        "icon": { "kind": "action", "label": "{row}", "each": true, "when": "a row switched on in Settings → Home Screen with something to show (Not played in 6 months, Listen later, Favourites, Recently played, Smart Picks, Bookmarks and Music on device only while they have; Downloaded albums while anything is on the phone; Qobuz and Tidal while signed in (item 658); Random albums, the Library, Artists, Genres and Stats always (item 681: Stats' the last four albums played, a chart until one is)): it opens its grid" },
         "icon-art": { "kind": "shows", "each": true, "when": "an icon of albums or artists: the first four of its grid, 2 × 2" },
         "icon-symbol": { "kind": "shows", "when": "Genres is on: its symbol, a label tag, in place of covers" },
         "icon-name": { "kind": "shows", "each": true },
@@ -1061,6 +1061,25 @@
         "count": { "kind": "shows", "when": "the library has genres" },
         "genre": { "kind": "action", "label": "{genre}", "each": true, "when": "the library has genres" },
         "empty": { "kind": "shows", "when": "the genres not read yet, none found, or they couldn't be" }
+      }
+    },
+    "stats": {
+      "page": "Stats (item 681), from Home's Stats icon (Back to Home): Back and its title; This year (from 1 January) and All time, the one shown filled; since when the numbers count, or that nothing has been heard yet; from Listening History, four figures on cards two to a row (minutes listened, albums played, albums played end to end, genres listened to); the most listened album large with its cover, minutes and plays, the next four under it, each opening its album (a streamed one has no page); the parent genres' shares of the minutes, each with its icon, name, percent and bar; what's said when they couldn't be read",
+      "native": [
+        "android/app/src/main/java/com/musicd/server/android/StatsScreen.kt"
+      ],
+      "preview": false,
+      "items": {
+        "back": { "kind": "action", "label": "Back" },
+        "title": { "kind": "shows" },
+        "period": { "kind": "action", "label": "{period}", "each": true },
+        "since": { "kind": "shows", "when": "the numbers read" },
+        "figure": { "kind": "shows", "each": true, "when": "the numbers read" },
+        "heading": { "kind": "shows", "each": true, "when": "an album or a genre heard" },
+        "top": { "kind": "action", "label": "{album}", "when": "an album heard" },
+        "album": { "kind": "action", "label": "{album}", "each": true, "when": "two or more albums heard" },
+        "genre": { "kind": "shows", "each": true, "when": "a parent genre heard" },
+        "empty": { "kind": "shows", "when": "the numbers couldn't be read" }
       }
     },
     "settings-backup": {

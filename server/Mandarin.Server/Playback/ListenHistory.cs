@@ -3,7 +3,8 @@
 // 30 seconds; History at [Share] of it, 90% unless set in Settings, 50 to 100). Read back as entries, newest first: the
 // tracks of one album heard one after another, no more than [GapMs] apart, are that album's one entry where there are two
 // or more; any other track is its own. Searched by title, artist and album; sorted by when, artist or title; an entry
-// taken off removes its tracks. The hub says when a track is heard (Hub.cs OnListened).
+// taken off removes its tracks. The hub says when a track is heard (Hub.cs OnListened). Each keeps how long it is
+// (secs, item 681: the stats' minutes), a streamed track's too, which the library hasn't.
 using Microsoft.Data.Sqlite;
 
 namespace Mandarin.Server.Playback;
@@ -44,16 +45,26 @@ CREATE TABLE IF NOT EXISTS listened (
   artist    TEXT,
   album     TEXT,
   zone      TEXT,
-  ts        INTEGER NOT NULL
+  ts        INTEGER NOT NULL,
+  secs      REAL
 );
 CREATE INDEX IF NOT EXISTS listened_ts ON listened(ts);
 """;
 
+    /* The table made, and secs added to one kept before item 681 (its rows' lengths then the library's). */
     public static void Ensure(SqliteConnection c)
     {
         using var cmd = c.CreateCommand();
         cmd.CommandText = Table;
         cmd.ExecuteNonQuery();
+        using var cols = c.CreateCommand();
+        cols.CommandText = "SELECT COUNT(*) FROM pragma_table_info('listened') WHERE name = 'secs'";
+        if (Convert.ToInt64(cols.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture) > 0) return;
+        using var add = c.CreateCommand();
+        add.CommandText = "ALTER TABLE listened ADD COLUMN secs REAL";
+        // Two reads of a restored table at once: the second finds it added.
+        try { add.ExecuteNonQuery(); }
+        catch (SqliteException e) when (e.Message.Contains("duplicate column", StringComparison.Ordinal)) { }
     }
 
     /* The hub's word that [zoneId]'s track was heard: kept. Its table made now, so every reader finds it. */
@@ -72,14 +83,14 @@ CREATE INDEX IF NOT EXISTS listened_ts ON listened(ts);
         var t = e.TrackId != null && s != null ? Tracks.Of(c, s, e.TrackId.Value) : null;
         var al = t != null && s != null ? s.Find(t.AlbumId) : null;
         Add(c, al?.Id, t?.Id, t?.Title is { Length: > 0 } tt ? tt : e.Title, t?.Artist is { Length: > 0 } ta ? ta : e.Artist,
-            al?.Title is { Length: > 0 } at ? at : e.Album, zoneId, (long)Hub.Now());
+            al?.Title is { Length: > 0 } at ? at : e.Album, zoneId, (long)Hub.Now(), e.Duration > 0 ? e.Duration : t?.Duration);
     }
 
     /* One track heard, kept (the tests' too). */
-    public static void Add(SqliteConnection c, long? album, long? track, string? title, string? artist, string? albumTitle, string zone, long ts)
+    public static void Add(SqliteConnection c, long? album, long? track, string? title, string? artist, string? albumTitle, string zone, long ts, double? secs = null)
     {
         using var cmd = c.CreateCommand();
-        cmd.CommandText = "INSERT INTO listened(album_id, track_id, title, artist, album, zone, ts) VALUES($a, $t, $ti, $ar, $al, $z, $ts)";
+        cmd.CommandText = "INSERT INTO listened(album_id, track_id, title, artist, album, zone, ts, secs) VALUES($a, $t, $ti, $ar, $al, $z, $ts, $s)";
         cmd.Parameters.AddWithValue("$a", album is long a ? a : DBNull.Value);
         cmd.Parameters.AddWithValue("$t", track is long tr ? tr : DBNull.Value);
         cmd.Parameters.AddWithValue("$ti", (object?)title ?? DBNull.Value);
@@ -87,22 +98,23 @@ CREATE INDEX IF NOT EXISTS listened_ts ON listened(ts);
         cmd.Parameters.AddWithValue("$al", (object?)albumTitle ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$z", zone);
         cmd.Parameters.AddWithValue("$ts", ts);
+        cmd.Parameters.AddWithValue("$s", secs is > 0 ? secs.Value : DBNull.Value);
         cmd.ExecuteNonQuery();
     }
 
-    public sealed record Row(long Id, long? Album, long? Track, string Title, string Artist, string AlbumTitle, string Zone, long Ts);
+    public sealed record Row(long Id, long? Album, long? Track, string Title, string Artist, string AlbumTitle, string Zone, long Ts, double? Secs = null);
 
     /* Every track heard, oldest first. */
     public static List<Row> Rows(SqliteConnection c)
     {
         Ensure(c);
         using var cmd = c.CreateCommand();
-        cmd.CommandText = "SELECT id, album_id, track_id, title, artist, album, zone, ts FROM listened ORDER BY ts, id";
+        cmd.CommandText = "SELECT id, album_id, track_id, title, artist, album, zone, ts, secs FROM listened ORDER BY ts, id";
         using var r = cmd.ExecuteReader();
         var rows = new List<Row>();
         string S(int i) => r.IsDBNull(i) ? "" : r.GetString(i);
         while (r.Read())
-            rows.Add(new Row(r.GetInt64(0), r.IsDBNull(1) ? null : r.GetInt64(1), r.IsDBNull(2) ? null : r.GetInt64(2), S(3), S(4), S(5), S(6), r.GetInt64(7)));
+            rows.Add(new Row(r.GetInt64(0), r.IsDBNull(1) ? null : r.GetInt64(1), r.IsDBNull(2) ? null : r.GetInt64(2), S(3), S(4), S(5), S(6), r.GetInt64(7), r.IsDBNull(8) ? null : r.GetDouble(8)));
         return rows;
     }
 

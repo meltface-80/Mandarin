@@ -14,7 +14,7 @@ const read = f => fs.readFileSync(path.join(DIR, f), "utf8");
 
 test("Recently played's icon opens Listening History, not a grid of its albums", () => {
   assert.match(read("HomeIcons.kt"), /"history" -> taps\.onHistory/);
-  assert.match(read("HomeScreen.kt"), /HomeIconTaps\([^)]*onHistory\)/);
+  assert.match(read("HomeScreen.kt"), /HomeIconTaps\([^)]*onHistory[,)]/);
   assert.match(read("NativeShell.kt"), /onHistory = \{ nav\.navigate\(ShellRoute\.history\(args\.second\)\) \}/);
 });
 

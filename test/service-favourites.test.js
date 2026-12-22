@@ -61,7 +61,7 @@ test("each service's favourites, newest first; refused signed out; Home's icons 
   assert.equal(r.qobuz.unavailable, "Sign in to Qobuz in Settings → Services");
   assert.equal(r.tidal.unavailable, "Sign in to Tidal in Settings → Services");
   const ids = (await call("settings/home-rows")).j.rows.map(x => x.id);
-  assert.deepEqual(ids.slice(ids.indexOf("genres")), ["genres", "qobuz", "tidal"], "after the genres in a new layout");
+  assert.deepEqual(ids.slice(ids.indexOf("genres")), ["genres", "qobuz", "tidal", "stats"], "after the genres in a new layout, Stats the last (item 681)");
 
   assert.equal((await call("settings/qobuz/signin", { username: "tester@example.com", password: "pw" })).status, 200);
   assert.equal((await call("settings/tidal/signin", {})).status, 200);
