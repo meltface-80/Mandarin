@@ -8,14 +8,15 @@ namespace Mandarin.Tests;
 /// A ripped CD filed as its album (CD-3 of todo.md): looked up on MusicBrainz by its disc ID, tagged in full, its cover
 /// embedded and beside it, named Artist/Album (Year)/01 Title.flac (a set's discs 1-01 …); several releases of the one
 /// album filed under the earliest; releases that differ, or none, held outside the music folders with what was found.
-/// A fake drive (Harness/FakeCd.cs), a fake MusicBrainz and a fake Cover Art Archive.
+/// A fake drive (Harness/FakeCd.cs), a fake MusicBrainz and a fake Cover Art Archive; filed on the internal storage
+/// drive's CD Rips folder, where rips go unless another folder is chosen (CdDestinationTests).
 /// </summary>
 public sealed class CdFilingTests
 {
     private static readonly byte[] Jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3, 4, 0xFF, 0xD9];
 
     // A release of the disc: its tracks' titles on medium [ours] of [media], the disc ID on that medium.
-    private static JsonObject Release(string mbid, string date, string country, string[] titles, int media = 1, int ours = 1, string album = "Spun Silver") => new()
+    internal static JsonObject Release(string mbid, string date, string country, string[] titles, int media = 1, int ours = 1, string album = "Spun Silver") => new()
     {
         ["id"] = mbid, ["title"] = album, ["date"] = date, ["country"] = country, ["barcode"] = "5012345678900",
         ["artist-credit"] = new JsonArray(new JsonObject { ["name"] = "The Lathes", ["joinphrase"] = "", ["artist"] = new JsonObject { ["id"] = "a-lathes" } }),
@@ -33,10 +34,10 @@ public sealed class CdFilingTests
         })]),
     };
 
-    private static readonly string[] Titles = ["Groove: One", "Burr", "Chatter", "Run Out"];
+    internal static readonly string[] Titles = ["Groove: One", "Burr", "Chatter", "Run Out"];
 
     // MusicBrainz answering a disc ID lookup with [releases] (none: 404), "@disc" said as the ID asked; Cover Art's front.
-    private static async Task<(FakeServer Mb, FakeServer Caa)> Services(params JsonObject[] releases)
+    internal static async Task<(FakeServer Mb, FakeServer Caa)> Services(params JsonObject[] releases)
     {
         var mb = await FakeServer.Start(async ctx =>
         {
@@ -69,7 +70,7 @@ public sealed class CdFilingTests
         await using (mb) await using (caa) await using (var s = await Start(d, mb, caa))
         {
             await d.Ejected();
-            var album = Path.Combine(s.Lib.Data, "CD rips", "The Lathes", "Spun Silver (1998)");
+            var album = Path.Combine(d.Internal, "CD Rips", "The Lathes", "Spun Silver (1998)");
             Assert.True(Directory.Exists(album), "filed: " + string.Join("\n", s.Server.Logs.Where(l => l.Contains("[cd]"))));
             Assert.Equal(["2-01 Groove_ One.flac", "2-02 Burr.flac", "2-03 Chatter.flac", "2-04 Run Out.flac"], Directory.GetFiles(album, "*.flac").Select(Path.GetFileName).Order(StringComparer.Ordinal));
             Assert.True(d.Truth(0).SequenceEqual(FakeCd.Samples(Path.Combine(album, "2-01 Groove_ One.flac"))), "bit for bit");
@@ -104,7 +105,7 @@ public sealed class CdFilingTests
             await using (mb) await using (caa) await using (var s = await Start(d, mb, caa))
             {
                 await d.Ejected();
-                Assert.True(File.Exists(Path.Combine(s.Lib.Data, "CD rips", "The Lathes", "Spun Silver (1998)", "01 GROOVE_ ONE.flac")), "the earliest, the UK's");
+                Assert.True(File.Exists(Path.Combine(d.Internal, "CD Rips", "The Lathes", "Spun Silver (1998)", "01 GROOVE_ ONE.flac")), "the earliest, the UK's");
                 Assert.Contains("MUSICBRAINZ_ALBUMID=r-uk", Flac(d)[0]);
                 Assert.Contains(s.Server.Logs, l => l.Contains("2 releases with this disc, all the same album: the earliest"));
             }
@@ -115,7 +116,7 @@ public sealed class CdFilingTests
             await using (mb) await using (caa) await using (var s = await Start(d, mb, caa))
             {
                 await d.Ejected();
-                Assert.False(Directory.Exists(Path.Combine(s.Lib.Data, "CD rips")), "nothing in the music folders");
+                Assert.Empty(Directory.GetDirectories(Path.Combine(d.Internal, "CD Rips")));
                 var held = Directory.GetDirectories(Path.Combine(s.Lib.Data, "CD rips held")).Single();
                 Assert.Equal(["01.flac", "02.flac", "03.flac", "04.flac"], Directory.GetFiles(held, "*.flac").Select(Path.GetFileName).Order(StringComparer.Ordinal));
                 var j = JsonNode.Parse(File.ReadAllText(Path.Combine(held, "held.json")))!;

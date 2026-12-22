@@ -4,8 +4,9 @@
 // that fails again fails the disc, and nothing of it is kept: the ERROR in the log names each track and why (the
 // owner's choice). A disc AccurateRip doesn't know passes on the secure read, said as unverified. Hidden audio before
 // track 1 is never read; a data track is no track of the album. The disc is looked up on MusicBrainz first
-// (RipRelease.cs): an album found is tagged in full, with its cover, and filed as Artist/Album (Year) (RipFiling.cs);
-// one not found is held until chosen in the app. Everything is made in a folder of its own in the data folder and moved
+// (RipRelease.cs): an album found is tagged in full, with its cover, and filed as Artist/Album (Year) (RipFiling.cs) in
+// the folder CD rips go to (RipDestination.cs, CD-4); one not found is held until chosen in the app. With nowhere for it
+// to go (no storage drive, or the chosen folder's drive out), a disc is ejected unread. Everything is made in a folder of its own in the data folder and moved
 // into place only when the disc is done, with rip.log saying what happened. A disc already ripped, or held, is ejected
 // unread.
 using System.Globalization;
@@ -20,9 +21,6 @@ internal sealed class Ripper(CdDrive drive)
 
     /// <summary>What each drive is doing, for the app: idle drives aren't in it.</summary>
     public static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> Doing = new();
-
-    /// <summary>Where finished rips go: a folder for each disc, named by its MusicBrainz disc ID.</summary>
-    public static string Rips => Path.Combine(Server.DataDir, "CD rips");
 
     /// <summary>The disc in the drive ripped, to its end, then ejected; never throws.</summary>
     public async Task Run()
@@ -53,6 +51,13 @@ internal sealed class Ripper(CdDrive drive)
             Say($"disc {id} is ripped already and held in {Path.Combine(RipFiling.Held, id)} until it is chosen in the app: ejected");
             return;
         }
+        // Where it goes (CD-4): no storage drive and no folder chosen, or the chosen one's drive out, and it isn't read.
+        var (dest, whyNot) = RipDestination.Where();
+        if (dest == null)
+        {
+            Say($"disc {id} not ripped: {whyNot}: ejected", "ERROR");
+            return;
+        }
         var work = Path.Combine(Server.DataDir, "CD ripping", id);
         if (Directory.Exists(work)) Directory.Delete(work, true);
         Directory.CreateDirectory(work);
@@ -74,7 +79,7 @@ internal sealed class Ripper(CdDrive drive)
                 else Say("the Cover Art Archive has no front cover for it", "WARN");
             }
             else Say($"to be held until chosen in the app: {why}", "WARN");
-            if (await Ripped(toc, id, work, album, cover)) Finish(work, id, album, why, found, toc);
+            if (await Ripped(toc, id, work, album, cover)) Finish(work, id, dest, album, why, found, toc);
         }
         finally { if (Directory.Exists(work)) Directory.Delete(work, true); }
     }
@@ -172,12 +177,12 @@ internal sealed class Ripper(CdDrive drive)
     }
 
     // Filed as its album, or held until chosen with what MusicBrainz found.
-    private void Finish(string work, string id, RipAlbum? album, string why, List<JsonObject> found, CdToc toc)
+    private void Finish(string work, string id, string dest, RipAlbum? album, string why, List<JsonObject> found, CdToc toc)
     {
         foreach (var f in Directory.GetFiles(work, "*.wav")) File.Delete(f);
         if (album != null)
         {
-            var folder = RipFiling.Folder(Rips, album);
+            var folder = RipFiling.Folder(dest, album);
             Say($"disc {id} ripped to {folder}");
             RipFiling.Keep(id, folder, RipFiling.Move(work, folder, log.ToString()));
             return;

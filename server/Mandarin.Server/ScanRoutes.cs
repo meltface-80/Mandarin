@@ -9,6 +9,7 @@
 //   GET  /api/library/folders         Settings → Music folders
 //   POST /api/library/folders         one added { add } or removed { remove }
 //   GET  /api/library/browse          one folder's folders, for choosing one
+//   POST /api/library/cd-rips         "CD rips go to" chosen { to }, or the storage drive again { to: "" } (CD-4)
 //   GET  /api/music-mount             whether the music is there
 //   GET  /api/search-status           how far the library has been read
 //
@@ -44,6 +45,7 @@ internal static partial class Library
                 : get && p == "/api/library/folders" ? await Folders(ctx)
                 : get && p == "/api/library/browse" ? await Browse(ctx)
                 : post && p == "/api/library/folders" ? await ChangeFolders(ctx)
+                : post && p == "/api/library/cd-rips" ? await CdRipsTo(ctx)
                 : post && p == "/api/library/rescan" ? await Rescan(ctx)
                 : post && p == "/api/reindex" ? await Reindex(ctx)
                 : post && p == "/api/library/forget-folder" && await ForgetFolder(ctx);
@@ -100,11 +102,14 @@ internal static partial class Library
         JsonArray folders;
         using (var db = Scans.OpenDb()) folders = FolderList(Scans.Scanner(db));
         // The drives and shares this server can see — where to start looking.
-        return Send(ctx, new JsonObject
+        var o = new JsonObject
         {
             ["folders"] = folders, ["mounts"] = new JsonArray(mounts.Select(x => (JsonNode)x.ToJson()).ToArray()),
             ["music_dir"] = Scans.MusicDir, ["scanning"] = Scans.Running
-        });
+        };
+        // Where CD rips go, on a server that rips them (CD-4).
+        if (Rip.CdDrives.On) o["cd_rips"] = Rip.RipDestination.Json();
+        return Send(ctx, o);
     }
 
     // localeCompare(b, undefined, { sensitivity: "base", numeric: true })
@@ -146,11 +151,7 @@ internal static partial class Library
         if (Js.Truthy(b["add"]))
         {
             var d = NodePath.Resolve(Scans.StringOf(b["add"]));
-            if (d == "/" || Never.Any(n => d == n || d.StartsWith(n + "/", StringComparison.Ordinal)))
-                return await Send(ctx, new JsonObject { ["error"] = "Not that folder — choose the one your music is in" }, 400);
-            var data = NodePath.Resolve(Scans.DataDir);
-            if (data == d || d.StartsWith(data + "/", StringComparison.Ordinal))
-                return await Send(ctx, new JsonObject { ["error"] = "That's Mandarin's own data folder" }, 400);
+            if (Refused(d) is { } no) return await Send(ctx, new JsonObject { ["error"] = no }, 400);
             if (!Scans.Readable(d))
                 return await Send(ctx, new JsonObject { ["error"] = "Can't read " + d }, 400);
             var outer = now.FirstOrDefault(r => d == r || d.StartsWith(r + "/", StringComparison.Ordinal));
@@ -179,16 +180,46 @@ internal static partial class Library
             return await Send(ctx, new JsonObject { ["ok"] = true, ["removed"] = n, ["folders"] = folders, ["count"] = count ?? await CountNow() });
         }
         else return await Send(ctx, new JsonObject { ["error"] = "add or remove" }, 400);
-        // Read the new folder now (after a scan already going); its albums appear as the scan goes.
-        static async Task Kick()
-        {
-            while (Scans.On && Scans.Running) await Task.Delay(5000);
-            try { await Scans.Run(false, true); } catch (Exception e) { Server.Log("[scan] " + e.Message); }
-        }
         _ = Kick();
         JsonArray list;
         using (var db = Scans.OpenDb()) list = FolderList(Scans.Scanner(db));
         return await Send(ctx, new JsonObject { ["ok"] = true, ["folders"] = list, ["scanning"] = true });
+    }
+
+    // Read a new folder now (after a scan already going); its albums appear as the scan goes.
+    private static async Task Kick()
+    {
+        while (Scans.On && Scans.Running) await Task.Delay(5000);
+        try { await Scans.Run(false, true); } catch (Exception e) { Server.Log("[scan] " + e.Message); }
+    }
+
+    // Why [d] can't be a folder of music: the top, the system's own, or Mandarin's data folder. Null where it can.
+    private static string? Refused(string d)
+    {
+        if (d == "/" || Never.Any(n => d == n || d.StartsWith(n + "/", StringComparison.Ordinal))) return "Not that folder — choose the one your music is in";
+        var data = NodePath.Resolve(Scans.DataDir);
+        return data == d || d.StartsWith(data + "/", StringComparison.Ordinal) ? "That's Mandarin's own data folder" : null;
+    }
+
+    // "CD rips go to" (CD-4): a folder chosen ({ to }, made if need be), or the storage drive again ({ to: "" }). A folder
+    // outside the music folders joins them, so what is ripped there is in the library.
+    private static async Task<bool> CdRipsTo(HttpContext ctx)
+    {
+        var b = await Auth.Body(ctx);
+        if (b == null) return true;
+        if (!Rip.CdDrives.On) return await Send(ctx, new JsonObject { ["error"] = "This server doesn't rip CDs" }, 404);
+        var to = Js.Truthy(b["to"]) ? NodePath.Resolve(Scans.StringOf(b["to"])) : "";
+        if (to.Length > 0 && Refused(to) is { } no) return await Send(ctx, new JsonObject { ["error"] = no }, 400);
+        if (Rip.RipDestination.Choose(to) is { } cant) return await Send(ctx, new JsonObject { ["error"] = cant }, 400);
+        var now = Scans.Roots();
+        if (to.Length > 0 && !now.Any(r => to == r || to.StartsWith(r + "/", StringComparison.Ordinal)))
+        {
+            SetFolders(now.Where(r => !r.StartsWith(to + "/", StringComparison.Ordinal)).Append(to).ToList());
+            _ = Kick();
+        }
+        JsonArray list;
+        using (var db = Scans.OpenDb()) list = FolderList(Scans.Scanner(db));
+        return await Send(ctx, new JsonObject { ["ok"] = true, ["cd_rips"] = Rip.RipDestination.Json(), ["folders"] = list });
     }
 
     private static void SetFolders(List<string> folders)
