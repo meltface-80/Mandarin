@@ -24,8 +24,18 @@ data class MusicFolder(val name: String, val path: String, val exists: Boolean, 
 /** A drive or share the server sees ([waiting]: not mounted yet). */
 data class Mount(val path: String, val waiting: Boolean)
 
-/** The server's folders: [scanning] while it reads them. */
-data class MusicFolders(val folders: List<MusicFolder>, val scanning: Boolean, val mounts: List<Mount>) {
+/** Where the box's ripped CDs go (CD-4): the folder, whether it was chosen (else the storage drive's), and why it can't be used now. */
+data class CdRips(val to: String, val chosen: Boolean, val ready: Boolean, val why: String?) {
+    /** What is said under the folder: the storage drive's or chosen, or why a disc put in now is ejected unread. */
+    val state: String get() = when {
+        !ready -> why ?: "Can’t be used now — a CD put in is ejected unripped"
+        chosen -> "Chosen"
+        else -> "The storage drive in the box"
+    }
+}
+
+/** The server's folders: [scanning] while it reads them; [cdRips] where the server rips CDs (Mandarin OS). */
+data class MusicFolders(val folders: List<MusicFolder>, val scanning: Boolean, val mounts: List<Mount>, val cdRips: CdRips? = null) {
     /** Remove is offered only where there is another folder to keep. */
     val removable: Boolean get() = folders.size > 1
 }
@@ -48,12 +58,18 @@ object FolderSettings {
                 f.optInt("tracks"), f.optString("hint").takeIf { it.isNotEmpty() && it != "null" })
         },
         j.optBoolean("scanning"),
-        j.optJSONArray("mounts").items { m -> Mount(m.optString("path"), m.optBoolean("waiting")) })
+        j.optJSONArray("mounts").items { m -> Mount(m.optString("path"), m.optBoolean("waiting")) },
+        cdRips(j))
+
+    private fun cdRips(j: JSONObject): CdRips? = j.optJSONObject("cd_rips")?.let { r ->
+        CdRips(r.optString("to"), r.optBoolean("chosen"), r.optBoolean("ready", true), r.optString("why").takeIf { it.isNotEmpty() && !r.isNull("why") })
+    }
 
     /** The folders after an add or a remove ([j]: the server's answer), what it doesn't say kept from [was] (the page's Object.assign). */
     fun after(was: MusicFolders, j: JSONObject): MusicFolders = MusicFolders(
         if (j.has("folders")) parse(j).folders else was.folders,
-        if (j.has("scanning")) j.optBoolean("scanning") else was.scanning, was.mounts)
+        if (j.has("scanning")) j.optBoolean("scanning") else was.scanning, was.mounts,
+        if (j.has("cd_rips")) cdRips(j) else was.cdRips)
 
     fun browsed(j: JSONObject): Browsed = Browsed(j.optString("path", "/"), j.optString("parent").takeIf { !j.isNull("parent") && it.isNotEmpty() },
         j.optJSONArray("dirs").items { d -> d.optString("name") to d.optString("path") }, j.optString("hint").takeIf { it.isNotEmpty() && it != "null" })
@@ -64,6 +80,9 @@ object FolderSettings {
 
     /** The add button's words: the folder's last name, or its path at the top. */
     fun chooseWords(path: String): String = "Add “" + (path.split("/").lastOrNull { it.isNotEmpty() } ?: path) + "”"
+
+    /** The button that sends CD rips to the folder browsed: its last name, or its path at the top. */
+    fun ripsWords(path: String): String = "Rip CDs to “" + (path.split("/").lastOrNull { it.isNotEmpty() } ?: path) + "”"
 
     /** What is said under the folders (its bold parts true): any folder will do. */
     fun note(): List<Pair<String, Boolean>> =
@@ -82,6 +101,11 @@ object FolderSettings {
         else -> "${l.albums} album" + (if (l.albums == 1) "" else "s") + " · ${l.tracks} track" + (if (l.tracks == 1) "" else "s") + " · read " + (if (l.scannedAt > 0) at(l.scannedAt) else "never")
     }
 
+    const val CD_RIPS = "CD rips go to"
+    const val CD_RIPS_PATH = "/api/library/cd-rips"
+    const val CD_RIPS_NOTE = "An audio CD put in the box’s drive is ripped here, each album in a folder of its own. With no storage drive and no folder chosen, a CD is ejected unripped."
+    const val CD_RIPS_DEFAULT = "Use the storage drive"
+    const val CD_RIPS_SET = "CD rips go there now"
     const val SCANNING = "Reading your music… new albums appear as they’re found."
     const val ADDED = "Added — reading its music now"
     const val NO_FOLDERS = "No folders in here."

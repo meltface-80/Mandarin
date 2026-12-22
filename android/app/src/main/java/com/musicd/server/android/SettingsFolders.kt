@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.musicd.server.client.Browsed
+import com.musicd.server.client.CdRips
 import com.musicd.server.client.Contract
 import com.musicd.server.client.FolderSettings
 import com.musicd.server.client.LocalFolder
@@ -67,6 +68,8 @@ import java.util.Date
  * android.css .dl-folder): the server's folders as cards (icon, name, path, tracks or what is wrong), Remove where there are
  * more; Add a folder, which browses the server's folders (the drives and shares it sees, Up, the folders in it, Add); then
  * Music on this phone, the app's own folder (LocalMusic): Choose a folder, or the folder with Read again, Change and Forget.
+ * On a server that rips CDs (Mandarin OS), CD rips go to (CD-4): the folder, Change (the same browsing, to Rip CDs to one)
+ * and Use the storage drive.
  * An add or a remove goes on the app's lane of changes to what Home shows (ServerWrites, item 85).
  */
 
@@ -80,6 +83,7 @@ internal fun SettingsFolders(client: () -> ServerClient?, onBack: () -> Unit) {
     var err by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var browsing by remember { mutableStateOf<Browsed?>(null) }
+    var forRips by remember { mutableStateOf(false) }
     var loadingDirs by remember { mutableStateOf(false) }
     var asking by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
     var info by remember { mutableStateOf<String?>(null) }
@@ -109,6 +113,17 @@ internal fun SettingsFolders(client: () -> ServerClient?, onBack: () -> Unit) {
             busy = false
         }
     }
+    // Where CD rips go: a folder chosen ([to]), or the storage drive again ("").
+    fun ripsTo(to: String) {
+        val c = client() ?: return
+        busy = true
+        val made = ServerWrites.aside { c.post(FolderSettings.CD_RIPS_PATH, JSONObject().put("to", to), 60_000) }
+        scope.launch {
+            ServerWrites.await(made).onSuccess { j -> folders = folders?.let { FolderSettings.after(it, j) }; err = ""; browsing = null; setupToast(context, FolderSettings.CD_RIPS_SET) }
+                .onFailure { err = com.musicd.server.client.Failure.said(it, "Couldn’t change it") }
+            busy = false
+        }
+    }
     // Read on opening, then again every four seconds while the server is reading the folders (the counts follow).
     LaunchedEffect(Unit) { while (true) { if (browsing == null && !busy) load(); delay(if (folders?.scanning == true) 4_000L else 30_000L) } }
     val back = { if (browsing != null) { browsing = null; err = "" } else onBack() }
@@ -120,8 +135,8 @@ internal fun SettingsFolders(client: () -> ServerClient?, onBack: () -> Unit) {
             Block {
                 val b = browsing
                 val f = folders
-                if (b != null) Browser(b, f, busy, loadingDirs, ::browse, onCancel = { browsing = null; err = "" }) {
-                    change(JSONObject().put("add", b.path)) { browsing = null; setupToast(context, FolderSettings.ADDED) }
+                if (b != null) Browser(b, f, busy, loadingDirs, forRips, ::browse, onCancel = { browsing = null; err = "" }) {
+                    if (forRips) ripsTo(b.path) else change(JSONObject().put("add", b.path)) { browsing = null; setupToast(context, FolderSettings.ADDED) }
                 } else if (f != null) {
                     Column(Modifier.padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         for (folder in f.folders) FolderCard(folder, if (!f.removable) null else Modifier.parity("settings-folders.remove", Contract.label("settings-folders.remove"))
@@ -130,11 +145,12 @@ internal fun SettingsFolders(client: () -> ServerClient?, onBack: () -> Unit) {
                             }, busy)
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        SetupButton("Add a folder", busy, Modifier.parity("settings-folders.add", Contract.label("settings-folders.add")).clickable(enabled = !busy) { err = ""; browse("/") })
+                        SetupButton("Add a folder", busy, Modifier.parity("settings-folders.add", Contract.label("settings-folders.add")).clickable(enabled = !busy) { err = ""; forRips = false; browse("/") })
                     }
                     if (f.scanning) SetupNote(FolderSettings.SCANNING, Modifier.parity("settings-folders.note"))
                     Text(buildAnnotatedString { for ((t, bold) in FolderSettings.note()) if (bold) withStyle(SpanStyle(fontWeight = FontWeight.W700)) { append(t) } else append(t) },
                         Modifier.parity("settings-folders.note").padding(top = 6.dp), color = paletteColor(Palette.TEXT_FAINT), fontSize = 12.sp, lineHeight = 17.4.sp)
+                    f.cdRips?.let { r -> CdRipsBlock(r, busy, onChange = { err = ""; forRips = true; browse(r.to.substringBeforeLast('/').ifEmpty { "/" }) }, onDefault = { ripsTo("") }) }
                 }
                 if (err.isNotEmpty()) Text(err, Modifier.parity("settings-folders.error").padding(top = 6.dp), color = paletteColor(Palette.DANGER), fontSize = 12.sp, lineHeight = 17.4.sp)
                 if (b == null) {
@@ -166,6 +182,27 @@ private fun FolderCard(f: com.musicd.server.client.MusicFolder, remove: Modifier
     }
 }
 
+/** Where the box's CD rips go (CD-4): its title, the folder and what is said of it (red when a CD would be ejected unripped), Change, the storage drive again. */
+@Composable
+private fun CdRipsBlock(r: CdRips, busy: Boolean, onChange: () -> Unit, onDefault: () -> Unit) {
+    Text(FolderSettings.CD_RIPS.uppercase(), Modifier.parity("settings-folders.rips-title").padding(top = 18.dp, bottom = 8.dp), color = paletteColor(Palette.TEXT_FAINT), fontSize = 12.sp,
+        lineHeight = 17.sp, fontWeight = FontWeight.W700, letterSpacing = 0.06.em)
+    val shape = RoundedCornerShape(14.dp)
+    Row(Modifier.fillMaxWidth().clip(shape).background(paletteColor(Palette.BG_ELEV_2)).border(1.dp, paletteColor(Palette.BORDER), shape).padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        IconTile(R.drawable.st_folders, 36, 10, 20)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(r.to, Modifier.parity("settings-folders.rips-path"), color = paletteColor(Palette.TEXT), fontSize = 13.sp, lineHeight = 18.sp)
+            Text(r.state, Modifier.parity("settings-folders.rips-state"), color = paletteColor(if (r.ready) Palette.TEXT_DIM else Palette.DANGER), fontSize = 13.sp, lineHeight = 18.sp)
+        }
+        SetupButton("Change", busy, Modifier.parity("settings-folders.rips-change", Contract.label("settings-folders.rips-change")).clickable(enabled = !busy, onClick = onChange))
+    }
+    if (r.chosen) Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
+        SetupButton(FolderSettings.CD_RIPS_DEFAULT, busy, Modifier.parity("settings-folders.rips-default", Contract.label("settings-folders.rips-default")).clickable(enabled = !busy, onClick = onDefault))
+    }
+    Text(FolderSettings.CD_RIPS_NOTE, Modifier.parity("settings-folders.rips-note").padding(top = 6.dp), color = paletteColor(Palette.TEXT_FAINT), fontSize = 12.sp, lineHeight = 17.4.sp)
+}
+
 /** An icon on the dark ground (.mf-ico, .dl-folder-ico): [box] square, [round] round, the icon [icon] in the accent's text colour. */
 @Composable
 private fun IconTile(drawable: Int, box: Int, round: Int, icon: Int) {
@@ -180,7 +217,7 @@ private fun IconTile(drawable: Int, box: Int, round: Int, icon: Int) {
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Browser(b: Browsed, folders: MusicFolders?, busy: Boolean, loading: Boolean, go: (String) -> Unit, onCancel: () -> Unit, onChoose: () -> Unit) {
+private fun Browser(b: Browsed, folders: MusicFolders?, busy: Boolean, loading: Boolean, forRips: Boolean, go: (String) -> Unit, onCancel: () -> Unit, onChoose: () -> Unit) {
     Row(Modifier.padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         SetupButton("Cancel", false, Modifier.parity("settings-folders.add-close", Contract.label("settings-folders.add-close")).clickable(onClick = onCancel))
         Text(b.path, Modifier.parity("settings-folders.browse-path").weight(1f), color = paletteColor(Palette.TEXT_DIM), fontSize = 13.sp, lineHeight = 18.sp)
@@ -211,12 +248,14 @@ private fun Browser(b: Browsed, folders: MusicFolders?, busy: Boolean, loading: 
         if (b.dirs.isEmpty() && !loading) SetupNote(FolderSettings.NO_FOLDERS, Modifier.parity("settings-folders.browse-note").padding(horizontal = 14.dp).padding(bottom = 10.dp))
     }
     Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.End) {
-        val inside = FolderSettings.inside(folders, b.path)
+        // For CD rips any folder will do, in the library or not (one outside it joins it).
+        val inside = if (forRips) null else FolderSettings.inside(folders, b.path)
         if (inside != null) Text("Already in the library ($inside)", Modifier.parity("settings-folders.browse-note"), color = paletteColor(Palette.TEXT_FAINT), fontSize = 12.sp, lineHeight = 17.4.sp)
         else {
-            val words = FolderSettings.chooseWords(b.path)
+            val words = if (forRips) FolderSettings.ripsWords(b.path) else FolderSettings.chooseWords(b.path)
             val can = !busy && !loading && b.path != "/"
-            SetupButton(words, !can, Modifier.parity("settings-folders.choose", Contract.label("settings-folders.choose", 0, words.removePrefix("Add “").removeSuffix("”"))).widthIn(max = 372.dp)
+            val name = words.substringAfter("“").removeSuffix("”")
+            SetupButton(words, !can, Modifier.parity("settings-folders.choose", Contract.label("settings-folders.choose", if (forRips) 1 else 0, name)).widthIn(max = 372.dp)
                 .clickable(enabled = can, onClick = onChoose))
         }
     }

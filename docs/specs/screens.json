@@ -860,7 +860,7 @@
       }
     },
     "settings-folders": {
-      "page": "Settings' Music Folders: Back, its title; the server's folders, each with its icon, name, path and how many tracks it has (or that it isn't there or can't be read, and what to do), Remove where there is more than one; Add a folder, which browses the server's folders (Cancel, where it is, the mounted drives and shares, Up, the folders in it, Add it, or that it is in the library already); what is said of the folders; in the app, Music on this phone with its ⓘ: no folder and Choose a folder, or the folder, how many albums and tracks it has and when it was read, Read again, Change folder and Forget",
+      "page": "Settings' Music Folders: Back, its title; the server's folders, each with its icon, name, path and how many tracks it has (or that it isn't there or can't be read, and what to do), Remove where there is more than one; Add a folder, which browses the server's folders (Cancel, where it is, the mounted drives and shares, Up, the folders in it, Add it, or that it is in the library already); what is said of the folders; on a server that rips CDs (Mandarin OS, CD-4), CD rips go to: the folder, the storage drive's or chosen or why a CD is ejected unripped, Change (browsing as Add a folder does, to Rip CDs to it) and Use the storage drive where another was chosen, and what is said of it; in the app, Music on this phone with its ⓘ: no folder and Choose a folder, or the folder, how many albums and tracks it has and when it was read, Read again, Change folder and Forget",
       "native": ["android/app/src/main/java/com/musicd/server/android/SettingsFolders.kt"],
       "preview": false,
       "items": {
@@ -884,7 +884,13 @@
         "up": { "kind": "action", "label": "Up", "in": "add", "when": "below the top" },
         "dir": { "kind": "action", "label": "{folder}", "each": true, "in": "add", "when": "folders in the one browsed" },
         "browse-note": { "kind": "shows", "in": "add", "when": "no folders in it, or in the library already" },
-        "choose": { "kind": "action", "label": "Add “{folder}”", "in": "add", "when": "a folder below the top, not in the library" },
+        "choose": { "kind": "action", "label": ["Add “{folder}”", "Rip CDs to “{folder}”"], "in": "add", "when": "a folder below the top, not in the library (to add); any below the top (for CD rips)" },
+        "rips-title": { "kind": "shows", "when": "the server rips CDs (Mandarin OS)" },
+        "rips-path": { "kind": "shows", "when": "the server rips CDs (Mandarin OS)" },
+        "rips-state": { "kind": "shows", "when": "the server rips CDs (Mandarin OS)" },
+        "rips-change": { "kind": "action", "label": "Change", "when": "the server rips CDs (Mandarin OS)" },
+        "rips-default": { "kind": "action", "label": "Use the storage drive", "when": "another folder chosen for CD rips" },
+        "rips-note": { "kind": "shows", "when": "the server rips CDs (Mandarin OS)" },
         "divider": { "kind": "shows", "when": "in the app (its own folder of music on the phone)", "only": "app", "why": "the music on the phone is the app's own folder, read by the app alone (item 646)" },
         "local-title": { "kind": "shows", "when": "in the app (its own folder of music on the phone)", "only": "app", "why": "the music on the phone is the app's own folder, read by the app alone (item 646)" },
         "info": { "kind": "action", "label": "About {setting}", "when": "in the app (its own folder of music on the phone)", "only": "app", "why": "the music on the phone is the app's own folder, read by the app alone (item 646)" },
