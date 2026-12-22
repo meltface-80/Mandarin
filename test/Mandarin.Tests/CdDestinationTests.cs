@@ -82,4 +82,19 @@ public sealed class CdDestinationTests
             Assert.Empty(Directory.GetFileSystemEntries(to));
         }
     }
+
+    [Test]
+    public async Task A_disc_put_in_with_the_storage_drive_full_is_ejected_unread_and_the_log_says_why()
+    {
+        await using var d = await FakeCd.Insert(offset: 0);
+        d.Env["CD_RIP_MIN_FREE_MB"] = "999999999";
+        var (mb, caa) = await CdFilingTests.Services(CdFilingTests.Release("r-uk", "1999-03-01", "GB", CdFilingTests.Titles));
+        await using (mb) await using (caa) await using (var s = await Start(d, mb, caa))
+        {
+            await d.Ejected();
+            Assert.DoesNotContain("cdparanoia", d.Calls);
+            Assert.Contains(s.Server.Logs, l => l.Contains("ERROR") && l.Contains($"not ripped: {Path.Combine(d.Internal, "CD Rips")} is full ("));
+            Assert.Contains("is full", (await Rips(s)).Str("why"));
+        }
+    }
 }
