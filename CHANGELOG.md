@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed - Away, through Android Auto: plugging the car back in carried on the queue where it stopped, not from its first track.
 - Fixed - Smart Picks: a pick you add shows ✓ Added, then Open, without leaving the screen.
 - Fixed - Your year in music: Share card on the summary went back a card and Save did nothing; both buttons now work.
 - New - Your year in music: a report like a year-in-review story, seven animated cards (minutes listened, your most played album on a spinning record, your top 10, genres, your months with your longest run and favourite time, and a summary to share or save as a picture), dressed for the time of year it is made: autumn leaves, winter snow, Christmas lights and snow, spring blossom or summer sun. Made on 24 December each year by itself (Home's Stats tile then names it and opens it), or at any time with Report on the Stats page; it covers the year so far (made 1–6 January, the year just ended). Every report is kept and listed on Stats to open again (item 683)
