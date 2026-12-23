@@ -153,14 +153,15 @@ public sealed class FakeCd : IAsyncDisposable
         return [.. o];
     }
 
-    // AccurateRip's definition: sample (as a 32-bit word) times its 1-based place, the first track from place 2,939,
-    // the last to 2,940 places from its end; v1 the products' low 32 bits summed, v2 their high ones added too.
-    private static (uint, uint) Checksums(uint[] s, bool first, bool last)
+    // AccurateRip's definition (accuraterip-checksum.c, item 687): sample (as a 32-bit word) times its 1-based place, the
+    // first track from place 2,940 (five sectors), the last to 2,940 places from its end, both ends in; v1 the products'
+    // low 32 bits summed, v2 their high ones added too. Pinned to that program's own answers (CdChecksumTests).
+    internal static (uint, uint) Checksums(uint[] s, bool first, bool last)
     {
         uint v1 = 0, v2 = 0;
         for (long p = 1; p <= s.Length; p++)
         {
-            if ((first && p < 5 * Sector - 1) || (last && p > s.Length - 5 * Sector)) continue;
+            if ((first && p < 5 * Sector) || (last && p > s.Length - 5 * Sector)) continue;
             var product = (ulong)s[p - 1] * (ulong)p;
             v1 += (uint)product;
             v2 += (uint)product + (uint)(product >> 32);
