@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 685 | Smart Picks: a pick added showed ✓ Added but only turned to Open after leaving Smart Picks and opening it again. Now, once added, it shows ✓ Added a moment and then Open, on the same screen | `685-picks-open-after-add` | In progress |
 | 684 | Your year in music: on the summary card, Share card went back a card and played it again, and Save did nothing; the taps that turn the cards lay over both buttons. They now lie under the card, so its buttons take their own taps | `684-report-share-taps` | In progress |
 | 683 | Your year in music: a report of the year so far as seven animated cards in the season's look (Christmas 1 Dec–6 Jan, winter, spring, summer, autumn), made by itself on 24 December (Home's Stats tile names and opens it until opened) or by Report on Stats; kept and listed on Stats; 1–6 January covers the year just ended; the summary shared (share sheet) or saved as a picture | `683-year-report` | In progress |
 | 682 | Stats: the most listened albums are the ten most played, a play an album heard end to end in one sitting (Qobuz's and Tidal's albums too, kept in the library with their tracks); equal plays, the one played most often (the shortest time between its plays) first, then the latest played; minutes no longer rank them | `682-stats-plays-rank` | In progress |
