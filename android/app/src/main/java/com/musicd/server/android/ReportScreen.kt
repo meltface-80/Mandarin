@@ -95,14 +95,15 @@ private fun Story(r: YearReport, look: ReportLook, client: () -> ServerClient?, 
     }
     fun go(to: Int) { at = to.coerceIn(0, last); if (!playing) playing = true }
     Box(Modifier.fillMaxSize()) {
-        // The card, its parts rising in turn (ReportCards.kt); the taps either side under the controls.
-        key(at) { ReportCard(at, r, look, client, Modifier.fillMaxSize().statusBarsPadding().padding(start = 24.dp, end = 24.dp, top = 96.dp, bottom = 40.dp)) }
-        Row(Modifier.fillMaxSize().padding(top = 90.dp, bottom = if (at == last) 120.dp else 0.dp)) {
+        // The taps either side first, so under the card: a button on it (Share card, Save) takes its own tap, and a
+        // tap anywhere else falls through to them (item 684). Then the card, its parts rising in turn (ReportCards.kt).
+        Row(Modifier.fillMaxSize().padding(top = 90.dp)) {
             Box(Modifier.parity("year-report.previous", Contract.label("year-report.previous")).weight(2f).fillMaxHeight().clickable(indication = null,
                 interactionSource = remember { MutableInteractionSource() }) { go(at - 1) })
             Box(Modifier.parity("year-report.next", Contract.label("year-report.next")).weight(3f).fillMaxHeight().clickable(indication = null,
                 interactionSource = remember { MutableInteractionSource() }) { if (at < last) go(at + 1) })
         }
+        key(at) { ReportCard(at, r, look, client, Modifier.fillMaxSize().statusBarsPadding().padding(start = 24.dp, end = 24.dp, top = 96.dp, bottom = 40.dp)) }
         Column(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 14.dp, end = 10.dp, top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.parity("year-report.bars").fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 for (i in 0..last) {

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed - Your year in music: Share card on the summary went back a card and Save did nothing; both buttons now work.
 - New - Your year in music: a report like a year-in-review story, seven animated cards (minutes listened, your most played album on a spinning record, your top 10, genres, your months with your longest run and favourite time, and a summary to share or save as a picture), dressed for the time of year it is made: autumn leaves, winter snow, Christmas lights and snow, spring blossom or summer sun. Made on 24 December each year by itself (Home's Stats tile then names it and opens it), or at any time with Report on the Stats page; it covers the year so far (made 1–6 January, the year just ended). Every report is kept and listed on Stats to open again (item 683)
 - Changed - Stats' most listened albums are now the ten most played, a play being the album heard end to end in one sitting (Qobuz and Tidal albums in the library too). Equal plays, the one played more often (less time between its plays) comes first, then the one played most recently; how long an album is no longer ranks it (item 682)
 - New - Stats, from a tile at the foot of Home showing the last four albums played: minutes listened, albums played, albums played end to end, genres listened to, your most listened album and genres, for this year or all time (item 681)
