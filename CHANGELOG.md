@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed - CD ripping: a disc whose first track starts without silence failed AccurateRip on track 1 and nothing was kept; track 1 is now checked as AccurateRip counts it.
 - Fixed - Away, through Android Auto: plugging the car back in carried on the queue where it stopped, not from its first track.
 - Fixed - Smart Picks: a pick you add shows ✓ Added, then Open, without leaving the screen.
 - Fixed - Your year in music: Share card on the summary went back a card and Save did nothing; both buttons now work.

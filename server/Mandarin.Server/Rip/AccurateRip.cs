@@ -1,8 +1,9 @@
 // AccurateRip.cs — a rip checked against AccurateRip's database of other people's rips of the same disc (CD-2 of
 // todo.md). Each track's two checksums (v1 and v2) as AccurateRip makes them: every sample (a stereo pair read as one
 // little-endian 32-bit word) times its place in the track, from 1, summed; v1 keeps the products' low 32 bits, v2 adds
-// their high ones too; the first track's first five sectors (less one sample) and the last track's last five are left
-// out, as drives can't read the disc's very edges alike. The database answers by the disc's IDs (CdToc.cs) with one
+// their high ones too; the first track's first five sectors less one sample (its places 1 to 2,939: from place 2,940
+// on, as accuraterip-checksum.c counts, item 687) and the last track's last five are left out, as drives can't read
+// the disc's very edges alike. The database answers by the disc's IDs (CdToc.cs) with one
 // block per pressing it knows: each track's checksum and how many rips agreed (the confidence).
 // A drive reads every sample a fixed number of places off (its read offset); the shift that undoes it is found once,
 // from a disc AccurateRip knows: the checksum of a track inside the disc (not the first or last) is worked out at every
@@ -32,8 +33,9 @@ internal static class AccurateRip
     /// </summary>
     public sealed class Sum(long length, bool first, bool last)
     {
-        // As AccurateRip counts: from the 2,939th sample of the first track, to 2,940 before the end of the last.
-        private readonly long from = first ? Edge - 1 : 0, to = last ? length - Edge : length;
+        // As AccurateRip counts (item 687): the first track from its place 2,940 (it had 2,939, one sample early: a disc
+        // not silent there failed on track 1 alone), to 2,940 before the end of the last.
+        private readonly long from = first ? Edge : 0, to = last ? length - Edge : length;
         private long place;
         private uint lo, hi;
 
