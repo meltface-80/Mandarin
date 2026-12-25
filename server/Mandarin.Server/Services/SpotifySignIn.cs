@@ -8,6 +8,9 @@
 //      code from any other sign-in is refused. The code is exchanged for the tokens with the verifier, the account
 //      read (its id and name), and kept; with the import on, the import made.
 //
+// Spotify asking Mandarin to wait (a 429's long Retry-After, item 514) holds no sign-in back (item 694): the tokens are
+// kept and it is signed in, its name and the import following by themselves once Spotify may be asked again.
+//
 // Finished twice (the app and a paste, or a tap that repeats): the second finds its state used and the account
 // signed in already, and is answered with the state as it is, not an error. A sign-in begun again keeps the earlier
 // one good until it expires, so the address in a tab opened first still works.
@@ -47,6 +50,8 @@ internal sealed partial class SpotifyCatalogue
     {
         lock (signInGate) o["pending"] = !Js.Truthy(o["connected"]) && begun.Values.Any(b => b.Expires > NowMs());
         o["redirect"] = SpotifyApi.RedirectUri;
+        // Signed in during a wait, the account not yet read (item 694): read once the wait is over, after a restart too.
+        if (Js.Truthy(o["connected"]) && Js.Str(Or(P(Account(), "userId"), "")).Length == 0) AccountLater();
     }
 
     /*
@@ -83,21 +88,66 @@ internal sealed partial class SpotifyCatalogue
             Extras.SavedSettings.SetSetting(Id, Obj(("token", token), ("userId", null), ("user", null), ("since", NowMs())));
             object? me;
             try { me = await Api.Me(); }
+            catch (ServiceError e) when (e.Status == 503 && Api.Busy() is { } wait)
+            {
+                // Spotify has Mandarin wait (item 694): signed in all the same, the account read once it may be asked.
+                var held = Account() as JsObj ?? new JsObj();
+                held["user"] = Obj(("id", ""), ("display_name", ""));
+                Extras.SavedSettings.SetSetting(Id, held);
+                lock (signInGate) begun.Clear();
+                ForgetAnswers();
+                Server.Log($"[spotify] signed in; {wait}, and your account is read then");
+                await Changed();
+                AccountLater();
+                return Status();
+            }
             catch (Exception) { Extras.SavedSettings.SetSetting(Id, null); throw; }
-            var userId = Js.Str(Or(P(me, "id"), ""));
-            if (userId.Length == 0) { Extras.SavedSettings.SetSetting(Id, null); throw new ServiceError("Spotify gave no account back", 502); }
-            var account = Account() as JsObj ?? new JsObj();
-            account["userId"] = userId;
-            account["user"] = Obj(("id", userId), ("display_name", Or(P(me, "display_name"), userId)));
-            Extras.SavedSettings.SetSetting(Id, account);
+            if (Js.Str(Or(P(me, "id"), "")).Length == 0) { Extras.SavedSettings.SetSetting(Id, null); throw new ServiceError("Spotify gave no account back", 502); }
             lock (signInGate) begun.Clear();
-            ForgetAnswers();
-            Server.Log($"[spotify] signed in as {new Personal(Js.Str(Or(P(me, "display_name"), userId)))}");
-            await Changed();
-            if (Settings().Import && Jobs.Holds("import")) Import.Later(this);
+            await KeepAccount(me);
             return Status();
         }
         finally { lock (signInGate) finishing.Remove(state); }
+    }
+
+    /* The account Spotify gave ([me]: its id and name) kept with the token; the import made where it is on. */
+    private async Task KeepAccount(object? me)
+    {
+        var userId = Js.Str(Or(P(me, "id"), ""));
+        var account = Account() as JsObj ?? new JsObj();
+        account["userId"] = userId;
+        account["user"] = Obj(("id", userId), ("display_name", Or(P(me, "display_name"), userId)));
+        Extras.SavedSettings.SetSetting(Id, account);
+        ForgetAnswers();
+        Server.Log($"[spotify] signed in as {new Personal(Js.Str(Or(P(me, "display_name"), userId)))}");
+        await Changed();
+        if (Settings().Import && Jobs.Holds("import")) Import.Later(this);
+    }
+
+    private int readingLater;
+
+    /* Signed in while Spotify had Mandarin wait (item 694): the account read once the wait is over, the import made then. */
+    private void AccountLater()
+    {
+        if (Interlocked.Exchange(ref readingLater, 1) == 1) return;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                while (Connected() && Js.Str(Or(P(Account(), "userId"), "")).Length == 0)
+                {
+                    var left = Api.WaitLeftMs;
+                    if (left > 0) { await Task.Delay(TimeSpan.FromMilliseconds(Math.Min(left + 500, 3_600_000))); continue; }
+                    object? me;
+                    try { me = await Api.Me(); }
+                    catch (ServiceError e) when (e.Status == 503) { await Task.Delay(1000); continue; }   // asked to wait again
+                    if (Connected() && Js.Str(Or(P(me, "id"), "")).Length > 0) await KeepAccount(me);
+                    return;
+                }
+            }
+            catch (Exception e) when (e is ServiceError or HttpRequestException or TaskCanceledException) { Server.Log("[spotify] your account couldn't be read: " + e.Message + "; it is read again when Settings → Spotify is next opened"); }
+            finally { Interlocked.Exchange(ref readingLater, 0); }
+        });
     }
 
     /* The query of an address, decoded; a bare query ("code=…&state=…") taken as one. */
