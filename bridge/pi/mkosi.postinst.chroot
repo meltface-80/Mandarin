@@ -10,8 +10,6 @@ install -d -o 3503 -g 3503 -m 0750 /var/lib/mandarin-bridge
 usermod -p '!*' root
 systemctl mask getty@.service serial-getty@.service console-getty.service autovt@.service container-getty@.service systemd-firstboot.service
 systemctl enable mandarin-bridge.service systemd-networkd.service systemd-resolved.service systemd-timesyncd.service nftables.service
-# Names from systemd-resolved (the system is read-only: no resolv.conf written at run time).
-ln -sfn ../run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
 # A machine id of its own each start (the system can't keep one): its address comes by its MAC (the .network file).
 : > /etc/machine-id
 rm -f /var/lib/dbus/machine-id

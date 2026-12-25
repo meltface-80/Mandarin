@@ -33,6 +33,9 @@ install -D -m 644 "$REPO/bridge/linux/mandarin-bridge.service" "$STAGE/etc/syste
 (cd "$HERE" && mkosi -ff --extra-tree="$STAGE" build)
 ROOT="$HERE/mkosi.output/mandarin-bridge-pi"
 [ -d "$ROOT/usr" ] || { echo "mkosi made no system at $ROOT" >&2; exit 1; }
+# Names from systemd-resolved: the system is read-only, so no resolv.conf is written at run time (set here, out of
+# mkosi's sandbox, which holds its own /etc/resolv.conf while the scripts run).
+ln -sfn ../run/systemd/resolve/stub-resolv.conf "$ROOT/etc/resolv.conf"
 
 # The card's disk id: in the PARTUUIDs cmdline.txt and fstab find the root and the data by.
 DISK=$(od -An -N4 -tx4 /dev/urandom | tr -d ' \n')
