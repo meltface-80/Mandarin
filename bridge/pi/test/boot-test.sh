@@ -25,7 +25,10 @@ size=$(stat -c %s "$WORK/card.img"); card=1; while [ "$card" -lt "$size" ]; do c
 truncate -s "$card" "$WORK/card.img"
 
 # What it says, given gzipped in base64: no quotes to survive the kernel's command line, within its 2048 characters.
+# systemd.run boots into the check's own unit, not multi-user.target: so the check starts that first, as a card's start
+# does by itself; the Bridge's journal said where it isn't running.
 cat > "$WORK/check.sh" <<'CHECK'
+systemctl start --no-block multi-user.target
 for i in $(seq 1 90); do curl -fs -o /dev/null http://127.0.0.1:49494/dac.json && break; sleep 2; done
 b=$(systemctl show -p MainPID --value mandarin-bridge)
 u=http://127.0.0.1:49494
@@ -35,6 +38,7 @@ echo "CHECK bridge=$(systemctl is-active mandarin-bridge) user=$(stat -c %U /pro
 echo "CHECK dac=$(curl -s -o /dev/null -w %{http_code} $u/dac.json) page=$(curl -s -o /dev/null -w %{http_code} $u/) now=$(curl -s -o /dev/null -w %{http_code} $u/now)"
 echo "CHECK logins=$(systemctl list-units --no-legend --state=active '*getty*' | wc -l) ssh=$(command -v sshd || echo none) root=$(passwd -S root | cut -d' ' -f2)"
 echo "CHECK firewall=$(systemctl is-active nftables) written=$(touch /usr/x 2>/dev/null && echo yes || echo no)"
+systemctl is-active -q mandarin-bridge || journalctl -b -u mandarin-bridge --no-pager | tail -n 20 | sed 's/^/CHECK-LOG /'
 echo CHECK-DONE
 CHECK
 code=$(gzip -9 -c "$WORK/check.sh" | base64 -w0)
@@ -52,7 +56,7 @@ for _ in $(seq 1 180); do
 done
 [ -n "${BOOT_LOG:-}" ] && cp "$WORK/serial.log" "$BOOT_LOG"
 grep -q "CHECK-DONE" "$WORK/serial.log" || { echo "::error::it didn't finish starting in 15 minutes"; tail -n 80 "$WORK/serial.log"; exit 1; }
-grep "CHECK " "$WORK/serial.log" | sed 's/.*CHECK /  /'
+grep "CHECK \|CHECK-LOG " "$WORK/serial.log" | sed 's/.*CHECK\(-LOG\)\{0,1\} /  /'
 fail=0
 expect() { grep -q "CHECK .*$1" "$WORK/serial.log" || { echo "::error::$2 (wanted $1)"; fail=1; }; }
 expect "root=ro" "the system isn't read-only"
