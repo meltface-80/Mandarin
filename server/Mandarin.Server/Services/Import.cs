@@ -116,7 +116,7 @@ internal abstract partial class Catalogue
         o["available"] = true;
         o["quality"] = s.Quality;
         o["import"] = s.Import;
-        lock (importGate) o["importing"] = importing != null;
+        lock (importGate) { o["importing"] = importing != null; if (importing != null) ProgressInto(o); }
         var last = Extras.SavedSettings.Setting(Id + "LastImport");
         o["last_import"] = last is Undef ? null : last;
         o["kept"] = (double)KeptSet().Count;
@@ -156,7 +156,7 @@ internal abstract partial class Catalogue
         {
             if (importing != null) return importing;
             var run = Task.Run(RunImport);
-            var done = run.ContinueWith(t => { lock (importGate) importing = null; return t; }, TaskScheduler.Default).Unwrap();
+            var done = run.ContinueWith(t => { lock (importGate) { importing = null; ProgressReset(); } return t; }, TaskScheduler.Default).Unwrap();
             importing = done;
             return done;
         }
@@ -165,13 +165,13 @@ internal abstract partial class Catalogue
     private async Task<JsObj> RunImport()
     {
         var gen = generation;
-        var t0 = NowMs();
+        var t0 = NowMs(); Reading(0, 0);   // said as it goes (item 594, ImportProgress.cs)
         var want = await Wanted();
         var before = KeptSet();
-        double added = 0, failed = 0, fetched = 0;
+        double added = 0, failed = 0, fetched = 0, done = 0;
         foreach (var (id, hint) in want)
         {
-            Going(gen);
+            Going(gen); await Brought(done++, want.Count);
             try
             {
                 // Only what is new, or a week old (v0.7.10): an album here and read this week is kept as it is.
