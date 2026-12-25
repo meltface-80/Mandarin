@@ -85,7 +85,7 @@ internal sealed partial class Players
         int gen;
         string after;
         lock (gate) { if (p.Next is { Sent: true } nx && nx.Uri == it.Uri) return; gen = p.JumpGen; after = p.Index >= 0 && p.Index < p.Queue.Count ? MadeKey(p.Queue[p.Index]) ?? "" : ""; }
-        if (!Ready(it, after)) return;
+        if (!Ready(it, after) && !ToldAsMade(ReadsAsMade(p), it.Track?.Path)) return;   // a Spotify track to a Bridge: told while made (item 595)
         try
         {
             // In its turn with what else the renderer is told (item 264); a jump meanwhile, and the next poll arms what follows it.
