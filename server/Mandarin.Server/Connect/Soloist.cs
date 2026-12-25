@@ -178,6 +178,7 @@ internal sealed partial class Soloist : IDisposable
         Process p;
         try { p = Process.Start(psi) ?? throw new InvalidOperationException("Soloist didn't start"); }
         catch (System.ComponentModel.Win32Exception e) { throw new NotReady($"can't run {s.Soloist}: {e.Message}"); }
+        var said = 0;
         void Line(string? l)
         {
             if (l == null) return;
@@ -185,7 +186,9 @@ internal sealed partial class Soloist : IDisposable
             Keep(l);
             if (l.Contains("GLIBC_", StringComparison.Ordinal) || l.Contains("error while loading shared libraries", StringComparison.Ordinal)) soloistError = SoloistDownload.Explain(l);
             else if (l.Contains("rror", StringComparison.Ordinal) || l.Contains("WARN", StringComparison.Ordinal) || l.Contains("arning", StringComparison.Ordinal)) soloistError = l.Length > 200 ? l[..200] : l;
-            else return;
+            else if (SignedIn || said >= SoloistSays.Most) return;
+            else said++;   // not signed in yet: what it says of the Spotify app reaching it (item 705)
+            l = SoloistSays.Hidden(l);
             Log(l.Length > 200 ? l[..200] : l);
         }
         p.ErrorDataReceived += (_, e) => Line(e.Data);

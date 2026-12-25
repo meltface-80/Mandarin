@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 705 | Spotify Connect's sign-in says why it doesn't finish: until Soloist is signed in, what it says (the Spotify app reaching it, its sign-in) is put in Mandarin's log, the account hidden; choosing Mandarin in the Spotify app on a fresh Mandarin OS did nothing, and the log couldn't say why | `705-soloist-pairing-log` | In progress |
 | 704 | The next Spotify track fetched ahead away waits for the playing one, which is made to its end (some albums came out garbled) (item 605 brought back) | `704-spotify-away-next-waits` | In progress |
 | 703 | A Spotify track away sent as Opus as it is made (the phone restarted it every ~14 s, silent); its test measures the Opus against what was made (item 604) (item 603 brought back) | `703-spotify-away-as-made` | In progress |
 | 702 | Spotify's samples found back from Soloist's one-step-under-100% stream volume; a sample still not Spotify's logged the moment it is seen (item 601 brought back) | `702-spotify-stream-volume` | In progress |
