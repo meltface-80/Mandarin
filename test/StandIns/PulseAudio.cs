@@ -7,7 +7,8 @@ namespace Mandarin.StandIns;
 /// samples (the lowest byte zero), as Spotify's lossless 24-bit is carried; silence while a file "quiet" is beside the
 /// socket (Soloist's stand-in playing one track by itself, item 588); at the pitch in a file "tone" beside it where there is
 /// one (Soloist's stand-in sent part way into its track, item 592: what comes after the seek told from what came before);
-/// nothing at all while a file "dry" is (item 593: a sound server that writes nothing once nothing plays). Until it is killed.
+/// nothing at all while a file "dry" is (item 593: a sound server that writes nothing once nothing plays); with
+/// MANDARIN_STANDIN_FLOATS=1, each sample as a sound server converting through floats writes it (item 596). Until it is killed.
 /// </summary>
 public static class PulseAudio
 {
@@ -29,6 +30,7 @@ public static class PulseAudio
         if (socket.Contains("mandarin-track-", StringComparison.Ordinal)) await File.WriteAllTextAsync(quiet, "");
         var dry = Path.Combine(Path.GetDirectoryName(socket)!, "dry");
         long n = 0;
+        var floats = Environment.GetEnvironmentVariable("MANDARIN_STANDIN_FLOATS") == "1";
         try
         {
             for (; ; )
@@ -46,8 +48,10 @@ public static class PulseAudio
                 catch (Exception e) when (e is IOException or FormatException) { /* being written */ }
                 for (int i = 0; i < Frames; i++, n++)
                 {
-                    int s24 = (int)Math.Round(Math.Sin(2 * Math.PI * hz * n / Rate) * 0x3FFFFF);
-                    int s32 = s24 << 8;
+                    // Through floats at full scale: below half scale a scaled sample rounds back to the shifted one.
+                    int s24 = (int)Math.Round(Math.Sin(2 * Math.PI * hz * n / Rate) * (floats ? 0x7FFFFF : 0x3FFFFF));
+                    // As a sound server converting through floats writes it (item 596): the float scaled by 2^31 − 1.
+                    int s32 = floats ? (int)Math.Round(s24 / 8388608.0 * 2147483647.0) : s24 << 8;
                     BitConverter.TryWriteBytes(buf.AsSpan(i * 8), s32);
                     BitConverter.TryWriteBytes(buf.AsSpan(i * 8 + 4), s32);
                 }

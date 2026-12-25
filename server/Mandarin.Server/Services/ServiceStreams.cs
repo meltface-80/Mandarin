@@ -91,7 +91,7 @@ internal abstract partial class Catalogue
         var below = !p.Hq && r.Rate <= p.Rate && r.Bits <= p.Bits;
         var copy = p.Dsp == null && p.Gain == 0 && flac && (same || below) && !Upsample.MadeAsPlayed.Takes(p);   // made by Mandarin's own upsampler: never copied (item 440)
         StreamGiven.Record(ct.Id, p.Hq, r.Rate, r.Bits, copy);   // what came, for the signal path (item 561)
-        return (r.Src, copy ? p with { Copy = true, Rate = (long)r.Rate, Bits = (int)r.Bits } : p, r.Pieces);
+        return (r.Src, copy ? p with { Copy = true, Rate = (long)r.Rate, Bits = (int)r.Bits } : Connect.SoloistExact.Unchanged(r.Mime, r.Rate, r.Bits, p) ? p with { Exact = true } : p, r.Pieces);   // Spotify's WAV, not dithered (item 596)
     }
 
     /*

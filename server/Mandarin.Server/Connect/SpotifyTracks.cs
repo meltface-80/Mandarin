@@ -145,6 +145,7 @@ internal static partial class SpotifyTracks
         m.File = Path.Combine(folder, $"{m.Id}-{Guid.NewGuid():N}.raw");
         using var run = new SoloistSingle(SpotifyLive.TrackSetup(), SoloistSingle.ConnectData(SpotifyLive.DataDir), Path.Combine(SpotifyLive.DataDir, "spotify", "track"), uri, m.Seconds, Server.Log, m.From);
         var buf = new byte[1 << 15];
+        var proof = SoloistExact.Proving(m.Id);   // its samples proved as they come, and kept as Spotify has them (item 596)
         try
         {
             await using var fs = new FileStream(m.File, FileMode.Create, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete, 1);
@@ -152,6 +153,8 @@ internal static partial class SpotifyTracks
             int n;
             while ((n = await Task.Run(() => run.Read(buf, stop), CancellationToken.None)) > 0)
             {
+                proof.See(buf.AsSpan(0, n));
+                SoloistExact.Snap(buf.AsSpan(0, n));
                 await fs.WriteAsync(buf.AsMemory(0, n), CancellationToken.None);
                 m.Wrote(n);
             }
@@ -168,6 +171,9 @@ internal static partial class SpotifyTracks
         var said = m.Whole ? "" : stop.IsCancellationRequested ? ", given way" : ", cut short: " + run.Ending();
         var begun = m.From > 0 ? $" from {m.From.ToString("0.#", CultureInfo.InvariantCulture)} s" : "";
         Server.Log($"[spotify] {uri}: {made.ToString("0.0", CultureInfo.InvariantCulture)} s of {m.Seconds.ToString("0.#", CultureInfo.InvariantCulture)} s made{begun}{said}");
+        // What its samples showed (item 596): bit for bit, or the first sample off Spotify's grid.
+        var off = proof.FirstOff is { } o ? $": a sample 0x{o:X8} off the 24-bit grid" : "";
+        Server.Log($"[spotify] {uri}: its sound {(proof.Says() is { Length: > 0 } p ? p : "too little to prove")}{off}");
     }
 
     /* Where the makings are written (SpotifyMakes.cs). */

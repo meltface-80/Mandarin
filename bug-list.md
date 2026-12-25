@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 701 | Spotify tracks carried bit for bit (samples snapped back from a float sound server, the WAV made into FLAC without dither); the signal path green once each track's samples prove it (item 596 brought back) | `701-spotify-exact` | In progress |
 | 700 | Spotify albums take their artist's genres (album page, share card): from the library's own albums of that artist, else MusicBrainz's, asked once per artist (item 597 brought back) | `700-spotify-genres` | In progress |
 | 699 | A Spotify track told ahead to a Mandarin Bridge while it is made, so the next one follows without a gap (item 595 brought back) | `699-spotify-told-ahead` | In progress |
 | 698 | Spotify's import says how far it is (the list read, so many of so many; the albums brought in) and fills the library as it goes (item 594 brought back) | `698-spotify-import-progress` | In progress |

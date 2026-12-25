@@ -17,7 +17,7 @@ using System.Text.Json.Nodes;
 
 namespace Mandarin.Server.Playback;
 
-internal static class SignalPath
+internal static partial class SignalPath
 {
     /*
      * The lines and the steps for zone [z] in state [st], playing [t]; null where there is nothing more to say than the
@@ -98,7 +98,7 @@ internal static class SignalPath
             var given = svc != null ? Services.StreamGiven.Of(t.Id, s.Promised) : null;
             // As it came: its rate and depth, nothing done to it — copied, or only put into FLAC (Tidal's hi-res, MPEG-DASH's pieces).
             var came = given != null && given.Rate == s.Rate && given.Bits == s.Bits && s.Upsampled == 0 && !s.Dsp && s.Gain == 0;
-            var exact = !s.Transcode || came;
+            var exact = !s.Transcode || came || SpotifyAsCame(t, s);   // a Spotify track proved bit for bit, sent as it came (item 596)
             // A file brought down to what the device takes, or a stream converted from what the service gave (item 561b).
             if (Converted(t, s))
             {
@@ -113,7 +113,7 @@ internal static class SignalPath
                     how += " · dither " + Upsample.Dither.Words(s.Dither, Upsample.Dither.Depth((int)s.Bits, s.RealBits)) + (s.RealBits > 0 && s.RealBits < s.Bits ? $" in {N(s.Bits)}-bit words" : "");
                 steps.Add(Step("upsample", "Upsampling", how, "enhanced"));
             }
-            else steps.Add(Step("output", "Output", $"{words}{(came ? (given!.Copied ? ", the stream as it came" : ", the stream as it came, put into FLAC") : exact ? ", the file as it is" : "")}", exact ? "lossless" : "enhanced"));
+            else steps.Add(Step("output", "Output", $"{words}{(came ? (given!.Copied ? ", the stream as it came" : ", the stream as it came, put into FLAC") : SpotifyAsCame(t, s) ? ", Spotify’s samples as they came" : exact ? ", the file as it is" : "")}", exact ? "lossless" : "enhanced"));
             output = words + (s.Upsampled != 0 ? $" ↑×{N(s.Upsampled)}" : "") + (exact ? " · as it is" : "");
         }
         // An MQA track sent untouched to a DAC that decodes it (item 418): a step, as what was done (nothing); Now playing's
@@ -175,6 +175,7 @@ internal static class SignalPath
 
     internal static JsonObject Source(PlayTrack t, bool promised)
     {
+        if (SpotifySource(t) is { } spotify) return spotify;   // as its samples showed (item 596)
         var svc = StreamPlans.ServiceOf(t.Path);
         var name = Library.FormatName(t.Container, t.Lossless) ?? (t.Codec ?? "").ToUpperInvariant();
         // A service's stream as it came, not as its lists said (item 561: Tidal's "hi-res" given at CD).
