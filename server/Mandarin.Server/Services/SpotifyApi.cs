@@ -225,8 +225,9 @@ internal sealed partial class SpotifyApi(string? baseUrl, string? accountsUrl, F
         return left <= 0 ? null : left > 90_000 ? $"Spotify asked Mandarin to wait: it is asked again in {Math.Ceiling(left / 60_000)} min" : "Spotify is busy: try again in a minute";
     }
 
-    /* Every item of a paged list, in order, Spotify's "next" followed. [inner]: the key the page sits under ("artists" for those followed). */
-    public async Task<List<object?>> All(string path, string? inner = null, bool patient = false)
+    /* Every item of a paged list, in order, Spotify's "next" followed. [inner]: the key the page sits under ("artists" for those followed).
+     * [onPage]: told after each page but the last how many items so far, of how many the list says it holds (its "total"; 0 without). */
+    public async Task<List<object?>> All(string path, string? inner = null, bool patient = false, Action<int, int>? onPage = null)
     {
         var o = new List<object?>();
         string? next = path;
@@ -236,6 +237,8 @@ internal sealed partial class SpotifyApi(string? baseUrl, string? accountsUrl, F
             var page = inner != null ? P(j, inner) : j;
             o.AddRange(Items(P(page, "items")));
             next = P(page, "next") is string n && n.Length > 0 ? n : null;
+            // Told only while more is to come: read whole, what follows says where it is (never "12 of 12" still reading).
+            if (next != null) onPage?.Invoke(o.Count, (int)NumOr(P(page, "total"), 0));
         }
         return o;
     }
@@ -250,7 +253,7 @@ internal sealed partial class SpotifyApi(string? baseUrl, string? accountsUrl, F
     /* The signed-in account: { id, display_name }. */
     public Task<object?> Me() => GetJson("me");
     /* The saved albums, each { added_at, album }, newest first. */
-    public Task<List<object?>> SavedAlbums(bool patient = false) => All("me/albums?limit=50", null, patient);
+    public Task<List<object?>> SavedAlbums(bool patient = false, Action<int, int>? onPage = null) => All("me/albums?limit=50", null, patient, onPage);
     /* An album with its first page of tracks; the rest by AlbumTracks. */
     public Task<object?> Album(string id, bool patient = false) => GetJson("albums/" + Uri.EscapeDataString(id), Month, patient);
     /* Every track of an album, the first page as the album gave it, the rest asked for. */
