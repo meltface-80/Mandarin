@@ -160,12 +160,12 @@
       }
     },
     "nav": {
-      "page": "the row along the foot of the screen (#touch-nav): Settings, Home and Search under the mini player, evenly across it (item 670: Settings in the side menu's place, one screen; item 656: the Library and Artists are Home's icons now, item 657), on every screen, Settings and Now playing too, a phone held upright (offline is said at the top of the screen: offline-sign)",
+      "page": "the row along the foot of the screen (#touch-nav): Home, Search and Settings under the mini player, evenly across it (item 692: Settings last, at the right; item 670: Settings one screen, where the side menu was; item 656: the Library and Artists are Home's icons now, item 657), on every screen, Settings and Now playing too, a phone held upright (offline is said at the top of the screen: offline-sign)",
       "native": ["android/app/src/main/java/com/musicd/server/android/TouchNav.kt"],
       "items": {
-        "settings": { "kind": "action", "label": "Settings" },
         "home": { "kind": "action", "label": "Home" },
-        "search": { "kind": "action", "label": "Search" }
+        "search": { "kind": "action", "label": "Search" },
+        "settings": { "kind": "action", "label": "Settings" }
       }
     },
     "offline-sign": {
