@@ -4,8 +4,9 @@
 // 44.1 kHz in a WAV with no length. So a Spotify track goes into any queue, among your own files and Qobuz's and
 // Tidal's, to a room, to the phone, and away as Opus, made for each as any track is.
 //
-// Spotify plays one thing at a time for an account, so one track is made at a time. A track asked for now takes over
-// from any being made or waiting; one made ahead of play (?ahead=1) waits for the one before it to be made.
+// Spotify plays one thing at a time for an account: each track is made once, by one Soloist run, and every ask for it
+// (made ahead of play, ?ahead=1, or by a device now) reads that making from its start (SpotifyMakes.cs, item 591). A
+// making cut short is never sent whole: the answer is cut, so ffmpeg fails and nothing short is kept as the track.
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Mandarin.Server.Playback;
@@ -15,9 +16,6 @@ namespace Mandarin.Server.Connect;
 internal static partial class SpotifyTracks
 {
     public const string Prefix = "/stream/spotify/track/";
-    private static readonly SemaphoreSlim slot = new(1, 1);
-    private static readonly object gate = new();
-    private static readonly List<CancellationTokenSource> asks = [];   // every track being made or waiting to be
 
     [GeneratedRegex(@"^[A-Za-z0-9]{1,64}\z")]
     private static partial Regex TrackId();
@@ -25,11 +23,8 @@ internal static partial class SpotifyTracks
     /* Whether [t] is a Spotify track of the library. */
     public static bool IsSpotify(PlayTrack t) => t.Path.StartsWith("spotify://track/", StringComparison.Ordinal);
 
-    /* A new queue starts with a Spotify track: every track being made, or waiting to be, gives way to it. */
-    public static void GiveWay()
-    {
-        lock (gate) foreach (var other in asks) other.Cancel();
-    }
+    /* A new queue starts with Spotify track [t]: every other track being made, or waiting to be, gives way to it. */
+    public static void GiveWay(PlayTrack t) => SpotifyMakes.GiveWay(t.Path["spotify://track/".Length..]);
 
     /* Why Spotify's tracks can't be played now (said as the track fails), or null. */
     public static string? Unready()
@@ -78,23 +73,49 @@ internal static partial class SpotifyTracks
         if (HttpMethods.IsHead(ctx.Request.Method)) { ctx.Response.ContentType = "audio/wav"; return true; }
         var ahead = ctx.Request.Query["ahead"].ToString() == "1";
         var seconds = double.TryParse(ctx.Request.Query["d"].ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ? d : 0;
-        var uri = "spotify:track:" + id;
+        var m = SpotifyMakes.Join(id, seconds, ahead);
+        try { await Send(ctx, m); }
+        finally { SpotifyMakes.Leave(m); }
+        return true;
+    }
 
-        using var mine = CancellationTokenSource.CreateLinkedTokenSource(ctx.RequestAborted);
-        lock (gate)
-        {
-            if (!ahead) GiveWay();   // asked for now: the one being made, and those waiting, give way
-            asks.Add(mine);
-        }
+    // [m]'s samples to [ctx] as they come, from its start: 409 where it gave way before any came, 502 where it couldn't
+    // be made; cut where it ended short of the track.
+    private static async Task Send(HttpContext ctx, SpotifyMake m)
+    {
+        var aborted = ctx.RequestAborted;
         try
         {
-            try { await slot.WaitAsync(mine.Token); }
-            catch (OperationCanceledException) { return Gave(ctx, uri); }
-            try { await Play(ctx, uri, seconds, mine.Token); }
-            finally { slot.Release(); }
+            while (m.Bytes == 0 && !m.Done && !aborted.IsCancellationRequested)
+            {
+                await Task.WhenAny(m.More, Task.Delay(500, aborted));
+                SpotifyMakes.Waiting(m);
+            }
+            if (aborted.IsCancellationRequested) return;
+            if (m.Bytes == 0)
+            {
+                if (m.Why == "") Gave(ctx, "spotify:track:" + m.Id);
+                else { ctx.Response.StatusCode = 502; await ctx.Response.WriteAsync(m.Why, CancellationToken.None); }
+                return;
+            }
+            ctx.Response.ContentType = "audio/wav";
+            await ctx.Response.Body.WriteAsync(Header(), aborted);
+            await using var fs = new FileStream(m.File, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1);
+            var buf = new byte[1 << 16];
+            while (true)
+            {
+                var more = m.More;
+                var done = m.Done;
+                var n = await fs.ReadAsync(buf, aborted);
+                if (n > 0) { await ctx.Response.Body.WriteAsync(buf.AsMemory(0, n), aborted); continue; }
+                if (done) break;
+                await ctx.Response.Body.FlushAsync(aborted);
+                await Task.WhenAny(more, Task.Delay(500, aborted));
+            }
+            // Short of the track (Soloist stopped, or it gave way): cut, never ended as if whole.
+            if (!m.Whole) ctx.Abort();
         }
-        finally { lock (gate) asks.Remove(mine); }
-        return true;
+        catch (Exception e) when (e is IOException or OperationCanceledException) { /* ffmpeg let go */ }
     }
 
     private static bool Gave(HttpContext ctx, string uri)
@@ -104,42 +125,45 @@ internal static partial class SpotifyTracks
         return true;
     }
 
-    private static async Task Play(HttpContext ctx, string uri, double seconds, CancellationToken stop)
+    /* [m] made: Soloist on the track, its samples written to [m]'s file as they come, until its end or [stop]. */
+    internal static async Task Make(SpotifyMake m, CancellationToken stop)
     {
-        var why = Unready();
-        using var run = new SoloistSingle(SpotifyLive.TrackSetup(), SoloistSingle.ConnectData(SpotifyLive.DataDir), Path.Combine(SpotifyLive.DataDir, "spotify", "track"), uri, seconds, Server.Log);
+        var uri = "spotify:track:" + m.Id;
+        if (Unready() is { } why)
+        {
+            m.Why = why;
+            Server.Log("[spotify] " + why);
+            return;
+        }
+        var folder = Made;
+        Directory.CreateDirectory(folder);
+        m.File = Path.Combine(folder, $"{m.Id}-{Guid.NewGuid():N}.raw");
+        using var run = new SoloistSingle(SpotifyLive.TrackSetup(), SoloistSingle.ConnectData(SpotifyLive.DataDir), Path.Combine(SpotifyLive.DataDir, "spotify", "track"), uri, m.Seconds, Server.Log);
         var buf = new byte[1 << 15];
-        int n;
         try
         {
-            if (why != null) throw new SoloistSingle.Failed(why);
+            await using var fs = new FileStream(m.File, FileMode.Create, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete, 1);
             run.Start();
-            n = await Task.Run(() => run.Read(buf, stop), CancellationToken.None);
-            if (n == 0 && !stop.IsCancellationRequested) throw new SoloistSingle.Failed($"{uri}: no sound came");
+            int n;
+            while ((n = await Task.Run(() => run.Read(buf, stop), CancellationToken.None)) > 0)
+            {
+                await fs.WriteAsync(buf.AsMemory(0, n), CancellationToken.None);
+                m.Wrote(n);
+            }
         }
         catch (SoloistSingle.Failed e)
         {
+            m.Why = e.Message;
             Server.Log("[spotify] " + Soloist.Clean(e.Message, SpotifyLive.Settings().ApiKey));
-            ctx.Response.StatusCode = 502;
-            await ctx.Response.WriteAsync(e.Message, CancellationToken.None);
             return;
         }
-        catch (IOException e)
-        {
-            Server.Log($"[spotify] {uri}: {e.Message}");
-            ctx.Response.StatusCode = 502;
-            return;
-        }
-        if (n == 0) { Gave(ctx, uri); return; }
-        ctx.Response.ContentType = "audio/wav";
-        try
-        {
-            await ctx.Response.Body.WriteAsync(Header(), stop);
-            do await ctx.Response.Body.WriteAsync(buf.AsMemory(0, n), stop);
-            while ((n = await Task.Run(() => run.Read(buf, stop), CancellationToken.None)) > 0);
-            if (stop.IsCancellationRequested && !ctx.RequestAborted.IsCancellationRequested) Server.Log($"[spotify] {uri}: another track asked for now, which Spotify plays instead");
-        }
-        catch (Exception e) when (e is IOException or OperationCanceledException) { /* ffmpeg let go, or another track took over */ }
-        catch (SoloistSingle.Failed e) { Server.Log("[spotify] " + e.Message); }
+        var made = m.Bytes / 8.0 / Soloist.Rate;
+        var through = run.Through / (double)Soloist.Rate;
+        m.Whole = !stop.IsCancellationRequested && m.Bytes > 0 && (m.Seconds <= 0 || through >= m.Seconds - 2);
+        var said = m.Whole ? "" : stop.IsCancellationRequested ? ", given way" : ", cut short: " + run.Ending();
+        Server.Log($"[spotify] {uri}: {made.ToString("0.0", CultureInfo.InvariantCulture)} s of {m.Seconds.ToString("0.#", CultureInfo.InvariantCulture)} s made{said}");
     }
+
+    /* Where the makings are written (SpotifyMakes.cs). */
+    internal static string Made => Path.Combine(SpotifyLive.DataDir, "spotify", "track", "made");
 }

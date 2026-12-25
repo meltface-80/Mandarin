@@ -4,7 +4,9 @@
 // track), into a private PulseAudio of its own (SoloistPulse.cs). Its pipe is read a little faster than it plays
 // (1.1×, after a second at once), which is as fast as Soloist then plays: Spotify's 24-bit carried exactly as S32 LE
 // at 44.1 kHz, cut to the track (SoloistCut.cs). Nothing playing within thirty seconds, or Soloist gone before it
-// played, is said (Failed), with Soloist's own word where it gave one; the key never in it.
+// played, is said (Failed), with Soloist's own word where it gave one; the key never in it. It plays as a device of its
+// own (TrackName), as Music Assistant's has, never under Spotify Connect's name: two players on one account under one
+// name, its tracks stopped part way through, sooner while the Spotify app was open (item 591).
 using System.Diagnostics;
 
 namespace Mandarin.Server.Connect;
@@ -12,6 +14,9 @@ namespace Mandarin.Server.Connect;
 internal sealed class SoloistSingle(SoloistSetup setup, string connectData, string root, string uri, double seconds, Action<string> log) : IDisposable
 {
     public const int StartMs = 30_000;
+
+    /* The name a track played by itself goes by on the account: never Spotify Connect's own ([connect]). */
+    public static string TrackName(string connect) => connect + " (tracks)";
     private const int Frame = 8;
     private const UnixFileMode OwnerOnly = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
 
@@ -93,7 +98,7 @@ internal sealed class SoloistSingle(SoloistSetup setup, string connectData, stri
     {
         var psi = new ProcessStartInfo(setup.Soloist) { RedirectStandardError = true, RedirectStandardOutput = true, UseShellExecute = false };
         // As Music Assistant starts it: the one track, its volume at 100% (bit-perfect), its WebSocket on a port of its own.
-        foreach (var a in new[] { "--single-track", uri, "--device-name", setup.DeviceName, "--api-key", setup.ApiKey, "--data-dir", data, "--cache-dir", cache,
+        foreach (var a in new[] { "--single-track", uri, "--device-name", TrackName(setup.DeviceName), "--api-key", setup.ApiKey, "--data-dir", data, "--cache-dir", cache,
                      "--cache-size", "512", "--initial-volume", "100", "--ws", "127.0.0.1:0" })
             psi.ArgumentList.Add(a);
         foreach (var (k, v) in env) psi.Environment[k] = v;
@@ -122,6 +127,18 @@ internal sealed class SoloistSingle(SoloistSetup setup, string connectData, stri
         if (p is { HasExited: true } && p.ExitCode == Soloist.ExitExpired) return "this Soloist build has expired (Spotify's builds last 90 days): Download it again in Settings → Services → Spotify";
         var code = p is { HasExited: true } ? $" ({p.ExitCode})" : "";
         return $"Soloist stopped{code} before {uri} played" + (said != "" ? ": " + said : "");
+    }
+
+    /* Frames of the track come so far, the quiet held back at its end included (SoloistCut.Through). */
+    public long Through => cut.Through;
+
+    /* How the track ended, where it ended short: whether Soloist had stopped (and its code) and its last word. */
+    public string Ending()
+    {
+        Process? p;
+        lock (gate) p = soloist;
+        var how = p is { HasExited: true } ? $"Soloist stopped ({p.ExitCode})" : SoloistGone() ? "Soloist gone" : "Soloist's sound stopped";
+        return how + (said != "" ? ": " + said : "");
     }
 
     private bool SoloistGone()

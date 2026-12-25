@@ -5,7 +5,8 @@ namespace Mandarin.Tests;
 /// Music Assistant plays Spotify: Soloist started with --single-track on a copy of Spotify Connect's sign-in, Lossless
 /// asked for and Spotify's normalisation off, its sound cut from the pipe and made as any track is. So a Spotify album
 /// queues after other music, as Qobuz's does (it used to be refused: item 517 played it only through Spotify Connect).
-/// Soloist and PulseAudio are the stand-ins (test/StandIns): the track is a tone after a second and a half of silence.
+/// Soloist and PulseAudio are the stand-ins (test/StandIns): the track is a tone after a second and a half of silence,
+/// as long as the catalogue says (three seconds).
 /// </summary>
 public sealed class SpotifyTracksTests
 {
@@ -26,11 +27,11 @@ public sealed class SpotifyTracksTests
         // The Spotify account signed in, and a Spotify album of the library, as the import writes it.
         s.Server.Exec("INSERT OR REPLACE INTO settings(key, value) VALUES('spotify', $1)", "{\"token\":\"standin\",\"user\":{\"id\":\"tester\"}}");
         s.Server.Exec("INSERT INTO albums(key, title, artist, sort_title, sort_artist, dir, track_count, duration, max_rate, max_bits, lossless, container, compilation, added_at, updated_at) " +
-            "VALUES('spotify:alb123', 'Spotify Album', 'An Artist', 'spotify album', 'an artist', 'spotify://album/alb123', 2, 400, 44100, 24, 1, 'flac', 0, 1, 1)");
+            "VALUES('spotify:alb123', 'Spotify Album', 'An Artist', 'spotify album', 'an artist', 'spotify://album/alb123', 2, 6, 44100, 24, 1, 'flac', 0, 1, 1)");
         var album = (long)s.Server.Scalar("SELECT id FROM albums WHERE key = 'spotify:alb123'")!;
         foreach (var (id, no) in new[] { ("trk1", 1), ("trk2", 2) })
             s.Server.Exec("INSERT INTO tracks(album_id, path, mtime, size, title, artist, album_artist, album, track_no, disc_no, duration, codec, container, sample_rate, bits, channels, lossless) " +
-                $"VALUES({album}, 'spotify://track/{id}', 0, 0, 'Song {no}', 'An Artist', 'An Artist', 'Spotify Album', {no}, 1, 200, 'flac', 'flac', 44100, 24, 2, 1)");
+                $"VALUES({album}, 'spotify://track/{id}', 0, 0, 'Song {no}', 'An Artist', 'An Artist', 'Spotify Album', {no}, 1, 3, 'flac', 'flac', 44100, 24, 2, 1)");
         await s.Server.Reload();
         var first = (long)s.Server.Scalar("SELECT id FROM tracks WHERE path = 'spotify://track/trk1'")!;
         var stream = s.Base + $"/stream/t{first}.44100-24.flac";
@@ -60,6 +61,8 @@ public sealed class SpotifyTracksTests
         Assert.Contains(Path.Combine(s.Lib.Data, "spotify", "track", "data") + " ", run);
         Assert.Contains("audio.play_bitrate_enumeration=5", run);
         Assert.Contains("audio.normalize_v2=false", run);
+        // A device of its own on the account, never Spotify Connect's (item 591): under Connect's name it was stopped part way.
+        Assert.Contains("[Mandarin (tracks)] ", run);
 
         // The tone and only the tone: the silence before Soloist played and after it stopped left out, its 24 bits kept.
         var samples = Decoded(got.Body);
@@ -72,7 +75,7 @@ public sealed class SpotifyTracksTests
     }
 
     // A FLAC's samples as S32, both channels in turn.
-    private static int[] Decoded(byte[] flac)
+    internal static int[] Decoded(byte[] flac)
     {
         var path = Path.Combine(Path.GetTempPath(), "mandarin-spotify-" + Guid.NewGuid().ToString("N") + ".flac");
         File.WriteAllBytes(path, flac);
