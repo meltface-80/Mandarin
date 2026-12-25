@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed - Spotify tracks play to their end on a Mandarin Bridge and the phone (item 695, bringing back item 591): each track is made once by one Soloist run, which the track made ahead of play and the device's own fetch both read, where before each started Soloist and stopped the other; a device fetching the next track no longer stops the one playing; a track skipped from gives way at once. The track player goes by its own name on your Spotify account ("Mandarin (tracks)"), as Music Assistant's does, never Spotify Connect's, under which Spotify stopped it part way through. A track that ends short is never kept, and those kept short before are made again, so a three-minute track no longer plays for four seconds; the log says how far a track got and why it ended
 - Fixed - Signing in to Spotify works while Spotify has Mandarin wait (item 694). A sign-in approved in Spotify's app during one of Spotify's holds was refused at its last step and left you signed out; now it is signed in at once, and your account's name and the saved albums' import follow by themselves when the hold ends.
 - Changed - A device's DSP section folds away while DSP is off (item 693): only its switch and note show; turned on, the headphone profile, the parametric EQ, the headroom and the room correction show as they were kept.
 - Changed - The row along the foot of the screen is Home, Search, Settings (item 692): Settings moves to the right, Home and Search one place to the left.

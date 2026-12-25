@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 695 | Spotify tracks made once by one Soloist run every ask reads; a track cut short never kept; the track player named "Mandarin (tracks)" (item 591 brought back) | `695-spotify-one-make` | In progress |
 | 694 | Spotify sign-in finished while Spotify has Mandarin wait (its Client ID on a hold): signed in at once; the account's name read and the import made once the wait is over | `694-spotify-signin-hold` | In progress |
 | 693 | A device's DSP section folded while DSP is off: its switch and note alone; the headphone profile, the parametric EQ, Add band, the headroom, Save and the room correction show once it is on | `693-dsp-folded` | In progress |
 | 692 | The row along the foot of the screen is Home, Search and Settings: Settings at the right, where Search was, and Home and Search one place to the left (it was Settings, Home, Search since item 670) | `692-bottom-bar-order` | In progress |

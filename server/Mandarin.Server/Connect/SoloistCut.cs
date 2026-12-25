@@ -18,6 +18,8 @@ internal sealed class SoloistCut(double seconds)
     public bool Ended { get; private set; }
     /* Frames sent so far. */
     public long Sent { get; private set; }
+    /* Frames of the track come so far: those sent and the silence after them held back (item 591: a track that ends quiet). */
+    public long Through => Sent + held;
 
     /* [chunk] (whole frames) as read from the pipe, [stopped]: Soloist has gone. What of it is sent (perhaps none). */
     public byte[] Take(ReadOnlySpan<byte> chunk, bool stopped)
