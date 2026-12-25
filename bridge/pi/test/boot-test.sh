@@ -1,0 +1,62 @@
+#!/bin/bash
+# bridge/pi/test/boot-test.sh IMAGE — Mandarin Bridge OS started in QEMU's Raspberry Pi 3 (item 706), from the image as
+# it is flashed: its kernel, device tree and partitions. Once it has started, a command given on the kernel's command
+# line (systemd.run, for this test alone; the image's own cmdline.txt has none) says on the serial port what the test
+# checks: the system read-only and the data partition the Bridge's, the Bridge running and answering headless (its
+# JSON, no page), and no login anywhere.
+set -euo pipefail
+IMG=$(realpath "${1:?the image}")
+WORK=$(mktemp -d)
+QEMU=""
+trap '[ -n "$QEMU" ] && kill "$QEMU" 2>/dev/null; rm -rf "$WORK"' EXIT
+
+# Its kernel and device tree, from its boot partition; the disk id from its cmdline.txt.
+mcopy -n -i "$IMG@@1M" ::kernel8.img ::bcm2710-rpi-3-b-plus.dtb ::cmdline.txt "$WORK/"
+DISK=$(sed -n 's/.*root=PARTUUID=\([0-9a-f]*\)-02.*/\1/p' "$WORK/cmdline.txt")
+[ -n "$DISK" ] || { echo "::error::cmdline.txt names no root: $(cat "$WORK/cmdline.txt")"; exit 1; }
+# QEMU's Pi takes a card of a power of two in size.
+cp --sparse=always "$IMG" "$WORK/card.img"
+size=$(stat -c %s "$WORK/card.img"); card=1; while [ "$card" -lt "$size" ]; do card=$((card * 2)); done
+truncate -s "$card" "$WORK/card.img"
+
+# What it says, given gzipped in base64: no quotes to survive the kernel's command line, within its 2048 characters.
+cat > "$WORK/check.sh" <<'CHECK'
+for i in $(seq 1 90); do curl -fs -o /dev/null http://127.0.0.1:49494/dac.json && break; sleep 2; done
+b=$(systemctl show -p MainPID --value mandarin-bridge)
+u=http://127.0.0.1:49494
+echo "CHECK root=$(findmnt -no OPTIONS / | cut -d, -f1)"
+echo "CHECK data=$(findmnt -no FSTYPE,OPTIONS /var/lib/mandarin-bridge | cut -d, -f1) owner=$(stat -c %U /var/lib/mandarin-bridge)"
+echo "CHECK bridge=$(systemctl is-active mandarin-bridge) user=$(stat -c %U /proc/$b)"
+echo "CHECK dac=$(curl -s -o /dev/null -w %{http_code} $u/dac.json) page=$(curl -s -o /dev/null -w %{http_code} $u/) now=$(curl -s -o /dev/null -w %{http_code} $u/now)"
+echo "CHECK logins=$(systemctl list-units --no-legend --state=active '*getty*' | wc -l) ssh=$(command -v sshd || echo none) root=$(passwd -S root | cut -d' ' -f2)"
+echo "CHECK firewall=$(systemctl is-active nftables) written=$(touch /usr/x 2>/dev/null && echo yes || echo no)"
+echo CHECK-DONE
+CHECK
+code=$(gzip -9 -c "$WORK/check.sh" | base64 -w0)
+CMDLINE="console=ttyAMA0,115200 root=PARTUUID=$DISK-02 rootfstype=ext4 ro rootwait systemd.journald.forward_to_console=1 systemd.run=\"/bin/sh -c 'echo $code | base64 -d | gunzip | sh'\" systemd.run_success_action=none"
+[ "${#CMDLINE}" -lt 2000 ] || { echo "::error::the test's command line is ${#CMDLINE} characters, more than the kernel takes"; exit 1; }
+
+echo "Starting it (QEMU raspi3b)"
+qemu-system-aarch64 -M raspi3b -m 1G -smp 4 -kernel "$WORK/kernel8.img" -dtb "$WORK/bcm2710-rpi-3-b-plus.dtb" \
+  -drive "file=$WORK/card.img,if=sd,format=raw" -append "$CMDLINE" -display none -serial "file:$WORK/serial.log" -monitor none &
+QEMU=$!
+for _ in $(seq 1 180); do
+  grep -q "CHECK-DONE" "$WORK/serial.log" 2>/dev/null && break
+  kill -0 "$QEMU" 2>/dev/null || break
+  sleep 5
+done
+[ -n "${BOOT_LOG:-}" ] && cp "$WORK/serial.log" "$BOOT_LOG"
+grep -q "CHECK-DONE" "$WORK/serial.log" || { echo "::error::it didn't finish starting in 15 minutes"; tail -n 80 "$WORK/serial.log"; exit 1; }
+grep "CHECK " "$WORK/serial.log" | sed 's/.*CHECK /  /'
+fail=0
+expect() { grep -q "CHECK .*$1" "$WORK/serial.log" || { echo "::error::$2 (wanted $1)"; fail=1; }; }
+expect "root=ro" "the system isn't read-only"
+expect "data=ext4 rw owner=mandarin-bridge" "the data partition isn't the Bridge's, written"
+expect "bridge=active user=mandarin-bridge" "the Bridge isn't running as its own user"
+expect "dac=200 page=404 now=404" "the Bridge isn't headless"
+expect "logins=0 ssh=none root=L" "there is a way to log in"
+expect "firewall=active written=no" "the firewall isn't on, or the system can be written"
+# QEMU's Pi has no network here: only waiting for one may fail.
+if grep -i "Failed to start\|emergency" "$WORK/serial.log" | grep -vi "Wait for Network\|wait-online"; then echo "::error::a unit failed as it started"; fail=1; fi
+[ "$fail" = 0 ] && echo "Mandarin Bridge OS started as it should"
+exit "$fail"

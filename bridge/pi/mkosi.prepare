@@ -1,0 +1,7 @@
+#!/bin/bash
+# Outside the image, where the network is: ffmpeg's source (Debian's, checked against its .dsc and patched) for
+# mkosi.build.chroot to build inside the image's build overlay (os/ffmpeg/build.sh --fetch), as Mandarin OS does.
+set -euo pipefail
+if [ "${1:-}" = build ]; then
+  "$SRCDIR/ffmpeg/build.sh" --fetch "$BUILDROOT/var/cache/ffmpeg-src"
+fi
