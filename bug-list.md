@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 706 | Mandarin Bridge OS for Raspberry Pi, like Verox or Roon Bridge: a card image of its own (Debian 13 built with mkosi, Raspberry Pi's kernels and firmware) for a Pi 4 or a Pi 5, nothing on it but the Bridge (headless: no page, no Now Playing screen), its engine and ffmpeg; read-only, Ethernet only, no login; updated and its log read from Mandarin | `706-bridge-pi-os` | In progress |
 | 705 | Spotify Connect's sign-in says why it doesn't finish: until Soloist is signed in, what it says (the Spotify app reaching it, its sign-in) is put in Mandarin's log, the account hidden; choosing Mandarin in the Spotify app on a fresh Mandarin OS did nothing, and the log couldn't say why | `705-soloist-pairing-log` | In progress |
 | 704 | The next Spotify track fetched ahead away waits for the playing one, which is made to its end (some albums came out garbled) (item 605 brought back) | `704-spotify-away-next-waits` | In progress |
 | 703 | A Spotify track away sent as Opus as it is made (the phone restarted it every ~14 s, silent); its test measures the Opus against what was made (item 604) (item 603 brought back) | `703-spotify-away-as-made` | In progress |
