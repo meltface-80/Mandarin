@@ -19,7 +19,7 @@ object SettingsKept {
         "/api/time-machine"
     )
     private val SETTINGS = setOf(
-        "smart-picks", "home-rows", "qobuz", "tidal", "default-service", "time-machine"
+        "smart-picks", "home-rows", "qobuz", "tidal", "spotify", "default-service", "time-machine"
     )
     private const val SETTING = "/api/settings/"
     private const val DEVICE = "/api/audio-devices/"

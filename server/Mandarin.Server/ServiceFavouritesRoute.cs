@@ -1,4 +1,4 @@
-// ServiceFavouritesRoute.cs — GET /api/<qobuz|tidal>/favourites (item 658): the account's
+// ServiceFavouritesRoute.cs — GET /api/<qobuz|tidal|spotify>/favourites (items 658, 688: Spotify's saved albums): the account's
 // favourite albums, newest first, { connected, albums } as the browser's other lists answer
 // (ServiceRoutes.cs); signed out, 401 { connected: false } as they do.
 using System.Text.RegularExpressions;
@@ -8,7 +8,7 @@ namespace Mandarin.Server;
 
 internal static partial class Library
 {
-    [GeneratedRegex(@"^/api/(qobuz|tidal)/favourites$")]
+    [GeneratedRegex(@"^/api/(qobuz|tidal|spotify)/favourites$")]
     private static partial Regex ServiceFavouritesPath();
 
     /* The favourites' list: true when answered here. */

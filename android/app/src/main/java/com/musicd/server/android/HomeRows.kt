@@ -251,7 +251,7 @@ internal object HomeKept {
 
     /** Each signed-in service's icon on Home, its four newest favourites (item 658); kept as they were when the service can't say. */
     private suspend fun serviceFavourites(client: ServerClient) {
-        for (s in listOf("qobuz", "tidal")) {
+        for (s in listOf("qobuz", "tidal", "spotify")) {
             if (layout.none { it.id == s && on(it) }) continue
             val got = withContext(Dispatchers.IO) { runCatching { ServicePage.parse(s, client.getJson(ServiceBrowse.tabPath(s, ServiceBrowse.FAVOURITES), ServiceBrowse.WAIT_MS)).albums }.getOrNull() } ?: continue
             val covers = HomeIcons.covers(got.map { it.image })

@@ -29,7 +29,7 @@ class HomeIconsTest {
     @Test fun `Artists and Genres are rows of the layout, named for their icons, and the Artists icon asks for four`() {
         assertEquals("Artists", HomeRowsSettings.TITLES["artists"])
         assertEquals("Genres", HomeRowsSettings.TITLES["genres"])
-        assertEquals(listOf("random", "library", "artists", "genres", "qobuz", "tidal", "stats"), HomeRowsSettings.TITLES.keys.toList().takeLast(7))
+        assertEquals(listOf("random", "library", "artists", "genres", "qobuz", "tidal", "spotify", "stats"), HomeRowsSettings.TITLES.keys.toList().takeLast(8))
         assertEquals("/api/artists?sort=albums&offset=0&limit=4", ArtistsWall.path("albums", 0, limit = HomeIcons.COVERS))
         assertEquals("/api/artists?sort=az&offset=0&limit=${ArtistsWall.PAGE}", ArtistsWall.path("az", 0))
         assertEquals("genres?zone=z%201", ShellRoute.genres("z 1"))
