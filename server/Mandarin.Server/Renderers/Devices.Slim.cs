@@ -21,7 +21,7 @@ internal sealed partial class Devices
     {
         var port = SlimServer.PortFromEnvironment;
         if (port == 0) return;
-        Slim = SlimServer.Start(port, "Mandarin", hub.Config.Port, hub.Log, SlimSeen);
+        Slim = SlimServer.Start(port, "Mandarin", hub.Config.Port, hub.Log, SlimSeen, KeptVolume.Of);
     }
 
     private void SlimSeen(SlimPlayer p) => _ = SlimSeenAsync(p);

@@ -49,9 +49,10 @@ internal sealed class SlimPlayer
     /* What went wrong since last asked (a track it couldn't play), said once. */
     public string? TakeError() { lock (gate) { var e = lastError; lastError = null; return e; } }
 
-    public SlimPlayer(string id, Helo helo, string ip, NetworkStream net, Action<string> log)
+    /* [volume]: as it was last set (item 690), given it at its hello; 100 for a player never set. */
+    public SlimPlayer(string id, Helo helo, string ip, NetworkStream net, Action<string> log, double volume = 100)
     {
-        Id = id; Helo = helo; Ip = ip; this.net = net; this.log = log;
+        Id = id; Helo = helo; Ip = ip; this.net = net; this.log = log; this.volume = Math.Clamp(volume, 0, 100);
     }
 
     /* Connected again (the same player, by its MAC): this connection now. */

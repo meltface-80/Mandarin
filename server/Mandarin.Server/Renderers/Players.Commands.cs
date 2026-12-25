@@ -335,7 +335,7 @@ internal sealed partial class Players
         var target = Math.Max(0, Math.Min(100, Tags.Js.Round(how is "relative" or "relative_step" ? cur + value : value)));
         await RendererOf(p).SetVolume(target);
         lock (gate) p.Volume = (target, p.Volume.Muted);
-        if (rec.Kind == "local") { using var c = Db.Open(); Register.SetSettings(c, id, Jv.Obj(("local_volume", target))); }
+        KeptVolume.Keep(id, rec.Kind, target);   // this computer's and a SlimProto player's, given back after a restart (item 690)
         Optimistic(id, s => s.VolumeValue = new Volume(p.Volume.Value, p.Volume.Muted));
     }
 
