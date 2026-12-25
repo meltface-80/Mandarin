@@ -23,21 +23,8 @@ public sealed partial class SpotifyAwayTests
         StandIn.Script("pulseaudio", Path.Combine(bin, "pulseaudio"));
         var archive = SpotifyConnectTests.Archive();
         await using var cdn = await FakeServer.Start(async ctx => { ctx.Response.ContentType = "application/gzip"; await ctx.Response.Body.WriteAsync(archive); });
-        await using var s = await Session.Started(env: new Dictionary<string, string>
-        {
-            ["PATH"] = bin + ":" + Environment.GetEnvironmentVariable("PATH"), ["SOLOIST_URL"] = cdn.Base + "/soloist_release_x86_64.tar.gz",
-            ["STANDIN_TRACK_MS"] = "20000"
-        });
-        s.Server.Exec("INSERT OR REPLACE INTO settings(key, value) VALUES('spotify', $1)", "{\"token\":\"standin\",\"user\":{\"id\":\"tester\"}}");
-        s.Server.Exec("INSERT INTO albums(key, title, artist, sort_title, sort_artist, dir, track_count, duration, max_rate, max_bits, lossless, container, compilation, added_at, updated_at) " +
-            "VALUES('spotify:alb123', 'Spotify Album', 'An Artist', 'spotify album', 'an artist', 'spotify://album/alb123', 1, 20, 44100, 24, 1, 'flac', 0, 1, 1)");
-        var album = (long)s.Server.Scalar("SELECT id FROM albums WHERE key = 'spotify:alb123'")!;
-        s.Server.Exec("INSERT INTO tracks(album_id, path, mtime, size, title, artist, album_artist, album, track_no, disc_no, duration, codec, container, sample_rate, bits, channels, lossless) " +
-            $"VALUES({album}, 'spotify://track/trk1', 0, 0, 'Song 1', 'An Artist', 'An Artist', 'Spotify Album', 1, 1, 20, 'flac', 'flac', 44100, 24, 2, 1)");
-        await s.Server.Reload();
-        var id = (long)s.Server.Scalar("SELECT id FROM tracks WHERE path = 'spotify://track/trk1'")!;
-        Assert.Equal(200, (await s.Api("settings/spotify-connect", new { api_key = SpotifyConnectTests.Key, room = "lounge-1" })).Status);
-        await Session.Until(async () => (string?)(await s.Api("settings/spotify-connect")).J["playback"] == "playing", 90000, "Soloist signed in");
+        await using var s = await Session.Started(env: Env(bin, cdn.Base));
+        var id = (await SignedIn(s, "trk1"))[0];
 
         // As the phone asks for it away: its first bytes, Opus, well inside the phone's 8 seconds (it used to wait the whole track).
         using var req = new HttpRequestMessage(HttpMethod.Get, s.Base + $"/stream/t{id}.flac?q=opus");
@@ -81,6 +68,30 @@ public sealed partial class SpotifyAwayTests
         await Session.Until(() => Task.FromResult(Directory.EnumerateFiles(Path.Combine(s.Lib.Data, "download-cache"), id + "-*.opus").Any()), 15000, "the Opus kept");
         var kept = Directory.EnumerateFiles(Path.Combine(s.Lib.Data, "download-cache"), id + "-*.opus").Single();
         Assert.Equal(rest.ToArray(), await File.ReadAllBytesAsync(kept));
+    }
+
+    // The stand-ins' environment: PulseAudio's on the PATH, Soloist fetched from [cdn], each track twenty seconds of tone.
+    internal static Dictionary<string, string> Env(string bin, string cdn) => new()
+    {
+        ["PATH"] = bin + ":" + Environment.GetEnvironmentVariable("PATH"), ["SOLOIST_URL"] = cdn + "/soloist_release_x86_64.tar.gz",
+        ["STANDIN_TRACK_MS"] = "20000"
+    };
+
+    // Spotify signed in, Spotify Connect set up and Soloist playing, and Spotify tracks [tracks] (twenty seconds each) on
+    // an album of the library: their rows' ids.
+    internal static async Task<long[]> SignedIn(Session s, params string[] tracks)
+    {
+        s.Server.Exec("INSERT OR REPLACE INTO settings(key, value) VALUES('spotify', $1)", "{\"token\":\"standin\",\"user\":{\"id\":\"tester\"}}");
+        s.Server.Exec("INSERT INTO albums(key, title, artist, sort_title, sort_artist, dir, track_count, duration, max_rate, max_bits, lossless, container, compilation, added_at, updated_at) " +
+            $"VALUES('spotify:alb123', 'Spotify Album', 'An Artist', 'spotify album', 'an artist', 'spotify://album/alb123', {tracks.Length}, {20 * tracks.Length}, 44100, 24, 1, 'flac', 0, 1, 1)");
+        var album = (long)s.Server.Scalar("SELECT id FROM albums WHERE key = 'spotify:alb123'")!;
+        for (var i = 0; i < tracks.Length; i++)
+            s.Server.Exec("INSERT INTO tracks(album_id, path, mtime, size, title, artist, album_artist, album, track_no, disc_no, duration, codec, container, sample_rate, bits, channels, lossless) " +
+                $"VALUES({album}, 'spotify://track/{tracks[i]}', 0, 0, 'Song {i + 1}', 'An Artist', 'An Artist', 'Spotify Album', {i + 1}, 1, 20, 'flac', 'flac', 44100, 24, 2, 1)");
+        await s.Server.Reload();
+        Assert.Equal(200, (await s.Api("settings/spotify-connect", new { api_key = SpotifyConnectTests.Key, room = "lounge-1" })).Status);
+        await Session.Until(async () => (string?)(await s.Api("settings/spotify-connect")).J["playback"] == "playing", 90000, "Soloist signed in");
+        return tracks.Select(t => (long)s.Server.Scalar($"SELECT id FROM tracks WHERE path = 'spotify://track/{t}'")!).ToArray();
     }
 
     // OpusHead's output gain (Q7.8 dB) of the first Ogg page.
