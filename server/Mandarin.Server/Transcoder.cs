@@ -192,7 +192,7 @@ internal static partial class Transcoder
             _ = Task.Run(async () =>
             {
                 (string Src, ConvPlan Plan, List<string>? Pieces) from;
-                try { from = await Services.Catalogue.Source(t, p); }
+                try { from = await Services.Catalogue.Source(t, p, background); }
                 catch (Exception e)
                 {
                     err.Append(Services.Catalogue.Said(e));

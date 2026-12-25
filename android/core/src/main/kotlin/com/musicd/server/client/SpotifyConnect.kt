@@ -41,7 +41,7 @@ object SpotifyConnectSettings {
         val playing = active && (playback == "playing" || playback == "paused")
         val status = when {
             !hasKey -> "Add your Soloist API key to show Mandarin in the Spotify app."
-            !j.optBoolean("pulseaudio") -> "Needs PulseAudio for Soloist's sound: update Mandarin OS (0.1.13 or later)."
+            !j.optBoolean("pulseaudio") -> "Needs PulseAudio for Soloist's sound: update Mandarin OS (0.1.18 or later)."
             track != null && playing -> (if (playback == "playing") "Playing " else "Paused: ") + track.optString("title") +
                 track.optString("artists").let { if (it.isNotEmpty()) " — $it" else "" }
             else -> j.optString("status").replaceFirstChar { it.uppercaseChar() }

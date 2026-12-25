@@ -4,7 +4,8 @@ namespace Mandarin.StandIns;
 /// The private PulseAudio Soloist plays into (bug list items 142, 501), as far as the server sees it: its socket made
 /// (module-native-protocol-unix socket=…), and Spotify's sound written into the pipe sink's pipe (module-pipe-sink
 /// file=…) as the real one writes what Soloist plays: S32 LE stereo at 44.1 kHz, here a 440 Hz tone of 24-bit
-/// samples (the lowest byte zero), as Spotify's lossless 24-bit is carried. Until it is killed.
+/// samples (the lowest byte zero), as Spotify's lossless 24-bit is carried; silence while a file "quiet" is beside the
+/// socket (Soloist's stand-in playing one track by itself, item 588). Until it is killed.
 /// </summary>
 public static class PulseAudio
 {
@@ -19,11 +20,19 @@ public static class PulseAudio
         await using var pipe = new FileStream(fifo, FileMode.Open, FileAccess.Write, FileShare.ReadWrite, 0);
         const int Rate = 44100, Frames = 4410;
         var buf = new byte[Frames * 8];
+        var quiet = Path.Combine(Path.GetDirectoryName(socket)!, "quiet");
         long n = 0;
         try
         {
             for (; ; )
             {
+                // Nothing playing (Soloist's stand-in says so by the file "quiet" beside the socket): silence, as the real one writes.
+                if (File.Exists(quiet))
+                {
+                    Array.Clear(buf);
+                    await pipe.WriteAsync(buf);
+                    continue;
+                }
                 for (int i = 0; i < Frames; i++, n++)
                 {
                     int s24 = (int)Math.Round(Math.Sin(2 * Math.PI * 440 * n / Rate) * 0x3FFFFF);

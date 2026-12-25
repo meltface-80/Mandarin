@@ -81,11 +81,11 @@ internal abstract partial class Catalogue
      * never upsampled — unless a streamer was promised a rate (hq), or DSP or
      * a gain is in it. [p] is the plan the file is named by.
      */
-    public static async Task<(string Src, ConvPlan Plan, List<string>? Pieces)> Source(ConvTrack ct, ConvPlan p)
+    public static async Task<(string Src, ConvPlan Plan, List<string>? Pieces)> Source(ConvTrack ct, ConvPlan p, bool ahead = false)
     {
         var svc = Of(ct.Path) ?? throw new JsError("Cannot read properties of null (reading 'resolve')");
         var t = Row(ct.Id) ?? new StreamTrack(ct.Id, ct.Path, 0, 0, 0);
-        var r = await svc.Resolve(t with { Path = ct.Path }, DeviceCeiling.For(t, p));   // as_is: CD asked for where hi-res won't go as it is (item 561b)
+        var r = await svc.Resolve(t with { Path = ct.Path }, DeviceCeiling.For(t, p, ahead));   // as_is: CD asked for where hi-res won't go as it is (item 561b); ahead: made before it plays (588)
         var flac = (r.Mime.Length > 0 ? r.Mime : "audio/flac").Contains("flac", StringComparison.Ordinal);
         var same = r.Rate == p.Rate && r.Bits == p.Bits;
         var below = !p.Hq && r.Rate <= p.Rate && r.Bits <= p.Bits;
