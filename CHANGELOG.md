@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed - Signing in to Spotify works while Spotify has Mandarin wait (item 694). A sign-in approved in Spotify's app during one of Spotify's holds was refused at its last step and left you signed out; now it is signed in at once, and your account's name and the saved albums' import follow by themselves when the hold ends.
 - Changed - A device's DSP section folds away while DSP is off (item 693): only its switch and note show; turned on, the headphone profile, the parametric EQ, the headroom and the room correction show as they were kept.
 - Changed - The row along the foot of the screen is Home, Search, Settings (item 692): Settings moves to the right, Home and Search one place to the left.
 - New - A volume limit for every audio device (item 691): Settings → Audio Devices → the device → Volume limit. Mandarin never sets it above the limit, whoever asks (the slider, the steps, the phone's keys, a restart's kept volume); turned up past it with its own remote or app, a UPnP renderer, a Sonos room or a phone is set back to it. The volume slider still reads 0–100 and stops at a brass mark at the limit.

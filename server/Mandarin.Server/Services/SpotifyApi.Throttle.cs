@@ -14,6 +14,9 @@ internal sealed partial class SpotifyApi
     /// <summary>The least time between two requests to Spotify, ms (the tests' "spotify_interval_ms"): two seconds.</summary>
     public int IntervalMs { get; init; } = 2000;
 
+    /// <summary>How long Spotify still has Mandarin wait, ms; 0 when it may be asked (item 694).</summary>
+    public double WaitLeftMs => Math.Max(0, BusyUntil - NowMs());
+
     private readonly SemaphoreSlim turn = new(1, 1);
     private double nextAt;
     private int waitingAsks;   // a page's asks waiting for a turn: the background lets them go first
