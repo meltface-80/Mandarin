@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 700 | Spotify albums take their artist's genres (album page, share card): from the library's own albums of that artist, else MusicBrainz's, asked once per artist (item 597 brought back) | `700-spotify-genres` | In progress |
 | 699 | A Spotify track told ahead to a Mandarin Bridge while it is made, so the next one follows without a gap (item 595 brought back) | `699-spotify-told-ahead` | In progress |
 | 698 | Spotify's import says how far it is (the list read, so many of so many; the albums brought in) and fills the library as it goes (item 594 brought back) | `698-spotify-import-progress` | In progress |
 | 697 | Seek in a streamed track on a Mandarin Bridge and on the phone: Spotify read or made from that point (Soloist's seek), Qobuz and Tidal at CD from the service begun there; the phone asks from that point where it can't seek (item 592 brought back) | `697-spotify-seek` | In progress |
