@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 703 | A Spotify track away sent as Opus as it is made (the phone restarted it every ~14 s, silent); its test measures the Opus against what was made (item 604) (item 603 brought back) | `703-spotify-away-as-made` | In progress |
 | 702 | Spotify's samples found back from Soloist's one-step-under-100% stream volume; a sample still not Spotify's logged the moment it is seen (item 601 brought back) | `702-spotify-stream-volume` | In progress |
 | 701 | Spotify tracks carried bit for bit (samples snapped back from a float sound server, the WAV made into FLAC without dither); the signal path green once each track's samples prove it (item 596 brought back) | `701-spotify-exact` | In progress |
 | 700 | Spotify albums take their artist's genres (album page, share card): from the library's own albums of that artist, else MusicBrainz's, asked once per artist (item 597 brought back) | `700-spotify-genres` | In progress |
