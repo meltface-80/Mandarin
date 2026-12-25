@@ -4,12 +4,13 @@
 # DAC and an Ethernet cable, power on: Mandarin finds it. mkosi builds the system (mkosi.conf: Debian 13, Raspberry Pi's
 # kernels and firmware, the Bridge, its engine, ffmpeg); this lays it out on the card as a Pi starts from it:
 #
-#   1  BOOTFS  FAT32, 256 MiB  Raspberry Pi's firmware, the kernels (kernel8.img: Pi 3, 4, Zero 2 W; kernel_2712.img:
-#                             Pi 5), their device trees, config.txt and cmdline.txt
+#   1  BOOTFS  FAT32, 256 MiB  the Pi 4's firmware, the kernels (kernel8.img: Pi 4, 400, CM4; kernel_2712.img: Pi 5,
+#                             500, CM5), their device trees, config.txt and cmdline.txt
 #   2  root    ext4, read-only the system: never written, so pulling the power never harms it
 #   3  data    ext4, 512 MiB   the Bridge's own (who it is to Mandarin, its settings, its log, its updates)
 #
-# An MBR partition table (a Pi 3 and a Zero 2 W start from nothing else); the root found by its PARTUUID.
+# For a Pi 4 or a Pi 5 alone (as asked: a Pi 3 or a Zero 2 W isn't offered it). An MBR partition table, which either
+# starts from as Raspberry Pi OS's own cards are; the root found by its PARTUUID.
 #
 #   sudo bridge/pi/build-image.sh mandarin-bridge-pi-arm64.img   (on 64-bit ARM Linux with mkosi 25, mtools, dosfstools,
 #                                                                 e2fsprogs and fdisk, after RID=linux-arm64
@@ -44,18 +45,20 @@ sed -i "s/@DISK@/$DISK/g" "$ROOT/etc/fstab"
 echo "Its boot partition"
 BOOT="$WORK/boot"
 mkdir -p "$BOOT/overlays"
-cp "$ROOT"/usr/lib/raspi-firmware/* "$BOOT/"
+# A Pi 4 (400, CM4) or a Pi 5 (500, CM5) only: the Pi 4's firmware (start4, fixup4; a Pi 5 has its own in its EEPROM),
+# and the two boards' device trees. A Pi 3 or a Zero 2 W finds nothing on it to start.
+cp "$ROOT"/usr/lib/raspi-firmware/start4*.elf "$ROOT"/usr/lib/raspi-firmware/fixup4*.dat "$BOOT/"
 for flavour in v8:kernel8.img 2712:kernel_2712.img; do
   k=$(find "$ROOT/boot" -maxdepth 1 -name "vmlinuz-*-rpi-${flavour%%:*}" | sort -V | tail -n 1)
   [ -n "$k" ] || { echo "no rpi-${flavour%%:*} kernel in the system" >&2; exit 1; }
   v=${k##*/vmlinuz-}
   cp "$k" "$BOOT/${flavour#*:}"
-  cp "$ROOT/usr/lib/linux-image-$v"/broadcom/*.dtb "$BOOT/"
+  cp "$ROOT/usr/lib/linux-image-$v"/broadcom/bcm2711-*.dtb "$ROOT/usr/lib/linux-image-$v"/broadcom/bcm2712*.dtb "$BOOT/"
   cp -r "$ROOT/usr/lib/linux-image-$v"/overlays/. "$BOOT/overlays/"
   echo "  ${flavour#*:}: Linux $v"
 done
 cat > "$BOOT/config.txt" <<'EOF'
-# Mandarin Bridge OS (item 706). The firmware starts kernel8.img on a Pi 3, 4 or Zero 2 W, kernel_2712.img on a Pi 5.
+# Mandarin Bridge OS (item 706), for a Pi 4 or a Pi 5. The firmware starts kernel8.img on a Pi 4, kernel_2712.img on a Pi 5.
 arm_64bit=1
 # The board's sound and HDMI's (a receiver or TV the Bridge plays to, item 545), as Raspberry Pi OS has them.
 dtparam=audio=on
@@ -78,9 +81,12 @@ EOF
 # The root read-only from the start (fstab keeps it so); quiet, nothing on a screen; started again, never stopped at a
 # prompt, where it can't start.
 echo "console=tty3 root=PARTUUID=$DISK-02 rootfstype=ext4 ro rootwait fsck.repair=yes quiet loglevel=3 logo.nologo vt.global_cursor_default=0 panic=30" > "$BOOT/cmdline.txt"
-for f in bootcode.bin start4.elf fixup4.dat kernel8.img kernel_2712.img bcm2710-rpi-3-b.dtb bcm2710-rpi-3-b-plus.dtb bcm2710-rpi-zero-2-w.dtb \
-  bcm2711-rpi-4-b.dtb bcm2712-rpi-5-b.dtb overlays/vc4-kms-v3d.dtbo overlays/disable-wifi.dtbo overlays/disable-bt.dtbo; do
+for f in start4.elf fixup4.dat kernel8.img kernel_2712.img bcm2711-rpi-4-b.dtb bcm2711-rpi-400.dtb bcm2711-rpi-cm4.dtb \
+  bcm2712-rpi-5-b.dtb bcm2712d0-rpi-5-b.dtb bcm2712-rpi-500.dtb overlays/vc4-kms-v3d.dtbo overlays/disable-wifi.dtbo overlays/disable-bt.dtbo; do
   [ -f "$BOOT/$f" ] || { echo "the boot partition has no $f" >&2; exit 1; }
+done
+for f in bootcode.bin start.elf bcm2710-rpi-3-b.dtb bcm2710-rpi-zero-2-w.dtb; do
+  [ ! -e "$BOOT/$f" ] || { echo "the boot partition has $f, a Pi 3's" >&2; exit 1; }
 done
 # The system keeps none of it: the boot partition is the card's own, never mounted.
 find "$ROOT/boot/firmware" -mindepth 1 -delete 2>/dev/null || true

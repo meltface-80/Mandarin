@@ -8,7 +8,7 @@ useradd --system --uid 3503 --gid mandarin-bridge --groups audio --home-dir /var
 install -d -o 3503 -g 3503 -m 0750 /var/lib/mandarin-bridge
 # No login (item 706): root's password locked, no console or serial login, and no first-boot questions on a screen.
 usermod -p '!*' root
-systemctl mask getty@.service serial-getty@.service console-getty.service autovt@.service container-getty@.service systemd-firstboot.service
+systemctl mask getty.target getty@.service getty-static.service serial-getty@.service console-getty.service autovt@.service container-getty@.service systemd-firstboot.service
 systemctl enable mandarin-bridge.service systemd-networkd.service systemd-resolved.service systemd-timesyncd.service nftables.service
 # A machine id of its own each start (the system can't keep one): its address comes by its MAC (the .network file).
 : > /etc/machine-id

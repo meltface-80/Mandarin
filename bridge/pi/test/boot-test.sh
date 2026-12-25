@@ -13,7 +13,15 @@ trap '[ -n "$QEMU" ] && kill "$QEMU" 2>/dev/null; rm -rf "$WORK"' EXIT
 # Its kernel and device tree, from its boot partition; the disk id from its cmdline.txt. QEMU's raspi3b is a Pi 3 B, its
 # serial port (the PL011) given to Bluetooth in the Pi's own tree unless disable-bt is laid on it, as the Pi's firmware
 # would from config.txt; the kernel unpacked where it is gzipped (the Pi's firmware takes either).
-mcopy -n -i "$IMG@@1M" ::kernel8.img ::bcm2710-rpi-3-b.dtb ::overlays/disable-bt.dtbo ::cmdline.txt "$WORK/"
+mcopy -n -i "$IMG@@1M" ::kernel8.img ::overlays/disable-bt.dtbo ::cmdline.txt "$WORK/"
+# The card is a Pi 4's or a Pi 5's, and QEMU has neither: a Pi 3 B starts the same kernel (kernel8.img, rpi-v8) and the
+# same system, its tree (not on the card's boot partition) from the kernel's own, in the system's partition.
+read -r start sectors < <(partx -g -o START,SECTORS -n 2 "$IMG")
+dd if="$IMG" of="$WORK/root.img" bs=512 skip="$start" count="$sectors" conv=sparse status=none
+v=$(debugfs -R "ls -p /usr/lib" "$WORK/root.img" 2>/dev/null | tr '/' '\n' | grep -m1 -- '^linux-image-.*-rpi-v8$')
+debugfs -R "dump /usr/lib/$v/broadcom/bcm2710-rpi-3-b.dtb $WORK/bcm2710-rpi-3-b.dtb" "$WORK/root.img" 2>/dev/null
+rm -f "$WORK/root.img"
+[ -s "$WORK/bcm2710-rpi-3-b.dtb" ] || { echo "::error::no Pi 3 B tree in the system's $v"; exit 1; }
 fdtoverlay -i "$WORK/bcm2710-rpi-3-b.dtb" -o "$WORK/pi3.dtb" "$WORK/disable-bt.dtbo"
 if [ "$(head -c2 "$WORK/kernel8.img" | od -An -tx1 | tr -d ' ')" = 1f8b ]; then gunzip -c "$WORK/kernel8.img" > "$WORK/Image"; else cp "$WORK/kernel8.img" "$WORK/Image"; fi
 echo "Its kernel: $(file -b "$WORK/Image" | cut -c1-80)"
@@ -36,7 +44,7 @@ echo "CHECK root=$(findmnt -no OPTIONS / | cut -d, -f1)"
 echo "CHECK data=$(findmnt -no FSTYPE,OPTIONS /var/lib/mandarin-bridge | cut -d, -f1) owner=$(stat -c %U /var/lib/mandarin-bridge)"
 echo "CHECK bridge=$(systemctl is-active mandarin-bridge) user=$(stat -c %U /proc/$b)"
 echo "CHECK dac=$(curl -s -o /dev/null -w %{http_code} $u/dac.json) page=$(curl -s -o /dev/null -w %{http_code} $u/) now=$(curl -s -o /dev/null -w %{http_code} $u/now)"
-echo "CHECK logins=$(systemctl list-units --no-legend --state=active '*getty*' | wc -l) ssh=$(command -v sshd || echo none) root=$(passwd -S root | cut -d' ' -f2)"
+echo "CHECK logins=$(systemctl list-units --no-legend --all --type=service --state=active,activating '*getty*' | wc -l) ssh=$(command -v sshd || echo none) root=$(passwd -S root | cut -d' ' -f2)"
 echo "CHECK firewall=$(systemctl is-active nftables) written=$(touch /usr/x 2>/dev/null && echo yes || echo no)"
 systemctl is-active -q mandarin-bridge || journalctl -b -u mandarin-bridge --no-pager | tail -n 20 | sed 's/^/CHECK-LOG /'
 echo CHECK-DONE

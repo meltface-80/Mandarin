@@ -20,7 +20,7 @@ test("the Pi image has no screen (item 706): no Now Playing service, no fonts, n
   assert.match(conf, /^ {8}alsa-utils$/m, "amixer stays: what an HDMI output's receiver takes (item 545)");
   assert.match(build, /^disable_splash=1$/m, "no rainbow square");
   assert.match(build, /console=tty3 .* quiet loglevel=3 logo\.nologo vt\.global_cursor_default=0/, "no start-up text");
-  assert.match(postinst, /systemctl mask getty@\.service serial-getty@\.service/, "no login prompt on a screen");
+  assert.match(postinst, /systemctl mask getty\.target getty@\.service getty-static\.service serial-getty@\.service/, "no login prompt on a screen or the serial port");
 });
 
 test("the service has the Bridge draw it on the first console, as its own user allowed the screen, again whenever it ends", () => {
