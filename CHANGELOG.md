@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Changed - A device's DSP section folds away while DSP is off (item 693): only its switch and note show; turned on, the headphone profile, the parametric EQ, the headroom and the room correction show as they were kept.
 - Changed - The row along the foot of the screen is Home, Search, Settings (item 692): Settings moves to the right, Home and Search one place to the left.
 - New - A volume limit for every audio device (item 691): Settings → Audio Devices → the device → Volume limit. Mandarin never sets it above the limit, whoever asks (the slider, the steps, the phone's keys, a restart's kept volume); turned up past it with its own remote or app, a UPnP renderer, a Sonos room or a phone is set back to it. The volume slider still reads 0–100 and stops at a brass mark at the limit.
 - Fixed - A Squeezelite player or Mandarin Bridge no longer goes to 100% when Mandarin is updated or restarted (item 690): the volume it was last set at is kept and given back as it connects; the first time after this update, the volume its queue was kept with.

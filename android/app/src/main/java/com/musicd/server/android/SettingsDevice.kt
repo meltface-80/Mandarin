@@ -266,7 +266,7 @@ internal fun DevicePane(id: String, client: () -> ServerClient?, onBack: () -> U
             }
         }
         if (d.showDsp) DspBlock(d, client, busy, info) { body, said -> patch(body, said?.let { s -> { _: DevicePage -> s } }) }
-        if (d.showRoomCorrection) RoomCorrection(d, client, busy) { page = DevicePage(it) }   // item 252
+        if (d.showRoomCorrection && d.dspOn) RoomCorrection(d, client, busy) { page = DevicePage(it) }   // item 252; folded with DSP while it is off (item 693)
         if (d.kind == "phone" && Store.phoneZone(context) == d.id) UsbBlock(info)
         if (!d.online) {
             SettingsDivider(18, 18)
