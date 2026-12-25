@@ -206,6 +206,11 @@ class DevicePage(val j: JSONObject) {
     /** This DAC decodes MQA (item 418): its MQA tracks sent untouched; its note and change are Mqa's. */
     val mqaDac: Boolean get() = output.optBoolean("mqa_dac")
 
+    /** Its volume limit (item 691): any device whose volume Mandarin sets has one; null, none. */
+    val canLimitVolume: Boolean get() = j.optBoolean("can_limit_volume")
+    val volumeLimit: Int? get() = if (!j.has("volume_limit") || j.isNull("volume_limit")) null else j.optInt("volume_limit")
+    val limitNote: String get() = if (volumeLimit == null) "Turn on to keep this device from ever being set louder than a level you choose."
+        else "Mandarin never sets it above $volumeLimit%: the slider stops there, and turned up past it with its own remote or app, it is set back."
     val canFixVolume: Boolean get() = j.optBoolean("can_fix_volume")
     val volumeFixed: Boolean get() = j.optBoolean("volume_fixed")
     val fixedNote: String get() = if (kind == "local") (if (volumeFixed) "The audio goes to the device at full level, untouched; set the volume on the DAC or amplifier. Mandarin shows no slider for it."
@@ -274,6 +279,13 @@ class DevicePage(val j: JSONObject) {
         private fun JSONArray?.strings(): List<String> = if (this == null) emptyList() else (0 until length()).map { optString(it) }
         fun forgetAsk(name: String) = "Forget “$name”?\n\nIts name and settings go. If it turns up again it starts afresh."
         fun levelSaid(mode: String) = "Volume levelling: " + (LEVEL_MODES.firstOrNull { it.value == mode }?.words ?: "")
+        /** The limit a new one starts at, and the limit at [frac] of its track: 10 to 95 in fives. */
+        const val LIMIT_START = 75
+        fun limitAt(frac: Float): Int = 10 + Math.round(frac.coerceIn(0f, 1f) * 17) * 5
+        fun limitFrac(limit: Int): Float = ((limit.coerceIn(10, 95) - 10) / 85f)
+        /** The change: PATCH {volume_limit}, null for none. */
+        fun limitPatch(limit: Int?): JSONObject = JSONObject().put("volume_limit", limit ?: JSONObject.NULL)
+        fun limitSaid(limit: Int?) = if (limit == null) "No volume limit" else "Volume limit: $limit%"
         fun radioSaid(name: String, on: Boolean) = if (on) "Random album radio is on for $name" else "Random album radio is off for $name"
         fun sharedSaid(name: String, on: Boolean) = if (on) "Your other devices can play to $name" else "Only $name plays to itself now"
     }

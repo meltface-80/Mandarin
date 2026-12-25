@@ -64,11 +64,18 @@ data class NowPlaying(
 )
 
 /** A speaker's volume as the server gives it: its range and step, where it is; `incremental` has no scale, only up and down. */
-data class VolumeScale(val min: Double, val max: Double, val step: Double, val value: Double?, val type: String?) {
+/** A room's volume scale; [limit] its device's volume limit (item 691, the server's soft_limit under max): the slider stays [min]–[max] and stops there. */
+data class VolumeScale(val min: Double, val max: Double, val step: Double, val value: Double?, val type: String?, val limit: Double? = null) {
     val incremental: Boolean get() = type == "incremental"
 
-    /** A step up ([direction] 1) or down (-1) from where it is, within the scale; null where it isn't known. */
-    fun stepped(direction: Int): Double? = value?.let { (it + direction * step).coerceIn(min, max) }
+    /** The most it can be set to: its limit, else its top. */
+    val most: Double get() = limit?.coerceIn(min, max) ?: max
+
+    /** [v] held within the scale and at its limit. */
+    fun held(v: Double): Double = v.coerceIn(min, most)
+
+    /** A step up ([direction] 1) or down (-1) from where it is, within the scale and its limit; null where it isn't known. */
+    fun stepped(direction: Int): Double? = value?.let { held(it + direction * step) }
 }
 
 data class Output(val id: String, val name: String, val volume: Int?, val muted: Boolean, val scale: VolumeScale? = null)
@@ -127,10 +134,11 @@ data class ZoneState(val revision: Long, val zone: Zone?) {
                         val max = it.optDouble("max", 100.0)
                         VolumeScale(
                             min = it.optDouble("min", 0.0),
-                            max = if (it.has("soft_limit") && !it.isNull("soft_limit")) minOf(max, it.optDouble("soft_limit")) else max,
+                            max = max,
                             step = it.optDouble("step", 1.0).takeIf { s -> s > 0 } ?: 1.0,
                             value = if (it.isNull("value")) null else it.optDouble("value"),
-                            type = it.optString("type", "").takeIf { t -> t.isNotEmpty() }
+                            type = it.optString("type", "").takeIf { t -> t.isNotEmpty() },
+                            limit = if (it.has("soft_limit") && !it.isNull("soft_limit")) it.optDouble("soft_limit").takeIf { l -> l < max } else null
                         )
                     }
                 )

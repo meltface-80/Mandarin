@@ -184,11 +184,14 @@ internal sealed partial class Hub
             {
                 var v = d.GetVolume(); var mu = d.GetMute();
                 await Task.WhenAll(v, mu);
+                var heard = v.Result;
+                // Turned up past its limit from the Sonos app: set back to it (item 691).
+                if (VolumeLimit.Breached(m.Uid, heard) is double limit) { await d.SetVolume(limit); Log($"[volume] {m.Name} was turned up to {heard}%: set back to its limit, {limit}%"); heard = limit; }
                 bool changed;
                 lock (Gate)
                 {
-                    changed = !volumes.TryGetValue(m.Uid, out var prev) || prev.Value != v.Result || prev.Muted != mu.Result;
-                    volumes[m.Uid] = (v.Result, mu.Result, Now());
+                    changed = !volumes.TryGetValue(m.Uid, out var prev) || prev.Value != heard || prev.Muted != mu.Result;
+                    volumes[m.Uid] = (heard, mu.Result, Now());
                 }
                 if (changed) Bump();
             }

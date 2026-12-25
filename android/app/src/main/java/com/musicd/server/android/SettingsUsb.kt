@@ -144,7 +144,7 @@ private fun UsbValue(text: String, modifier: Modifier) {
 
 /** The limit's track (the page's range in the accent): the part chosen in the accent, the rest light, the 16 thumb at [frac]. */
 @Composable
-private fun LimitTrack(frac: Float, modifier: Modifier) {
+internal fun LimitTrack(frac: Float, modifier: Modifier) {
     val accent = paletteColor(Palette.ACCENT)
     Canvas(modifier) {
         val r = 8.dp.toPx(); val h = 4.dp.toPx(); val y = size.height / 2

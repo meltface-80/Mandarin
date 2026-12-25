@@ -209,6 +209,8 @@ internal object ContractLabels2 {
         "settings-device.mqa-dac" to listOf("This DAC decodes MQA"),
         "settings-device.player" to listOf("UPnP", "Its own player"),
         "settings-device.fixvol" to listOf("Fixed volume"),
+        "settings-device.volume-limit-on" to listOf("Volume limit"),
+        "settings-device.volume-limit" to listOf("Never above"),
         "settings-device.lv-mode" to listOf("Volume levelling"),
         "settings-device.lv-target" to listOf("Target volume level"),
         "settings-device.lv-unknown" to listOf("Volume adjustment when loudness is unknown"),

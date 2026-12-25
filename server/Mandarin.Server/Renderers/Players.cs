@@ -226,7 +226,7 @@ internal sealed partial class Players
         }
     }
 
-    private static double LocalVolume(DeviceRecord r) => r.Settings["local_volume"] is double v && double.IsFinite(v) ? v : 50;
+    private static double LocalVolume(DeviceRecord r) => VolumeLimit.Cap(r.Id, r.Settings["local_volume"] is double v && double.IsFinite(v) ? v : 50);
 
     public static bool FixedVolume(DeviceRecord? r)
     {

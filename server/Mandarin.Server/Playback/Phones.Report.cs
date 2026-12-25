@@ -93,6 +93,8 @@ internal sealed partial class Phones
                 next.Usb = r["usb"] is JsonValue uv && uv.TryGetValue<string>(out var usb) && UsbShape().IsMatch(usb) ? usb : null;
                 var vol = r.ContainsKey("volume") ? JsNumber(r["volume"]) : double.NaN;
                 next.VolumeValue = new Volume(double.IsFinite(vol) ? Math.Max(0, Math.Min(100, TJs.Round(vol))) : prev.VolumeValue?.Value, AJs.Truthy(r["muted"]));
+                // Turned up past its limit by its own keys: set back to it (item 691).
+                if (VolumeLimit.Breached(uid, next.VolumeValue.Value) is double limit) { Push(p, new JsonObject { ["op"] = "volume", ["value"] = limit }); next.VolumeValue = next.VolumeValue with { Value = limit }; }
                 next.At = Hub.Now();
             }
         }

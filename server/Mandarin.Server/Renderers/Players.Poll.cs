@@ -187,7 +187,14 @@ internal sealed partial class Players
         if (r.TakeError() is { } failed) { if (!await CantPlay(p, failed.Message)) Fail(p, failed.Message); return; }   // its Output put back, where it can be (item 346)
         if (withVolume && !FixedVolume(rec))
         {
-            try { var v = r.GetVolume(); var m = r.GetMute(); await Task.WhenAll(v, m); lock (gate) p.Volume = (v.Result, m.Result); }
+            try
+            {
+                var v = r.GetVolume(); var m = r.GetMute(); await Task.WhenAll(v, m);
+                var level = v.Result;
+                // Turned up past its limit by its own remote or app: set back to it (item 691).
+                if (VolumeLimit.Breached(p.Id, level) is double limit) { await r.SetVolume(limit); Log($"[volume] {rec?.Name ?? rec?.NetworkName ?? p.Id} was turned up to {level}%: set back to its limit, {limit}%"); level = limit; }
+                lock (gate) p.Volume = (level, m.Result);
+            }
             catch (RendererError) { /* the last reading stands */ }
         }
         // Answering is being on the network: the register's last_seen follows, so a playing device never reads "offline".

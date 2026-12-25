@@ -302,6 +302,9 @@ internal sealed partial class Devices
             // Volume: set on the device itself, or Mandarin's slider. Renderers only; never a Sonos room.
             o["volume_fixed"] = streamer && Players.FixedVolume(r);
             o["can_fix_volume"] = streamer && Jv.T(r.Caps["playable"]);
+            // Its volume limit (item 691): any device whose volume Mandarin sets, a fixed one's aside.
+            o["can_limit_volume"] = r.Kind is "sonos" or "phone" || (streamer && !Players.FixedVolume(r));
+            o["volume_limit"] = VolumeLimit.Of(r.Id);
             o["takes_flac"] = r.Kind is not ("upnp" or SlimDevices.Kind) || Players.TakesFlac(r);
             o["continuous_pcm"] = r.Kind == SlimDevices.Kind && SlimDevices.Continuous(r.Caps);   // a Mandarin Bridge played continuous PCM (item 322)
         }
