@@ -10,8 +10,13 @@ WORK=$(mktemp -d)
 QEMU=""
 trap '[ -n "$QEMU" ] && kill "$QEMU" 2>/dev/null; rm -rf "$WORK"' EXIT
 
-# Its kernel and device tree, from its boot partition; the disk id from its cmdline.txt.
-mcopy -n -i "$IMG@@1M" ::kernel8.img ::bcm2710-rpi-3-b-plus.dtb ::cmdline.txt "$WORK/"
+# Its kernel and device tree, from its boot partition; the disk id from its cmdline.txt. QEMU's raspi3b is a Pi 3 B, its
+# serial port (the PL011) given to Bluetooth in the Pi's own tree unless disable-bt is laid on it, as the Pi's firmware
+# would from config.txt; the kernel unpacked where it is gzipped (the Pi's firmware takes either).
+mcopy -n -i "$IMG@@1M" ::kernel8.img ::bcm2710-rpi-3-b.dtb ::overlays/disable-bt.dtbo ::cmdline.txt "$WORK/"
+fdtoverlay -i "$WORK/bcm2710-rpi-3-b.dtb" -o "$WORK/pi3.dtb" "$WORK/disable-bt.dtbo"
+if [ "$(head -c2 "$WORK/kernel8.img" | od -An -tx1 | tr -d ' ')" = 1f8b ]; then gunzip -c "$WORK/kernel8.img" > "$WORK/Image"; else cp "$WORK/kernel8.img" "$WORK/Image"; fi
+echo "Its kernel: $(file -b "$WORK/Image" | cut -c1-80)"
 DISK=$(sed -n 's/.*root=PARTUUID=\([0-9a-f]*\)-02.*/\1/p' "$WORK/cmdline.txt")
 [ -n "$DISK" ] || { echo "::error::cmdline.txt names no root: $(cat "$WORK/cmdline.txt")"; exit 1; }
 # QEMU's Pi takes a card of a power of two in size.
@@ -33,11 +38,11 @@ echo "CHECK firewall=$(systemctl is-active nftables) written=$(touch /usr/x 2>/d
 echo CHECK-DONE
 CHECK
 code=$(gzip -9 -c "$WORK/check.sh" | base64 -w0)
-CMDLINE="console=ttyAMA0,115200 root=PARTUUID=$DISK-02 rootfstype=ext4 ro rootwait systemd.journald.forward_to_console=1 systemd.run=\"/bin/sh -c 'echo $code | base64 -d | gunzip | sh'\" systemd.run_success_action=none"
+CMDLINE="earlycon=pl011,mmio32,0x3f201000 console=ttyAMA0,115200 root=PARTUUID=$DISK-02 rootfstype=ext4 ro rootwait systemd.journald.forward_to_console=1 systemd.run=\"/bin/sh -c 'echo $code | base64 -d | gunzip | sh'\" systemd.run_success_action=none"
 [ "${#CMDLINE}" -lt 2000 ] || { echo "::error::the test's command line is ${#CMDLINE} characters, more than the kernel takes"; exit 1; }
 
 echo "Starting it (QEMU raspi3b)"
-qemu-system-aarch64 -M raspi3b -m 1G -smp 4 -kernel "$WORK/kernel8.img" -dtb "$WORK/bcm2710-rpi-3-b-plus.dtb" \
+qemu-system-aarch64 -M raspi3b -m 1G -smp 4 -kernel "$WORK/Image" -dtb "$WORK/pi3.dtb" \
   -drive "file=$WORK/card.img,if=sd,format=raw" -append "$CMDLINE" -display none -serial "file:$WORK/serial.log" -monitor none &
 QEMU=$!
 for _ in $(seq 1 180); do

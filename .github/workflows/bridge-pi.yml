@@ -47,7 +47,7 @@ jobs:
         run: |
           set -e
           sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends bubblewrap debian-archive-keyring mtools dosfstools e2fsprogs fdisk \
+          sudo apt-get install -y -q --no-install-recommends bubblewrap debian-archive-keyring mtools dosfstools e2fsprogs fdisk device-tree-compiler file \
             xz-utils qemu-system-arm
           sudo pip install --break-system-packages "git+https://github.com/systemd/mkosi@54c625c380ef5500f17460981a3c67b109b6a847"  # v25.3, by its commit: a tag can be moved
           # Not the runner's XDG_RUNTIME_DIR (/run/user/1001): run as root, as Mandarin OS's build is.
