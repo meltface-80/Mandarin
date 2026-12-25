@@ -72,6 +72,7 @@ import java.net.URLEncoder
  * renderHeadphones and drawDsp; style.css .dsp-*, .hp-*): the switch, a headphone profile (AutoEq's, found by its name, or
  * one pasted), the bands' curve over 20 Hz–20 kHz with the headroom's dashed under it, a row a band (its type, Hz, dB, Q),
  * Add band, the headroom Auto or set, Save. Edits stay in the draft until Save; the switch saves at once, the draft with it.
+ * Off, the section is folded to the switch and its note (item 693): turned on, the rest shows, the draft as it was kept.
  */
 
 private data class HpUi(val mode: String, val q: String = "", val results: List<HeadphoneResult> = emptyList(), val busy: Boolean = false,
@@ -112,6 +113,7 @@ internal fun DspBlock(d: DevicePage, client: () -> ServerClient?, busy: Boolean,
             Toggle(d.dspOn, Modifier.parity("settings-device.dsp", Contract.label("settings-device.dsp")).clickable(enabled = !busy) { save(!d.dspOn) })
         }
         DeviceNote(d.dspNote, Modifier.parity("settings-device.note"))
+        if (!d.dspOn) return@Block   // off: folded to its switch and note; the rest shows when it is on (item 693)
         CapGroup("Headphones", Modifier.parity("settings-device.cap-label")) {
             val hp = draft.headphone
             val u = ui

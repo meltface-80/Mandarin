@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 693 | A device's DSP section folded while DSP is off: its switch and note alone; the headphone profile, the parametric EQ, Add band, the headroom, Save and the room correction show once it is on | `693-dsp-folded` | In progress |
 | 692 | The row along the foot of the screen is Home, Search and Settings: Settings at the right, where Search was, and Home and Search one place to the left (it was Settings, Home, Search since item 670) | `692-bottom-bar-order` | In progress |
 | 691 | A volume limit on every audio device whose volume Mandarin sets (a UPnP renderer, a Squeezelite player or Mandarin Bridge, a sound device on this computer, a Sonos room, a phone): on its page, 10–95%; every volume set is held at it, a kept volume too; a device turned up past it by its own remote or app is set back when next read; the slider stays 0–100 and stops at a brass mark | `691-volume-limit` | In progress |
 | 690 | A Squeezelite player on software volume (Verox on a Pi 4, SMSL SU1) went to 100% when an update was installed: a SlimProto player's volume is only the gain Mandarin sends at its hello, and a player met after a start was given 100%. Its volume is now kept in its record and given back at its hello; the first time, the volume its queue was kept with | `690-volume-kept` | In progress |
