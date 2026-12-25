@@ -82,7 +82,8 @@ public static class Soloist
     /// One track by itself (item 588), as Music Assistant plays Spotify: writes down beside the script what it was started
     /// with (single.log: the track, the device name in brackets, the data dir, the account's prefs as it found them); stops at once, saying so, where no
     /// account is paired in its data dir; else silent a second and a half (starting), then the PulseAudio stand-in's tone
-    /// for STANDIN_TRACK_MS (3000), then silent again, and gone.
+    /// for STANDIN_TRACK_MS (3000), then silent again, and gone; with STANDIN_DRY=1, its sound server writing nothing at
+    /// all from then on, and it stays (item 593), until it is killed.
     /// </summary>
     private static async Task<int> Single(string dir, Func<string, string> arg)
     {
@@ -100,6 +101,11 @@ public static class Soloist
         File.Delete(quiet);
         await Task.Delay(int.TryParse(Environment.GetEnvironmentVariable("STANDIN_TRACK_MS"), out var ms) ? ms : 3000);
         File.WriteAllText(quiet, "");
+        if (Environment.GetEnvironmentVariable("STANDIN_DRY") == "1")
+        {
+            File.WriteAllText(Path.Combine(Path.GetDirectoryName(quiet)!, "dry"), "");
+            await Task.Delay(Timeout.Infinite);
+        }
         return 0;
     }
 
