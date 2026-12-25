@@ -8404,6 +8404,11 @@
       "unavailable": "Sign in to Tidal in Settings → Services"
      },
      {
+      "id": "spotify",
+      "on": true,
+      "unavailable": "Sign in to Spotify in Settings → Services"
+     },
+     {
       "id": "stats",
       "on": true,
       "unavailable": null
@@ -8499,6 +8504,11 @@
       "id": "tidal",
       "on": true,
       "unavailable": "Sign in to Tidal in Settings → Services"
+     },
+     {
+      "id": "spotify",
+      "on": true,
+      "unavailable": "Sign in to Spotify in Settings → Services"
      },
      {
       "id": "stats",

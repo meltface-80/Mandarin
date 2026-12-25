@@ -81,7 +81,7 @@ internal fun homeIcons(layout: List<HomeRow>, taps: HomeIconTaps): List<HomeIcon
                 out += HomeIcon(row.id, HomeKept.readyTitle ?: name, played, if (played.isEmpty()) R.drawable.hm_stats else null, taps.onStats)
             }
             // Qobuz and Tidal (item 658): the account's newest favourites, its browser's Favourites tapped; signed out, no icon (HomeKept.on).
-            "qobuz", "tidal" -> out += HomeIcon(row.id, name, HomeIcons.covers(HomeKept.serviceFavourites[row.id].orEmpty()), null) { taps.onService(row.id) }
+            "qobuz", "tidal", "spotify" -> out += HomeIcon(row.id, name, HomeIcons.covers(HomeKept.serviceFavourites[row.id].orEmpty()), null) { taps.onService(row.id) }
             else -> {
                 val kept = HomeKept.rows[row.id] ?: continue
                 if (HomeKept.hidesWhenEmpty(row.id) && kept.albums.isEmpty()) continue

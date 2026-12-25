@@ -18,7 +18,7 @@ object HomeRowsSettings {
     val TITLES: Map<String, String> = linkedMapOf(
         "phone" to "Music on device", "downloads" to "Downloaded albums", "bookmarks" to "Bookmarks", "unplayed" to "Not played in 6 months", "later" to "Listen later",
         "favourites" to "Favourites", "history" to "Recently played", "picks" to "Smart Picks",
-        "random" to "Random albums", "library" to "Library", "artists" to "Artists", "genres" to "Genres", "qobuz" to "Qobuz", "tidal" to "Tidal", "stats" to "Stats")
+        "random" to "Random albums", "library" to "Library", "artists" to "Artists", "genres" to "Genres", "qobuz" to "Qobuz", "tidal" to "Tidal", "spotify" to "Spotify", "stats" to "Stats")
 
     /** What Downloaded albums says while albums are on the phone: it stays on until they are removed. */
     const val HELD = "On while albums are downloaded to this phone"

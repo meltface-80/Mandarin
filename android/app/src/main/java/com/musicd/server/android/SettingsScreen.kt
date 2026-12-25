@@ -35,6 +35,7 @@ internal fun SettingsScreen(pane: String, client: () -> ServerClient?, onBack: (
         "system" -> SettingsUpdates(client, onBack)
         "streaming" -> SettingsServices(client, onBack, onOpen)
         "qobuz", "tidal" -> SettingsService(pane, client, onBack)
+        "spotify" -> SettingsSpotify(client, onBack)
         "downloads" -> SettingsDownloads(client, onBack)
         "downloads-albums" -> SettingsDownloads(client, onBack, albums = true)   // its albums at once (item 110)
         "folders" -> SettingsFolders(client, onBack)

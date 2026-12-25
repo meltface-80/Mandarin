@@ -14,7 +14,7 @@ const CORE = path.join(__dirname, "..", "android/core/src/main/kotlin/com/musicd
 const read = (dir, f) => fs.readFileSync(path.join(dir, f), "utf8");
 
 test("Stats is Home's last row, its icon the four albums played last", () => {
-  assert.match(read(CORE, "HomeRowsSettings.kt"), /"tidal" to "Tidal", "stats" to "Stats"\)/);
+  assert.match(read(CORE, "HomeRowsSettings.kt"), /"tidal" to "Tidal", "spotify" to "Spotify", "stats" to "Stats"\)/);
   const icons = read(APP, "HomeIcons.kt");
   assert.match(icons, /"stats" -> \{\s*val played = HomeIcons\.covers\(HomeKept\.rows\["history"\]\?\.albums\.orEmpty\(\)\.map \{ it\.imageKey \}\)/);
   assert.match(icons, /if \(played\.isEmpty\(\)\) R\.drawable\.hm_stats else null, taps\.onStats\)/);

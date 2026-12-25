@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New - Spotify is back (item 688, bringing back item 586): sign in from Settings → Services → Spotify, and your saved albums join the library beside your files, Qobuz and Tidal. Spotify can be a Home icon, as Qobuz and Tidal are (Settings → Home Screen): it shows your newest saved albums and opens Spotify's browser on Your albums, with New from artists you follow and search across all of Spotify. Spotify Connect through Soloist (your own Soloist API key), Lossless where your account has it, plays into the room you choose. Each Spotify album wears Spotify's mark on its cover and share card. Playing Spotify albums track by track through Mandarin comes back next, one item at a time
 - Fixed - CD ripping: a disc whose first track starts without silence failed AccurateRip on track 1 and nothing was kept; track 1 is now checked as AccurateRip counts it.
 - Fixed - Away, through Android Auto: plugging the car back in carried on the queue where it stopped, not from its first track.
 - Fixed - Smart Picks: a pick you add shows ✓ Added, then Open, without leaving the screen.
