@@ -211,6 +211,11 @@ public sealed class SpotifyConnectTests
         // The key, said by Soloist, taken out before it is logged or kept.
         var logs = string.Join("\n", s.Server.Logs);
         Assert.Contains("started with api key [key]", logs);
+        // Before it was signed in, what Soloist said logged too, the account hidden; once signed in, not (item 705).
+        Assert.Contains("[spotify] zeroconf: addUser from 192.168.1.20 userName=[…]", logs);
+        Assert.DoesNotContain("userName=tester-user", logs);
+        Assert.DoesNotContain("getInfo after sign-in", logs);
+        Assert.Contains("getInfo after sign-in", await File.ReadAllTextAsync(Path.Combine(s.Lib.Data, "spotify", "soloist.log")));
         Assert.DoesNotContain(Key, logs);
         Assert.DoesNotContain(Key, await File.ReadAllTextAsync(Path.Combine(s.Lib.Data, "spotify", "soloist.log")));
     }

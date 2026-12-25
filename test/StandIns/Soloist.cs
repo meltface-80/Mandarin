@@ -39,6 +39,8 @@ public static class Soloist
         File.AppendAllText(Path.Combine(dir, "prefs.log"), (File.Exists(prefs) ? File.ReadAllText(prefs).Replace("\n", " ", StringComparison.Ordinal) : "none") + "\n");
         File.WriteAllText(Path.Combine(dir, "key.txt"), key);
         Console.WriteLine("WARN: started with api key " + key);
+        // Before it is signed in, as the Spotify app reaches it (item 705): logged by Mandarin, the account hidden.
+        Console.WriteLine("zeroconf: addUser from 192.168.1.20 userName=tester-user");
         Directory.CreateDirectory(account);
 
         var b = WebApplication.CreateSlimBuilder();
@@ -53,6 +55,8 @@ public static class Soloist
             using var ws = await ctx.WebSockets.AcceptWebSocketAsync();
             async Task Say(JsonObject o) => await ws.SendAsync(Encoding.UTF8.GetBytes(o.ToJsonString()), WebSocketMessageType.Text, true, CancellationToken.None);
             await Say(new JsonObject { ["type"] = "auth_state", ["logged_in"] = true, ["is_active"] = true });
+            // Once signed in, a line of no error: kept in soloist.log only.
+            _ = Task.Run(async () => { await Task.Delay(3000); Console.WriteLine("zeroconf: getInfo after sign-in"); });
             await Say(new JsonObject
             {
                 ["type"] = "playback_state", ["status"] = "playing", ["is_active"] = true, ["volume"] = 100,
