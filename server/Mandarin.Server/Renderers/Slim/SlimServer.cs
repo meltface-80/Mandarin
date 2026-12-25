@@ -22,19 +22,21 @@ internal sealed class SlimServer : IDisposable
     private readonly ConcurrentDictionary<string, SlimPlayer> players = new();
     private readonly Action<string> log;
     private readonly Action<SlimPlayer> seen;
+    private readonly Func<string, double?> keptVolume;
 
     /* The port it listens on (the one asked for, or the one given where 0 was a test's "any"). */
     public int Port { get; }
 
-    private SlimServer(TcpListener tcp, UdpClient? udp, Action<string> log, Action<SlimPlayer> seen)
+    private SlimServer(TcpListener tcp, UdpClient? udp, Action<string> log, Action<SlimPlayer> seen, Func<string, double?> keptVolume)
     {
-        this.tcp = tcp; this.udp = udp; this.log = log; this.seen = seen;
+        this.tcp = tcp; this.udp = udp; this.log = log; this.seen = seen; this.keptVolume = keptVolume;
         Port = ((IPEndPoint)tcp.LocalEndpoint).Port;
     }
 
     /* Listening at [port] (TCP, and UDP for discovery, answered as [name] with Mandarin at [httpPort]); null where the
-       port can't be had. [seen] is told of each player as it says hello and as it says how it is. */
-    public static SlimServer? Start(int port, string name, int httpPort, Action<string> log, Action<SlimPlayer> seen)
+       port can't be had. [seen] is told of each player as it says hello and as it says how it is; [keptVolume] says the
+       volume a player met for the first time since the start was last set at (item 690: KeptVolume.cs), null where none. */
+    public static SlimServer? Start(int port, string name, int httpPort, Action<string> log, Action<SlimPlayer> seen, Func<string, double?> keptVolume)
     {
         TcpListener? tcp = null;
         try
@@ -52,7 +54,7 @@ internal sealed class SlimServer : IDisposable
             udp.Client.Bind(new IPEndPoint(IPAddress.Any, ((IPEndPoint)tcp.LocalEndpoint).Port));
         }
         catch (SocketException e) { log($"[slimproto] discovery on UDP {port} can't be had ({e.Message}): a player must be given Mandarin's address"); udp?.Dispose(); udp = null; }
-        var s = new SlimServer(tcp, udp, log, seen);
+        var s = new SlimServer(tcp, udp, log, seen, keptVolume);
         _ = s.Accept();
         if (udp != null) _ = s.Answer(name, httpPort);
         log($"[slimproto] Squeezelite players and Mandarin Bridges play from port {s.Port}");
@@ -116,7 +118,7 @@ internal sealed class SlimServer : IDisposable
                     {
                         if (SlimFrames.ReadHelo(body) is not { } helo) break;
                         var ip = ((IPEndPoint)c.Client.RemoteEndPoint!).Address.MapToIPv4().ToString();
-                        player = players.AddOrUpdate(SlimPlayer.IdOf(helo.Mac), id => new SlimPlayer(id, helo, ip, net, log), (_, was) => was.Reconnected(helo, ip, net));
+                        player = players.AddOrUpdate(SlimPlayer.IdOf(helo.Mac), id => new SlimPlayer(id, helo, ip, net, log, keptVolume(id) ?? 100), (_, was) => was.Reconnected(helo, ip, net));
                         player.Hello();
                         seen(player);
                     }
