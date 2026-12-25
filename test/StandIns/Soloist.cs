@@ -15,7 +15,8 @@ namespace Mandarin.StandIns;
 /// started (prefs.log) and the key it was given (key.txt); says the key on a warning line (the server must take it
 /// out); makes the account a phone has paired (settings/Users/tester-user); opens its WebSocket (ws.port, ws.addr
 /// in --data-dir) and its zeroconf server (any address, a port the system hands out), says it is signed in, chosen and playing a track, and writes down each command (commands.log).
-/// Its sound is the PulseAudio stand-in's. It runs until it is killed, as the real one does.
+/// Its sound is the PulseAudio stand-in's. It runs until it is killed, as the real one does. With --single-track, one
+/// track by itself (Single).
 /// </summary>
 public static class Soloist
 {
@@ -29,6 +30,7 @@ public static class Soloist
         }
         var dir = Path.GetDirectoryName(Path.GetFullPath(script))!;
         string Arg(string name) { var i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : ""; }
+        if (args.Contains("--single-track")) return await Single(dir, Arg);
         var data = Arg("--data-dir");
         var key = Arg("--api-key");
         var account = Path.Combine(data, "settings", "Users", "tester-user");
@@ -73,6 +75,31 @@ public static class Soloist
         File.WriteAllText(Path.Combine(data, "ws.addr"), "127.0.0.1");
         File.WriteAllText(Path.Combine(data, "ws.port"), port.ToString(CultureInfo.InvariantCulture));
         await Task.Delay(Timeout.Infinite);
+        return 0;
+    }
+
+    /// <summary>
+    /// One track by itself (item 588), as Music Assistant plays Spotify: writes down beside the script what it was started
+    /// with (single.log: the track, the data dir, the account's prefs as it found them); stops at once, saying so, where no
+    /// account is paired in its data dir; else silent a second and a half (starting), then the PulseAudio stand-in's tone
+    /// for STANDIN_TRACK_MS (3000), then silent again, and gone.
+    /// </summary>
+    private static async Task<int> Single(string dir, Func<string, string> arg)
+    {
+        var data = arg("--data-dir");
+        var prefs = Path.Combine(data, "settings", "Users", "tester-user", "prefs");
+        File.AppendAllText(Path.Combine(dir, "single.log"), $"{arg("--single-track")} {data} {(File.Exists(prefs) ? File.ReadAllText(prefs).Replace("\n", " ", StringComparison.Ordinal) : "none")}\n");
+        if (!Directory.Exists(Path.Combine(data, "settings", "Users", "tester-user")))
+        {
+            await Console.Error.WriteLineAsync("ERROR: no account signed in");
+            return 1;
+        }
+        var quiet = Path.Combine(Environment.GetEnvironmentVariable("PULSE_RUNTIME_PATH") ?? dir, "quiet");
+        File.WriteAllText(quiet, "");
+        await Task.Delay(1500);
+        File.Delete(quiet);
+        await Task.Delay(int.TryParse(Environment.GetEnvironmentVariable("STANDIN_TRACK_MS"), out var ms) ? ms : 3000);
+        File.WriteAllText(quiet, "");
         return 0;
     }
 

@@ -105,7 +105,13 @@ internal static partial class SpotifyLive
         return new SoloistSetup(File.Exists(program) ? program : "", PulseAudio(), s.ApiKey, s.DeviceName, Normalise: LevelsOn(s.Room));
     }
 
-    /* PulseAudio's program, where it is installed (Mandarin OS has it from 0.1.13); "" when it isn't. */
+    /* What a Spotify track played by itself is started with (SpotifyTracks.cs): Spotify's normalisation off, Mandarin levels it. */
+    internal static SoloistSetup TrackSetup() => Setup() with { Normalise = false };
+
+    /* The server's data folder, where Spotify's own folders are. */
+    internal static string DataDir => dataDir;
+
+    /* PulseAudio's program, where it is installed (Mandarin OS has it from 0.1.18: 0.1.17 went without, with Spotify); "" when it isn't. */
     internal static string PulseAudio() =>
         (Environment.GetEnvironmentVariable("PATH") ?? "/usr/bin:/bin").Split(':').Select(d => Path.Combine(d, "pulseaudio")).FirstOrDefault(File.Exists) ?? "";
 
@@ -180,7 +186,7 @@ internal static partial class SpotifyLive
         {
             string? room;
             lock (gate) room = playingIn;
-            var want = Wanted();   // the room a Spotify album was played in from Mandarin, else Settings' (item 517)
+            var want = Settings().Room;
             var st = room != null ? hub.StateOf(room) : null;
             var starting = Environment.TickCount64 - startedAt < SpotifyFollow.StartingMs;
             var what = SpotifyFollow.Decide(playback, lastPlayback, want, room, st != null ? new SpotifyRoom(IsLive(st), st.State) : null, starting);
@@ -200,7 +206,7 @@ internal static partial class SpotifyLive
                     Server.Log($"[spotify] playing in the room chosen for it ({want})");
                     break;
                 case "moved-on" or "room-paused":
-                    if (what == "moved-on") { lock (gate) playingIn = null; Released(); }
+                    if (what == "moved-on") lock (gate) playingIn = null;
                     Server.Log(what == "moved-on" ? "[spotify] the room went on to other music: Spotify paused" : "[spotify] the room was paused: Spotify paused too");
                     await p.Pause();
                     break;
@@ -209,14 +215,13 @@ internal static partial class SpotifyLive
                 case "stop-room" or "forget":
                     if (what == "stop-room") await hub.ControlDevice(room!, "stop");
                     lock (gate) playingIn = null;
-                    Released();
                     break;
             }
             lastPlayback = playback;
         }
         catch (Exception e) when (e is HubError or HttpRequestException or InvalidOperationException or TaskCanceledException)
         {
-            Server.Log($"[spotify] the room didn't follow ({Wanted()}): {e.Message}");
+            Server.Log($"[spotify] the room didn't follow ({Settings().Room}): {e.Message}");
         }
         finally { following.Release(); }
     }

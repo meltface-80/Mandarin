@@ -1,13 +1,11 @@
-// Soloist.Sound.cs — Spotify's sound (bug list item 142): the private PulseAudio Soloist plays into (no sound card,
+// Soloist.Sound.cs — Spotify's sound (bug list item 142): the private PulseAudio Soloist plays into (SoloistPulse.cs: no sound card,
 // only a pipe sink), and the pipe read and handed to the room's live stream (SoloistTap). A part of Soloist
 // (Soloist.cs), sharing its state and its lock; as Mandarin DAC Bridge's SoloistSound.cs.
 //
 // The pipe sink waits for its reader, so whoever reads sets the pace: the clock here (SoloistPace.cs), with a lead
 // while a room's or a phone's stream is open, so Soloist plays in time whoever reads. The last
 // moments heard are kept (the preroll), so the room's stream starts from the first notes, not from when it asked.
-using System.Diagnostics;
 using System.Runtime.InteropServices;
-using System.Text;
 
 namespace Mandarin.Server.Connect;
 
@@ -25,51 +23,10 @@ internal sealed partial class Soloist
     /* What the samples have shown so far (SoloistProof.cs). */
     public SoloistProof Proof { get; } = new();
 
-    private Dictionary<string, string> PrivateEnvironment() => new()
-    {
-        // Only the private server: no PipeWire to be found, PulseAudio at our socket.
-        ["XDG_RUNTIME_DIR"] = runDir,
-        ["PIPEWIRE_RUNTIME_DIR"] = runDir,
-        ["PULSE_RUNTIME_PATH"] = Path.GetDirectoryName(socket)!,
-        ["PULSE_STATE_PATH"] = Path.Combine(runDir, "state"),
-        ["PULSE_SERVER"] = "unix:" + socket,
-        ["HOME"] = Path.GetDirectoryName(dataDir)!
-    };
+    private Dictionary<string, string> PrivateEnvironment() => SoloistPulse.Environment(runDir, socket, Path.GetDirectoryName(dataDir)!);
 
-    private void StartPulse(string exe)
-    {
-        var psi = new ProcessStartInfo(exe) { RedirectStandardError = true, RedirectStandardOutput = true, UseShellExecute = false };
-        // No resampling (the sink is at Spotify's 44.1 kHz) and no volume of its own (flat): the samples as Soloist gave them.
-        foreach (var a in new[]
-                 {
-                     "-n", "--daemonize=no", "--exit-idle-time=-1", "--use-pid-file=no", "--disable-shm=yes", "--log-target=stderr",
-                     "--system=no", "--high-priority=no", "--realtime=no",
-                     $"--load=module-native-protocol-unix socket={socket} auth-anonymous=1",
-                     $"--load=module-pipe-sink file={fifo} sink_name=mandarin format=s32le rate={Rate} channels=2"
-                 })
-            psi.ArgumentList.Add(a);
-        foreach (var (k, v) in PrivateEnvironment()) psi.Environment[k] = v;
-        var errors = new StringBuilder();
-        Process p;
-        try { p = Process.Start(psi) ?? throw new InvalidOperationException("PulseAudio didn't start"); }
-        catch (System.ComponentModel.Win32Exception e) { throw new NotReady($"can't run {exe}: {e.Message}"); }
-        p.ErrorDataReceived += (_, e) => { if (e.Data is { } l && l.StartsWith("E:", StringComparison.Ordinal)) lock (errors) errors.AppendLine(l); };
-        p.OutputDataReceived += (_, _) => { };
-        p.BeginErrorReadLine();
-        p.BeginOutputReadLine();
-        lock (gate) pulse = p;
-        for (int i = 0; i < 100 && !File.Exists(socket); i++)
-        {
-            if (p.HasExited) break;
-            Wait(50);
-        }
-        if (!File.Exists(socket))
-        {
-            string e;
-            lock (errors) e = errors.ToString().Trim().Split('\n').LastOrDefault() ?? "";
-            throw new InvalidOperationException("Soloist's sound server didn't start" + (e != "" ? ": " + e : ""));
-        }
-    }
+    private void StartPulse(string exe) =>
+        SoloistPulse.Start(exe, socket, fifo, PrivateEnvironment(), Wait, m => new NotReady(m), p => { lock (gate) pulse = p; });
 
     private void StartReader()
     {
