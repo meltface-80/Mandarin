@@ -118,8 +118,11 @@ class NowPlayingViewTest {
 
     @Test fun `the room's volume, its scale and a step within it, or fixed`() {
         val v = NowPlayingView.of(full("disabled", false, """{"type": "number", "min": 0, "max": 100, "step": 2, "value": 89, "soft_limit": 90}"""), 0)!!
-        assertEquals(VolumeScale(0.0, 90.0, 2.0, 89.0, "number"), v.volume)
+        assertEquals("the slider 0–100, its limit 90 (item 691)", VolumeScale(0.0, 100.0, 2.0, 89.0, "number", 90.0), v.volume)
         assertEquals("held to the soft limit", 90.0, v.volumeStep(1)!!, 0.0)
+        assertEquals("a drag past it stops there", 90.0, v.volume!!.held(97.0), 0.0)
+        assertEquals(40.0, v.volume!!.held(40.0), 0.0)
+        assertNull("100 is no limit", NowPlayingView.of(full("disabled", false, """{"type": "number", "min": 0, "max": 100, "step": 1, "value": 5, "soft_limit": 100}"""), 0)!!.volume!!.limit)
         assertEquals(87.0, v.volumeStep(-1)!!, 0.0)
         assertTrue("a speaker muted: the room shows muted", v.muted)
         assertNull("no speaker with a volume: fixed", NowPlayingView.of(full("disabled", false, "null"), 0)!!.volume)

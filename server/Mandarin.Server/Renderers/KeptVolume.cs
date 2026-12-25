@@ -25,14 +25,15 @@ internal static class KeptVolume
         Register.SetSettings(c, id, Jv.Obj((kind == "local" ? "local_volume" : Key, target)));
     }
 
-    /// <summary>The volume the SlimProto player [id] was last set at: kept, else its queue's; null where neither is.</summary>
+    /// <summary>The volume the SlimProto player [id] was last set at (kept, else its queue's), held at its limit; null where neither is.</summary>
     public static double? Of(string id)
     {
         try
         {
             using var c = Db.Open();
-            if (Register.Get(c, id)?.Settings[Key] is double v && double.IsFinite(v)) return Math.Clamp(v, 0, 100);
-            return QueueSnapshot.Parse(id, Db.Setting(c, QueueStore.Prefix + id))?.VolumeValue?.Value is double q && double.IsFinite(q) ? Math.Clamp(q, 0, 100) : null;
+            // Held at its limit (item 691), whichever it is.
+            if (Register.Get(c, id)?.Settings[Key] is double v && double.IsFinite(v)) return VolumeLimit.Cap(id, Math.Clamp(v, 0, 100));
+            return QueueSnapshot.Parse(id, Db.Setting(c, QueueStore.Prefix + id))?.VolumeValue?.Value is double q && double.IsFinite(q) ? VolumeLimit.Cap(id, Math.Clamp(q, 0, 100)) : null;
         }
         catch (SqliteException) { return null; }
     }

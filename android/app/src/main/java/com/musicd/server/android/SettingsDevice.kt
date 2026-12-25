@@ -240,6 +240,7 @@ internal fun DevicePane(id: String, client: () -> ServerClient?, onBack: () -> U
                 }
             }
         }
+        if (d.canLimitVolume) { SettingsDivider(18, 18); Block { VolumeLimitRows(d, busy) { limit -> patch(DevicePage.limitPatch(limit)) { DevicePage.limitSaid(limit) } } } }
         d.levelling?.let { lv ->
             SettingsDivider(18, 18)
             Block {

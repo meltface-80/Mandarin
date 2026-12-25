@@ -64,7 +64,8 @@ internal sealed partial class Hub
                 if (r.Kind == "phone") { JsObj next; using (var c = Db.Open()) next = Items.LevellingFor(c, id); Phones.LevellingChanged(id, next); }
                 if (r.Kind == "sonos") _ = ReplanSonos(id).ContinueWith(t => Log("[levelling] " + t.Exception?.InnerException?.Message), TaskContinuationOptions.OnlyOnFaulted);
             }
-            if (k is "name" or "enabled" or "shared" or "output" or "dsp" or "levelling") bump = true;
+            // A volume limit (item 691): its soft limit shown; set under where the device is, its next reading turns it down.
+            if (k is "name" or "enabled" or "shared" or "output" or "dsp" or "levelling" or "volume_limit") bump = true;
         }
         if (bump) Bump();
     }

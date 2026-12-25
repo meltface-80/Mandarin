@@ -225,10 +225,14 @@ internal sealed partial class Hub
         lock (Gate) volumes.TryGetValue(m.Uid, out v);
         double target;
         // A nudge before the room's volume was read (item 187): the room's own relative step, from where it is, not from nought.
-        if (how is "relative" or "relative_step" && v.Value == null) target = await d.SetRelativeVolume(value);
+        if (how is "relative" or "relative_step" && v.Value == null)
+        {
+            target = await d.SetRelativeVolume(value);
+            if (VolumeLimit.Breached(m.Uid, target) is double limit) await d.SetVolume(target = limit);   // held at its limit (item 691)
+        }
         else
         {
-            target = how is "relative" or "relative_step" ? Math.Max(0, Math.Min(100, v.Value!.Value + value)) : Math.Max(0, Math.Min(100, value));
+            target = VolumeLimit.Cap(m.Uid, how is "relative" or "relative_step" ? Math.Max(0, Math.Min(100, v.Value!.Value + value)) : Math.Max(0, Math.Min(100, value)));
             await d.SetVolume(target);
         }
         lock (Gate) volumes[m.Uid] = (target, v.Muted, Now());

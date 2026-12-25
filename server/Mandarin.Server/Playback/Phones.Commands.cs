@@ -293,7 +293,7 @@ internal sealed partial class Phones
         var st = zm.StateOf(uid) ?? new ZoneState();
         var cur = st.VolumeValue?.Value ?? 0;
         var relative = how is "relative" or "relative_step";
-        var target = Math.Max(0, Math.Min(100, TJs.Round(relative ? cur + value : value)));
+        var target = VolumeLimit.Cap(uid, Math.Max(0, Math.Min(100, TJs.Round(relative ? cur + value : value))));   // held at its limit (item 691)
         // To one of the phone's own steps, as it will set and report it; a nudge that would round back to where it is moves one whole step.
         var steps = p.VolumeSteps;
         if (steps is > 0 and < 100)
@@ -302,6 +302,7 @@ internal sealed partial class Phones
             var now = TJs.Round(cur * steps.Value / 100);
             if (relative && value != 0 && s == now) s = now + Math.Sign(value);
             s = Math.Max(0, Math.Min(steps.Value, s));
+            if (VolumeLimit.Of(uid) is double limit && s * 100 / steps.Value > limit) s = Math.Floor(limit * steps.Value / 100);   // a step at or under its limit
             target = TJs.Round(s * 100 / steps.Value);
         }
         lock (zm.Gate) Push(p, new JsonObject { ["op"] = "volume", ["value"] = target });
