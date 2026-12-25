@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 697 | Seek in a streamed track on a Mandarin Bridge and on the phone: Spotify read or made from that point (Soloist's seek), Qobuz and Tidal at CD from the service begun there; the phone asks from that point where it can't seek (item 592 brought back) | `697-spotify-seek` | In progress |
 | 696 | A Spotify track ends even where Soloist's sound server falls silent: the pipe waited on a quarter second at a time, two seconds of nothing after the track its end (item 593 brought back) | `696-spotify-pipe-dry` | In progress |
 | 695 | Spotify tracks made once by one Soloist run every ask reads; a track cut short never kept; the track player named "Mandarin (tracks)" (item 591 brought back) | `695-spotify-one-make` | In progress |
 | 694 | Spotify sign-in finished while Spotify has Mandarin wait (its Client ID on a hold): signed in at once; the account's name read and the import made once the wait is over | `694-spotify-signin-hold` | In progress |
