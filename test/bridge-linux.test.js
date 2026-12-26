@@ -97,6 +97,10 @@ test("Mandarin Bridge for Linux: found, its DAC read whole, played to bit-perfec
     assert.deepEqual(d.rates.filter(c => c.on).map(c => c.hz), dac.dac.rates);
     assert.deepEqual(d.dsd.filter(c => c.on).map(c => c.n), [64, 128, 256]);
     assert.equal((await api("audio-devices/" + ID, { enabled: true }, "PATCH")).status, 200);
+    // Its volume fixed, as for a DAC or amplifier with its own (item 711: a Bridge has a software volume, on by default),
+    // so the samples go untouched.
+    assert.equal((await api("audio-devices/" + ID, { output: { volume: "fixed" } }, "PATCH")).status, 200);
+    await until(async () => (await (await fetch(BR + "/dac.json")).json()).dac.fixed === true);
     await until(async () => (await api("zones")).zones.some(z => z.zone_id === ID));
 
     // An album played to it: 24/96, the engine fed it, the DAC said to be fed 96 kHz and the track confirmed.

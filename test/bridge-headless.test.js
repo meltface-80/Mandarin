@@ -1,8 +1,8 @@
 "use strict";
 /*
- * Mandarin Bridge headless (item 706), as the Raspberry Pi image starts it: no web page and no Now Playing page, only
- * what Mandarin reads and sets (/dac.json, its state and settings, /log). Started without --headless, its page is there
- * as ever.
+ * Mandarin Bridge headless (item 706), as the Raspberry Pi image starts it: no Now Playing page, and its own page the
+ * short one (item 711), its volume as Mandarin set it, with nothing on it to set; what Mandarin reads and sets (/dac.json,
+ * its state and settings, /log) answers as ever. Started without --headless, its full page is there as ever.
  */
 const test = require("node:test");
 const assert = require("node:assert");
@@ -33,9 +33,11 @@ async function started(t, extra) {
   return base;
 }
 
-test("headless: no pages, everything Mandarin reads and sets still answers (item 706)", { skip, timeout: 60000 }, async (t) => {
+test("headless: the short page only, everything Mandarin reads and sets still answers (items 706, 711)", { skip, timeout: 60000 }, async (t) => {
   const B = await started(t, ["--headless"]);
-  assert.equal((await fetch(B + "/")).status, 404, "no web page");
+  const page = await (await fetch(B + "/")).text();
+  assert.match(page, /Start-up volume/, "the short page");
+  assert.doesNotMatch(page, /<input|<select|<button/, "nothing on it to set");
   assert.equal((await fetch(B + "/now")).status, 404, "no Now Playing page");
   assert.equal((await fetch(B + "/dac.json")).headers.get("content-type"), "application/json");
   assert.ok("dac_json" in await (await fetch(B + "/api/state")).json(), "its state");
@@ -51,5 +53,6 @@ test("not headless: its page and its Now Playing page as ever", { skip, timeout:
   const page = await fetch(B + "/");
   assert.equal(page.status, 200);
   assert.match(page.headers.get("content-type"), /text\/html/);
+  assert.match(await page.text(), /id="dacs"/, "the full page, its DAC to choose");
   assert.equal((await fetch(B + "/now")).status, 200);
 });

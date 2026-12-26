@@ -1259,6 +1259,7 @@
         "fixvol": { "kind": "action", "label": "Fixed volume", "when": "one whose volume can be fixed" },
         "volume-limit-on": { "kind": "action", "label": "Volume limit", "when": "one whose volume Mandarin sets (item 691)" },
         "volume-limit": { "kind": "action", "label": "Never above", "when": "its volume limit on" },
+        "startup-volume": { "kind": "action", "label": "Start-up volume", "when": "a Squeezelite or a Mandarin Bridge whose volume isn't fixed (item 711)" },
         "lv-mode": { "kind": "action", "label": "Volume levelling", "when": "levelling offered" },
         "lv-target": { "kind": "action", "label": "Target volume level", "when": "levelling on" },
         "lv-unknown": { "kind": "action", "label": "Volume adjustment when loudness is unknown", "when": "levelling on" },

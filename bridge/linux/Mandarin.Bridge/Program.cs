@@ -14,8 +14,8 @@
 //
 // --device plays to a given device in place of the DAC found (the tests' file:…); --address is the address it says it
 // is at (else its first on the home network); --server is the Mandarin to be played by (its SlimProto port, 3483 where none is given), else the one found on the network. Logs go to stderr.
-// --headless (the Raspberry Pi image, item 706): no web page and no Now Playing page, only what Mandarin reads and sets
-// (its JSON, /update, /log, /capture), as Roon Bridge has none.
+// --headless (the Raspberry Pi image, item 706): no Now Playing page, and its own page the short one (item 711:
+// WebShort.cs), nothing on it to set: its volume as Mandarin set it, to check; the rest is what Mandarin reads and sets.
 using System.Globalization;
 using System.Reflection;
 

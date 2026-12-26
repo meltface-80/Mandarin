@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 711 | Mandarin Bridge for Linux and the Pi's has a software volume (on by default, Mandarin's slider the engine's gain), a start-up volume (10%) and a volume limit (40%), each set from Mandarin's Audio Devices page and told to the Bridge; Fixed volume gives full scale untouched; the Bridge's own page (headless too) shows them read only, to check against Mandarin's | `711-bridge-software-volume` | In progress |
 | 709 | A stray Spotify ask no longer takes Spotify's one making from the room playing it: while a room plays Spotify, a Spotify track no playing room has queued (a phone fetching ahead from an old list) is turned away (409) before it is made | `709-spotify-stray-asks-wait` | In progress |
 | 708 | Spotify track's head start away: the phone's queue marks a Spotify track "made" (made as it plays), and away the phone starts it once 6 s are held (10 s after a stall) instead of 1.5 s (3 s); every other track and any at home as before | `708-spotify-away-head-start` | In progress |
 | 707 | Spotify in one room at a time, said plainly: a Spotify track played while another room plays Spotify answered "Spotify is playing in <room>" (409, spotify_elsewhere), the app asking "Play it here instead?" and Yes stopping that room (move_spotify) | `707-one-spotify-player` | In progress |

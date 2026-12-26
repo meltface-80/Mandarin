@@ -1,6 +1,7 @@
 // Player.cs — the Bridge's player: Mandarin's own audio engine (engine/, mandarin-audio), the program the server plays
 // a sound device on its own computer with. It decodes each track with ffmpeg into its buffer and writes it to the DAC
-// through ALSA, at the track's own rate, untouched (no mixer, no resampling, no gain), gapless into the next; DSF
+// through ALSA, at the track's own rate, untouched (no mixer, no resampling; no gain but Mandarin's volume where the
+// Bridge's software volume is on: Volume.cs), gapless into the next; DSF
 // and DFF go as native DSD where the DAC takes it, else as DoP (item 284). It is told what to do on its stdin and
 // says what happened on its stdout, a JSON object a line (Program.cs of the engine lists them); started again should
 // it go.
@@ -59,7 +60,7 @@ internal sealed class Player(string engine, string ffmpeg, Action<string> log)
             var p = proc!;
             new Thread(() => ReadEvents(p)) { IsBackground = true, Name = "engine-out" }.Start();
             new Thread(() => { string? l; while ((l = p.StandardError.ReadLine()) != null) log("[engine] " + l); }) { IsBackground = true, Name = "engine-err" }.Start();
-            Send(new JsonObject { ["cmd"] = "gain", ["value"] = 1 });
+            Send(new JsonObject { ["cmd"] = "gain", ["value"] = gain });
             log($"[player] the engine on {location}" + (nativeDsd.Length > 0 ? $", native DSD {nativeDsd}" : "") + (outChannels > 2 ? $", {outChannels} channels" : ""));
         }
     }
@@ -98,6 +99,17 @@ internal sealed class Player(string engine, string ffmpeg, Action<string> log)
     public void Pause() { State = "PAUSED_PLAYBACK"; Send(new JsonObject { ["cmd"] = "pause" }); }
     public void Resume() { State = "PLAYING"; Send(new JsonObject { ["cmd"] = "resume" }); }
     public void Stop() { State = "STOPPED"; Seconds = 0; Send(new JsonObject { ["cmd"] = "stop" }); }
+
+    private double gain = 0.1;   // until it is told (Volume.cs): never full scale before Mandarin says so
+
+    /* The engine's gain, 0–1 (item 711: Volume.cs), kept for an engine started again. */
+    public void SetGain(double g)
+    {
+        lock (gate) gain = Math.Clamp(g, 0, 1);
+        Send(new JsonObject { ["cmd"] = "gain", ["value"] = gain });
+    }
+
+    public double Gain { get { lock (gate) return gain; } }
 
     /* [cmd] to the engine (a recording's: Capture.cs). */
     public void Tell(JsonObject cmd) => Send(cmd);

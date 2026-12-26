@@ -15,8 +15,12 @@ internal sealed partial class Bridge
         // Only JSON, and only from its own page or no page at all, may change it (item 352: Guard.cs).
         if (Guard.Refused(r) is { } refused) return Http.Response.Text(403, new JsonObject { ["error"] = refused }.ToJsonString(), Json);
         if (p == "/dac.json" && r.Method == "GET") return Http.Response.Text(200, DacJson().ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }), Json);
-        // Headless (the Raspberry Pi image, item 706): neither page, only what Mandarin reads and sets.
-        if (opts.Headless && p is "/" or "/now") return Http.Response.Text(404, "");
+        // Headless (the Raspberry Pi image, item 706): no Now Playing page, and its own page the short one (item 711:
+        // WebShort.cs), its volume as Mandarin set it, to check.
+        if (opts.Headless && p == "/now") return Http.Response.Text(404, "");
+        if (opts.Headless && p == "/" && r.Method is "GET" or "HEAD") return Http.Response.Text(200, WebShort.Page, "text/html; charset=\"utf-8\"");
+        // Its volume, from Mandarin (item 711: Volume.cs).
+        if (p == "/api/volume" && r.Method == "POST") return VolumeSet(r);
         if (p == "/" && r.Method is "GET" or "HEAD") return Http.Response.Text(200, Web.Page, "text/html; charset=\"utf-8\"");
         if (p == "/api/state" && r.Method == "GET") return Http.Response.Text(200, State().ToJsonString(), Json);
         // Its Now Playing screen, full screen on the HDMI output's screen (item 546: NowScreen.cs), and what it reads.
@@ -71,8 +75,23 @@ internal sealed partial class Bridge
             ["track"] = c == null ? null : new JsonObject { ["title"] = c.Title, ["artist"] = c.Artist, ["album"] = c.Album, ["state"] = slim.TransportState() },
             ["joined"] = slim.Joined,
             ["mandarin"] = slim.Server is { } at ? new JsonObject { ["at"] = at.ToString(), ["seconds_ago"] = (int)(DateTime.UtcNow - slim.LastHeard).TotalSeconds } : null,
+            ["volume"] = volume.Json(),
             ["dac_json"] = DacJson(),
         };
+    }
+
+    // Its volume settings, as Mandarin has them (item 711): kept, played at once.
+    private Http.Response VolumeSet(Http.Request r)
+    {
+        JsonObject? o;
+        try { o = JsonNode.Parse(r.Text is { Length: > 0 } t ? t : "{}") as JsonObject; }
+        catch (System.Text.Json.JsonException) { o = null; }
+        if (o == null) return Http.Response.Text(400, "{\"error\":\"not JSON\"}", Json);
+        var software = store.SoftwareVolume;
+        if (volume.Set(o) is { } why) return Http.Response.Text(400, new JsonObject { ["error"] = why }.ToJsonString(), Json);
+        log($"[volume] from Mandarin: software volume {(store.SoftwareVolume ? "on" : "off")}, start-up {store.StartupVolume}, limit {store.VolumeLimit?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "none"}");
+        if (software != store.SoftwareVolume) { lastCaps = "-"; Look(); slim.Rehello(); }   // its fixed (or not) said again
+        return Http.Response.Text(200, volume.Json().ToJsonString(), Json);
     }
 
     private static string Describe((double Rate, string Kind, int Dsd) n) => n.Kind switch
