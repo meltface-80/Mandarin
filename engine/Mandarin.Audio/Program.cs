@@ -67,6 +67,13 @@ internal static class Program
         if (device == null) { Console.Error.WriteLine("--device is required"); return 2; }
 
         ISink sink;
+        // The tests' DAC slow to start (item 716): "stall:N:" before the device.
+        int stalls = 0;
+        if (device.StartsWith("stall:", StringComparison.Ordinal) && device.IndexOf(':', 6) is > 6 and var at)
+        {
+            stalls = int.Parse(device[6..at], CultureInfo.InvariantCulture);
+            device = device[(at + 1)..];
+        }
         if (device.StartsWith("alsa:", StringComparison.Ordinal))
         {
             if (!Alsa.Available()) { Emit(Json.Obj("ev", "error", "message", "this computer has no ALSA (libasound.so.2)")); return 3; }
@@ -74,6 +81,7 @@ internal static class Program
         }
         else if (device.StartsWith("file:", StringComparison.Ordinal)) sink = new FileSink(device[5..]);
         else { Console.Error.WriteLine("unknown device " + device); return 2; }
+        if (stalls > 0) sink = new StallSink(sink, stalls);
         // Six or eight channels in ALSA's order on their way to the device (item 545), under the tap, which records the stream's.
         if (Layout.Max > 2) sink = new OrderSink(sink);
         // What the device is handed, recorded when asked (item 412): the tap in front of it.

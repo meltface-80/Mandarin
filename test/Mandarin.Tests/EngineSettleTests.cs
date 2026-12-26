@@ -14,11 +14,11 @@ namespace Mandarin.Tests;
 /// </summary>
 public sealed class EngineSettleTests
 {
-    private static async Task<JsonArray> Run(object[] steps) =>
+    internal static async Task<JsonArray> Run(object[] steps) =>
         (await Score.Run(new { fn = "engine", steps }, new Dictionary<string, string> { ["MANDARIN_APP_DIR"] = ServerProcess.Root }))["results"]!.AsArray();
 
     // The engine, or the test skipped (CI always has one).
-    private static async Task<string> Need()
+    internal static async Task<string> Need()
     {
         Needs.Server(); Needs.Ffmpeg(); Needs.Engine();
         var f = (await Run([new { find = true }]))[0];
@@ -44,7 +44,7 @@ public sealed class EngineSettleTests
     }
 
     // A tone of [hz] for [seconds] at [rate], in [fmt] ("s16", "s32"), as a FLAC; and its samples as the engine writes them (32-bit words).
-    private static (string File, byte[] Pcm) Tone(string dir, string name, int hz, double seconds, int rate, string fmt)
+    internal static (string File, byte[] Pcm) Tone(string dir, string name, int hz, double seconds, int rate, string fmt)
     {
         var f = Path.Combine(dir, name + ".flac");
         Ffmpeg("-loglevel", "error", "-y", "-f", "lavfi", "-i", $"sine=frequency={hz}:duration={seconds}:sample_rate={rate}", "-ac", "2", "-sample_fmt", fmt, f);

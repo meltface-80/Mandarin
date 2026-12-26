@@ -395,7 +395,7 @@ internal sealed partial class Engine
                     emit(Json.Obj("ev", "xrun", "count", xrunsReported));
                 }
             }
-            catch (DeviceException e) { Fail(gen, e.Message); }
+            catch (DeviceException e) { if (!Stalled(gen, e)) Fail(gen, e.Message); }   // a stall put right goes on (Engine.Stall.cs)
             catch (Exception e) { Fail(gen, "the device stopped: " + e.Message); }
         }
     }
