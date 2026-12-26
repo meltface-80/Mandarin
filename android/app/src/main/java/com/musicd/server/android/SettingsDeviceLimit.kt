@@ -47,3 +47,20 @@ internal fun VolumeLimitRows(d: DevicePage, busy: Boolean, save: (Int?) -> Unit)
     }
     DeviceNote(d.limitNote, Modifier.parity("settings-device.note"))
 }
+
+/*
+ * A Squeezelite's or a Mandarin Bridge's start-up volume on its page (bug list item 711): the volume it is given when it
+ * has just started (powered on, updated), 5 to 100 in fives, its value beside it as it moves, kept once let go.
+ */
+@Composable
+internal fun StartupVolumeRows(d: DevicePage, save: (Int) -> Unit) {
+    var v by remember(d.startupVolume) { mutableIntStateOf(d.startupVolume ?: 10) }
+    SetupRow("Start-up volume", Modifier.parity("settings-device.name"), null) {
+        Text("$v%", Modifier.parity("settings-device.value"), color = paletteColor(Palette.TEXT), fontSize = 13.5.sp, lineHeight = 18.9.sp)
+    }
+    fun at(x: Float, w: Int) { v = DevicePage.startupAt(x / w) }
+    LimitTrack(DevicePage.startupFrac(v), Modifier.parity("settings-device.startup-volume", Contract.label("settings-device.startup-volume")).fillMaxWidth().height(22.dp).padding(top = 6.dp)
+        .pointerInput(Unit) { detectTapGestures { at(it.x, size.width); save(v) } }
+        .pointerInput(Unit) { detectHorizontalDragGestures(onDragEnd = { save(v) }) { change, _ -> at(change.position.x, size.width) } })
+    DeviceNote("What it is set to when it has just started (powered on, updated); after Mandarin restarts it keeps the volume it had.", Modifier.parity("settings-device.note"))
+}

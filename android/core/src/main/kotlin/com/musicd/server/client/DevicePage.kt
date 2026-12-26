@@ -209,6 +209,9 @@ class DevicePage(val j: JSONObject) {
     /** Its volume limit (item 691): any device whose volume Mandarin sets has one; null, none. */
     val canLimitVolume: Boolean get() = j.optBoolean("can_limit_volume")
     val volumeLimit: Int? get() = if (!j.has("volume_limit") || j.isNull("volume_limit")) null else j.optInt("volume_limit")
+    /** Its start-up volume (item 711): a Squeezelite's or a Mandarin Bridge's whose volume isn't fixed; null, it starts where it was. */
+    val canStartupVolume: Boolean get() = j.optBoolean("can_startup_volume")
+    val startupVolume: Int? get() = if (!j.has("startup_volume") || j.isNull("startup_volume")) null else j.optInt("startup_volume")
     val limitNote: String get() = if (volumeLimit == null) "Turn on to keep this device from ever being set louder than a level you choose."
         else "Mandarin never sets it above $volumeLimit%: the slider stops there, and turned up past it with its own remote or app, it is set back."
     val canFixVolume: Boolean get() = j.optBoolean("can_fix_volume")
@@ -285,6 +288,11 @@ class DevicePage(val j: JSONObject) {
         fun limitFrac(limit: Int): Float = ((limit.coerceIn(10, 95) - 10) / 85f)
         /** The change: PATCH {volume_limit}, null for none. */
         fun limitPatch(limit: Int?): JSONObject = JSONObject().put("volume_limit", limit ?: JSONObject.NULL)
+        /** The start-up volume at [frac] of its track: 5 to 100 in fives (item 711); where it sits; its change, PATCH {startup_volume}. */
+        fun startupAt(frac: Float): Int = 5 + Math.round(frac.coerceIn(0f, 1f) * 19) * 5
+        fun startupFrac(v: Int): Float = ((v.coerceIn(5, 100) - 5) / 95f)
+        fun startupPatch(v: Int): JSONObject = JSONObject().put("startup_volume", v)
+        fun startupSaid(v: Int) = "Start-up volume: $v%"
         fun limitSaid(limit: Int?) = if (limit == null) "No volume limit" else "Volume limit: $limit%"
         fun radioSaid(name: String, on: Boolean) = if (on) "Random album radio is on for $name" else "Random album radio is off for $name"
         fun sharedSaid(name: String, on: Boolean) = if (on) "Your other devices can play to $name" else "Only $name plays to itself now"

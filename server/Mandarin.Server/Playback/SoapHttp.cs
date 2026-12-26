@@ -62,6 +62,19 @@ internal static class SoapHttp
         catch (UriFormatException e) { throw UPnPError.Of(501, e.Message); }
     }
 
+    /* A POST of [json] (a Mandarin Bridge's settings: Renderers/BridgeVolume.cs): its status; 0 where it didn't answer. */
+    public static async Task<int> PostJson(string url, string json, int timeoutMs = 3000)
+    {
+        try
+        {
+            using var cts = new CancellationTokenSource(timeoutMs);
+            using var body = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
+            using var res = await Http.PostAsync(url, body, cts.Token);
+            return (int)res.StatusCode;
+        }
+        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or UriFormatException or InvalidOperationException) { return 0; }
+    }
+
     /* A request with a method of its own (SUBSCRIBE, UNSUBSCRIBE: gena.js request()): the status, the headers and the text. */
     public static async Task<(int Status, HttpResponseHeaders Headers, string Text)> Request(string url, string method, IEnumerable<(string, string)> headers, int timeoutMs = 6000)
     {

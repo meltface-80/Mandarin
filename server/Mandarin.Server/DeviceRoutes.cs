@@ -216,7 +216,7 @@ internal static partial class Library
                 DeviceSettings(c, d, Jv.Obj(("dsp", next)));
                 changed.Add("dsp");
             }
-            LevellingInto(c, d, b, changed); LimitInto(c, d, b, changed);   // its Volume levelling, its volume limit (item 691)
+            LevellingInto(c, d, b, changed); LimitInto(c, d, b, changed); StartupInto(c, d, b, changed);   // its Volume levelling, its volume limit (item 691), its start-up volume (item 711)
             var radio = Prop(b, "radio");
             if (radio is not Undef && hub != null)
             {

@@ -6,7 +6,9 @@
 // Mandarin's strm says through the audio engine (Player.cs): 's' a track (to wait for 'u', or to start; given while
 // one plays, the next, gapless), 'q' stop, 'p' pause, 'u' go on, 't' how are you. It says what happens (STAT): STMs a
 // track begun, STMd its last sample decoded (Mandarin then gives the next), STMl buffered, waiting for Play, STMp,
-// STMr, STMu all played, STMn a track it couldn't play, STMt with how far in. Its volume is the DAC's: audg is let be.
+// STMr, STMu all played, STMn a track it couldn't play, STMt with how far in. audg, Mandarin's volume, is its software
+// volume's level (item 711: Volume.cs). A hello after its first since it started says it is reconnecting (as Squeezelite's
+// does), so Mandarin gives it the volume it had then, and its start-up volume only when it has just started.
 // Its hello says it takes Mandarin's continuous PCM (item 322): a strm s of PCM ('p') is a run, one stream of samples
 // alone, track on into track, its format said in the strm and handed to the engine on its address ("#pcm=s24le:96000:2",
 // the engine's RawPcm.cs); Mandarin tells it each track it comes to in the run (mtrk), for its page.
@@ -52,9 +54,13 @@ internal sealed class Slim
     public int Joined { get; private set; }
 
     /* Played by [player]; its hello's [capabilities], its [name] (setd), its id from [udn]; Mandarin at [server] ("ip[:port]"), else found. */
-    public Slim(Player player, Func<string> capabilities, Func<string> name, string udn, string? server, Action<string> log)
+    private readonly Action<double> level;
+    private bool helloed;   // a hello said since it started: the next says it reconnects
+
+    public Slim(Player player, Func<string> capabilities, Func<string> name, string udn, string? server, Action<string> log, Action<double>? level = null)
     {
         (this.player, this.capabilities, this.name, this.log) = (player, capabilities, name, log);
+        this.level = level ?? (_ => { });
         var h = SHA256.HashData(Encoding.UTF8.GetBytes(udn));
         mac = h[..6];
         mac[0] = (byte)((mac[0] & 0xFC) | 0x02);   // locally administered: the same every time
@@ -149,6 +155,8 @@ internal sealed class Slim
         var b = new byte[36 + caps.Length];
         b[0] = 12;   // a Squeezelite's device id
         mac.CopyTo(b, 2);
+        if (helloed) b[24] = 0x40;   // reconnecting (SlimProto's 0x4000 of its wlan word): not just started
+        helloed = true;
         caps.CopyTo(b, 36);
         Send("HELO", b);
     }
@@ -177,7 +185,9 @@ internal sealed class Slim
             case "strm": Strm(b); break;
             case "setd" when b.Length == 1 && b[0] == 0: Send("SETD", [0, .. Encoding.UTF8.GetBytes(name() + "\0")]); break;
             case "mtrk": Told(Encoding.ASCII.GetString(b)); break;
-            case "audg" or "aude" or "serv" or "setd": break;   // its volume is the DAC's
+            case "audg" when b.Length >= 18: level(BinaryPrimitives.ReadUInt32BigEndian(b.AsSpan(10)) / 65536.0); break;   // the new gain, 16.16
+            case "audg" when b.Length >= 4: level(BinaryPrimitives.ReadUInt32BigEndian(b) / 65536.0); break;
+            case "audg" or "aude" or "serv" or "setd": break;
             default: log("[slimproto] unhandled " + op); break;
         }
     }

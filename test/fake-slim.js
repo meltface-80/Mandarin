@@ -70,6 +70,7 @@ class FakeSlim {
     const b = Buffer.alloc(36);
     b[0] = 12;   // squeezeplay
     Buffer.from(this.mac.split(":").map(x => parseInt(x, 16))).copy(b, 2);
+    if (this.reconnect) b[24] = 0x40;   // reconnecting, as Squeezelite says after its first hello (item 711)
     this.send("HELO", Buffer.concat([b, Buffer.from(this.caps)]));
   }
 

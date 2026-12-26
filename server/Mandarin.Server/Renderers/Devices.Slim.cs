@@ -21,7 +21,7 @@ internal sealed partial class Devices
     {
         var port = SlimServer.PortFromEnvironment;
         if (port == 0) return;
-        Slim = SlimServer.Start(port, "Mandarin", hub.Config.Port, hub.Log, SlimSeen, KeptVolume.Of);
+        Slim = SlimServer.Start(port, "Mandarin", hub.Config.Port, hub.Log, SlimSeen, KeptVolume.Of, BridgeVolume.AtStart, BridgeVolume.Fixed);
     }
 
     private void SlimSeen(SlimPlayer p) => _ = SlimSeenAsync(p);
@@ -36,6 +36,7 @@ internal sealed partial class Devices
             // A Mandarin Bridge: its DAC, as its app says it (MandarinBridge.cs), where it answers. Asked first, unlocked.
             var bridge = p.Connected ? SlimDevices.BridgeBase(p) : null;
             var dac = bridge != null ? await MandarinBridge.Probe(bridge) : null;
+            DeviceRecord? tell;
             lock (slimWrites)
             {
                 // What it is now (its name may have come while its DAC was asked), written once, after the write before.
@@ -50,7 +51,17 @@ internal sealed partial class Devices
                 Register.Seen(c, info);
                 if (fresh && SlimDevices.UpnpIdOf(p) is { } was && Register.Get(c, was) is { } before) CarriedOver(c, p.Id, before);
                 if (bridge != null && dac != null) Earlier(c, p.Id, bridge);
+                // A Bridge with a software volume (item 711): its start-up volume and limit given once, and it set to it.
+                if (dac != null && BridgeVolume.Defaults(c, p.Id, dac))
+                {
+                    p.SetVolume(BridgeVolume.StartupDefault);
+                    KeptVolume.Keep(p.Id, SlimDevices.Kind, BridgeVolume.StartupDefault);
+                    hub.Log($"[volume] {p.Name}: a Mandarin Bridge with a software volume, given a start-up volume of {BridgeVolume.StartupDefault} and a volume limit of {BridgeVolume.LimitDefault}");
+                }
+                tell = bridge != null && dac != null && Register.Get(c, p.Id) is { } r && BridgeVolume.Differs(r, dac) ? r : null;
             }
+            // Told its volume settings where what it says of them isn't what Mandarin has (item 711).
+            if (tell != null && !await BridgeVolume.Tell(bridge!, tell)) hub.Log($"[volume] {p.Name}: its volume settings couldn't be told to it");
             hub.Bump();
         }
         catch (Exception e) when (e is SqliteException or IOException) { hub.Log($"[slimproto] {p.Name}: {e.Message}"); }
