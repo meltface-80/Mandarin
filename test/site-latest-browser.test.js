@@ -26,6 +26,7 @@ const RELEASES = [
   { tag_name: "v9.8.7" },
   { tag_name: "mandarin-os-v7.6.5" },
   { tag_name: "mandarin-bridge-v5.4.3" },
+  { tag_name: "mandarin-bridge-pi-v5.4.2" },
   { tag_name: "v1.3.15" },
   { tag_name: "mandarin-os-v0.1.21" },
   { tag_name: "os-ffmpeg", prerelease: true }
@@ -85,11 +86,12 @@ test("the site's versions are the newest releases'", { skip, timeout: 120000 }, 
     assert.deepEqual(home.badges, ["v9.8.7", "Mandarin Bridge v5.4.3", "Mandarin OS 7.6.5"], "home: the badges");
 
     const dl = await read(await b.page(site.base + "/downloads.html", { init: stub(false) }));
-    for (const s of ["Mandarin OS 7.6.5 · a 64-bit", "v9.8.7 · Android 8.0", "v5.4.3 · Android 8.0", "v5.4.3 · Raspberry Pi", "v5.4.3 · 64-bit Debian",
+    for (const s of ["Mandarin OS 7.6.5 · a 64-bit", "v9.8.7 · Android 8.0", "v5.4.3 · Android 8.0", "v5.4.2 · Raspberry Pi", "v5.4.3 · 64-bit Debian",
       "mandarin-os-7.6.5-x64.img.xz"]) assert.ok(dl.text.includes(s), "downloads: " + s);
     assert.match(dl.links, /releases\/tag\/mandarin-os-v7\.6\.5/, "downloads: the OS release");
     assert.match(dl.links, /releases\/download\/mandarin-os-v7\.6\.5\/mandarin-os-7\.6\.5-x64\.img\.xz/, "downloads: the OS file");
     assert.match(dl.links, /mandarin-bridge-v5\.4\.3/, "downloads: the Bridge release");
+    assert.match(dl.links, /releases\/download\/mandarin-bridge-pi-v5\.4\.2\/mandarin-bridge-pi-arm64\.img\.xz/, "downloads: the Pi's card image, from its own release (v1.4.0)");
     assert.match(dl.text, /mandarin-bridge-v5\.4\.3/, "downloads: the Bridge's one command");
     assert.doesNotMatch(dl.text + dl.links, new RegExp(`${OS}|${BRIDGE}|v${SERVER} ·`), "downloads: nothing older left (its pager names What's new's version)");
 

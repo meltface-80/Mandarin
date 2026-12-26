@@ -7,10 +7,11 @@
  *   server   vX.Y.Z                   Mandarin (the server, and the Android app, which has its version)
  *   os       mandarin-os-vX.Y.Z       Mandarin OS
  *   bridge   mandarin-bridge-vX.Y.Z   Mandarin Bridge
+ *   pi       mandarin-bridge-pi-vX.Y.Z  Mandarin Bridge OS, the Raspberry Pi's card image (v1.4.0: a release of its own)
  * Then, on the page as written and again each time i18n.js puts it in another language (it sets <html data-lang>):
  *   - every Mandarin OS file and release named in a text or a link (mandarin-os-vX.Y.Z, mandarin-os-X.Y.Z-x64…) and
- *     every Bridge release (mandarin-bridge-vX.Y.Z) is made the newest's;
- *   - an element marked data-latest="os" (or "server", "bridge") has each X.Y.Z in it (vX.Y.Z too) made that one's newest.
+ *     every Bridge release (mandarin-bridge-vX.Y.Z, mandarin-bridge-pi-vX.Y.Z) is made the newest's;
+ *   - an element marked data-latest="os" (or "server", "bridge", "pi") has each X.Y.Z in it (vX.Y.Z too) made that one's newest.
  * A version older than the one there is never put in (the page written later than the list was kept, say), and with
  * no answer from GitHub (offline, its hourly limit) the page keeps the versions it was written with.
  */
@@ -21,7 +22,8 @@
   var HOUR = 3600 * 1000;
   var V = "(\\d+\\.\\d+\\.\\d+)";
   /** Each kind's tag. */
-  var TAGS = { server: new RegExp("^v" + V + "$"), os: new RegExp("^mandarin-os-v" + V + "$"), bridge: new RegExp("^mandarin-bridge-v" + V + "$") };
+  var TAGS = { server: new RegExp("^v" + V + "$"), os: new RegExp("^mandarin-os-v" + V + "$"), bridge: new RegExp("^mandarin-bridge-v" + V + "$"),
+    pi: new RegExp("^mandarin-bridge-pi-v" + V + "$") };
 
   /** @param {string} a @param {string} b @returns {number} a's order against b's, as numbers */
   function cmp(a, b) {
@@ -73,6 +75,7 @@
   function named(s, v) {
     s = swap(s, new RegExp("mandarin-os-v" + V, "g"), v.os, function (n) { return "mandarin-os-v" + n; });
     s = swap(s, new RegExp("mandarin-os-" + V + "-x64", "g"), v.os, function (n) { return "mandarin-os-" + n + "-x64"; });
+    s = swap(s, new RegExp("mandarin-bridge-pi-v" + V, "g"), v.pi, function (n) { return "mandarin-bridge-pi-v" + n; });
     return swap(s, new RegExp("mandarin-bridge-v" + V, "g"), v.bridge, function (n) { return "mandarin-bridge-v" + n; });
   }
 

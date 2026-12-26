@@ -15,10 +15,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
-# (id, emoji, title, new in v1.3.18, what it is, how to set it up and use it)
+# (id, emoji, title, new in v1.4.0, what it is, how to set it up and use it)
 FEATURES = [
     # ---- Home and finding music
-    ("home", "🏠", "Home", True,
+    ("home", "🏠", "Home", False,
      "A grid of tiles under a greeting, each showing its first four albums: Library, Artists, Genres, Recently "
      "played, Favourites, Listen later, Smart Picks, Bookmarks, Qobuz, Tidal and more.",
      "Tap **Home** in the bar at the foot. Tap a tile for all of it: Recently played opens your listening history, "
@@ -29,7 +29,7 @@ FEATURES = [
      "section of Qobuz or Tidal (New Releases, Best Sellers…), hold its pill in that service's browser and tap "
      "**Add to Home**. Sections are kept on the server, for every device and in backups."),
     ("touch", "👆", "Phones and tablets", False,
-     "The Android app on a phone or a tablet: a bar at the foot of every screen (Settings, Home, Search), the mini "
+     "The Android app on a phone or a tablet: a bar at the foot of every screen (Home, Search, Settings), the mini "
      "player docked on it.",
      "Nothing to set up. Tap Home again to go back to the top; Search opens its field across the screen. The mini "
      "player is docked on the bar, edge to edge, its progress along its top. A tablet (a screen whose short side is "
@@ -87,7 +87,7 @@ FEATURES = [
      "Tap **Search** in the bar at the foot and type. Signed in "
      "to Qobuz or Tidal (Settings → Services), the service's artists and albums follow the library's, "
      "from the Library's filter too; tap a cover for the album's page, an artist for their page."),
-    ("genre-families", "🏷️", "Genres", True,
+    ("genre-families", "🏷️", "Genres", False,
      "Every genre in your library gathered into fifteen families (Rock, Metal, Alt. & Indie, Jazz, Classical and "
      "more), each a tile with its icon and album count.",
      "Tap the **Genres** tile on Home. Only families with albums show, all on one screen; a tile opens random "
@@ -115,7 +115,7 @@ FEATURES = [
      "three columns: the cover, its credits and more "
      "by the artist on the left; About this album and about its artist in the middle, with **Read more**; "
      "the tracks on the right."),
-    ("boxsets", "📦", "Box sets", True,
+    ("boxsets", "📦", "Box sets", False,
      "An album of two discs or more opens as a box set: a Discs tab lists each disc, and each disc has its own "
      "page, tracks, scans and review.",
      "Nothing to set up: disc folders (CD1, Disc 2, Side A) make a box. **Discs** shows each disc's cover, name, "
@@ -123,7 +123,7 @@ FEATURES = [
      "for its page (*From the box · disc 1 of 13*): Play, Shuffle and Queue act on that disc, and Back returns to "
      "the box. A disc's name is its DISCSUBTITLE tag, else what its folder says beside the disc. A classical box "
      "is set out by work and movement, as every classical album is."),
-    ("extra", "🗂️", "Extra", True,
+    ("extra", "🗂️", "Extra", False,
      "Every picture and PDF in an album's folders (scans, artwork, booklets), on an Extra tab, opened full screen "
      "to swipe through and zoom.",
      "Nothing to set up: any picture or PDF in the album's folder or the folders inside it shows, whatever its "
@@ -299,6 +299,11 @@ FEATURES = [
      "Open **Settings → Audio Devices** and tap a device. The name you give it is what the speaker "
      "list and Now playing show. **Output** is on a renderer's page. **Hide / unhide** takes devices "
      "you don't use off the list; tap it again and tick one under Hidden to bring it back."),
+    ("volume-limit", "🔉", "Volume limit", True,
+     "A highest volume for each audio device: Mandarin never sets it louder, whoever asks.",
+     "**Settings → Audio Devices →** the device **→ Volume limit**. The slider still reads 0 to 100 and stops at a "
+     "mark at the limit; the steps, the phone's keys and a restart's kept volume stop there too. Turned up past it "
+     "with its own remote or app, a UPnP renderer, a Sonos room or the phone is set back to it."),
     ("dsd", "💎", "DSD", False,
      "A device that takes DSD is sent the DSF or DFF itself, natively or as DoP; PCM can be made DSD64–256 "
      "with a choice of three modulators.",
@@ -360,7 +365,19 @@ FEATURES = [
      "Tap **Recently played** on Home; its tile shows the four albums played last. Search it, sort it by when, artist or title, "
      "tap an entry to play it again (the album, or the track alone), and **✕** takes one off. How much of a "
      "track counts as heard is set there, 50% to 100% (90% at first)."),
-    ("sharecard", "🖼️", "Share card", True,
+    ("stats", "📊", "Stats", True,
+     "Minutes listened, albums played and played end to end, genres, and your ten most played albums, for this "
+     "year or all time.",
+     "Tap the **Stats** tile at the foot of Home (it shows the last four albums played) and choose **This year** or "
+     "**All time**. Read from your listening history: an album counts as a play when heard end to end in one "
+     "sitting, Qobuz, Tidal and Spotify albums in the library too."),
+    ("year-report", "🎁", "Your year in music", True,
+     "Your year as seven animated cards: minutes, your most played album, your top 10, genres, your months, and a "
+     "summary to share.",
+     "Made by itself on 24 December (the Stats tile then opens it), or at any time with **Report** on the Stats "
+     "page; it covers the year so far. Tap to go from card to card; the last one is **Share card** or **Save**. "
+     "Its look follows the season. Every report is kept and listed on Stats."),
+    ("sharecard", "🖼️", "Share card", False,
      "The album as a picture: its cover, title and artist, its review and whose words they are, "
      "Pitchfork's score, its genres, and the duck in its corner.",
      "Tap the share button on an album's page or Now playing. In **Settings → UI Settings**, **Genres on the "
@@ -369,7 +386,7 @@ FEATURES = [
      "mark at the top right, and Pitchfork's score at the top left. **Copy image** puts the card on the "
      "clipboard, to paste into a forum or a message, and **Download** saves it to Pictures/Mandarin."),
     # ---- The Android app
-    ("android", "📱", "The Android app", True,
+    ("android", "📱", "The Android app", False,
      "How Mandarin is used: drawn natively on a phone or tablet, it finds the server by itself, home or away; "
      "lock-screen controls, volume keys, a widget, Android Auto.",
      "Download it from [Downloads](#downloads) and install it (Android 8.0 or newer), then open it on your home "
@@ -387,17 +404,19 @@ FEATURES = [
      "**USB direct** there. Pull it out while playing and the phone pauses, as when headphones come out. "
      "Opus's +3 dB is given back by the DAC's volume, not on the samples, so no peak is clipped."),
     ("bridge", "🌉", "Mandarin Bridge", False,
-     "A USB DAC on an Android device, a Linux computer or a Raspberry Pi, or a receiver or TV on HDMI, as a "
-     "room, with Now Playing on the TV.",
-     "Install it from [Downloads](#downloads): the Android app, the Linux install line, or the Raspberry Pi "
-     "image to flash. It finds Mandarin by itself; plug the DAC in, then switch the Bridge on in "
+     "A USB DAC on an Android device, a Linux computer or a Raspberry Pi 4 or 5, or a receiver or TV on HDMI, as a "
+     "room.",
+     "Install it from [Downloads](#downloads): the Android app, the Linux install line, or Mandarin Bridge OS, the "
+     "Raspberry Pi's card image to flash. It finds Mandarin by itself; plug the DAC in, then switch the Bridge on in "
      "**Settings → Audio Devices**. On Android it opens on **Now Playing** (the cover, the track, the format the DAC "
      "is fed and the DAC), its settings behind the cog. With no USB DAC plugged in, a music player (a FiiO R7, say) "
      "is played through its own DAC at each track's own rate; **DSD as DoP** is a switch to try in its Settings (leave "
-     "it off on a FiiO R7). On Linux, a Raspberry Pi 4 or 5 or Android (an Android TV box, a player with HDMI), a receiver or TV on HDMI is listed by its own name "
+     "it off on a FiiO R7). On Linux or Android (an Android TV box, a player with HDMI), a receiver or TV on HDMI is listed by its own name "
      "with the channels it plays: choose it under **Play to** on the Bridge's page (and **Channels** where a TV says "
-     "stereo with a soundbar behind it). The Pi shows **Now Playing** on that screen by itself. The Raspberry Pi works on an Ethernet cable. "
-     "Details under [Mandarin Bridge](#mandarin-bridge)."),
+     "stereo with a soundbar behind it). Mandarin Bridge OS has no screen output and no login: plug in the DAC and an "
+     "Ethernet cable and power it on. On Linux and the Pi, Mandarin's volume slider sets the Bridge's level (a software "
+     "volume, on by default), with a **Start-up volume** (10%) and a **Volume limit** (40%) on its page; **Fixed volume** "
+     "sends the samples untouched. Details under [Mandarin Bridge](#mandarin-bridge)."),
     ("output", "📈", "Upsampling and output", False,
      "For each streamer or DAC: Bit-perfect or upsampled recipes, filters in either phase, shaped dither, PCM "
      "made DSD, Headroom against clipping, and a safety net when the server falls behind.",
@@ -450,11 +469,20 @@ FEATURES = [
      "The Android app then finds Mandarin by itself, and the system page is at `http://<box address>/`: storage and USB drives, "
      "the network, Mandarin Bridge, the logs, restart and shut down. It updates itself in place, and goes back by "
      "itself to the version that worked if a new one doesn't start. It answers your home network only; away from home, Mandarin is reached through its built-in Tailscale."),
+    ("cd-ripping", "💿", "CD ripping", True,
+     "On Mandarin OS, a CD put in a USB or built-in drive is ripped to FLAC, checked with AccurateRip, tagged "
+     "from MusicBrainz, filed and ejected.",
+     "Plug a CD drive into the Mandarin OS box and put a CD in: nothing is asked. Each track is read by cdparanoia's "
+     "secure read, corrected for the drive's offset, checked against AccurateRip and saved as FLAC, then the album "
+     "is tagged in full, its cover kept, and filed as `Artist/Album (Year)` with a `rip.log`. Where rips go is "
+     "**Settings → Music folders → CD rips go to** (the storage drive's `CD Rips` by default). A disc MusicBrainz "
+     "doesn't know, or one with several releases, waits under **Held CDs** there to be chosen, searched for, or "
+     "filed by its own CD-Text."),
     ("ui", "🎨", "UI Settings", False,
      "Text sizes (up to +50%), grid layout (Auto, 3 or 2 columns, or List) and tile size, saved on each "
      "device.",
      "Open **Settings → UI Settings** and pick from each list; it applies at once."),
-    ("settings", "⚙️", "Settings", True,
+    ("settings", "⚙️", "Settings", False,
      "Everything on one screen of tiles, three to a row: Account, Music Folders, Services, Audio Devices, Home "
      "Screen and the rest, with Offline mode and Rescan library above.",
      "Tap **Settings** in the bar at the foot. The red power button at the top right restarts or shuts down "
@@ -509,6 +537,15 @@ FEATURES = [
      "(a **✓** once added) and so to the library, as does **⋯ → Add to Tidal favourites** on its page. "
      "Your favourites are kept, as Qobuz's are, so the browser's lists open without waiting on Tidal. "
      "Details under [Tidal](#tidal)."),
+    ("spotify", "🟢", "Spotify (work in progress)", True,
+     "Work in progress, 99.5% working: your saved Spotify albums in the library, played bit for bit in any room "
+     "and on the phone. Spotify Premium.",
+     "**Settings → Services → Spotify → Sign in on Spotify**, and approve Mandarin on Spotify's page: your saved "
+     "albums join the library. Under **Spotify Connect**, paste your **Soloist API key**, let Soloist download, "
+     "choose a room, then choose Mandarin once in the Spotify app's devices. Spotify albums then play and queue "
+     "track by track like any other, in Lossless where your account has it, and the signal path shows a ✓ once a "
+     "track's samples are proved bit for bit. Spotify plays in one room at a time: started in a second, the app "
+     "asks to move it. Spotify can be a Home tile (**Settings → Home Screen**). Details under [Spotify](#spotify)."),
     ("default-service", "🎯", "Default service", False,
      "Qobuz or Tidal as your default service: an artist's page lists its albums of theirs you don't have, and "
      "its copy of an album is the main version.",
@@ -556,7 +593,7 @@ def md_inline_to_html(s):
 PAGES = {"downloads": "downloads.html", "logs": "logs.html", "mandarin-os": "mandarin-os.html",
          "away-from-home-tailscale": "away.html", "mandarin-bridge": "bridges.html",
          "upsampling-and-output": "upsampling.html", "signal-path": "signal-path.html", "your-account": "account.html",
-         "qobuz": "services.html#qobuz", "tidal": "services.html#tidal",
+         "qobuz": "services.html#qobuz", "tidal": "services.html#tidal", "spotify": "services.html#spotify",
          "default-service": "services.html#default-service",
          "sound-devices-on-the-server": "how-it-works.html#sound-devices"}
 

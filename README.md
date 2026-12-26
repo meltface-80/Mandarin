@@ -13,29 +13,13 @@
 
 <a href="https://buymeacoffee.com/musicd_projects"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="48"></a>
 
-**Your own music files, played to Sonos rooms, to UPnP/DLNA renderers (a WiiM, a Chord Poly,
-a streamer, an AV receiver), to a USB DAC or over HDMI through Mandarin Bridge and to the Mandarin Android app.**
+**A music server for your home and its Android app.** Mandarin scans your music folders, names your albums and plays
+them to Sonos rooms, UPnP/DLNA streamers (a WiiM, a Chord Poly, an AV receiver), a USB DAC or HDMI through Mandarin
+Bridge, and your phone. Qobuz, Tidal and Spotify (work in progress) albums sit beside your own if you have an
+account; none is needed. Your files are never changed. It installs from a USB stick with Mandarin OS.
 
-Mandarin is a music server and its app. The server, on a computer of its own at home, scans your music folders,
-names your albums and plays them to the players in your house; you control it from **Mandarin Remote**, the Android
-app for phones and tablets, which finds the server on your home network by itself. Qobuz and Tidal albums sit beside
-your own if you have them, but no subscription or streaming account is needed. Album names are looked up online
-(MusicBrainz, AcoustID, Wikipedia, Deezer and others); your music files stay on your computer and are never changed.
-
-In the app, Home is a grid of tiles (your library, artists, genres, recently played, Qobuz and Tidal favourites,
-Smart Picks and more), with Album of the day and the Audio Time Machine on top. Box sets open disc by disc, classical
-albums by work and movement, and an album's Extra shows the pictures and PDF booklets in its folders. Albums can be
-downloaded to the phone, played on the phone itself or to a USB DAC, and shared as a card with their review and genres.
-
-Mandarin installs with **[Mandarin OS](#install)**, a system made for it alone: download the image, write it to a USB
-stick, start the computer from it and answer the installer's questions. **Mandarin Bridge** turns an Android device,
-a Linux computer or a Raspberry Pi with a USB DAC, or on HDMI to a receiver or TV (5.1 and 7.1 too), into a room
-Mandarin plays to.
-
-## 📖 [Everything else is on the site: meltface-80.github.io/Mandarin](https://meltface-80.github.io/Mandarin/)
-
-Every feature and how to use it, the guides to install, set up and troubleshoot, and the downloads, in nine
-languages: **[meltface-80.github.io/Mandarin](https://meltface-80.github.io/Mandarin/)**.
+Every feature, the guides and the downloads, in nine languages:
+**[meltface-80.github.io/Mandarin](https://meltface-80.github.io/Mandarin/)**.
 
 **New in v1.4.0**:
 * **Spotify** (work in progress, 99.5% working): your saved albums in the library, played bit for bit in any room
@@ -44,55 +28,73 @@ languages: **[meltface-80.github.io/Mandarin](https://meltface-80.github.io/Mand
 * **Stats** and **Your year in music**.
 * **A volume limit** for every audio device.
 * **Mandarin Bridge OS** for Raspberry Pi 4 and 5, with a software volume.
-* **Mandarin OS 0.1.28** and **Mandarin Bridge 0.3.31**.
 
-[What's new](https://meltface-80.github.io/Mandarin/whats-new.html) on the site, and every change in the [changelog](CHANGELOG.md).
+[What's new](https://meltface-80.github.io/Mandarin/whats-new.html) on the site; every change in the [changelog](CHANGELOG.md).
+
+<details>
+<summary><b>What it does</b></summary>
+
+* **Your library:** albums named from MusicBrainz and others, box sets disc by disc, classical by work and movement,
+  every picture and PDF booklet in an album's folder.
+* **Home:** tiles for your library, artists, genres, recently played, favourites, Smart Picks, Qobuz, Tidal and
+  Spotify, with Album of the day and the Audio Time Machine.
+* **Rooms:** Sonos, UPnP/DLNA renderers, Squeezelite players, Mandarin Bridge, and the phone itself or a USB DAC on it.
+* **Sound:** each file sent as it is, or upsampled and converted where you ask; a signal path that says what reaches
+  the DAC, with a ✓ when it is bit for bit.
+* **Away from home:** the app over Tailscale, with nothing opened on your router; albums downloaded to the phone.
+* **Stats, Your year in music, share cards** with an album's review and genres.
+
+[Features](https://meltface-80.github.io/Mandarin/features.html) has each one and how to use it.
+</details>
 
 ## Downloads
 
-The newest of each, straight to your device: the versions are the releases' own, and the Mandarin OS and Bridge
-files are on the site's [Downloads](https://meltface-80.github.io/Mandarin/downloads.html), always the newest's.
+| What | Download |
+| --- | --- |
+| **Mandarin OS**, the system Mandarin installs with (a 64-bit Intel or AMD PC with UEFI) | [Downloads](https://meltface-80.github.io/Mandarin/downloads.html#os) |
+| **Mandarin Remote**, the Android app (Android 8.0 or newer) | [mandarin-android.apk](https://github.com/meltface-80/Mandarin/raw/main/dist/mandarin-android.apk) |
+| **Mandarin Bridge** for Android, Linux, and Raspberry Pi 4 and 5 (Mandarin Bridge OS) | [Downloads](https://meltface-80.github.io/Mandarin/downloads.html#bridge) |
 
-| What | Version | Download |
-| --- | --- | --- |
-| **Mandarin OS**, the system Mandarin installs with (a 64-bit Intel or AMD PC with UEFI) | ![The newest Mandarin OS](https://img.shields.io/github/v/release/meltface-80/Mandarin?display_name=release&label=latest&filter=Mandarin%20OS%20*) | [Download](https://meltface-80.github.io/Mandarin/downloads.html#os): the `.img.xz` for balenaEtcher or dd, the plain `.img` for a phone; see [Install](#install) below |
-| **Mandarin Remote**, the Android app (Android 8.0 or newer) | ![The newest Mandarin](https://img.shields.io/github/v/release/meltface-80/Mandarin?display_name=release&label=latest&filter=Mandarin%20Server%20*) | [mandarin-android.apk](https://github.com/meltface-80/Mandarin/raw/main/dist/mandarin-android.apk) |
-| **Mandarin Bridge** for Android (a FiiO R7, say) | ![The newest Mandarin Bridge](https://img.shields.io/github/v/release/meltface-80/Mandarin?display_name=release&label=latest&filter=Mandarin%20Bridge%20*) | [Download](https://meltface-80.github.io/Mandarin/downloads.html#bridge) (`mandarin-bridge.apk`) |
-| **Mandarin Bridge** for Raspberry Pi (4, 5) | ![The newest Mandarin Bridge](https://img.shields.io/github/v/release/meltface-80/Mandarin?display_name=release&label=latest&filter=Mandarin%20Bridge%20*) | [Download](https://meltface-80.github.io/Mandarin/downloads.html#bridge) (`mandarin-bridge-pi-arm64.img.xz`) |
-| **Mandarin Bridge** for Linux (64-bit Debian, Ubuntu, Raspberry Pi OS) | ![The newest Mandarin Bridge](https://img.shields.io/github/v/release/meltface-80/Mandarin?display_name=release&label=latest&filter=Mandarin%20Bridge%20*) | [Download](https://meltface-80.github.io/Mandarin/downloads.html#bridge): one command installs it, or the x64 and arm64 files by hand |
-| The server program on its own, what Mandarin on Mandarin OS fetches in Settings → Updates (no need to download it) | ![The newest Mandarin](https://img.shields.io/github/v/release/meltface-80/Mandarin?display_name=release&label=latest&filter=Mandarin%20Server%20*) | [linux-x64](https://github.com/meltface-80/Mandarin/releases/latest/download/mandarin-server-linux-x64.gz) · [linux-arm64](https://github.com/meltface-80/Mandarin/releases/latest/download/mandarin-server-linux-arm64.gz) · [sums](https://github.com/meltface-80/Mandarin/releases/latest/download/mandarin-server.sha256) |
-| **How Mandarin finds and names your music**, a guide in plain words | | [PDF](docs/Mandarin-music-scanning-guide.pdf) |
+<details>
+<summary>Also</summary>
+
+* The server program on its own, which Mandarin OS fetches by itself in Settings → Updates:
+  [linux-x64](https://github.com/meltface-80/Mandarin/releases/latest/download/mandarin-server-linux-x64.gz) ·
+  [linux-arm64](https://github.com/meltface-80/Mandarin/releases/latest/download/mandarin-server-linux-arm64.gz) ·
+  [sums](https://github.com/meltface-80/Mandarin/releases/latest/download/mandarin-server.sha256)
+* [How Mandarin finds and names your music](docs/Mandarin-music-scanning-guide.pdf), a guide in plain words (PDF)
+</details>
 
 ## Install
 
-Mandarin installs with Mandarin OS, on an always-on computer of its own on the same network as your speakers: a
-64-bit Intel or AMD PC with UEFI and wired network, such as a mini PC.
+Mandarin runs on an always-on computer of its own, wired to the same network as your speakers: a 64-bit Intel or AMD
+PC with UEFI, such as a mini PC.
 
 ### Mandarin OS
 
-A lightweight system made only to run Mandarin, with its own web page, the system page, to look after everything
-([Mandarin OS, step by step](https://meltface-80.github.io/Mandarin/mandarin-os.html)):
+1. **Download** `mandarin-os-<version>-x64.img.xz` from [Downloads](#downloads).
+2. **Write it to a USB stick** of 4 GB or more with balenaEtcher.
+3. **Start the computer from the stick** (Secure Boot off) and answer the installer's questions.
+4. **Install Mandarin Remote** on your Android phone and open it on the same Wi-Fi: it finds Mandarin. Create your
+   account, then copy your music to `smb://<box address>/data` or plug in a USB drive.
 
-1. **Download the image:** `mandarin-os-<version>-x64.img.xz` (or the plain `.img` for a phone), from [Downloads](#downloads).
-2. **Write it to a USB stick** of 4 GB or more ([how](https://meltface-80.github.io/Mandarin/mandarin-os.html#usb)):
-   * **balenaEtcher**: flash `mandarin-os-<version>-x64.img.xz` as it is ([how](https://meltface-80.github.io/Mandarin/mandarin-os.html#etcher)).
-   * **A Linux terminal:** `xz -dc mandarin-os-<version>-x64.img.xz | sudo dd of=/dev/sdX bs=4M conv=fsync status=progress`, with `sdX` the stick ([how](https://meltface-80.github.io/Mandarin/mandarin-os.html#dd)).
-   * **An Android phone, with EtchDroid:** write the plain `mandarin-os-<version>-x64.img` ([how](https://meltface-80.github.io/Mandarin/mandarin-os.html#android)).
-3. **Start the computer from the stick**, with Secure Boot off, and **answer the installer's questions**: its disk,
-   the shared folder's user and password, the network, and whether to install Mandarin Bridge for a DAC, or a receiver or TV on HDMI, plugged into
-   it ([Install it](https://meltface-80.github.io/Mandarin/mandarin-os.html#install)).
-4. **Install Mandarin Remote** on your Android phone or tablet, from [Downloads](#downloads), and open it on the
-   same Wi-Fi: it finds Mandarin by itself. Create your account, then copy your music into the shared folder,
-   `smb://<box address>/data`, or plug in a USB drive
-   ([Using Mandarin OS](https://meltface-80.github.io/Mandarin/mandarin-os.html#using)).
+<details>
+<summary>More on installing</summary>
+
+* Write the stick from a Linux terminal: `xz -dc mandarin-os-<version>-x64.img.xz | sudo dd of=/dev/sdX bs=4M conv=fsync status=progress`
+* Or from an Android phone with EtchDroid, using the plain `.img`.
+* The installer asks for its disk, the shared folder's user and password, the network, and whether to install
+  Mandarin Bridge for a DAC or HDMI receiver plugged into the same computer.
+* Step by step, with pictures: [Mandarin OS](https://meltface-80.github.io/Mandarin/mandarin-os.html).
+</details>
 
 ## Updating
 
-**Settings → Updates → Check for update** in the app updates the server, the Android app and every Mandarin Bridge;
-Mandarin OS updates itself in place from its system page, `http://<box address>/`, and by its weekly upkeep
-([Updating](https://meltface-80.github.io/Mandarin/install.html#updating)).
+**Settings → Updates** in the app updates the server, the app and every Mandarin Bridge. Mandarin OS updates itself
+from its system page, `http://<box address>/`.
 
-## Guides
+<details>
+<summary><b>Guides</b></summary>
 
 [Features](https://meltface-80.github.io/Mandarin/features.html) ·
 [Mandarin OS](https://meltface-80.github.io/Mandarin/mandarin-os.html) ·
@@ -100,15 +102,13 @@ Mandarin OS updates itself in place from its system page, `http://<box address>/
 [Upsampling and output](https://meltface-80.github.io/Mandarin/upsampling.html) ·
 [What each device is sent](https://meltface-80.github.io/Mandarin/formats.html) ·
 [Away from home](https://meltface-80.github.io/Mandarin/away.html) ·
-[Qobuz and Tidal](https://meltface-80.github.io/Mandarin/services.html) ·
-[Settings for the server](https://meltface-80.github.io/Mandarin/configuration.html) ·
+[Streaming services](https://meltface-80.github.io/Mandarin/services.html) ·
 [Your account](https://meltface-80.github.io/Mandarin/account.html) ·
 [Logs](https://meltface-80.github.io/Mandarin/logs.html) ·
 [Troubleshooting](https://meltface-80.github.io/Mandarin/troubleshooting.html) ·
-[How it works, building and testing](https://meltface-80.github.io/Mandarin/how-it-works.html) ·
-[CHANGELOG](CHANGELOG.md)
+[How it works](https://meltface-80.github.io/Mandarin/how-it-works.html)
+</details>
 
 ## License
 
-MIT. The Sonos control is ported from Caldera Sonos Bridge and the UPnP to Sonos bridge, by the
-same author.
+MIT. The Sonos control is ported from Caldera Sonos Bridge and the UPnP to Sonos bridge, by the same author.

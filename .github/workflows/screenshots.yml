@@ -1,0 +1,112 @@
+# The site's screenshots (v1.4.0 Pages sweep): Mandarin Remote, built from this commit, run in an Android emulator
+# against Mandarin on a made-up library (tools/screens: its albums, covers and a year of listening), and driven
+# through its screens by tools/screens/shoot.py. The screens, and what each held, are committed to the branch it
+# ran on, under tools/screens/out/, to be framed for docs/img. Run when tools/screens changes on a working branch
+# (never dev's or main's: nothing is committed there), or by hand; nothing here tags or releases.
+name: Screenshots
+
+on:
+  push:
+    branches: ["**", "!dev", "!main", "!dependabot/**"]
+    paths: ["tools/screens/**", "!tools/screens/out/**", ".github/workflows/screenshots.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # the screens committed back to the branch
+
+concurrency:
+  group: screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shoot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7
+        with:
+          node-version: "22"
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73  # v6
+        with:
+          dotnet-version: "10.0.x"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd  # v4
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.2.12479018 cmake;3.22.1'
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7
+        with:
+          go-version-file: android/musicdnet/go.mod
+          cache-dependency-path: android/musicdnet/go.sum
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb  # v6
+        with:
+          cache-provider: basic
+          cache-read-only: true
+      - name: Install ffmpeg
+        run: |
+          set -e
+          mkdir -p ~/ffmpeg-static
+          curl -sSL --retry 5 --retry-all-errors --retry-delay 5 --max-time 300 -o /tmp/ffmpeg.tar.xz https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz
+          tar -xJf /tmp/ffmpeg.tar.xz --strip-components=1 -C ~/ffmpeg-static --wildcards '*/ffmpeg' '*/ffprobe'
+          echo "$HOME/ffmpeg-static" >> "$GITHUB_PATH"
+      - name: Build the server
+        run: ./server/build.sh
+      # The emulator is a 64-bit Intel phone: the app built for it as well as for ARM, for this run only. Go builds the
+      # Tailscale engine for Android on Intel only through the NDK's compiler (cgo); on ARM without it, as android.yml.
+      - name: Build the Tailscale engine
+        working-directory: android/musicdnet
+        run: |
+          set -e
+          version=$(grep -oP 'versionName = "\K[^"]+' ../app/build.gradle.kts)
+          mkdir -p ../app/src/main/jniLibs/arm64-v8a ../app/src/main/jniLibs/x86_64
+          GOOS=android GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=$version" -o ../app/src/main/jniLibs/arm64-v8a/libmusicdnet.so .
+          CC="$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/x86_64-linux-android26-clang" \
+            GOOS=android GOARCH=amd64 CGO_ENABLED=1 go build -trimpath -ldflags="-s -w -X main.version=$version" -o ../app/src/main/jniLibs/x86_64/libmusicdnet.so .
+          ls -la ../app/src/main/jniLibs/*/
+      - name: Build the app
+        working-directory: android
+        run: |
+          set -e
+          sed -i 's/abiFilters += "arm64-v8a"/abiFilters += listOf("arm64-v8a", "x86_64")/' app/build.gradle.kts
+          grep -n 'abiFilters' app/build.gradle.kts
+          ../.github/gradle-retry.sh :app:assembleRelease --no-daemon
+          cp "$(find app/build/outputs/apk -name '*.apk' | head -1)" "$RUNNER_TEMP/app.apk"
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      # The emulator started, booted (or given up on after 10 minutes) and stopped by android-emulator-runner; Mandarin,
+      # the app and shoot.py by tools/screens/run.sh inside it.
+      - name: Take the screens
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d  # v2.38.0
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: bash tools/screens/run.sh "$RUNNER_TEMP"
+      - name: Keep the logs
+        if: always()
+        run: |
+          mkdir -p tools/screens/out
+          tail -n 300 "$RUNNER_TEMP/server.log" > tools/screens/out/server.log || true
+      - name: Commit the screens to the branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/screens/out
+          git commit -m "Screenshots from the emulator (screenshots.yml)" || exit 0
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${BRANCH}"
