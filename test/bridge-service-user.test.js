@@ -136,12 +136,14 @@ test("Mandarin OS: the Bridge's user is 3503 in every version, and a service ins
   for (const l of ["Environment=HOME=/var/lib/mandarin-bridge", ...HARDENED]) assert.ok(drop.split("\n").includes(l), l);
 });
 
-test("the Raspberry Pi image's Bridge runs as root, as it always has", () => {
-  const pi = read("bridge/pi/pi.conf");
-  assert.deepEqual(values(pi, "User"), ["root"]);
-  assert.deepEqual(values(pi, "Group"), ["root"]);
-  assert.deepEqual(values(pi, "ExecStartPre"), [], "nothing before it");
-  for (const l of ["ProtectSystem=no", "ProtectHome=no", "PrivateTmp=no", "NoNewPrivileges=no"]) assert.ok(pi.split("\n").includes(l), l);
+test("the Raspberry Pi image's Bridge runs as its own user, headless, its data partition mounted first (item 706)", () => {
+  const pi = read("bridge/pi/mkosi.extra/etc/systemd/system/mandarin-bridge.service.d/image.conf");
+  assert.deepEqual(values(pi, "User"), [], "the service's own user (root before, on Raspberry Pi OS)");
+  assert.deepEqual(values(pi, "ExecStart"), ["", "/usr/lib/mandarin-bridge/mandarin-bridge --headless --data /var/lib/mandarin-bridge --engine /usr/lib/mandarin-bridge/mandarin-audio"]);
+  assert.deepEqual(values(pi, "RequiresMountsFor"), ["/var/lib/mandarin-bridge"]);
+  const postinst = read("bridge/pi/mkosi.postinst.chroot");
+  assert.match(postinst, /useradd --system --uid 3503 --gid mandarin-bridge --groups audio /, "its user, as on Mandarin OS");
+  assert.match(read("bridge/pi/build-image.sh"), /mkfs\.ext4 -q -F -L mandarin-data -E root_owner=3503:3503 /, "its data partition its own");
 });
 
 const analyze = spawnSync("sh", ["-c", "command -v systemd-analyze"]).status === 0;
@@ -163,6 +165,6 @@ test("systemd reads the service, and an old one with Mandarin OS's drop-in, with
   assert.deepEqual(values(old, "DynamicUser"), ["yes"], "the service before 0.3.12");
   assert.deepEqual(said(old, read(DROPIN)), [], "the one before it, on Mandarin OS");
   assert.deepEqual(said(read(SERVICE), read(DROPIN)), [], "install.sh's, on Mandarin OS");
-  assert.deepEqual(said(read(SERVICE), read("bridge/pi/pi.conf")), [], "install.sh's, on the Pi");
+  assert.deepEqual(said(read(SERVICE), read("bridge/pi/mkosi.extra/etc/systemd/system/mandarin-bridge.service.d/image.conf")), [], "install.sh's, on the Pi image");
   assert.match(said(old, read(DROPIN) + "NotAKey=1\n").join("\n"), /Unknown key[^\n]*NotAKey/, "what it says of a line it can't read is seen");
 });

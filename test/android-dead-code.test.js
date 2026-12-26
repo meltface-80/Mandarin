@@ -33,7 +33,7 @@ test("the bridges keep only what the app's screens call", () => {
   const expect = {
     "DownloadsBridge.kt": ["all", "allowAllFiles", "chooseDownloadFolder", "forgetDownloadFolder", "moveDownloads", "settings", "cacheStatus",
       "inTurn", "clearCache", "set", "play", "playLocal", "download", "remove", "open", "retry"],
-    "ShareBridge.kt": ["save", "copyImage"],
+    "ShareBridge.kt": ["save", "copyImage", "shareImage"],
     "UsbBridge.kt": ["request", "setDirect", "setFixed", "setLimit", "setDsdMode", "setDevice", "diagnostics"]
   };
   for (const [f, want] of Object.entries(expect)) assert.deepEqual(funs(read(APP, f)).sort(), [...want].sort(), f);

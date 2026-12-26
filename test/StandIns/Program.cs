@@ -14,6 +14,9 @@ public static class Program
         return args[0] switch
         {
             "musicdnet" => await Musicdnet.Run(args[1], args[2..]),
+            "cd-info" or "cdparanoia" or "flac" or "metaflac" or "eject" => CdDrive.Run(args[0], args[1], args[2..]),
+            "soloist" => await Soloist.Run(args[1], args[2..]),
+            "pulseaudio" => await PulseAudio.Run(args[2..]),
             _ => Unknown(args[0])
         };
     }

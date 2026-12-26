@@ -3,7 +3,7 @@
 // Mandarin as it plays (an upsampling by a power of two, or DSD from PCM): begun there as an album's run begins at a
 // point (Streams.Runs.cs, item 300), a run of one track. Anything else is ffmpeg's from that point: the file as
 // stored, copied from there (FLAC, WAV, MP3); a conversion, made from there. DSD as it is stored can't be begun
-// part-way by ffmpeg, and a track from a service isn't: both are refused (400).
+// part-way by ffmpeg, and is refused (400). A track from a service: Services/ServiceFrom.cs (item 592).
 using System.Diagnostics;
 using System.Globalization;
 
@@ -13,10 +13,24 @@ using JsObj = Mandarin.Server.Tags.JsObj;
 
 internal static partial class Streams
 {
-    private static async Task<bool> AnswerFrom(HttpContext ctx, long id, Track t, JsObj p, (bool Here, string? Value) ss, bool service)
+    // [service]: a streamed track's, as the transcoder names it.
+    private static async Task<bool> AnswerFrom(HttpContext ctx, long id, Track t, JsObj p, (bool Here, string? Value) ss, ConvTrack? service)
     {
         if (!double.TryParse(ss.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var at) || !double.IsFinite(at) || at < 0) return Refuse(ctx, 400);
-        if (service || t.Duration > 0 && at >= t.Duration) return Refuse(ctx, 400);
+        if (t.Duration > 0 && at >= t.Duration) return Refuse(ctx, 400);
+        if (service != null)
+        {
+            List<string>? args;
+            try { args = await Services.ServiceFrom.Args(service, ConvPlan.Of(p), at, t.Duration); }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                Server.Log($"[stream] {Path.GetFileName(t.Path)} from {at.ToString("0.###", CultureInfo.InvariantCulture)} s: {Services.Catalogue.Said(e)}");
+                ctx.Response.StatusCode = 502;
+                ctx.Response.Headers["X-Mandarin-Answered"] = "C#";
+                return true;
+            }
+            return args == null ? Refuse(ctx, 400) : await Piped(ctx, args, Playback.Jv.Str(p["mime"]));
+        }
         var made = Playback.Jv.T(p["transcode"]);
         if (made)
         {

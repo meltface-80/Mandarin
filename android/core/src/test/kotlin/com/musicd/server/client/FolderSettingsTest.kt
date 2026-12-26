@@ -53,4 +53,19 @@ class FolderSettingsTest {
         assertEquals("Reading the folder…", FolderSettings.localState(LocalFolder("Music", 2, 1, true, 0, false, null), at))
         assertEquals("Not reachable right now — its card may be out", FolderSettings.localState(LocalFolder("Music", 2, 1, false, 0, false, null), at))
     }
+
+    @Test fun `where CD rips go, on a server that rips them — the storage drive's, chosen, or why a CD is ejected unripped`() {
+        assertNull(FolderSettings.parse(JSONObject("""{"folders":[]}""")).cdRips)
+        val f = FolderSettings.parse(JSONObject("""{"folders":[],"cd_rips":{"to":"/data/Storage/Internal/CD Rips","chosen":false,"ready":true,"why":null}}"""))
+        assertEquals(CdRips("/data/Storage/Internal/CD Rips", false, true, null), f.cdRips)
+        assertEquals("The storage drive in the box", f.cdRips!!.state)
+        assertEquals("Chosen", CdRips("/data/Storage/USB/Stick/Rips", true, true, null).state)
+        val out = FolderSettings.parse(JSONObject("""{"folders":[],"cd_rips":{"to":"/x","chosen":true,"ready":false,"why":"CD rips go to /x, which isn't there"}}""")).cdRips!!
+        assertEquals("CD rips go to /x, which isn't there", out.state)
+        // An answer that says where now replaces it; one that doesn't keeps it.
+        val set = FolderSettings.after(f, JSONObject("""{"ok":true,"cd_rips":{"to":"/data/Storage/USB/Stick/Rips","chosen":true,"ready":true},"folders":[]}"""))
+        assertEquals("/data/Storage/USB/Stick/Rips", set.cdRips?.to)
+        assertEquals(f.cdRips, FolderSettings.after(f, JSONObject("""{"ok":true,"folders":[]}""")).cdRips)
+        assertEquals("Rip CDs to “Rips”", FolderSettings.ripsWords("/data/Storage/USB/Stick/Rips"))
+    }
 }

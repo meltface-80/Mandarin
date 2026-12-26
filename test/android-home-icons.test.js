@@ -57,15 +57,16 @@ test("the genres have a screen of their own, opened before Home's read answered"
   assert.doesNotMatch(read("HomeScreen.kt"), /GenreCard|ParentGenre|genre-grid|GenreGrid|FamilyGrid/, "not on Home itself");
 });
 
-test("Qobuz's and Tidal's icons: the account's newest favourites, opening its browser on Favourites (item 658)", () => {
+test("Qobuz's, Tidal's and Spotify's icons: the account's newest favourites, opening its browser on Favourites, Spotify's on Your albums (items 658, 688)", () => {
   const icons = read("HomeIcons.kt");
-  assert.match(icons, /"qobuz", "tidal" -> out \+= HomeIcon\(row\.id, name, HomeIcons\.covers\(HomeKept\.serviceFavourites\[row\.id\]\.orEmpty\(\)\), null\) \{ taps\.onService\(row\.id\) \}/);
+  assert.match(icons, /"qobuz", "tidal", "spotify" -> out \+= HomeIcon\(row\.id, name, HomeIcons\.covers\(HomeKept\.serviceFavourites\[row\.id\]\.orEmpty\(\)\), null\) \{ taps\.onService\(row\.id\) \}/);
   const rows = read("HomeRows.kt");
-  assert.match(rows, /scope\.launch \{ layout\(lib\); serviceFavourites\(client\) \}/, "read once the layout says which are on");
+  assert.match(rows, /scope\.launch \{ layout\(lib\); serviceFavourites\(client\); reports\(client\) \}/, "read once the layout says which are on");
   const favs = rows.slice(rows.indexOf("private suspend fun serviceFavourites("));
+  assert.match(favs, /for \(s in listOf\("qobuz", "tidal", "spotify"\)\) \{/, "Spotify's too (item 688)");
   assert.match(favs, /if \(layout\.none \{ it\.id == s && on\(it\) \}\) continue/, "only for an icon that is on, and signed in");
   assert.match(favs, /ServiceBrowse\.tabPath\(s, ServiceBrowse\.FAVOURITES\)/);
-  assert.match(read("NativeShell.kt"), /onService = \{ s -> nav\.navigate\(ShellRoute\.serviceBrowser\(s, args\.second, tab = com\.musicd\.server\.client\.ServiceBrowse\.FAVOURITES\.id\)\) \}/);
+  assert.match(read("NativeShell.kt"), /onService = \{ s -> nav\.navigate\(ShellRoute\.serviceBrowser\(s, args\.second, tab = com\.musicd\.server\.client\.ServiceBrowse\.homeTab\(s\)\)\) \}/);
   const browser = read("ServiceBrowserScreen.kt");
   assert.match(browser, /if \(kept\.tabs\.any \{ it\.id == startTab \}\) kept\.tab = startTab\s+showTab\(kept\.tab\)/, "opened on the tab asked for");
   assert.match(read("ShellRoutes.kt"), /navArgument\("tab"\)[\s\S]*?a\?\.getString\("tab"\)\.orEmpty\(\)/);

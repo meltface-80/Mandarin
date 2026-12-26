@@ -70,6 +70,21 @@ class ShareBridge(private val activity: Activity) {
         false
     }
 
+    /**
+     * [bytes] handed to Android's share sheet as a picture (the year in music's summary card, item 683): the app chosen
+     * reads the PNG at a content:// address, as Copy image's paste does.
+     */
+    fun shareImage(bytes: ByteArray, fileName: String, title: String): Boolean = try {
+        val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.shares", write(bytes, fileName))
+        val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("image/png")
+            .putExtra(android.content.Intent.EXTRA_STREAM, uri).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        activity.startActivity(android.content.Intent.createChooser(send, title))
+        true
+    } catch (e: Exception) {
+        Log.w(TAG, "share image failed", e)
+        false
+    }
+
     /** A share cache holding exactly the file being shared right now. */
     private fun write(bytes: ByteArray, fileName: String): File {
         val dir = File(activity.cacheDir, SHARE_DIR)

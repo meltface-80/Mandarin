@@ -164,7 +164,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
             .onSuccess { album = it; favourite = it.album.favourite; later = it.album.later; serviceFav = it.album.serviceFavourite; LibraryWall.coverIs(offset, it.album.imageKey) }
             .onFailure { failed = Failure.said(it, "Couldn't load the album") + if (Failure.worthAgain(it)) ". Trying again…" else "" }
         again = album == null && got.exceptionOrNull()?.let(Failure::worthAgain) == true
-        val a = album ?: return@LaunchedEffect
+        val a = album?.also { al -> com.musicd.server.client.SpotifyReady.opened(al.album) { p, b -> c.post(p, b) } } ?: return@LaunchedEffect
         extras = withContext(Dispatchers.IO) { runCatching { lib.albumExtras(a.album.title, a.album.subtitle) }.getOrNull() }
         // Its credits (item 132): the server may find them there and then, for a few seconds; the rows under them meanwhile.
         coroutineScope {
@@ -206,6 +206,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
     }
     // The phone's own album, track [index] (-1, the whole album) played on this phone, said as the page's invokePhone says it.
     var starting by remember(offset) { mutableStateOf(false) }   // a play sent and not yet answered (item 490)
+    val move = spotifyMove()
     fun playPhone(index: Int, kind: String) {
         val key = phone ?: return
         DownloadsBridge(context as? Activity ?: return).playLocal(key, index, kind)
@@ -221,8 +222,8 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
         scope.launch {
             try {
                 val r = withContext(Dispatchers.IO) { runCatching { block(c) } }
-                val err = r.exceptionOrNull()?.message
-                if (err != null) toast(err) else if (said.isNotEmpty()) toast(said)
+                val e = r.exceptionOrNull(); val err = e?.message   // Spotify playing in another room: asked to move it (item 707)
+                if (move.asked(e) { play(said) { block(it.movingSpotify()) } }) Unit else if (err != null) toast(err) else if (said.isNotEmpty()) toast(said)
             } finally { starting = false }
         }
     }

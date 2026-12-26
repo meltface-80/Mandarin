@@ -160,12 +160,12 @@
       }
     },
     "nav": {
-      "page": "the row along the foot of the screen (#touch-nav): Settings, Home and Search under the mini player, evenly across it (item 670: Settings in the side menu's place, one screen; item 656: the Library and Artists are Home's icons now, item 657), on every screen, Settings and Now playing too, a phone held upright (offline is said at the top of the screen: offline-sign)",
+      "page": "the row along the foot of the screen (#touch-nav): Home, Search and Settings under the mini player, evenly across it (item 692: Settings last, at the right; item 670: Settings one screen, where the side menu was; item 656: the Library and Artists are Home's icons now, item 657), on every screen, Settings and Now playing too, a phone held upright (offline is said at the top of the screen: offline-sign)",
       "native": ["android/app/src/main/java/com/musicd/server/android/TouchNav.kt"],
       "items": {
-        "settings": { "kind": "action", "label": "Settings" },
         "home": { "kind": "action", "label": "Home" },
-        "search": { "kind": "action", "label": "Search" }
+        "search": { "kind": "action", "label": "Search" },
+        "settings": { "kind": "action", "label": "Settings" }
       }
     },
     "offline-sign": {
@@ -329,7 +329,7 @@
         "tm-icon": { "kind": "shows", "each": true, "when": "an Audio Time Machine tile switched on" },
         "tm-name": { "kind": "shows", "each": true, "when": "an Audio Time Machine tile switched on" },
         "tm-count": { "kind": "shows", "each": true, "when": "On This Day, Turning or A Year Ago with albums to choose from today: how many" },
-        "icon": { "kind": "action", "label": "{row}", "each": true, "when": "a row switched on in Settings → Home Screen with something to show (Not played in 6 months, Listen later, Favourites, Recently played, Smart Picks, Bookmarks and Music on device only while they have; Downloaded albums while anything is on the phone; Qobuz and Tidal while signed in (item 658); Random albums, the Library, Artists and Genres always): it opens its grid" },
+        "icon": { "kind": "action", "label": "{row}", "each": true, "when": "a row switched on in Settings → Home Screen with something to show (Not played in 6 months, Listen later, Favourites, Recently played, Smart Picks, Bookmarks and Music on device only while they have; Downloaded albums while anything is on the phone; Qobuz and Tidal while signed in (item 658); Random albums, the Library, Artists, Genres and Stats always (item 681: Stats' the last four albums played, a chart until one is)): it opens its grid" },
         "icon-art": { "kind": "shows", "each": true, "when": "an icon of albums or artists: the first four of its grid, 2 × 2" },
         "icon-symbol": { "kind": "shows", "when": "Genres is on: its symbol, a label tag, in place of covers" },
         "icon-name": { "kind": "shows", "each": true },
@@ -554,7 +554,7 @@
       }
     },
     "service-browser": {
-      "page": "the Qobuz or Tidal browser (Home's Qobuz or Tidal icon opens it on Favourites, item 658): over the whole screen, its title and ✕, the search field and the tabs (New Releases, Favourites: the account's favourite albums newest first, item 658; then the service's own lists) pinned at its head, the line saying what is shown, the albums as the wall's tiles with the service's mark at each cover's top right and its favourite (+ or ✓) at the bottom right (item 565); a search's artists as a strip of round pictures above its albums, and Load more; a section pill held offers Add to Home above it (item 568)",
+      "page": "the Qobuz, Tidal or Spotify browser (Home's Qobuz, Tidal or Spotify icon opens it on Favourites, Spotify's on Your albums, items 658 and 688): over the whole screen, its title and ✕, the search field and the tabs (New Releases, Favourites: the account's favourite albums newest first, item 658; then the service's own lists; Spotify's New from artists you follow and Your albums, item 498) pinned at its head, the line saying what is shown, the albums as the wall's tiles with the service's mark at each cover's top right and its favourite (+ or ✓) at the bottom right (item 565); a search's artists as a strip of round pictures above its albums, and Load more; a section pill held offers Add to Home above it (item 568)",
       "native": ["android/app/src/main/java/com/musicd/server/android/ServiceBrowserScreen.kt", "android/app/src/main/java/com/musicd/server/android/SearchRows.kt", "android/app/src/main/java/com/musicd/server/android/HomeAddPop.kt"],
       "preview": false,
       "items": {
@@ -820,7 +820,7 @@
       }
     },
     "settings-services": {
-      "page": "Settings' Services: Back, its title; Qobuz and Tidal, a row each that opens its own page (item 449); under them the default service (item 522) with its ⓘ: None, Qobuz or Tidal (one not signed in says so), whose albums an artist's page shows after the library's",
+      "page": "Settings' Services: Back, its title; Qobuz, Tidal and Spotify, a row each that opens its own page (items 449, 497, 586); under them the default service (item 522) with its ⓘ: None, Qobuz or Tidal (one not signed in says so), whose albums an artist's page shows after the library's",
       "native": ["android/app/src/main/java/com/musicd/server/android/SettingsServices.kt"],
       "preview": false,
       "items": {
@@ -828,14 +828,15 @@
         "heading": { "kind": "shows" },
         "qobuz": { "kind": "action", "label": "Qobuz" },
         "tidal": { "kind": "action", "label": "Tidal" },
+        "spotify": { "kind": "action", "label": "Spotify" },
         "default-name": { "kind": "shows" },
         "default-info": { "kind": "action", "label": "About {setting}" },
         "default": { "kind": "action", "label": "Default service" }
       }
     },
     "settings-service": {
-      "page": "Settings' Qobuz and Tidal (item 449), each one of Services' pages: Back to Services, its title; the account under its title and ⓘ and what is said of the sign-in: Qobuz's email and password and Sign in, Tidal's Sign in on tidal.com (then the link to open, where to paste the address Tidal shows after signing in, Done and Cancel: item 561, signed in for hi-res); once signed in, the stream quality chosen from a list, favourites in the library on or off, Update library now, Sign out, and what the library holds of the service",
-      "native": ["android/app/src/main/java/com/musicd/server/android/SettingsServices.kt"],
+      "page": "Settings' Qobuz, Tidal (item 449) and Spotify (items 497, 586), each one of Services' pages: Back to Services, its title; the account under its title and ⓘ and what is said of the sign-in: Qobuz's email and password and Sign in, Tidal's Sign in on tidal.com (then the link to open, where to paste the address Tidal shows after signing in, Done and Cancel: item 561, signed in for hi-res), Spotify's Sign in on Spotify (the app catches the address Spotify sends back by itself); once signed in, the stream quality chosen from a list, favourites in the library on or off, Update library now, Sign out, and what the library holds of the service; on Spotify's, then Spotify Connect (item 501) under its title and ⓘ: what Soloist says or what plays, how the room is sent it while it plays, the Soloist API key, the name the Spotify app shows, Save, Download or Update Soloist once a key is saved, the room Spotify plays in, and Soloist's build and when it runs out",
+      "native": ["android/app/src/main/java/com/musicd/server/android/SettingsServices.kt", "android/app/src/main/java/com/musicd/server/android/SettingsSpotify.kt", "android/app/src/main/java/com/musicd/server/android/SettingsSpotifyConnect.kt"],
       "preview": false,
       "items": {
         "back": { "kind": "action", "label": "Back to Services" },
@@ -845,7 +846,7 @@
         "status": { "kind": "shows" },
         "email": { "kind": "action", "label": "Qobuz email", "when": "not signed in to Qobuz" },
         "password": { "kind": "action", "label": "Qobuz password", "when": "not signed in to Qobuz" },
-        "signin": { "kind": "action", "label": ["Sign in", "Sign in on tidal.com", "…"], "when": "not signed in to the service" },
+        "signin": { "kind": "action", "label": ["Sign in", "Sign in on tidal.com", "Sign in on Spotify", "…"], "when": "not signed in to the service" },
         "tidal-note": { "kind": "shows", "when": "a Tidal sign-in under way" },
         "tidal-link": { "kind": "action", "label": "{link}", "when": "a Tidal sign-in under way" },
         "tidal-paste": { "kind": "action", "label": "The address Tidal showed after signing in", "when": "a Tidal sign-in under way" },
@@ -853,15 +854,23 @@
         "tidal-cancel": { "kind": "action", "label": "Cancel", "when": "a Tidal sign-in under way" },
         "name": { "kind": "shows", "each": true, "when": "signed in to the service" },
         "quality": { "kind": "action", "label": "{service} stream quality", "when": "signed in to the service" },
-        "import": { "kind": "action", "label": ["Favourites and purchases in the library", "Favourites in the library"], "when": "signed in to the service" },
+        "import": { "kind": "action", "label": ["Favourites and purchases in the library", "Favourites in the library", "Saved albums in the library"], "when": "signed in to the service" },
         "update": { "kind": "action", "label": ["Update library now", "…"], "when": "signed in to the service, with its favourites in the library" },
         "signout": { "kind": "action", "label": "Sign out", "when": "signed in to the service" },
-        "import-status": { "kind": "shows", "when": "signed in to the service" }
+        "import-status": { "kind": "shows", "when": "signed in to the service" },
+        "connect-status": { "kind": "shows", "when": "on Spotify's page" },
+        "connect-sound": { "kind": "shows", "when": "Spotify playing through Mandarin" },
+        "connect-key": { "kind": "action", "label": "Soloist API key", "when": "on Spotify's page" },
+        "connect-name": { "kind": "action", "label": "Name in the Spotify app", "when": "on Spotify's page" },
+        "connect-save": { "kind": "action", "label": "Save", "when": "on Spotify's page" },
+        "connect-download": { "kind": "action", "label": ["Download Soloist", "Update Soloist", "Downloading…"], "when": "a Soloist API key saved" },
+        "connect-room": { "kind": "action", "label": "Spotify Connect room", "when": "on Spotify's page" },
+        "connect-build": { "kind": "shows", "when": "Soloist downloaded" }
       }
     },
     "settings-folders": {
-      "page": "Settings' Music Folders: Back, its title; the server's folders, each with its icon, name, path and how many tracks it has (or that it isn't there or can't be read, and what to do), Remove where there is more than one; Add a folder, which browses the server's folders (Cancel, where it is, the mounted drives and shares, Up, the folders in it, Add it, or that it is in the library already); what is said of the folders; in the app, Music on this phone with its ⓘ: no folder and Choose a folder, or the folder, how many albums and tracks it has and when it was read, Read again, Change folder and Forget",
-      "native": ["android/app/src/main/java/com/musicd/server/android/SettingsFolders.kt"],
+      "page": "Settings' Music Folders: Back, its title; the server's folders, each with its icon, name, path and how many tracks it has (or that it isn't there or can't be read, and what to do), Remove where there is more than one; Add a folder, which browses the server's folders (Cancel, where it is, the mounted drives and shares, Up, the folders in it, Add it, or that it is in the library already); what is said of the folders; on a server that rips CDs (Mandarin OS, CD-4), CD rips go to: the folder, the storage drive's or chosen or why a CD is ejected unripped, Change (browsing as Add a folder does, to Rip CDs to it) and Use the storage drive where another was chosen, and what is said of it, what the drive is doing (CD-5), and Held CDs while any are held, which opens Held CDs; in the app, Music on this phone with its ⓘ: no folder and Choose a folder, or the folder, how many albums and tracks it has and when it was read, Read again, Change folder and Forget",
+      "native": ["android/app/src/main/java/com/musicd/server/android/SettingsFolders.kt", "android/app/src/main/java/com/musicd/server/android/SettingsCdHeld.kt"],
       "preview": false,
       "items": {
         "back": { "kind": "action", "label": "Back to settings" },
@@ -884,7 +893,15 @@
         "up": { "kind": "action", "label": "Up", "in": "add", "when": "below the top" },
         "dir": { "kind": "action", "label": "{folder}", "each": true, "in": "add", "when": "folders in the one browsed" },
         "browse-note": { "kind": "shows", "in": "add", "when": "no folders in it, or in the library already" },
-        "choose": { "kind": "action", "label": "Add “{folder}”", "in": "add", "when": "a folder below the top, not in the library" },
+        "choose": { "kind": "action", "label": ["Add “{folder}”", "Rip CDs to “{folder}”"], "in": "add", "when": "a folder below the top, not in the library (to add); any below the top (for CD rips)" },
+        "rips-title": { "kind": "shows", "when": "the server rips CDs (Mandarin OS)" },
+        "rips-path": { "kind": "shows", "when": "the server rips CDs (Mandarin OS)" },
+        "rips-state": { "kind": "shows", "when": "the server rips CDs (Mandarin OS)" },
+        "rips-change": { "kind": "action", "label": "Change", "when": "the server rips CDs (Mandarin OS)" },
+        "rips-default": { "kind": "action", "label": "Use the storage drive", "when": "another folder chosen for CD rips" },
+        "rips-note": { "kind": "shows", "when": "the server rips CDs (Mandarin OS)" },
+        "rips-doing": { "kind": "shows", "when": "the server rips CDs (Mandarin OS), its drives read" },
+        "rips-held": { "kind": "action", "label": "Held CDs ({count})", "when": "CDs held until chosen" },
         "divider": { "kind": "shows", "when": "in the app (its own folder of music on the phone)", "only": "app", "why": "the music on the phone is the app's own folder, read by the app alone (item 646)" },
         "local-title": { "kind": "shows", "when": "in the app (its own folder of music on the phone)", "only": "app", "why": "the music on the phone is the app's own folder, read by the app alone (item 646)" },
         "info": { "kind": "action", "label": "About {setting}", "when": "in the app (its own folder of music on the phone)", "only": "app", "why": "the music on the phone is the app's own folder, read by the app alone (item 646)" },
@@ -897,6 +914,33 @@
         "local-error": { "kind": "shows", "when": "in the app, the folder on the phone couldn't be read", "only": "app", "why": "the music on the phone is the app's own folder, read by the app alone (item 646)" },
         "local-rescan": { "kind": "action", "label": "Read again", "when": "in the app, with a folder of music on the phone", "only": "app", "why": "the music on the phone is the app's own folder, read by the app alone (item 646)" },
         "local-forget": { "kind": "action", "label": "Forget", "when": "in the app, with a folder of music on the phone", "only": "app", "why": "the music on the phone is the app's own folder, read by the app alone (item 646)" }
+      }
+    },
+    "settings-cd-held": {
+      "page": "Held CDs (CD-5), from Settings' Music Folders (Back to it): Back and its title; that none are held; each CD ripped and checked but held because MusicBrainz couldn't name it for sure, with its name (its CD-Text, or that it has none, and its number of tracks) and why; the releases found by its disc ID, each with its artist and title, date, country, label, catalogue number, format and barcode, the disc's tracks, and File as this; Search MusicBrainz by artist and album (filled from its CD-Text), only releases with a disc of its number of tracks, each found with File as this, or that none was; File with CD-Text names; Delete the rip, asked first; what went wrong",
+      "native": ["android/app/src/main/java/com/musicd/server/android/SettingsCdHeld.kt"],
+      "preview": false,
+      "items": {
+        "back": { "kind": "action", "label": "Back" },
+        "heading": { "kind": "shows" },
+        "none": { "kind": "shows", "when": "no CD held" },
+        "disc": { "kind": "shows", "each": true, "when": "a CD held" },
+        "name": { "kind": "shows", "each": true, "when": "a CD held" },
+        "why": { "kind": "shows", "each": true, "when": "a CD held" },
+        "found-title": { "kind": "shows", "each": true, "when": "releases found by its disc ID" },
+        "found": { "kind": "shows", "each": true, "when": "releases found by its disc ID" },
+        "file": { "kind": "action", "label": "File as this", "each": true, "when": "releases found by its disc ID" },
+        "search-title": { "kind": "shows", "each": true, "when": "a CD held" },
+        "artist": { "kind": "action", "label": "Artist", "each": true, "when": "a CD held" },
+        "album": { "kind": "action", "label": "Album", "each": true, "when": "a CD held" },
+        "search-note": { "kind": "shows", "each": true, "when": "a CD held" },
+        "search": { "kind": "action", "label": "Search MusicBrainz", "each": true, "when": "a CD held" },
+        "search-said": { "kind": "shows", "each": true, "when": "a search found nothing, or failed" },
+        "result": { "kind": "shows", "each": true, "when": "a search found releases" },
+        "file-result": { "kind": "action", "label": "File as this", "each": true, "when": "a search found releases" },
+        "as-is": { "kind": "action", "label": "File with CD-Text names", "each": true, "when": "a CD held" },
+        "delete": { "kind": "action", "label": "Delete the rip", "each": true, "when": "a CD held" },
+        "error": { "kind": "shows", "when": "the server refused, or couldn't be asked" }
       }
     },
     "settings-downloads": {
@@ -1063,6 +1107,53 @@
         "empty": { "kind": "shows", "when": "the genres not read yet, none found, or they couldn't be" }
       }
     },
+    "stats": {
+      "page": "Stats (item 681), from Home's Stats icon (Back to Home): Back and its title; This year (from 1 January) and All time, the one shown filled; since when the numbers count, or that nothing has been heard yet; from Listening History, four figures on cards two to a row (minutes listened, albums played, albums played end to end, genres listened to); the most played album large with its cover, minutes and plays, the next nine under it (the ten most played end to end, equal plays the more often played first, then the latest: item 682), each opening its album (a streamed one has no page); the parent genres' shares of the minutes, each with its icon, name, percent and bar; what's said when they couldn't be read; Report beside the title, the year in music made now, and the reports kept listed at the foot, newest first, each its title, season and when it was made, opening it again (item 683)",
+      "native": [
+        "android/app/src/main/java/com/musicd/server/android/StatsScreen.kt",
+        "android/app/src/main/java/com/musicd/server/android/StatsReports.kt"
+      ],
+      "preview": false,
+      "items": {
+        "back": { "kind": "action", "label": "Back" },
+        "title": { "kind": "shows" },
+        "period": { "kind": "action", "label": "{period}", "each": true },
+        "since": { "kind": "shows", "when": "the numbers read" },
+        "figure": { "kind": "shows", "each": true, "when": "the numbers read" },
+        "heading": { "kind": "shows", "each": true, "when": "an album or a genre heard" },
+        "top": { "kind": "action", "label": "{album}", "when": "an album heard" },
+        "album": { "kind": "action", "label": "{album}", "each": true, "when": "two or more albums heard" },
+        "genre": { "kind": "shows", "each": true, "when": "a parent genre heard" },
+        "empty": { "kind": "shows", "when": "the numbers couldn't be read" },
+        "report": { "kind": "action", "label": "Report" },
+        "past": { "kind": "action", "label": "{report}", "each": true, "when": "a report kept" }
+      }
+    },
+    "year-report": {
+      "page": "The year in music (item 683), from Stats' Report (one made now), a report kept on Stats, or Home's Stats tile while the one made by itself on 24 December waits (it then bears the report's title): seven cards over the whole screen in the season's look (autumn's leaves, winter's snow, Christmas's snow and lights, spring's petals, summer's sun and rising specks; the time of year it was made): Hello (when it was made, its title, the span it covers), Minutes (counted up, in days and hours too, across how many albums), Most played (its cover with a record spinning behind it, its plays end to end and how often), Top 10 (each rising in turn, its plays; why the first wins a tie), Genres (bars growing), Your months (a bar a month, the biggest in the accent; the longest run of days and the favourite time) and the Summary (the most played album and four figures) with Share card (Android's share sheet) and Save (Pictures); bars along the top filling as each card shows, six seconds each, then the next; the right of the screen tapped goes on, the left back; Pause and Play; ✕ closes it; what's said while it is made or opened, or when it couldn't be",
+      "native": [
+        "android/app/src/main/java/com/musicd/server/android/ReportScreen.kt",
+        "android/app/src/main/java/com/musicd/server/android/ReportCards.kt",
+        "android/app/src/main/java/com/musicd/server/android/ReportLooks.kt"
+      ],
+      "preview": false,
+      "items": {
+        "back": { "kind": "action", "label": "Close" },
+        "bars": { "kind": "shows", "when": "the report read" },
+        "count": { "kind": "shows", "when": "the report read" },
+        "pause": { "kind": "action", "label": ["Pause", "Play"], "when": "the report read" },
+        "previous": { "kind": "action", "label": "Back a card", "when": "the report read" },
+        "next": { "kind": "action", "label": "Next card", "when": "the report read" },
+        "card": { "kind": "shows", "when": "the report read" },
+        "words": { "kind": "shows", "each": true, "when": "the report read" },
+        "record": { "kind": "shows", "when": "the most played card, an album played end to end" },
+        "cover": { "kind": "shows", "each": true, "when": "an album played end to end" },
+        "season": { "kind": "shows", "when": "always" },
+        "share": { "kind": "action", "label": "Share card", "when": "the summary card shown" },
+        "save": { "kind": "action", "label": "Save", "when": "the summary card shown" },
+        "note": { "kind": "shows", "when": "the report being made or opened, or it couldn't be" }
+      }
+    },
     "settings-backup": {
       "page": "Settings' Backup & restore (one whole backup since item 553): Back, its title; Back up every day (its ⓘ) on or off, off until switched on, and while it is on the time of day and the folder it backs up into, each kept as it is changed; Back up now, and what came of it; Restore (its ⓘ): every backup, newest first, each with what it is (a daily one, one made now, Before restore), when, what version and how big, and Restore… (all it holds, asked first; a sealed one, made before item 553, asks its passphrase, then Restore now), Download and Delete (asked first); among them the copies of the database kept before a restore or a switch of builds (item 410: what came after it, the database alone said; Restore… and Delete, no Download), and a restore's word on the music folders kept",
       "native": ["android/app/src/main/java/com/musicd/server/android/SettingsBackup.kt", "android/app/src/main/java/com/musicd/server/android/BackupParts.kt"],
@@ -1118,8 +1209,8 @@
       }
     },
     "settings-device": {
-      "page": "Settings' Audio Devices, a device's page: Back, its name; on or off, Random album radio, a phone's Other devices can play here; its name to change (or the phone's own), About, Capabilities (rates, depths and DSD, each a chip, tapped on or off where it can be set; its formats), Output (Sound: its recipes, each a card, the one in use with what it does for the device, Custom opening Advanced; Advanced, a fold, with the mode, the highest rate, the filter for CD-rate sources and the one for hi-res sources, each opening the list of filters with what each does, the depth, DSD as PCM, PCM as DSD, its Modulator (opening the list of modulators with what each measured), when upsampled the DAC’s real bits and the Dither (opening the list of dithers with what each measured), then outside the fold: its Player (UPnP or its own player, where MPD is found beside it), Albums as one stream, Fixed volume), Volume levelling with its level and the unknown's adjustment, DSP (a headphone profile chosen from AutoEq or pasted, the bands' curve, each band's type, frequency, gain and Q, Add band, the headroom, Save), this phone's USB DAC (Allow, what it takes, USB direct, Fixed volume, the limit, DSD, Copy), Forget this device; their notes",
-      "native": ["android/app/src/main/java/com/musicd/server/android/SettingsDevice.kt", "android/app/src/main/java/com/musicd/server/android/SettingsFilters.kt", "android/app/src/main/java/com/musicd/server/android/SettingsModulator.kt", "android/app/src/main/java/com/musicd/server/android/SettingsDither.kt", "android/app/src/main/java/com/musicd/server/android/SettingsRecipes.kt", "android/app/src/main/java/com/musicd/server/android/SettingsDsp.kt", "android/app/src/main/java/com/musicd/server/android/SettingsUsb.kt", "android/app/src/main/java/com/musicd/server/android/SettingsRoomCorrection.kt"],
+      "page": "Settings' Audio Devices, a device's page: Back, its name; on or off, Random album radio, a phone's Other devices can play here; its name to change (or the phone's own), About, Capabilities (rates, depths and DSD, each a chip, tapped on or off where it can be set; its formats), Output (Sound: its recipes, each a card, the one in use with what it does for the device, Custom opening Advanced; Advanced, a fold, with the mode, the highest rate, the filter for CD-rate sources and the one for hi-res sources, each opening the list of filters with what each does, the depth, DSD as PCM, PCM as DSD, its Modulator (opening the list of modulators with what each measured), when upsampled the DAC’s real bits and the Dither (opening the list of dithers with what each measured), then outside the fold: its Player (UPnP or its own player, where MPD is found beside it), Albums as one stream, Fixed volume), Volume limit (on or off, and the most it is ever set to, item 691), Volume levelling with its level and the unknown's adjustment, DSP (its switch and note; on, item 693: a headphone profile chosen from AutoEq or pasted, the bands' curve, each band's type, frequency, gain and Q, Add band, the headroom, Save), this phone's USB DAC (Allow, what it takes, USB direct, Fixed volume, the limit, DSD, Copy), Forget this device; their notes",
+      "native": ["android/app/src/main/java/com/musicd/server/android/SettingsDevice.kt", "android/app/src/main/java/com/musicd/server/android/SettingsFilters.kt", "android/app/src/main/java/com/musicd/server/android/SettingsModulator.kt", "android/app/src/main/java/com/musicd/server/android/SettingsDither.kt", "android/app/src/main/java/com/musicd/server/android/SettingsRecipes.kt", "android/app/src/main/java/com/musicd/server/android/SettingsDsp.kt", "android/app/src/main/java/com/musicd/server/android/SettingsUsb.kt", "android/app/src/main/java/com/musicd/server/android/SettingsRoomCorrection.kt", "android/app/src/main/java/com/musicd/server/android/SettingsDeviceLimit.kt"],
       "preview": false,
       "items": {
         "back": { "kind": "action", "label": "Back to Audio Devices" },
@@ -1166,18 +1257,21 @@
         "mqa-dac": { "kind": "action", "label": "This DAC decodes MQA", "when": "a renderer, a sound device of the server's or a Squeezelite (item 418)" },
         "player": { "kind": "action", "label": ["UPnP", "Its own player"], "each": true, "when": "a renderer with its own player (MPD) found beside it" },
         "fixvol": { "kind": "action", "label": "Fixed volume", "when": "one whose volume can be fixed" },
+        "volume-limit-on": { "kind": "action", "label": "Volume limit", "when": "one whose volume Mandarin sets (item 691)" },
+        "volume-limit": { "kind": "action", "label": "Never above", "when": "its volume limit on" },
+        "startup-volume": { "kind": "action", "label": "Start-up volume", "when": "a Squeezelite or a Mandarin Bridge whose volume isn't fixed (item 711)" },
         "lv-mode": { "kind": "action", "label": "Volume levelling", "when": "levelling offered" },
         "lv-target": { "kind": "action", "label": "Target volume level", "when": "levelling on" },
         "lv-unknown": { "kind": "action", "label": "Volume adjustment when loudness is unknown", "when": "levelling on" },
         "dsp": { "kind": "action", "label": "DSP", "when": "DSP offered" },
         "hp-name": { "kind": "shows", "when": "a headphone profile in use" },
         "hp-sub": { "kind": "shows", "when": "a headphone profile in use" },
-        "hp-choose": { "kind": "action", "label": ["Choose from AutoEq…", "Change…"], "when": "DSP offered" },
-        "hp-paste": { "kind": "action", "label": "Paste a profile…", "when": "DSP offered" },
+        "hp-choose": { "kind": "action", "label": ["Choose from AutoEq…", "Change…"], "when": "DSP on" },
+        "hp-paste": { "kind": "action", "label": "Paste a profile…", "when": "DSP on" },
         "hp-remove": { "kind": "action", "label": "Remove", "when": "a headphone profile in use" },
         "ir-name": { "kind": "shows", "when": "a room correction loaded" },
         "ir-meta": { "kind": "shows", "when": "a room correction loaded" },
-        "ir-load": { "kind": "action", "label": ["Load a response…", "Load another…"], "when": "a renderer or a sound device here, DSP offered" },
+        "ir-load": { "kind": "action", "label": ["Load a response…", "Load another…"], "when": "a renderer or a sound device here, DSP on" },
         "ir-remove": { "kind": "action", "label": "Remove", "when": "a room correction loaded" },
         "hp-search": { "kind": "action", "label": "Headphone name", "when": "choosing from AutoEq" },
         "hp-result": { "kind": "action", "label": "{headphone}", "each": true, "when": "AutoEq's answer" },
@@ -1185,17 +1279,17 @@
         "hp-label": { "kind": "action", "label": "A name for it", "when": "pasting a profile" },
         "hp-text": { "kind": "action", "label": "The profile", "when": "pasting a profile" },
         "hp-use": { "kind": "action", "label": "Use it", "when": "pasting a profile" },
-        "curve": { "kind": "shows", "when": "DSP offered" },
+        "curve": { "kind": "shows", "when": "DSP on" },
         "band-type": { "kind": "action", "label": "Type", "each": true, "when": "bands" },
         "band-freq": { "kind": "action", "label": "Hz", "each": true, "when": "bands" },
         "band-gain": { "kind": "action", "label": "dB", "each": true, "when": "bands" },
         "band-q": { "kind": "action", "label": "Q", "each": true, "when": "bands" },
         "band-remove": { "kind": "action", "label": "Remove band", "each": true, "when": "bands" },
-        "band-add": { "kind": "action", "label": "Add band", "when": "DSP offered, fewer than ten bands" },
-        "headroom": { "kind": "action", "label": ["Auto", "Set"], "each": true, "when": "DSP offered" },
+        "band-add": { "kind": "action", "label": "Add band", "when": "DSP on, fewer than ten bands" },
+        "headroom": { "kind": "action", "label": ["Auto", "Set"], "each": true, "when": "DSP on" },
         "headroom-db": { "kind": "action", "label": "Headroom in dB", "when": "the headroom set by hand" },
-        "dirty": { "kind": "shows", "when": "DSP offered" },
-        "save": { "kind": "action", "label": "Save", "when": "DSP offered" },
+        "dirty": { "kind": "shows", "when": "DSP on" },
+        "save": { "kind": "action", "label": "Save", "when": "DSP on" },
         "usb-allow": { "kind": "action", "label": "Allow", "when": "this phone, a DAC on its port not yet allowed", "only": "app", "why": "the USB DAC on this phone's port, which only the app can reach (item 646)" },
         "usb-direct": { "kind": "action", "label": "USB direct", "when": "this phone, its DAC allowed", "only": "app", "why": "the USB DAC on this phone's port, which only the app can reach (item 646)" },
         "usb-fixed": { "kind": "action", "label": "Fixed volume", "when": "USB direct on", "only": "app", "why": "the USB DAC on this phone's port, which only the app can reach (item 646)" },

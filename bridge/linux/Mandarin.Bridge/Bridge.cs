@@ -19,6 +19,7 @@ internal sealed partial class Bridge
     private readonly Store store;
     private readonly Player player;
     private readonly Slim slim;
+    private readonly Volume volume;
     private readonly Http http;
     private readonly Action<string> log;
     // Updated from Mandarin's Settings → Updates (item 291).
@@ -35,7 +36,9 @@ internal sealed partial class Bridge
         Kept.Who = () => store.Name;
         player = new Player(opts.Engine, opts.Ffmpeg, log);
         http = new Http(opts.Port, Route, log);
-        slim = new Slim(player, Capabilities, () => store.Name, store.Udn, opts.Server, log);
+        volume = new Volume(store, player);
+        volume.Apply();   // the start-up volume, until Mandarin says
+        slim = new Slim(player, Capabilities, () => store.Name, store.Udn, opts.Server, log, volume.Asked);
         update = new Update(opts.UpdateApi, opts.Data, log, Program.Restart, opts.Curl);
         capture = new Capture(player, opts.Data, () => Dac != null, CaptureAbout);
     }
@@ -131,7 +134,8 @@ internal sealed partial class Bridge
         if (d != null)
         {
             dac["device"] = d.Name; dac["manufacturer"] = d.Maker.Length > 0 ? d.Maker : null; dac["usb_id"] = d.UsbId; dac["card"] = d.Card;
-            dac["volume_control"] = false; dac["fixed"] = true; dac["dsd_mode"] = store.DsdMode;
+            // Mandarin's slider is its software volume (item 711: Volume.cs); fixed where that is off.
+            dac["volume_control"] = true; dac["fixed"] = !store.SoftwareVolume; dac["dsd_mode"] = store.DsdMode;
             // Every depth up to the DAC's widest format: a shallower sample goes to the DAC in that format.
             var widest = d.Bits.DefaultIfEmpty(0).Max();
             dac["rates"] = new JsonArray([.. d.Rates.Select(r => (JsonNode)r)]);
@@ -156,12 +160,14 @@ internal sealed partial class Bridge
             ["log"] = Kept.Journal ? null : "/log",
             // A recording of what the DAC is fed, made when asked (Capture.cs, item 412), a whole track in parts (item 286).
             ["capture"] = "/capture", ["capture_parts"] = true,
-            // The engine gives the DAC every PCM track in 32-bit words, at its gain of 1 whatever the volume asked (the Bridge
-            // has no volume of its own: Player.cs): said as it is (item 287), the samples untouched.
+            // Its volume, as Mandarin set it (item 711: Volume.cs), and where it is now, for its page and Mandarin to check.
+            ["volume"] = volume.Json(),
+            // The engine gives the DAC every PCM track in 32-bit words, at the software volume's gain (1, untouched, where it
+            // is off or at 100%; DSD never scaled): said as it is (item 287).
             ["now"] = now is { } n ? new JsonObject
             {
                 ["rate"] = n.Rate, ["bits"] = n.Kind == "pcm" ? 32 : 0, ["kind"] = n.Kind, ["dsd"] = n.Dsd, ["transport"] = slim.TransportState(),
-                ["volume"] = "fixed", ["level"] = 100, ["untouched"] = true,
+                ["volume"] = store.SoftwareVolume ? "software" : "fixed", ["level"] = Math.Round(volume.Level * 100, 1), ["untouched"] = n.Kind != "pcm" || volume.Level >= 1,
             } : null,
         };
     }

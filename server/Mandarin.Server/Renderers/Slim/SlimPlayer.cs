@@ -49,10 +49,20 @@ internal sealed class SlimPlayer
     /* What went wrong since last asked (a track it couldn't play), said once. */
     public string? TakeError() { lock (gate) { var e = lastError; lastError = null; return e; } }
 
-    public SlimPlayer(string id, Helo helo, string ip, NetworkStream net, Action<string> log)
+    private readonly Func<bool> isFixed;
+
+    /* [volume]: as it was last set (item 690), given it at its hello; 100 for a player never set. [isFixed]: whether its
+       volume is fixed, so given full scale (item 711). */
+    public SlimPlayer(string id, Helo helo, string ip, NetworkStream net, Action<string> log, double volume = 100, Func<bool>? isFixed = null)
     {
-        Id = id; Helo = helo; Ip = ip; this.net = net; this.log = log;
+        Id = id; Helo = helo; Ip = ip; this.net = net; this.log = log; this.volume = Math.Clamp(volume, 0, 100); this.isFixed = isFixed ?? (() => false);
     }
+
+    /* Just started (its hello doesn't say it reconnects): at its start-up volume [v] (item 711: BridgeVolume.cs), given it at its hello. */
+    public void StartAt(double v) { lock (gate) volume = Math.Clamp(v, 0, 100); }
+
+    /* Its gain given again (its volume made fixed, or not: item 711). */
+    public void Regain() => Send(Audg(Gain()));
 
     /* Connected again (the same player, by its MAC): this connection now. */
     public SlimPlayer Reconnected(Helo helo, string ip, NetworkStream stream)
@@ -66,7 +76,7 @@ internal sealed class SlimPlayer
     {
         Send(Setd(0));
         Send(Aude(true, true));
-        Send(Audg(muted ? 0 : volume / 100));
+        Send(Audg(Gain()));
         heartbeat?.Dispose();
         heartbeat = new Timer(_ => Send(Strm('t', interval: (uint)Environment.TickCount)), null, 1000, 1000);
         log($"[slimproto] {Name} ({Ip}) connected: {Helo.Capabilities}");
@@ -239,9 +249,13 @@ internal sealed class SlimPlayer
     public void SetVolume(double v) { lock (gate) volume = Math.Clamp(v, 0, 100); Send(Audg(Gain())); }
     public void SetMute(bool m) { lock (gate) muted = m; Send(Audg(Gain())); }
 
-    /* Squeezelite's volume is a gain on the samples: unity while it plays a track sent untouched to an MQA DAC (item 418),
-       else the volume; muted (or at 0%), silence either way. */
-    private double Gain() { lock (gate) return muted || volume <= 0 ? 0 : Mqa.MqaPlan.Untouched(current) ? 1 : volume / 100; }
+    /* Squeezelite's volume is a gain on the samples: unity while it plays a track sent untouched to an MQA DAC (item 418)
+       or where its volume is fixed (item 711), else the volume; muted (or at 0%), silence either way. */
+    private double Gain()
+    {
+        var fix = isFixed();
+        lock (gate) return muted || volume <= 0 ? 0 : fix || Mqa.MqaPlan.Untouched(current) ? 1 : volume / 100;
+    }
 
     /* strm s for [uri]: its codec by its kind, fetched from where it is (the server it is connected to, where the
        address names no other), as an HTTP request. */

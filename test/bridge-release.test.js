@@ -54,11 +54,12 @@ function release(out) {
     }
     const log = path.join(dir, "gh-calls");
     fs.mkdirSync(path.join(dir, "bin"));
-    fs.writeFileSync(path.join(dir, "bin", "gh"), `#!/usr/bin/env bash\nprintf '%s\\n' "$@" > "${log}"\n`, { mode: 0o755 });
+    fs.writeFileSync(path.join(dir, "bin", "gh"), `#!/usr/bin/env bash\nprintf '%s\\n' "$@" -- >> "${log}"\n`, { mode: 0o755 });
     fs.writeFileSync(path.join(dir, "step.sh"), run(job(read("bridge-release.yml"), "release"), "Tag and release"));
     const r = spawnSync("bash", ["-e", "step.sh"], { cwd: dir, encoding: "utf8",
       env: Object.assign({}, process.env, { PATH: path.join(dir, "bin") + path.delimiter + process.env.PATH, VERSION: V, GITHUB_SHA: "abc1234def5678" }) });
-    const gh = fs.existsSync(log) ? fs.readFileSync(log, "utf8").trim().split("\n") : null;
+    // Each gh call's arguments, a call at a time.
+    const gh = fs.existsSync(log) ? fs.readFileSync(log, "utf8").trim().split("\n--\n").map(c => c.replace(/\n--$/, "").split("\n")) : null;
     const install = fs.existsSync(path.join(dir, "install.sh")) ? fs.readFileSync(path.join(dir, "install.sh"), "utf8") : null;
     return { code: r.status, err: r.stdout + r.stderr, gh, install };
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
@@ -76,12 +77,17 @@ test("a numbered Bridge release builds every Bridge, and publishes each with wha
 
   const r = release(every());
   assert.equal(r.code, 0, r.err);
-  assert.deepEqual(r.gh.slice(0, 3), ["release", "create", "mandarin-bridge-v" + V]);
-  const files = r.gh.slice(3, r.gh.indexOf("--title"));
+  assert.equal(r.gh.length, 2, "two releases");
+  const [main, pi] = r.gh;
+  assert.deepEqual(main.slice(0, 3), ["release", "create", "mandarin-bridge-v" + V]);
+  const files = main.slice(3, main.indexOf("--title"));
   assert.deepEqual(files.map(f => path.basename(f)).sort(), ["Mandarin-Bridge-" + V + ".apk", "install.sh", "mandarin-bridge-linux-arm64.tar.gz",
     "mandarin-bridge-linux-arm64.tar.gz.json", "mandarin-bridge-linux-x64.tar.gz", "mandarin-bridge-linux-x64.tar.gz.json",
-    "mandarin-bridge-pi-arm64.img.xz", "mandarin-bridge.apk", "mandarin-bridge.apk.json"]);
-  assert.ok(r.gh.includes("--latest=false"), "never Mandarin's latest");
+    "mandarin-bridge.apk", "mandarin-bridge.apk.json"]);
+  // The Pi's card image on a tag of its own (v1.4.0), the same version.
+  assert.deepEqual(pi.slice(0, 3), ["release", "create", "mandarin-bridge-pi-v" + V]);
+  assert.deepEqual(pi.slice(3, pi.indexOf("--title")).map(f => path.basename(f)), ["mandarin-bridge-pi-arm64.img.xz"]);
+  for (const c of [main, pi]) assert.ok(c.includes("--latest=false"), "never Mandarin's latest");
   // Its install line fetches from this release, not the rolling test build.
   assert.match(r.install, new RegExp(`releases/download/mandarin-bridge-v${V.replace(/\./g, "\\.")}\\b`));
   assert.doesNotMatch(r.install, /test-bridge/);

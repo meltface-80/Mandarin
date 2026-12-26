@@ -56,12 +56,13 @@ test("each service's favourites, newest first; refused signed out; Home's icons 
   const rows = async () => Object.fromEntries((await call("settings/home-rows")).j.rows.map(r => [r.id, r]));
 
   // Signed out: refused, and Home's icons say why they can't be on.
-  for (const s of ["qobuz", "tidal"]) assert.deepEqual(await call(s + "/favourites"), { status: 401, j: { error: "Not signed in to " + (s === "qobuz" ? "Qobuz" : "Tidal"), connected: false } });
+  for (const s of ["qobuz", "tidal", "spotify"]) assert.deepEqual(await call(s + "/favourites"), { status: 401, j: { error: "Not signed in to " + { qobuz: "Qobuz", tidal: "Tidal", spotify: "Spotify" }[s], connected: false } });
   let r = await rows();
   assert.equal(r.qobuz.unavailable, "Sign in to Qobuz in Settings → Services");
   assert.equal(r.tidal.unavailable, "Sign in to Tidal in Settings → Services");
+  assert.equal(r.spotify.unavailable, "Sign in to Spotify in Settings → Services", "Spotify's icon too (item 688)");
   const ids = (await call("settings/home-rows")).j.rows.map(x => x.id);
-  assert.deepEqual(ids.slice(ids.indexOf("genres")), ["genres", "qobuz", "tidal"], "after the genres in a new layout");
+  assert.deepEqual(ids.slice(ids.indexOf("genres")), ["genres", "qobuz", "tidal", "spotify", "stats"], "after the genres in a new layout, Spotify after Tidal (item 688), Stats the last (item 681)");
 
   assert.equal((await call("settings/qobuz/signin", { username: "tester@example.com", password: "pw" })).status, 200);
   assert.equal((await call("settings/tidal/signin", {})).status, 200);

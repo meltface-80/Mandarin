@@ -6,7 +6,8 @@
  * (X-Mandarin-Untouched: mqa, for a run of Mandarin's PCM and for a file alike) and never joins an untouched track and
  * another into one run; the Android Bridge reads the header into its track and, as that track becomes the one
  * playing, tells the USB driver, whose software gain (core UsbGain, its own test) is then 1 whatever the slider; the
- * Linux Bridge gives the engine a gain of 1 always, and the engine's padding of 16/24-bit words to 32 is lossless.
+ * Linux Bridge gives the engine Mandarin's volume as its gain (1 where its volume is fixed: item 711), which the engine
+ * never puts on an untouched stream, and the engine's padding of 16/24-bit words to 32 is lossless.
  */
 const test = require("node:test");
 const assert = require("node:assert");
@@ -27,8 +28,9 @@ test("the server tells a Bridge which track goes untouched, and keeps it a run o
   assert.match(runs, /PcmFormat\.Of\(n\.Uri, n\.Meta\) != r\.Pcm \|\| Mqa\.MqaPlan\.Untouched\(n\.Uri\) != Mqa\.MqaPlan\.Untouched\(r\.Entries\[0\]\.Uri\)/,
     "an untouched track never joins another's run, nor another its");
   assert.match(player, /extra \+ Mqa\.MqaPlan\.HeaderFor\(uri\)/, "a file's request says it");
-  // A Squeezelite's volume is a gain on the samples: unity while the untouched track plays, silence still silence.
-  assert.match(player, /muted \|\| volume <= 0 \? 0 : Mqa\.MqaPlan\.Untouched\(current\) \? 1 : volume \/ 100/);
+  // A Squeezelite's volume is a gain on the samples: unity while the untouched track plays (or its volume is fixed:
+  // item 711), silence still silence.
+  assert.match(player, /muted \|\| volume <= 0 \? 0 : fix \|\| Mqa\.MqaPlan\.Untouched\(current\) \? 1 : volume \/ 100/);
 });
 
 test("the Android Bridge plays a track its request says is untouched with no software gain", () => {
@@ -48,10 +50,11 @@ test("the Android Bridge plays a track its request says is untouched with no sof
   assert.match(driver, /val softwareVolume: Boolean get\(\) = current\?\.let \{ !it\.info\.volumeControl && !it\.dsd && !fixed\(\) && !untouched \} == true/, "never for an untouched track");
 });
 
-test("the Linux Bridge never scales: the engine at a gain of 1, the samples untouched", () => {
+test("the Linux Bridge's gain is Mandarin's volume, 1 where fixed, and never on an untouched stream", () => {
   const player = read("bridge/linux/Mandarin.Bridge/Player.cs");
-  assert.match(player, /Send\(new JsonObject \{ \["cmd"\] = "gain", \["value"\] = 1 \}\);/);
-  assert.doesNotMatch(player, /\["cmd"\] = "gain", \["value"\] = (?!1 )/, "never another gain");
+  const volume = read("bridge/linux/Mandarin.Bridge/Volume.cs");
+  assert.doesNotMatch(player, /\["cmd"\] = "gain", \["value"\] = (?!gain )/, "only the gain it was told");
+  assert.match(volume, /if \(!store\.SoftwareVolume\) return a <= 0 \? 0 : 1;/, "fixed: full scale, silence still silence");
   const engine = read("engine/Mandarin.Audio/Engine.cs");
   assert.match(engine, /float g = mark\.Fmt == OutFormat\.Pcm \? Untouched\.Gain\(mark\.Uri, gain\) : 1f;/, "the engine's own: no volume on an untouched stream");
 });

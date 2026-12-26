@@ -79,8 +79,11 @@ internal static partial class PlaybackRoutes
             using var req = new Req(ctx, hub, body);
             if (phone) return await PhoneRoute(req, p);
             if (!await Gate(req, p)) return true;
+            // Spotify playing in another room is stopped for this play where asked (item 707, Connect/SpotifyOneRoom.cs).
+            Connect.SpotifyOneRoom.Move = body["move_spotify"] is JsonValue mv && mv.TryGetValue<bool>(out var move) && move;
             return get ? await Read(req, p) : await Write(req, p);
         }
+        catch (Connect.SpotifyElsewhere e) { return await Send(ctx, new JsonObject { ["error"] = e.Message, ["spotify_elsewhere"] = e.Name }, e.Status); }
         catch (HubError e) { return await Fail(ctx, e.Status, e.Message); }
         catch (Exception e) when (!ctx.Response.HasStarted && e is not OperationCanceledException)
         {
@@ -190,6 +193,8 @@ internal static partial class PlaybackRoutes
             ["is_previous_allowed"] = onQueue || st.TrackUri.Length > 0,
             ["is_seek_allowed"] = st.Duration != 0
         };
+        // Spotify Connect's live stream (item 501): next, previous and seek are Spotify's, whatever the device's queue says.
+        if (Connect.SpotifyLive.IsLive(st)) Connect.SpotifyNow.Allow(o, Connect.SpotifyLive.Player?.Track.Duration ?? 0);
         // How many tracks are still to come (v0.8.27): a queue reads itself again when it moves.
         if (onQueue) o["queue_items_remaining"] = Math.Max(0, st.QueueLength - st.TrackNumber);
         o["settings"] = z.Settings;

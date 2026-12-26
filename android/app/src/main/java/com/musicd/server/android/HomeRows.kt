@@ -20,6 +20,8 @@ import com.musicd.server.client.Pick
 import com.musicd.server.client.ServerClient
 import com.musicd.server.client.ServiceBrowse
 import com.musicd.server.client.ServicePage
+import com.musicd.server.client.YearReports
+import com.musicd.server.client.yearReports
 import android.content.Context
 import android.content.Intent
 import kotlinx.coroutines.CoroutineScope
@@ -73,6 +75,9 @@ internal object HomeKept {
     /** The Genres screen's families (item 673), as the server last said them. */
     val genres = mutableStateListOf<ParentGenre>()
     var genresNote by mutableStateOf<String?>(null)
+    /** The year in music made by itself on 24 December and not opened yet (item 683): its id and title, Home's Stats tile naming it and opening it. */
+    var readyReport by mutableStateOf<Long?>(null)
+    var readyTitle by mutableStateOf<String?>(null)
     /** A row of the last visit's failed, worth asking again (item 157: Home asks again — [AskAgain] — rather than keep "Couldn’t load."). */
     var failed by mutableStateOf(false)
     /** Today's album, under the greeting, all day (item 236: it was gone once played, the space beside Random Album left empty). */
@@ -124,7 +129,7 @@ internal object HomeKept {
         // Read once the app's changes under way are made (an album just put on Listen later; item 85).
         scope.launch {
             ServerWrites.drained()
-            scope.launch { layout(lib); serviceFavourites(client) }
+            scope.launch { layout(lib); serviceFavourites(client); reports(client) }
             scope.launch { refreshAotd(client) }
             if (!ttlFresh) scope.launch {
                 unplayedLoaded = false
@@ -231,9 +236,22 @@ internal object HomeKept {
         if (covers != artists.toList()) { artists.clear(); artists.addAll(covers) }
     }
 
+    /** The year in music ready for Home's Stats tile (item 683); kept as it was when the server can't say. */
+    private suspend fun reports(client: ServerClient) {
+        if (layout.none { it.id == "stats" && on(it) }) return
+        val l = withContext(Dispatchers.IO) { runCatching { client.yearReports() }.getOrNull() } ?: return
+        readyReport = l.ready
+        readyTitle = YearReports.tileWords(l)
+    }
+
+    /** A report closed: the one ready for Home, if it was that one, is no longer waiting. */
+    fun reportOpened(id: Long) {
+        if (readyReport == id) { readyReport = null; readyTitle = null }
+    }
+
     /** Each signed-in service's icon on Home, its four newest favourites (item 658); kept as they were when the service can't say. */
     private suspend fun serviceFavourites(client: ServerClient) {
-        for (s in listOf("qobuz", "tidal")) {
+        for (s in listOf("qobuz", "tidal", "spotify")) {
             if (layout.none { it.id == s && on(it) }) continue
             val got = withContext(Dispatchers.IO) { runCatching { ServicePage.parse(s, client.getJson(ServiceBrowse.tabPath(s, ServiceBrowse.FAVOURITES), ServiceBrowse.WAIT_MS)).albums }.getOrNull() } ?: continue
             val covers = HomeIcons.covers(got.map { it.image })

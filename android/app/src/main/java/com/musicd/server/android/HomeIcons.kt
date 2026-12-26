@@ -45,7 +45,7 @@ import com.musicd.server.client.WallPrefs
  * Home's icons (item 657): each of the owner's rows an icon in a grid, two to a row on a phone, three on a tablet upright
  * and five on its side (core HomeIcons.columns), in Settings → Home Screen's order read left to right. An icon is its
  * grid's first four albums 2 × 2 (the Library's in its sort, Artists' their pictures, Bookmarks' each one's first, Smart
- * Picks' today's, Qobuz's and Tidal's the account's newest favourites, item 658), its name under it; the genres a symbol of their own. Tapped, it opens its grid. A row that hides
+ * Picks' today's, Qobuz's and Tidal's the account's newest favourites, item 658; Stats' the last four albums played, item 681), its name under it; the genres a symbol of their own. Tapped, it opens its grid. A row that hides
  * itself when it has nothing (HomeKept.hidesWhenEmpty) has no icon then. The screens contract's `home`.
  */
 
@@ -54,7 +54,8 @@ internal class HomeIcon(val id: String, val name: String, val covers: List<Strin
 
 /** What each of Home's icons opens: a row's grid by its id, and the screens of their own. */
 internal class HomeIconTaps(val onWall: (String, String) -> Unit, val onLibrary: () -> Unit, val onPicks: () -> Unit, val onBookmarks: () -> Unit,
-                            val onArtists: () -> Unit, val onGenres: () -> Unit, val onService: (String) -> Unit, val onHistory: () -> Unit)
+                            val onArtists: () -> Unit, val onGenres: () -> Unit, val onService: (String) -> Unit, val onHistory: () -> Unit,
+                            val onStats: () -> Unit)
 
 /** The icons of the owner's rows that are on, in their order, each with its pictures as last read (HomeKept). */
 internal fun homeIcons(layout: List<HomeRow>, taps: HomeIconTaps): List<HomeIcon> {
@@ -73,8 +74,14 @@ internal fun homeIcons(layout: List<HomeRow>, taps: HomeIconTaps): List<HomeIcon
             "bookmarks" -> if (BookmarksKept.tiles.isNotEmpty()) out += HomeIcon(row.id, name, HomeIcons.covers(BookmarksKept.tiles.map { it.covers.firstOrNull() }), null, taps.onBookmarks)
             "artists" -> out += HomeIcon(row.id, name, HomeIcons.covers(HomeKept.artists), null, taps.onArtists)
             "genres" -> out += HomeIcon(row.id, name, emptyList(), R.drawable.hm_genres, taps.onGenres)
+            // Stats (item 681): the last four albums played (Recently played's), so they change; a chart's symbol until one is.
+            // While the year in music made on 24 December waits, it is named for it, and opens it (item 683).
+            "stats" -> {
+                val played = HomeIcons.covers(HomeKept.rows["history"]?.albums.orEmpty().map { it.imageKey })
+                out += HomeIcon(row.id, HomeKept.readyTitle ?: name, played, if (played.isEmpty()) R.drawable.hm_stats else null, taps.onStats)
+            }
             // Qobuz and Tidal (item 658): the account's newest favourites, its browser's Favourites tapped; signed out, no icon (HomeKept.on).
-            "qobuz", "tidal" -> out += HomeIcon(row.id, name, HomeIcons.covers(HomeKept.serviceFavourites[row.id].orEmpty()), null) { taps.onService(row.id) }
+            "qobuz", "tidal", "spotify" -> out += HomeIcon(row.id, name, HomeIcons.covers(HomeKept.serviceFavourites[row.id].orEmpty()), null) { taps.onService(row.id) }
             else -> {
                 val kept = HomeKept.rows[row.id] ?: continue
                 if (HomeKept.hidesWhenEmpty(row.id) && kept.albums.isEmpty()) continue

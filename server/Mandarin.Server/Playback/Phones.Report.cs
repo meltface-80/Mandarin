@@ -51,38 +51,52 @@ internal sealed partial class Phones
                 }).ToList();
             }
             var local = AJs.Truthy(r["local"]) && p.Local is { Count: > 0 };
-            var list = local ? p.Local! : p.Queue;
-            var count = list.Count;
-            var index = r["index"] is JsonValue iv && iv.TryGetValue<double>(out var idx) && double.IsInteger(idx) && idx >= 0 && idx < count ? (int)idx : -1;
-            var item = index >= 0 ? list[index] : null;
             prev = zm.State.GetValueOrDefault(uid) ?? ZoneState.Blank();
-            next = ZoneState.Blank();
-            next.Local = local;
-            next.ImageKey = local && item != null ? item.ImageKey : null;
-            next.AlbumOffset = local && item is { AlbumKey: { } ak } ? "phone:" + ak : null;
-            next.LocalExt = local && item != null ? item.Ext : "";
-            var state = AJs.Str(r["state"]);
-            next.State = state is "playing" or "paused" or "loading" or "stopped" ? state : "stopped";
-            next.TrackUri = item?.Uri ?? "";
-            next.TrackId = item?.TrackId;
-            next.TrackNumber = item != null ? index + 1 : 0;
-            next.QueueLength = count;
-            next.OnQueue = count > 0;
-            var pos = JsNumber(r["position"]);
-            next.Position = Math.Max(0, double.IsNaN(pos) ? 0 : pos);
-            var dur = JsNumber(r["duration"]);
-            next.Duration = !double.IsNaN(dur) && dur != 0 ? dur : item?.Duration ?? 0;
-            next.Title = item?.Title ?? ""; next.Artist = item?.Artist ?? ""; next.Album = item?.Album ?? ""; next.ArtUri = item?.ArtUri ?? "";
-            next.Shuffle = AJs.Truthy(r["shuffle"]);
-            var loop = AJs.Str(r["loop"]);
-            next.Loop = loop is "disabled" or "loop" or "loop_one" ? loop : "disabled";
-            var format = AJs.Str(r["format"]);
-            next.Format = format == "opus24" ? "opus24" : format == "opus" ? "opus" : "original";
-            next.Dsp = AJs.Truthy(r["dsp"]);
-            next.Usb = r["usb"] is JsonValue uv && uv.TryGetValue<string>(out var usb) && UsbShape().IsMatch(usb) ? usb : null;
-            var vol = r.ContainsKey("volume") ? JsNumber(r["volume"]) : double.NaN;
-            next.VolumeValue = new Volume(double.IsFinite(vol) ? Math.Max(0, Math.Min(100, TJs.Round(vol))) : prev.VolumeValue?.Value, AJs.Truthy(r["muted"]));
-            next.At = Hub.Now();
+            // A player started afresh (Android ended the idle one; item 686) reports its empty player before its hello:
+            // the queue held for it keeps its place, paused there, for the hello to hand back, not track 1 at 0:00.
+            if (!local && p.Queue.Count > 0 && prev.TrackNumber > 0 && JsNumber(r["index"]) == -1)
+            {
+                next = prev.Clone();
+                next.Position = Hub.PositionNow(prev);
+                if (next.State is "playing" or "loading") next.State = "paused";
+                next.At = Hub.Now();
+            }
+            else
+            {
+                var list = local ? p.Local! : p.Queue;
+                var count = list.Count;
+                var index = r["index"] is JsonValue iv && iv.TryGetValue<double>(out var idx) && double.IsInteger(idx) && idx >= 0 && idx < count ? (int)idx : -1;
+                var item = index >= 0 ? list[index] : null;
+                next = ZoneState.Blank();
+                next.Local = local;
+                next.ImageKey = local && item != null ? item.ImageKey : null;
+                next.AlbumOffset = local && item is { AlbumKey: { } ak } ? "phone:" + ak : null;
+                next.LocalExt = local && item != null ? item.Ext : "";
+                var state = AJs.Str(r["state"]);
+                next.State = state is "playing" or "paused" or "loading" or "stopped" ? state : "stopped";
+                next.TrackUri = item?.Uri ?? "";
+                next.TrackId = item?.TrackId;
+                next.TrackNumber = item != null ? index + 1 : 0;
+                next.QueueLength = count;
+                next.OnQueue = count > 0;
+                var pos = JsNumber(r["position"]);
+                next.Position = Math.Max(0, double.IsNaN(pos) ? 0 : pos);
+                var dur = JsNumber(r["duration"]);
+                next.Duration = !double.IsNaN(dur) && dur != 0 ? dur : item?.Duration ?? 0;
+                next.Title = item?.Title ?? ""; next.Artist = item?.Artist ?? ""; next.Album = item?.Album ?? ""; next.ArtUri = item?.ArtUri ?? "";
+                next.Shuffle = AJs.Truthy(r["shuffle"]);
+                var loop = AJs.Str(r["loop"]);
+                next.Loop = loop is "disabled" or "loop" or "loop_one" ? loop : "disabled";
+                var format = AJs.Str(r["format"]);
+                next.Format = format == "opus24" ? "opus24" : format == "opus" ? "opus" : "original";
+                next.Dsp = AJs.Truthy(r["dsp"]);
+                next.Usb = r["usb"] is JsonValue uv && uv.TryGetValue<string>(out var usb) && UsbShape().IsMatch(usb) ? usb : null;
+                var vol = r.ContainsKey("volume") ? JsNumber(r["volume"]) : double.NaN;
+                next.VolumeValue = new Volume(double.IsFinite(vol) ? Math.Max(0, Math.Min(100, TJs.Round(vol))) : prev.VolumeValue?.Value, AJs.Truthy(r["muted"]));
+                // Turned up past its limit by its own keys: set back to it (item 691).
+                if (VolumeLimit.Breached(uid, next.VolumeValue.Value) is double limit) { Push(p, new JsonObject { ["op"] = "volume", ["value"] = limit }); next.VolumeValue = next.VolumeValue with { Value = limit }; }
+                next.At = Hub.Now();
+            }
         }
         zm.ApplyState(uid, prev, next);
         lock (zm.Gate)

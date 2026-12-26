@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.3.31
+
+- Fixed - A DAC slow to start no longer stops the track (Mandarin's item 716): a USB DAC that took no samples for about half a second after a track started (Linux says "Input/output error") was taken as gone, and the track stopped a second in, to play at the next press. The Bridge now starts the DAC again and carries on from where it was, nothing of the track lost; three times at most within ten seconds, then the track stops as before. Each time is in the Bridge's log
+- Improved - Mandarin Bridge is 0.3.31
+
+## v0.3.30
+
+- Added - A software volume for Mandarin Bridge for Linux and the Pi's (Mandarin's item 711), on by default: Mandarin's volume slider now sets the Bridge's level, the engine scaling the samples (never DSD's, nor an MQA track sent untouched). It was always at full scale before, whatever the slider said
+- Added - A start-up volume, 10% by default: what the Bridge plays at when it has just started (powered on, updated), until Mandarin sets another. Kept as it was when only Mandarin restarts
+- Added - A volume limit, 40% by default: the Bridge never plays louder, whatever it is asked
+- Added - All three are set in Mandarin (Settings → Audio Devices → the Bridge: Fixed volume off for the software volume, Volume limit, Start-up volume); the Bridge is told them as they change and keeps them across restarts. Fixed volume on gives full scale, the samples untouched, as before
+- Added - The Bridge's own page, headless as on the Pi too, now shows them, read only: software volume on or off, the start-up volume, the limit, the level it plays at now, and when Mandarin last set them, so the Bridge can be checked against what Mandarin has. Nothing on it to set. The Now Playing page stays off when headless
+- Improved - Mandarin Bridge is 0.3.30
+
+## v0.3.29
+
+- Added - Mandarin Bridge OS for Raspberry Pi (Mandarin's item 706): the Pi's card is now a system of its own, like Verox or Roon Bridge, for a Pi 4 or a Pi 5. Debian 13 with Raspberry Pi's kernels and firmware, and nothing else but the Bridge, its audio engine and ffmpeg. Flash it, plug in the DAC and an Ethernet cable, power on: no screen, no page, no login and nothing to set up. Its system is read-only, so pulling the power never harms the card; the Bridge's own (who it is to Mandarin, its settings, its updates) is on a partition of its own. It updates from Mandarin and its log is read from Mandarin, as ever
+- Added - `--headless`: no web page and no Now Playing page, only what Mandarin reads and sets (its DAC, state and settings, its log, its updates). The Pi's card starts the Bridge so, as its own user; an update keeps it so
+- Changed - The Raspberry Pi OS card (with its Now Playing screen on HDMI, for a Pi 3, 4, 5 or Zero 2 W) is no longer made. A Pi flashed with it goes on working and updating; a Pi 3 or a Zero 2 W keeps that card, or runs Mandarin Bridge for Linux
+- Improved - Mandarin Bridge is 0.3.29
+
 ## v0.3.28
 
 - Changed - Mandarin Bridge on a Raspberry Pi works on an Ethernet cable only (Mandarin's item 637): its Wi-Fi setup is gone (the "Mandarin Bridge Setup" network it opened where it had none, and the Wi-Fi section of its page), which any device on the home network could use to move the Pi to another network. The Pi image leaves Wi-Fi off; a Pi flashed before goes on starting as ever

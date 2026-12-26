@@ -4,10 +4,11 @@
 // file name (Services/Rows.cs), a sound device's id (Local/LocalDevices.cs),
 // a drawn cover's
 // colour (CoversDrawn.cs), and the request signatures Qobuz's API asks for
-// (Services/QobuzApi.cs). The analyzers call both hashes weak, and they are
+// (Services/QobuzApi.cs), and a CD's MusicBrainz disc ID (Rip/CdToc.cs: SHA-1 is
+// what MusicBrainz made it of). The analyzers call both hashes weak, and they are
 // for anything that must hold against an attacker; none of these must, and
-// each has to stay as it is: the ids and fingerprints are stored, and Qobuz
-// and Last.fm check their signatures. What protects something uses SHA-256 or better
+// each has to stay as it is: the ids and fingerprints are stored, Qobuz
+// and Last.fm check their signatures, and MusicBrainz knows discs by theirs. What protects something uses SHA-256 or better
 // (Auth.cs, Admin/Backup.Seal.cs), and the analyzers refuse any other use of
 // these two (.editorconfig).
 using System.Diagnostics.CodeAnalysis;

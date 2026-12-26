@@ -1,0 +1,9 @@
+# Mandarin Bridge OS (item 706): the system read-only, so pulling the power never harms it; the Bridge's own data (who
+# it is to Mandarin, its settings, its log, its updates) on the card's third partition; the rest in memory.
+# @DISK@ is the card's disk id, put in by build-image.sh.
+PARTUUID=@DISK@-02  /                         ext4   ro,noatime                                 0 0
+PARTUUID=@DISK@-03  /var/lib/mandarin-bridge  ext4   rw,noatime,nosuid,nodev,errors=remount-ro  0 2
+tmpfs               /var/log                  tmpfs  nosuid,nodev,mode=0755,size=32m            0 0
+tmpfs               /var/tmp                  tmpfs  nosuid,nodev,mode=1777,size=64m            0 0
+tmpfs               /var/cache                tmpfs  nosuid,nodev,mode=0755,size=16m            0 0
+tmpfs               /var/lib/systemd          tmpfs  nosuid,nodev,mode=0755,size=8m             0 0

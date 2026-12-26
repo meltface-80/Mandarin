@@ -1,0 +1,21 @@
+#!/bin/bash
+# Inside the image, its packages and mkosi.extra in place, Mandarin Bridge with them (build-image.sh's extra tree).
+set -euo pipefail
+# Mandarin Bridge's own user, 3503 as on Mandarin OS (item 415), allowed the sound devices; its data folder its own, on
+# the card's third partition (etc/fstab), the only place the system writes to.
+groupadd --system --gid 3503 mandarin-bridge
+useradd --system --uid 3503 --gid mandarin-bridge --groups audio --home-dir /var/lib/mandarin-bridge --no-create-home --shell /usr/sbin/nologin mandarin-bridge
+install -d -o 3503 -g 3503 -m 0750 /var/lib/mandarin-bridge
+# No login (item 706): root's password locked, no console or serial login, and no first-boot questions on a screen.
+usermod -p '!*' root
+systemctl mask getty.target getty@.service getty-static.service serial-getty@.service console-getty.service autovt@.service container-getty@.service systemd-firstboot.service
+systemctl enable mandarin-bridge.service systemd-networkd.service systemd-resolved.service systemd-timesyncd.service nftables.service
+# A machine id of its own each start (the system can't keep one): its address comes by its MAC (the .network file).
+: > /etc/machine-id
+rm -f /var/lib/dbus/machine-id
+ldconfig
+# What runs here, run here.
+/usr/lib/mandarin-bridge/mandarin-bridge --version
+/usr/lib/mandarin-bridge/mandarin-audio --version
+/usr/local/bin/ffmpeg -hide_banner -version | head -n 1
+amixer --version

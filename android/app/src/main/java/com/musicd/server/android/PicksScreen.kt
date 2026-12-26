@@ -44,6 +44,7 @@ import com.musicd.server.client.Pick
 import com.musicd.server.client.ServerClient
 import com.musicd.server.client.WallPrefs
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -53,7 +54,7 @@ import kotlinx.coroutines.withContext
  * and the bar's Back, then each pick as a card: its cover beside the artist,
  * the album and why it was chosen, and under them what can be done with it:
  * Open where the library has it, ＋ Add to your streaming favourites where it
- * doesn't (✓ Added once done, until it is imported), and Not for me, which
+ * doesn't (✓ Added once done, then Open there and then, item 685), and Not for me, which
  * keeps the artist out for good; the banner while there are none; the mini
  * player and the row along the foot.
  */
@@ -99,6 +100,18 @@ internal fun PicksScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerC
             r.onSuccess { picks = picks.filter { it !== p }; toast("Won't suggest " + p.artist + " again") }.onFailure { toast(com.musicd.server.client.Failure.said(it, "Couldn't save that")) }
         }
     }
+    // Added (item 685): ✓ Added a moment, then the picks read again until the library has it, and that card is Open,
+    // without leaving the screen. The server keeps it before it answers, so the first read again normally has it.
+    fun added(p: Pick) {
+        val c = client() ?: return
+        scope.launch {
+            repeat(8) { n ->
+                delay(if (n == 0) 1200L else 2000L)
+                val fresh = withContext(Dispatchers.IO) { runCatching { LibraryClient { c.getJson(it) }.smartPicks().picks } }.getOrNull() ?: return@repeat
+                Pick.opened(picks, fresh, p)?.let { picks = it; return@launch }
+            }
+        }
+    }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = WALL_PADDING) {
             // The heading, with the page's 14 under it (its list's), then the cards 14 apart.
@@ -111,7 +124,7 @@ internal fun PicksScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerC
                 }
             }
             items(picks.size, key = { picks[it].artist + "|" + picks[it].album }) { i ->
-                PickCardFull(picks[i], client, onOpen = { offset -> onAlbum(offset, zone) }, onBlock = { block(picks[i]) }, onSaid = ::toast,
+                PickCardFull(picks[i], client, onOpen = { offset -> onAlbum(offset, zone) }, onBlock = { block(picks[i]) }, onSaid = ::toast, onAdded = ::added,
                     onTune = { sheetArtist = picks[i].artist; sheet = "pick" })
             }
         }
@@ -130,7 +143,8 @@ internal fun PicksScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerC
 
 /** One pick as a card (style.css .pick-card-full): the cover 96 beside the words, the two buttons under them. */
 @Composable
-private fun PickCardFull(p: Pick, client: () -> ServerClient?, onOpen: (Long) -> Unit, onBlock: () -> Unit, onSaid: (String) -> Unit, onTune: () -> Unit) {
+private fun PickCardFull(p: Pick, client: () -> ServerClient?, onOpen: (Long) -> Unit, onBlock: () -> Unit, onSaid: (String) -> Unit, onAdded: (Pick) -> Unit,
+                         onTune: () -> Unit) {
     val scope = rememberCoroutineScope()
     // The pick's cover: the library's own where it has it, else the service's picture.
     val cover = if (p.imageKey != null) rememberTileCover(p.imageKey, 400, client) else rememberImage(p.image, client)
@@ -174,7 +188,7 @@ private fun PickCardFull(p: Pick, client: () -> ServerClient?, onOpen: (Long) ->
                         scope.launch {
                             val r = withContext(Dispatchers.IO) { runCatching { c.serviceFavourite(service, albumId, true) } }
                             val ok = r.getOrNull()?.optBoolean("ok", false) == true
-                            if (ok) { adding = 2; onSaid("Added to your " + (if (service == "tidal") "Tidal" else "Qobuz") + " favourites") }
+                            if (ok) { adding = 2; onSaid("Added to your " + (if (service == "tidal") "Tidal" else "Qobuz") + " favourites"); onAdded(p) }
                             else { adding = 0; onSaid(r.exceptionOrNull()?.message ?: r.getOrNull()?.optString("error")?.ifEmpty { null } ?: "Couldn't add that album") }
                         }
                     }, contentAlignment = Alignment.Center) {

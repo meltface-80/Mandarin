@@ -29,6 +29,17 @@ data class Pick(
     val inLibrary: AlbumSummary? get() = offset?.let { AlbumSummary(it, libraryTitle ?: album, librarySubtitle ?: artist, imageKey, null, null, null, null) }
 
     companion object {
+        /**
+         * Once [added] (by its service and album) is added (item 685): [picks] with that one card taken from [fresh],
+         * the picks read again, where the library has it now (its offset, so Open); null while it hasn't yet. The
+         * other cards are left as they are.
+         */
+        fun opened(picks: List<Pick>, fresh: List<Pick>, added: Pick): List<Pick>? {
+            fun same(a: Pick) = a.service == added.service && a.albumId == added.albumId
+            val now = fresh.firstOrNull { same(it) && it.offset != null } ?: return null
+            return picks.map { if (same(it)) now else it }
+        }
+
         fun parse(j: JSONObject) = Pick(
             artist = j.optString("artist", ""), album = j.optString("album", ""), image = j.text("image"), reason = j.text("reason"),
             offset = if (!j.has("offset") || j.isNull("offset")) null else j.optLong("offset"),

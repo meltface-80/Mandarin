@@ -16,6 +16,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,6 +32,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogWindowProvider
 import com.musicd.server.client.Contract
 import com.musicd.server.client.Palette
+import com.musicd.server.client.SpotifyMove
 
 /**
  * The page's yes-or-no sheet, natively (docs/specs/screens.json, confirm),
@@ -62,4 +67,27 @@ internal fun ConfirmDialog(message: String, onAnswer: (Boolean) -> Unit) {
             }
         }
     }
+}
+
+/**
+ * Spotify in one room at a time (bug list item 707): a play the server answered "Spotify is playing in Lounge" asks
+ * "Play it here instead?"; Yes plays it again, that room stopped ([com.musicd.server.client.ServerClient.movingSpotify]).
+ */
+internal class SpotifyMoveAsk {
+    var asking by mutableStateOf<Pair<String, () -> Unit>?>(null)
+
+    /** Whether [e] is the server saying Spotify plays elsewhere: then asked, [again] played on Yes, and nothing else to say. */
+    fun asked(e: Throwable?, again: () -> Unit): Boolean {
+        val room = SpotifyMove.room(e) ?: return false
+        asking = SpotifyMove.question(room) to again
+        return true
+    }
+}
+
+/** The question's state, its sheet shown while it asks. */
+@Composable
+internal fun spotifyMove(): SpotifyMoveAsk {
+    val move = remember { SpotifyMoveAsk() }
+    move.asking?.let { (question, again) -> ConfirmDialog(question) { yes -> move.asking = null; if (yes) again() } }
+    return move
 }

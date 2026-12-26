@@ -119,6 +119,7 @@ internal sealed partial class Hub
         hub.StartSonos();
         hub.Devices.Start();
         hub.StartRegister();
+        Rip.CdDrives.Start();   // audio CDs ripped as they go in, on Mandarin OS (CD-2)
         return hub;
     }
 

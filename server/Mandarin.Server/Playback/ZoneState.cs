@@ -130,7 +130,7 @@ internal sealed class OutputInfo
             ["volume"] = !VolumeShown ? null : new JsonObject
             {
                 ["type"] = "number", ["min"] = 0, ["max"] = 100, ["step"] = Step,
-                ["value"] = VolumeValue, ["soft_limit"] = 100, ["is_muted"] = IsMuted
+                ["value"] = VolumeValue, ["soft_limit"] = VolumeLimit.SoftLimit(OutputId), ["is_muted"] = IsMuted
             },
             ["can_group_with_output_ids"] = new JsonArray(CanGroupWith.Select(x => (JsonNode)x).ToArray()),
             ["source_controls"] = new JsonArray()
@@ -146,7 +146,7 @@ internal sealed class OutputInfo
         ["volume"] = !VolumeShown ? null : new JsonObject
         {
             ["type"] = "number", ["min"] = 0, ["max"] = 100, ["step"] = Step,
-            ["value"] = VolumeValue, ["soft_limit"] = 100, ["is_muted"] = IsMuted
+            ["value"] = VolumeValue, ["soft_limit"] = VolumeLimit.SoftLimit(OutputId), ["is_muted"] = IsMuted
         }
     };
 }

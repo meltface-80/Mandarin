@@ -17,7 +17,7 @@ using System.Text.Json.Nodes;
 
 namespace Mandarin.Server.Playback;
 
-internal static class SignalPath
+internal static partial class SignalPath
 {
     /*
      * The lines and the steps for zone [z] in state [st], playing [t]; null where there is nothing more to say than the
@@ -69,6 +69,7 @@ internal static class SignalPath
             extras.Add("DSP");
         }
         string output;
+        SentInfo fedAs = s;   // as the DAC's step says the samples: a Spotify track's 16-bit ones in deeper words said 16-bit (item 717)
         if (s.Dsd != 0 && !s.Transcode)
         {
             // DSD as it is: the file itself.
@@ -98,7 +99,7 @@ internal static class SignalPath
             var given = svc != null ? Services.StreamGiven.Of(t.Id, s.Promised) : null;
             // As it came: its rate and depth, nothing done to it — copied, or only put into FLAC (Tidal's hi-res, MPEG-DASH's pieces).
             var came = given != null && given.Rate == s.Rate && given.Bits == s.Bits && s.Upsampled == 0 && !s.Dsp && s.Gain == 0;
-            var exact = !s.Transcode || came;
+            var exact = !s.Transcode || came || SpotifyAsCame(t, s);   // a Spotify track proved bit for bit, sent as it came (item 596)
             // A file brought down to what the device takes, or a stream converted from what the service gave (item 561b).
             if (Converted(t, s))
             {
@@ -113,7 +114,8 @@ internal static class SignalPath
                     how += " · dither " + Upsample.Dither.Words(s.Dither, Upsample.Dither.Depth((int)s.Bits, s.RealBits)) + (s.RealBits > 0 && s.RealBits < s.Bits ? $" in {N(s.Bits)}-bit words" : "");
                 steps.Add(Step("upsample", "Upsampling", how, "enhanced"));
             }
-            else steps.Add(Step("output", "Output", $"{words}{(came ? (given!.Copied ? ", the stream as it came" : ", the stream as it came, put into FLAC") : exact ? ", the file as it is" : "")}", exact ? "lossless" : "enhanced"));
+            else if (SpotifyDeeper(t, s, words) is { } deep) { steps.Add(deep.Step); (words, fedAs) = (deep.Words, deep.Fed); }
+            else steps.Add(Step("output", "Output", $"{words}{(came ? (given!.Copied ? ", the stream as it came" : ", the stream as it came, put into FLAC") : SpotifyAsCame(t, s) ? ", Spotify’s samples as they came" : exact ? ", the file as it is" : "")}", exact ? "lossless" : "enhanced"));
             output = words + (s.Upsampled != 0 ? $" ↑×{N(s.Upsampled)}" : "") + (exact ? " · as it is" : "");
         }
         // An MQA track sent untouched to a DAC that decodes it (item 418): a step, as what was done (nothing); Now playing's
@@ -122,7 +124,7 @@ internal static class SignalPath
         // How fast what it is sent is being made, as it plays (item 346: Upsample/KeepingUp.cs).
         if (Keeping(z) is var (step, behind) && step != null) { steps.Add(step); if (behind != null) making = behind; }
         // What the device reports feeding its DAC, as it reports it (item 287).
-        if (st.Fed is { } fed) steps.Add(Fed(fed, s));
+        if (st.Fed is { } fed) steps.Add(Fed(fed, fedAs));
         if (st.Confirmed && !Converted(t, s)) output += " ✓";   // the samples converted: no tick, whatever the device says of them (item 561b)
         // A stream never made DSD although the device is set to it.
         // Tidal's alone (item 440): a Qobuz track is made DSD as a file is.
@@ -175,6 +177,7 @@ internal static class SignalPath
 
     internal static JsonObject Source(PlayTrack t, bool promised)
     {
+        if (SpotifySource(t) is { } spotify) return spotify;   // as its samples showed (item 596)
         var svc = StreamPlans.ServiceOf(t.Path);
         var name = Library.FormatName(t.Container, t.Lossless) ?? (t.Codec ?? "").ToUpperInvariant();
         // A service's stream as it came, not as its lists said (item 561: Tidal's "hi-res" given at CD).
@@ -201,7 +204,7 @@ internal static class SignalPath
      * its volume does to them, and who says so. Lossless only where it says the samples go untouched in the format
      * sent; lossy where it says otherwise; pending where it says nothing of the samples.
      */
-    private static JsonObject Fed(Fed f, SentInfo s)
+    internal static JsonObject Fed(Fed f, SentInfo s)
     {
         var parts = new List<string>();
         if (f.Kind is "dsd" or "dop") parts.Add($"DSD{N(f.Dsd)} {(f.Kind == "dop" ? "as DoP" : "natively")}");
@@ -235,7 +238,7 @@ internal static class SignalPath
         new() { ["kind"] = kind, ["title"] = title, ["detail"] = detail, ["quality"] = quality };
 
     /* A filter by its name alone ("Gaussian steep", "Long, minimum phase", "Standard"), and a modulator by its order. */
-    private static string Filter(string? shape) => Upsample.Shape.Name(shape).Replace(" filter", "", StringComparison.Ordinal);
+    internal static string Filter(string? shape) => Upsample.Shape.Name(shape).Replace(" filter", "", StringComparison.Ordinal);
     private static string Modulator(string? mod) => mod == "9" ? "9th-order" : "7th-order";
 
     private static string Service(string id) => id == "qobuz" ? "Qobuz" : id == "tidal" ? "Tidal" : id;

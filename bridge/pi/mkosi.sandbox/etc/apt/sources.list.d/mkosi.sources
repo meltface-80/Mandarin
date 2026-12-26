@@ -1,0 +1,20 @@
+Types: deb
+URIs: https://deb.debian.org/debian
+Suites: trixie trixie-updates
+Components: main non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+
+Types: deb
+URIs: https://security.debian.org/debian-security
+Suites: trixie-security
+Components: main non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+
+# Raspberry Pi's own kernels and boot firmware (item 706), as Raspberry Pi OS has them: every Pi from the 3 to the 5,
+# its USB audio and native DSD as the Pi image had them before. Its key is Raspberry Pi's archive key, CF8A 1AF5 02A2
+# AA2D 763B AE7E 82B1 2992 7FA3 303E, from Raspberry Pi's own pi-gen.
+Types: deb
+URIs: https://archive.raspberrypi.com/debian
+Suites: trixie
+Components: main
+Signed-By: /etc/apt/keyrings/raspberrypi-archive-keyring.asc

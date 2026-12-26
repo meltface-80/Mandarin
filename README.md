@@ -37,15 +37,14 @@ Mandarin plays to.
 Every feature and how to use it, the guides to install, set up and troubleshoot, and the downloads, in nine
 languages: **[meltface-80.github.io/Mandarin](https://meltface-80.github.io/Mandarin/)**.
 
-**New in v1.3.18**:
-* **The app finds Mandarin by itself**: nothing to type at home, and the app is the one way to use Mandarin.
-* **Tiles everywhere**: Home, Settings and Genres are grids of tiles; Settings' tiles can be put in your own order;
-  Qobuz and Tidal have Home tiles with your Favourites.
-* **Box sets and Extra**: an album of two discs or more opens disc by disc, classical albums by work and movement,
-  and an album's pictures and PDFs are a tap away.
-* **Album cards** in every grid show the title, artist and year on a line each; share cards of Qobuz and Tidal
-  albums carry their genres.
-* **Mandarin OS 0.1.27** keeps pace.
+**New in v1.4.0**:
+* **Spotify** (work in progress, 99.5% working): your saved albums in the library, played bit for bit in any room
+  and on the phone.
+* **CD ripping** on Mandarin OS: put a CD in and it is ripped, checked with AccurateRip, tagged and filed.
+* **Stats** and **Your year in music**.
+* **A volume limit** for every audio device.
+* **Mandarin Bridge OS** for Raspberry Pi 4 and 5, with a software volume.
+* **Mandarin OS 0.1.28** and **Mandarin Bridge 0.3.31**.
 
 [What's new](https://meltface-80.github.io/Mandarin/whats-new.html) on the site, and every change in the [changelog](CHANGELOG.md).
 
@@ -59,7 +58,7 @@ files are on the site's [Downloads](https://meltface-80.github.io/Mandarin/downl
 | **Mandarin OS**, the system Mandarin installs with (a 64-bit Intel or AMD PC with UEFI) | ![The newest Mandarin OS](https://img.shields.io/github/v/release/meltface-80/Mandarin?display_name=release&label=latest&filter=Mandarin%20OS%20*) | [Download](https://meltface-80.github.io/Mandarin/downloads.html#os): the `.img.xz` for balenaEtcher or dd, the plain `.img` for a phone; see [Install](#install) below |
 | **Mandarin Remote**, the Android app (Android 8.0 or newer) | ![The newest Mandarin](https://img.shields.io/github/v/release/meltface-80/Mandarin?display_name=release&label=latest&filter=Mandarin%20Server%20*) | [mandarin-android.apk](https://github.com/meltface-80/Mandarin/raw/main/dist/mandarin-android.apk) |
 | **Mandarin Bridge** for Android (a FiiO R7, say) | ![The newest Mandarin Bridge](https://img.shields.io/github/v/release/meltface-80/Mandarin?display_name=release&label=latest&filter=Mandarin%20Bridge%20*) | [Download](https://meltface-80.github.io/Mandarin/downloads.html#bridge) (`mandarin-bridge.apk`) |
-| **Mandarin Bridge** for Raspberry Pi (3, 4, 5, Zero 2 W) | ![The newest Mandarin Bridge](https://img.shields.io/github/v/release/meltface-80/Mandarin?display_name=release&label=latest&filter=Mandarin%20Bridge%20*) | [Download](https://meltface-80.github.io/Mandarin/downloads.html#bridge) (`mandarin-bridge-pi-arm64.img.xz`) |
+| **Mandarin Bridge** for Raspberry Pi (4, 5) | ![The newest Mandarin Bridge](https://img.shields.io/github/v/release/meltface-80/Mandarin?display_name=release&label=latest&filter=Mandarin%20Bridge%20*) | [Download](https://meltface-80.github.io/Mandarin/downloads.html#bridge) (`mandarin-bridge-pi-arm64.img.xz`) |
 | **Mandarin Bridge** for Linux (64-bit Debian, Ubuntu, Raspberry Pi OS) | ![The newest Mandarin Bridge](https://img.shields.io/github/v/release/meltface-80/Mandarin?display_name=release&label=latest&filter=Mandarin%20Bridge%20*) | [Download](https://meltface-80.github.io/Mandarin/downloads.html#bridge): one command installs it, or the x64 and arm64 files by hand |
 | The server program on its own, what Mandarin on Mandarin OS fetches in Settings → Updates (no need to download it) | ![The newest Mandarin](https://img.shields.io/github/v/release/meltface-80/Mandarin?display_name=release&label=latest&filter=Mandarin%20Server%20*) | [linux-x64](https://github.com/meltface-80/Mandarin/releases/latest/download/mandarin-server-linux-x64.gz) · [linux-arm64](https://github.com/meltface-80/Mandarin/releases/latest/download/mandarin-server-linux-arm64.gz) · [sums](https://github.com/meltface-80/Mandarin/releases/latest/download/mandarin-server.sha256) |
 | **How Mandarin finds and names your music**, a guide in plain words | | [PDF](docs/Mandarin-music-scanning-guide.pdf) |

@@ -14,7 +14,7 @@ import com.musicd.server.client.WallPrefs
 
 /*
  * The native screens' routes past NativeShell.kt's own (it draws nothing; nor does
- * this): the search (item 61), Settings (item 76), History (item 552), Bookmarks (item 567), Genres (item 657), each over
+ * this): the search (item 61), Settings (item 76), History (item 552), Bookmarks (item 567), Genres (item 657), Stats (item 681), each over
  * the screen that opened it, Back returning there.
  */
 internal fun NavGraphBuilder.moreRoutes(nav: NavHostController, client: () -> ServerClient?) {
@@ -84,6 +84,23 @@ internal fun NavGraphBuilder.moreRoutes(nav: NavHostController, client: () -> Se
             onRoom = NativeShell::roomChosen,
             onNav = { what -> navTap(nav, what) },
             onPage = { what, arg -> handOver(nav, what, arg) })
+    }
+    // Stats (item 681): Home's Stats icon; an album opens over it, Back returns to Home.
+    composable(ShellRoute.STATS, arguments = listOf(navArgument(ShellRoute.ZONE) { type = NavType.StringType; defaultValue = "" })) { entry ->
+        val zone = entry.arguments?.getString(ShellRoute.ZONE).orEmpty()
+        StatsScreen(zone, client,
+            onBack = { nav.popBackStack() },
+            onAlbum = { offset -> nav.navigate(ShellRoute.album(offset, zone, "")) },
+            onReport = { id -> nav.navigate(ShellRoute.report(id)) },
+            onNowPlaying = { id -> nav.navigate(ShellRoute.nowPlaying(id)) { launchSingleTop = true } },
+            onRoom = NativeShell::roomChosen,
+            onNav = { what -> navTap(nav, what) },
+            onPage = { what, arg -> handOver(nav, what, arg) })
+    }
+    // The year in music (item 683): over Stats or Home; ✕ returns there.
+    composable(ShellRoute.REPORT, arguments = listOf(navArgument(ShellRoute.REPORT_ID) { type = NavType.LongType; defaultValue = 0L })) { entry ->
+        val id = entry.arguments?.getLong(ShellRoute.REPORT_ID) ?: 0L
+        ReportScreen(id, client, onBack = { HomeKept.reportOpened(id); nav.popBackStack() })
     }
     // Settings (item 76): its tiles (item 670: the side menu's and Setup's with them), and every page of it.
     composable(ShellRoute.SETTINGS, arguments = listOf(navArgument(ShellRoute.PANE) { type = NavType.StringType; defaultValue = "home" })) { entry ->

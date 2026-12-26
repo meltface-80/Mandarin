@@ -38,6 +38,9 @@ internal static partial class Library
         ["/api/listen-later"] = ListenLater,
         ["/api/history"] = HistoryList,   // Listening History (item 552, HistoryRoutes.cs)
         ["/api/settings/history"] = HistorySettings,
+        ["/api/stats"] = StatsRoute,   // the stats page (item 681, StatsRoutes.cs)
+        ["/api/stats/reports"] = ReportsList,   // the year in music (item 683, ReportRoutes.cs)
+        ["/api/stats/report"] = ReportOpen,
         ["/api/settings/transfer"] = TransferSettings,   // the queue home and away (item 570, TransferRoutes.cs)
         ["/api/bookmarks"] = BookmarksList,   // the Library's bookmarks (item 567, BookmarkRoutes.cs)
         ["/api/home/genre-groups"] = GenreGroups,
@@ -95,11 +98,13 @@ internal static partial class Library
         ["/api/favourites"] = SaveFavourite,
         ["/api/album/versions/main"] = SaveMainVersion,
         ["/api/listen-later"] = SaveLater,
+        ["/api/spotify/ready"] = SpotifyReady,   // a Spotify album's page opened: its first track made ahead (item 713, SpotifyReadyRoute.cs)
         ["/api/history/remove"] = HistoryRemove,
         ["/api/settings/history"] = SaveHistorySettings,
         ["/api/settings/transfer"] = SaveTransferSettings,
         ["/api/bookmarks"] = SaveBookmark,
         ["/api/bookmarks/delete"] = DeleteBookmark,
+        ["/api/stats/reports"] = ReportMake,   // a year in music made now (item 683, ReportRoutes.cs)
         ["/api/home/services/add"] = AddHomeSection,   // a Qobuz or Tidal section on Home (item 568, HomeSectionRoutes.cs)
         ["/api/home/services/open"] = OpenHomeSectionAlbums,   // its albums made rows, to be played (item 568)
         ["/api/identify/settings"] = IdentifySettings,
@@ -159,12 +164,16 @@ internal static partial class Library
             if (await ExportRoute(ctx)) return;
             // Rescan, Reindex and the music folders (v0.8.34, ScanRoutes.cs), once the scans are made here.
             if (await ScanRoute(ctx)) return;
+            // The CD drive and the CDs held until chosen (CD-5, CdRoutes.cs), on a server that rips CDs.
+            if (await CdRoute(ctx)) return;
             // Qobuz's and Tidal's catalogue, read-only (v0.8.39, ServiceRoutes.cs).
             if (await ServiceRoute(ctx)) return;
             // The account's favourites, the browsers' Favourites tab and Home's icons (item 658, ServiceFavouritesRoute.cs).
             if (await ServiceFavourites(ctx)) return;
             // And their albums opened, favourited and cleaned up (v0.8.44, ServiceRoutes.cs), likewise.
             if (await ServiceWrite(ctx)) return;
+            // Spotify's sign-in (item 497, SpotifyRoutes.cs); the rest of its page is the services' below.
+            if (await SpotifyRoute(ctx) || await SpotifyConnectRoute(ctx)) return;
             // And Settings → Services' state and switches, Update library now and the favourites' watch
             // (v0.8.45, ServiceRoutes.cs).
             if (await ServiceImport(ctx)) return;

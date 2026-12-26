@@ -85,7 +85,7 @@ internal sealed partial class Players
         int gen;
         string after;
         lock (gate) { if (p.Next is { Sent: true } nx && nx.Uri == it.Uri) return; gen = p.JumpGen; after = p.Index >= 0 && p.Index < p.Queue.Count ? MadeKey(p.Queue[p.Index]) ?? "" : ""; }
-        if (!Ready(it, after)) return;
+        if (!Ready(it, after) && !ToldAsMade(ReadsAsMade(p), it.Track?.Path)) return;   // a Spotify track to a Bridge: told while made (item 595)
         try
         {
             // In its turn with what else the renderer is told (item 264); a jump meanwhile, and the next poll arms what follows it.
@@ -332,10 +332,10 @@ internal sealed partial class Players
         if (FixedVolume(rec)) throw new HubError(500, $"{rec.Name ?? rec.NetworkName}'s volume is set on the device itself");
         // A nudge goes from where the device is (item 187): never read yet, it is asked (and refused if it can't say).
         var cur = p.Volume.Value ?? (how is "relative" or "relative_step" ? await RendererOf(p).GetVolume() : 0);
-        var target = Math.Max(0, Math.Min(100, Tags.Js.Round(how is "relative" or "relative_step" ? cur + value : value)));
+        var target = VolumeLimit.Cap(id, Math.Max(0, Math.Min(100, Tags.Js.Round(how is "relative" or "relative_step" ? cur + value : value))));   // held at its limit (item 691)
         await RendererOf(p).SetVolume(target);
         lock (gate) p.Volume = (target, p.Volume.Muted);
-        if (rec.Kind == "local") { using var c = Db.Open(); Register.SetSettings(c, id, Jv.Obj(("local_volume", target))); }
+        KeptVolume.Keep(id, rec.Kind, target);   // this computer's and a SlimProto player's, given back after a restart (item 690)
         Optimistic(id, s => s.VolumeValue = new Volume(p.Volume.Value, p.Volume.Muted));
     }
 

@@ -36,11 +36,11 @@ test("the row along the foot and Home are the app's own offline", () => {
   assert.ok(!files.some(f => /TouchNav\([^)]*offline/.test(read(f))), "no row says offline");
   assert.match(read("NativeShell.kt"), /OfflineToastOver\(\)/);
   assert.match(read("OfflineToast.kt"), /val kind = OfflineNow\.kind\.value[\s\S]*if \(kind == null\) return/);
-  // Settings the row's first (item 670, in the side menu's place: item 296 put the menu there), opened over Home in
-  // one step; Now playing has the row too. No Shelf on it (item 653).
+  // Settings the row's last, at the right (item 692; item 670 had it first, in the side menu's place), opened over
+  // Home in one step; Now playing has the row too. No Shelf on it (item 653).
   assert.doesNotMatch(read("HomeScreen.kt"), /home\.menu/, "Home has no menu button of its own");
   const row = read("TouchNav.kt");
-  assert.ok(row.indexOf('parity("nav.settings"') > 0 && row.indexOf('parity("nav.settings"') < row.indexOf('parity("nav.home"'), "Settings the row's first, before Home");
+  assert.ok(row.indexOf('parity("nav.home"') > 0 && row.indexOf('parity("nav.home"') < row.indexOf('parity("nav.search"') && row.indexOf('parity("nav.search"') < row.indexOf('parity("nav.settings"'), "Home, Search, then Settings at the right");
   assert.match(body(read("ShellRoutes.kt"), "internal fun navTap("), /"settings" -> overHome\(nav, ShellRoute\.settings\(\)\)/, "Settings over Home");
   assert.match(read("NowPlayingScreen.kt"), /TouchNav\("", onTap = onNav\)/, "Now playing's row");
   assert.match(read("NativeShell.kt"), /NowPlayingScreen\([\s\S]*?onNav = \{ what -> navTap\(nav, what\) \}/, "Now playing's row works as every screen's");

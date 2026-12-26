@@ -5,13 +5,13 @@ Written by `node tools/api-map.js write` from the C# sources (`server/Mandarin.S
 where the code decides it away from the address (the handler says). "…" ends an address the route takes
 the rest of; a pattern is as the code writes it. What each answers is said beside its handler.
 
-216 routes.
+227 routes.
 
 | Method | Address | Who may ask | Answered in |
 |---|---|---|---|
-|  | `/api/(qobuz\|tidal)/(lists\|new-releases\|featured\|search\|artist-albums\|album\|state)` | signed in | `ServiceRoutes.cs` |
-|  | `/api/(qobuz\|tidal)/(open\|favorite\|unfavorite\|play)` | signed in | `ServiceRoutes.cs` |
-|  | `/api/(qobuz\|tidal)/favourites` | signed in | `ServiceFavouritesRoute.cs` |
+|  | `/api/(qobuz\|tidal\|spotify)/(lists\|new-releases\|featured\|search\|artist-albums\|album\|state)` | signed in | `ServiceRoutes.cs` |
+|  | `/api/(qobuz\|tidal\|spotify)/(open\|favorite\|unfavorite\|play)` | signed in | `ServiceRoutes.cs` |
+|  | `/api/(qobuz\|tidal\|spotify)/favourites` | signed in | `ServiceFavouritesRoute.cs` |
 | GET | `/api/album` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/album-scanner` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/album-scanner` | signed in | `LibraryRoutes.cs` |
@@ -64,6 +64,10 @@ the rest of; a pattern is as the code writes it. What each answers is said besid
 | GET | `/api/bookmarks` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/bookmarks` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/bookmarks/delete` | signed in | `LibraryRoutes.cs` |
+| GET | `/api/cd` | signed in | `CdRoutes.cs` |
+| POST | `/api/cd/held/delete` | signed in | `CdRoutes.cs` |
+| POST | `/api/cd/held/file` | signed in | `CdRoutes.cs` |
+| POST | `/api/cd/held/search` | signed in | `CdRoutes.cs` |
 | POST | `/api/control` | signed in | `PlaybackRoutes.cs` |
 | GET | `/api/covers/auto` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/covers/auto` | signed in | `LibraryRoutes.cs` |
@@ -115,6 +119,7 @@ the rest of; a pattern is as the code writes it. What each answers is said besid
 | GET | `/api/library-stats` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/library/albums` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/library/browse` | signed in | `ScanRoutes.cs` |
+| POST | `/api/library/cd-rips` | signed in | `ScanRoutes.cs` |
 | GET | `/api/library/cleanup` | signed in | `HousekeepingRoutes.cs` |
 | POST | `/api/library/cleanup` | signed in | `HousekeepingRoutes.cs` |
 | GET | `/api/library/facets` | signed in | `LibraryRoutes.cs` |
@@ -165,7 +170,7 @@ the rest of; a pattern is as the code writes it. What each answers is said besid
 | GET | `/api/search/external` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/seek` | signed in | `PlaybackRoutes.cs` |
 |  | `/api/services/watch` | signed in | `ServiceRoutes.cs` |
-|  | `/api/settings/(qobuz\|tidal)(/import\|/signin\|/signin/cancel\|/signout\|/disconnect)?` | signed in | `ServiceRoutes.cs` |
+|  | `/api/settings/(qobuz\|tidal\|spotify)(/import\|/signin\|/signin/cancel\|/signout\|/disconnect)?` | signed in | `ServiceRoutes.cs` |
 | GET | `/api/settings/acoustid-key` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/settings/acoustid-key` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/settings/default-service` | signed in | `LibraryRoutes.cs` |
@@ -193,6 +198,11 @@ the rest of; a pattern is as the code writes it. What each answers is said besid
 | POST | `/api/smart-picks/tune` | signed in | `LibraryRoutes.cs` |
 | POST | `/api/smart-picks/tune/artist` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/smart-picks/why` | signed in | `LibraryRoutes.cs` |
+| POST | `/api/spotify/ready` | signed in | `LibraryRoutes.cs` |
+| GET | `/api/stats` | signed in | `LibraryRoutes.cs` |
+| GET | `/api/stats/report` | signed in | `LibraryRoutes.cs` |
+| GET | `/api/stats/reports` | signed in | `LibraryRoutes.cs` |
+| POST | `/api/stats/reports` | signed in | `LibraryRoutes.cs` |
 | GET | `/api/status` | signed in | `HousekeepingRoutes.cs` |
 | GET | `/api/system/power` | signed in | `PowerRoutes.cs` |
 | POST | `/api/system/restart` | signed in | `PowerRoutes.cs` |
@@ -221,6 +231,7 @@ the rest of; a pattern is as the code writes it. What each answers is said besid
 |  | `/internal/jobs/covers` | the server's own key | `Jobs.Internal.cs` |
 |  | `/internal/jobs/prune` | the server's own key | `Jobs.Internal.cs` |
 |  | `/internal/jobs/watch` | the server's own key | `Jobs.Internal.cs` |
+|  | `/internal/jobs/year-report` | the server's own key | `Jobs.Internal.cs` |
 |  | `/internal/playback/revision` | the server's own key | `Jobs.Internal.cs` |
 | GET | `/server-info` | open | `Server.cs` |
 |  | `/stream/(?:t([0-9]+)\|a([0-9]+(?:_[0-9]+)+))(?:\.(orig\|[0-9]+-[0-9]+w?\|d(?:64\|128\|256)))?\.([a-z0-9]+)` | signed in, or a signed address | `Streams.cs` |

@@ -5,15 +5,34 @@
  * from its first bytes, for as long as the bytes it has had last at the strm's rate, depth and channels; read to its
  * end it says STMd, and played to its end it goes on into the run given after it, or says STMu. Another stream (a DSD
  * file) is fake-slim's. Each track Mandarin tells it it has come to in a run (mtrk) is logged: "mtrk Song 2".
+ * Told to play a run it was waiting with (strm u), it says so at once (STMr) and begins it (STMs) only once it is heard,
+ * as the Bridge does (item 712): its first bytes in, and [firstSoundMs] more, as long as a slow making or the DAC's
+ * start takes.
  */
 const { FakeSlim } = require("./fake-slim");
 
 const RATES = [11025, 22050, 32000, 44100, 48000, 8000, 12000, 16000, 24000, 96000, 88200, 176400, 192000, 352800, 384000, 0, 705600, 768000];
 
 class FakeSlimPcm extends FakeSlim {
-  constructor(o) { super(Object.assign({ caps: "Model=mandarinbridge,ModelName=Mandarin Bridge,Firmware=0.3.0,MaxSampleRate=192000,ContinuousPcm=1,flc,pcm,wav,dsf,dff" }, o)); }
+  constructor(o) {
+    super(Object.assign({ caps: "Model=mandarinbridge,ModelName=Mandarin Bridge,Firmware=0.3.0,MaxSampleRate=192000,ContinuousPcm=1,flc,pcm,wav,dsf,dff" }, o));
+    this.firstSoundMs = (o && o.firstSoundMs) || 0;
+    this.heardAt = null;   // when it began its first run, heard (STMs)
+  }
+
+  begin(s) { if (this.heardAt === null) this.heardAt = Date.now(); super.begin(s); }
 
   frame(op, b) {
+    if (op === "strm" && String.fromCharCode(b[0]) === "u" && this.waiting && this.waiting.bytesPerSecond !== undefined) {
+      const w = this.waiting;
+      this.waiting = null;
+      this.log.push("strm u");
+      this.stat("STMr");
+      const heard = () => { if (!w.abort.signal.aborted && !this.playing) this.begin(w); };
+      const first = () => { if (w.abort.signal.aborted) return; if (w.bytes > 0 || w.done) this.later(this.firstSoundMs, heard); else this.later(20, first); };
+      first();
+      return;
+    }
     if (op === "mtrk") {
       const title = (b.toString("ascii").match(/^X-Mandarin-Title: (.*)$/m) || [])[1];
       this.log.push("mtrk " + decodeURIComponent((title || "").trim()));

@@ -120,7 +120,8 @@ internal sealed partial class Phones
             Title = Or(m["title"], t?.Title), Artist = Or(m["artist"], t?.Artist), Album = Or(m["album"], t?.Album),
             ArtUri = Jv.T(m["artUri"]) ? Jv.Str(m["artUri"]) : "",
             Duration = Jv.T(m["duration"]) ? Jv.Num(m["duration"]) : t?.Duration ?? 0,
-            Gain = it.Gain
+            Gain = it.Gain,
+            Made = t != null && Connect.SpotifyTracks.IsSpotify(t)
         };
     }
 
@@ -136,7 +137,7 @@ internal sealed partial class Phones
             if (how != "play_now" && st.Local && p.Local is { Count: > 0 })
             {
                 var at = how == "add_next" ? (int)Math.Min(p.Local.Count, st.TrackNumber) : p.Local.Count;
-                p.Local.InsertRange(at, list.Select(it => new PhoneItem { Uri = it.Uri, TrackId = it.TrackId, Title = it.Title, Artist = it.Artist, Album = it.Album, ArtUri = it.ArtUri, Duration = it.Duration, Gain = it.Gain, ImageKey = null, AlbumKey = null, Ext = "" }));
+                p.Local.InsertRange(at, list.Select(it => new PhoneItem { Uri = it.Uri, TrackId = it.TrackId, Title = it.Title, Artist = it.Artist, Album = it.Album, ArtUri = it.ArtUri, Duration = it.Duration, Gain = it.Gain, Made = it.Made, ImageKey = null, AlbumKey = null, Ext = "" }));
                 Push(p, new JsonObject { ["op"] = "insert", ["at"] = at, ["local"] = true, ["items"] = Publics(list), ["play"] = false });
                 var n = p.Local.Count;
                 OptimisticLocked(uid, s => { s.QueueLength = n; s.OnQueue = true; });
@@ -293,7 +294,7 @@ internal sealed partial class Phones
         var st = zm.StateOf(uid) ?? new ZoneState();
         var cur = st.VolumeValue?.Value ?? 0;
         var relative = how is "relative" or "relative_step";
-        var target = Math.Max(0, Math.Min(100, TJs.Round(relative ? cur + value : value)));
+        var target = VolumeLimit.Cap(uid, Math.Max(0, Math.Min(100, TJs.Round(relative ? cur + value : value))));   // held at its limit (item 691)
         // To one of the phone's own steps, as it will set and report it; a nudge that would round back to where it is moves one whole step.
         var steps = p.VolumeSteps;
         if (steps is > 0 and < 100)
@@ -302,6 +303,7 @@ internal sealed partial class Phones
             var now = TJs.Round(cur * steps.Value / 100);
             if (relative && value != 0 && s == now) s = now + Math.Sign(value);
             s = Math.Max(0, Math.Min(steps.Value, s));
+            if (VolumeLimit.Of(uid) is double limit && s * 100 / steps.Value > limit) s = Math.Floor(limit * steps.Value / 100);   // a step at or under its limit
             target = TJs.Round(s * 100 / steps.Value);
         }
         lock (zm.Gate) Push(p, new JsonObject { ["op"] = "volume", ["value"] = target });

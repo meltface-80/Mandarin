@@ -1,9 +1,10 @@
 name: Mandarin Bridge for Raspberry Pi
 
-# Mandarin Bridge's Raspberry Pi image (bridge/pi, item 283): Raspberry Pi OS Lite (64-bit) with the Bridge, the audio
-# engine and ffmpeg, the Bridge started at boot, on a cable (item 637: no Wi-Fi). Built on a 64-bit ARM runner (the image's
-# own programs run in it); a push to dev puts it on the rolling "test-bridge" pre-release, never "latest"; nothing
-# here makes a tag.
+# Mandarin Bridge OS for Raspberry Pi (bridge/pi, item 706; Raspberry Pi OS Lite with the Bridge before, item 283): its
+# own read-only Debian, Raspberry Pi's kernels and firmware, the Bridge headless, its engine and ffmpeg, on a cable, with
+# no screen, page or login. Built with mkosi on a 64-bit ARM runner (the image's own programs run in it), then started in
+# QEMU's Raspberry Pi 3 (bridge/pi/test/boot-test.sh) before anything is published; a push to dev puts it on the rolling
+# "test-bridge" pre-release, never "latest"; nothing here makes a tag.
 on:
   push:
     branches: ["**", "!dependabot/**"]   # a dependabot push has no secrets: its build could not be signed
@@ -11,6 +12,7 @@ on:
       - "bridge/pi/**"
       - "bridge/linux/**"
       - "engine/**"
+      - "os/ffmpeg/**"
       - ".github/workflows/bridge-pi.yml"
   pull_request:
     paths: *paths
@@ -44,8 +46,20 @@ jobs:
       - name: Make the image
         run: |
           set -e
-          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends parted xz-utils e2fsprogs
-          sudo ./bridge/pi/build-image.sh mandarin-bridge-pi-arm64.img
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends bubblewrap debian-archive-keyring mtools dosfstools e2fsprogs fdisk device-tree-compiler file \
+            xz-utils qemu-system-arm
+          sudo pip install --break-system-packages "git+https://github.com/systemd/mkosi@54c625c380ef5500f17460981a3c67b109b6a847"  # v25.3, by its commit: a tag can be moved
+          # Not the runner's XDG_RUNTIME_DIR (/run/user/1001): run as root, as Mandarin OS's build is.
+          sudo -E env -u XDG_RUNTIME_DIR "PATH=$PATH" ./bridge/pi/build-image.sh mandarin-bridge-pi-arm64.img
+      - name: Its kernel and system started in QEMU's Raspberry Pi 3 (QEMU has no Pi 4 or 5)
+        run: BOOT_LOG="$RUNNER_TEMP/boot.log" ./bridge/pi/test/boot-test.sh mandarin-bridge-pi-arm64.img
+      - name: Its start, as the serial port said it
+        if: always()
+        run: cat "$RUNNER_TEMP/boot.log" 2>/dev/null | tail -n 300 || true
+      - name: Pack
+        run: |
+          set -e
           xz -T0 -6 mandarin-bridge-pi-arm64.img
           ls -la mandarin-bridge-pi-arm64.img.xz
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7

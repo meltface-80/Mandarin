@@ -26,7 +26,6 @@ import androidx.media3.datasource.cache.CacheDataSink
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.CacheKeyFactory
 import androidx.media3.datasource.cache.CacheWriter
-import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.audio.AudioSink
@@ -215,12 +214,8 @@ class PhonePlayerService : MediaLibraryService() {
         // Held ahead in memory too: the playing track is fetched whole as fast
         // as the network allows (up to 5 minutes or 48 MB ahead), so leaving the
         // house is heard from what's on the phone — the tracks after it are in
-        // the cache.
-        val ahead = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(AHEAD_MS, AHEAD_MS, 1_500, 3_000)
-            .setTargetBufferBytes(AHEAD_BYTES)
-            .setPrioritizeTimeOverSizeThresholds(false)
-            .build()
+        // the cache. A Spotify track away starts on a head start of its own (item 708).
+        val ahead = HeadStartLoadControl(AHEAD_MS, AHEAD_BYTES) { Store.isAway(this) }
         // A fetch that fails (no network for a moment) is tried again quickly and
         // for a good while, from where it stopped, while the music plays on from
         // what's held — it only becomes an error after about a minute and a half.
@@ -784,7 +779,7 @@ class PhonePlayerService : MediaLibraryService() {
      * as a track starting now would be played. Null for anything else.
      */
     private fun keyFor(url: String): String? {
-        val id = CachePlan.trackIdOf(url) ?: return null
+        val id = PhoneSeek.cachedIdOf(url) ?: return null   // begun part way: never cached as the track (item 592)
         val variant = CachePlan.variantOf(url)
         pinned[url]?.let { return CachePlan.key(id, it, variant) }
         val opus = when {
@@ -914,10 +909,10 @@ class PhonePlayerService : MediaLibraryService() {
             .setArtist(it.artist)
             .setAlbumTitle(it.album)
             .apply { it.artUrl?.let { u -> setArtworkUri(Uri.parse(Store.localize(this@PhonePlayerService, u))) } }
-            // Which of the server's tracks it is, so a list the phone holds
-            // itself can name it to the server (its cover, its album).
+            // Which of the server's tracks it is, so a list the phone holds itself can name it to the server (its cover,
+            // its album); and whether it is made as it plays (a Spotify track: its head start away, item 708).
             .setExtras(android.os.Bundle().apply {
-                it.trackId?.let { id -> putLong("track_id", id) }
+                it.trackId?.let { id -> putLong("track_id", id) }; putBoolean("made", it.made)
                 putDouble("duration", it.durationSeconds)
                 // ReplayGain as the server worked it out (v0.6.0-RC5).
                 // (None from the server is none: it already knew this phone's setting.)
@@ -1022,7 +1017,7 @@ class PhonePlayerService : MediaLibraryService() {
             "stop" -> { player.pause(); player.stop() }
             "next" -> player.seekToNextMediaItem()
             "previous" -> player.seekToPrevious()
-            "seek" -> player.seekTo((c.seconds * 1000).toLong())
+            "seek" -> PhoneSeek.to(player, c.seconds)   // where it can't seek: the track asked for from there (item 592)
             "jump" -> if (c.index in 0 until player.mediaItemCount) {
                 player.seekTo(c.index, 0)
                 ensurePrepared()
@@ -1122,8 +1117,8 @@ class PhonePlayerService : MediaLibraryService() {
         val muted = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && audio.isStreamMute(AudioManager.STREAM_MUSIC)
         val r = Phone.Report(
             index = if (count > 0) player.currentMediaItemIndex else -1,
-            positionSeconds = player.currentPosition / 1000.0,
-            durationSeconds = if (player.duration > 0) player.duration / 1000.0 else (player.currentMediaItem?.mediaMetadata?.extras?.getDouble("duration", 0.0) ?: 0.0),   // not yet read: the track's own (item 159)
+            positionSeconds = PhoneSeek.position(player),   // begun part way: where in the track (item 592)
+            durationSeconds = PhoneSeek.length(player),   // not yet read, or begun part way: the track's own (items 159, 592)
             state = state,
             shuffle = player.shuffleModeEnabled,
             loop = when (player.repeatMode) {
@@ -1361,7 +1356,7 @@ class PhonePlayerService : MediaLibraryService() {
         val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
         OfflineState(
             state, if (items.isEmpty()) -1 else p.currentMediaItemIndex,
-            p.currentPosition / 1000.0, if (p.duration > 0) p.duration / 1000.0 else (p.currentMediaItem?.mediaMetadata?.extras?.getDouble("duration", 0.0) ?: 0.0),
+            PhoneSeek.position(p), PhoneSeek.length(p),
             p.shuffleModeEnabled,
             when (p.repeatMode) { Player.REPEAT_MODE_ALL -> "loop"; Player.REPEAT_MODE_ONE -> "loop_one"; else -> "disabled" },
             if (usbVolume()) UsbDriver.volume() else (audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 100.0 / max).roundToInt(),

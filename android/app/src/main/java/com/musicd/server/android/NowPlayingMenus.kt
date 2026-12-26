@@ -213,7 +213,7 @@ internal fun VolumeSheet(open: Boolean, onClose: () -> Unit, zoneId: String, vol
 private fun VolumeSlider(zoneId: String, s: VolumeScale, act: ((ServerClient) -> Unit) -> Unit, dragging: Double?, onDragging: (Double?) -> Unit, modifier: Modifier) {
     val brass = MaterialTheme.colorScheme.primary
     val span = (s.max - s.min).takeIf { it > 0 } ?: 1.0
-    fun at(x: Float, width: Float, thumbW: Float): Double = s.min + span * ZonePicker.fractionAt(x, width, thumbW)
+    fun at(x: Float, width: Float, thumbW: Float): Double = s.held(s.min + span * ZonePicker.fractionAt(x, width, thumbW))   // stops at its limit (item 691)
     var held by remember { mutableStateOf<Double?>(null) }
     Box(modifier.parity("now-playing.volume-slider mini-player.volume-slider", Contract.label("now-playing.volume-slider")).height(30.dp)
             .pointerInput(s) {
@@ -236,6 +236,8 @@ private fun VolumeSlider(zoneId: String, s: VolumeScale, act: ((ServerClient) ->
             val head = ZonePicker.thumbCentre(level, size.width, thumbW)
             drawRoundRect(rest, Offset(0f, top), Size(size.width, trackH), CornerRadius(trackH / 2))
             drawRoundRect(brass, Offset(0f, top), Size(head, trackH), CornerRadius(trackH / 2))
+            // Its limit: a brass mark across the track where the slider stops.
+            s.limit?.let { l -> val x = ZonePicker.thumbCentre((l - s.min) / span, size.width, thumbW); drawRect(brass, Offset(x - 1.dp.toPx(), top - 4.dp.toPx()), Size(2.dp.toPx(), trackH + 8.dp.toPx())) }
             drawCircle(Color.Black.copy(alpha = 0.45f), thumbW / 2, Offset(head, size.height / 2 + 1.dp.toPx()))
             drawCircle(brass, thumbW / 2, Offset(head, size.height / 2))
         }
