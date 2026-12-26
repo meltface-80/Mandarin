@@ -14,7 +14,7 @@ public sealed partial class SpotifyMakesTests
     [System.Text.RegularExpressions.GeneratedRegex(@"spotify:track:trk1: [0-9]+\.[0-9] s of 60 s made, cut short: Soloist stopped \(0\)")]
     private static partial System.Text.RegularExpressions.Regex Said();
 
-    internal static async Task<(Session S, FakeServer Cdn, long Album, long[] Tracks)> Started(double[] lengths, int toneMs = 3000, bool dry = false)
+    internal static async Task<(Session S, FakeServer Cdn, long Album, long[] Tracks)> Started(double[] lengths, int toneMs = 3000, bool dry = false, Dictionary<string, string>? env = null)
     {
         var bin = Directory.CreateTempSubdirectory("mandarin-spotify-bin-").FullName;
         StandIn.Script("pulseaudio", Path.Combine(bin, "pulseaudio"));
@@ -24,7 +24,7 @@ public sealed partial class SpotifyMakesTests
         {
             ["PATH"] = bin + ":" + Environment.GetEnvironmentVariable("PATH"), ["SOLOIST_URL"] = cdn.Base + "/soloist_release_x86_64.tar.gz",
             ["STANDIN_TRACK_MS"] = toneMs.ToString(System.Globalization.CultureInfo.InvariantCulture), ["STANDIN_DRY"] = dry ? "1" : ""
-        });
+        }.Concat(env ?? []).ToDictionary());
         s.Server.Exec("INSERT OR REPLACE INTO settings(key, value) VALUES('spotify', $1)", "{\"token\":\"standin\",\"user\":{\"id\":\"tester\"}}");
         s.Server.Exec("INSERT INTO albums(key, title, artist, sort_title, sort_artist, dir, track_count, duration, max_rate, max_bits, lossless, container, compilation, added_at, updated_at) " +
             $"VALUES('spotify:alb123', 'Spotify Album', 'An Artist', 'spotify album', 'an artist', 'spotify://album/alb123', {lengths.Length}, {lengths.Sum()}, 44100, 24, 1, 'flac', 0, 1, 1)");

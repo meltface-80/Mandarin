@@ -9,6 +9,8 @@
 // name, its tracks stopped part way through, sooner while the Spotify app was open (item 591). The pipe is waited on a
 // while at a time, never read blindly (PipeWait.cs, item 593): nothing from it for two seconds after the track is its end.
 // Begun part way ([from] seconds in, item 592): sent there once it plays, its sound before that left out (SoloistSeek.cs).
+// Its sound server is the one kept ready where there is one (SoloistRoom.cs, item 714), and another is made ready for the
+// next as it starts; how long the sound server and Soloist each took before the first sound is logged.
 using System.Diagnostics;
 
 namespace Mandarin.Server.Connect;
@@ -28,9 +30,11 @@ internal sealed class SoloistSingle(SoloistSetup setup, string connectData, stri
     private readonly SoloistCut cut = new(from > 0 && seconds > from ? seconds - from : seconds);   // begun part way: what is left of it
     private SoloistSeek? seek;
     private readonly object gate = new();
-    private string runDir = "", fifo = "";
-    private Process? pulse, soloist;
+    private Process? soloist;
+    private SoloistRoom? room;
     private FileStream? pipe;
+    private long askedAt, roomMs;
+    private bool roomReady;
     private readonly byte[] raw = new byte[1 << 14];
     private int have;   // bytes read and not yet a whole frame
     private string said = "";
@@ -61,6 +65,7 @@ internal sealed class SoloistSingle(SoloistSetup setup, string connectData, stri
         if (setup.PulseAudio == "") throw new Failed("Playing Spotify needs PulseAudio for Soloist's sound (Mandarin OS has it from 0.1.18; elsewhere: apt install pulseaudio)");
         if (!Paired(connectData)) throw new Failed($"Spotify isn't signed in yet: at home, choose {setup.DeviceName} once in the Spotify app's devices");
 
+        askedAt = Environment.TickCount64;
         var data = Path.Combine(root, "data");
         var cache = Path.Combine(root, "cache");
         Copy(connectData, data);
@@ -68,35 +73,18 @@ internal sealed class SoloistSingle(SoloistSetup setup, string connectData, stri
         try { Soloist.AskQuality(data, setup.Quality, normalise: false); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log("couldn't ask for lossless: " + e.Message); }
 
-        runDir = Directory.CreateTempSubdirectory("mandarin-track-").FullName;
-        fifo = Path.Combine(runDir, "sound");
-        var socket = Path.Combine(runDir, "pulse", "native");
-        Directory.CreateDirectory(Path.GetDirectoryName(socket)!, OwnerOnly);
-        if (!Libc.MakeFifo(fifo)) throw new IOException("couldn't make the pipe " + fifo);
-        var env = SoloistPulse.Environment(runDir, socket, root);
-        try
-        {
-            SoloistPulse.Start(setup.PulseAudio, socket, fifo, env, ms => Thread.Sleep(ms), m => new Failed(m), p => { lock (gate) pulse = p; });
-        }
-        catch (InvalidOperationException e) { throw new Failed(e.Message); }
-        pipe = OpenPipe(fifo);
-        StartSoloist(data, cache, env);
+        // The sound server kept ready, else one started now; and another made ready for the next track (item 714).
+        var r = SoloistSpare.Take(setup.PulseAudio, root);
+        roomReady = r != null;
+        r ??= SoloistRoom.Open(setup.PulseAudio, root, m => new Failed(m));
+        lock (gate) room = r;
+        roomMs = Environment.TickCount64 - askedAt;
+        pipe = r.Pipe;
+        SoloistSpare.Prepare(setup.PulseAudio, root, log);
+        StartSoloist(data, cache, r.Env);
         if (from > 0) { seek = new SoloistSeek(data, from, m => Log($"{uri}: {m}")); seek.Start(); }   // begun part way (item 592)
         startedAt = paceFrom = Environment.TickCount64;
         Log($"{uri}: playing it by itself (Soloist)");
-    }
-
-    // Read only: the sound server is its one writer, so a read ends (0) once it has gone. Opening waits for it to have
-    // the pipe open (the real one has from the start), five seconds at most: then the open is let go by opening it once
-    // to write, and it is said.
-    private static FileStream OpenPipe(string fifo)
-    {
-        var open = Task.Run(() => new FileStream(fifo, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 0));
-        if (open.Wait(5000)) return open.Result;
-        try { using var _ = new FileStream(fifo, FileMode.Open, FileAccess.Write, FileShare.ReadWrite, 1); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* gone */ }
-        try { open.Result.Dispose(); } catch (AggregateException) { /* never opened */ }
-        throw new Failed("Soloist's sound server didn't open its pipe");
     }
 
     private void StartSoloist(string data, string cache, Dictionary<string, string> env)
@@ -204,6 +192,8 @@ internal sealed class SoloistSingle(SoloistSetup setup, string connectData, stri
             if (cut.Started && !playing)
             {
                 playing = true;   // the pace starts again with the track: its second at once
+                var now = Environment.TickCount64;
+                Log($"{uri}: first sound {(now - askedAt) / 1000.0:0.0} s after it was asked for (sound server {(roomReady ? "ready" : $"{roomMs / 1000.0:0.0} s")}, Soloist {(now - startedAt) / 1000.0:0.0} s)");
                 paceFrom = Environment.TickCount64;
                 paceFrames = 0;
             }
@@ -238,20 +228,17 @@ internal sealed class SoloistSingle(SoloistSetup setup, string connectData, stri
 
     public void Dispose()
     {
-        Process? s, p;
-        lock (gate) { s = soloist; p = pulse; soloist = null; pulse = null; }
-        foreach (var x in new[] { s, p })
+        Process? s;
+        SoloistRoom? r;
+        lock (gate) { s = soloist; r = room; soloist = null; room = null; }
+        if (s != null)
         {
-            if (x == null) continue;
-            try { if (!x.HasExited) x.Kill(entireProcessTree: true); x.WaitForExit(2000); }
+            try { if (!s.HasExited) s.Kill(entireProcessTree: true); s.WaitForExit(2000); }
             catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { /* gone */ }
-            x.Dispose();
+            s.Dispose();
         }
         seek?.Dispose();
-        pipe?.Dispose();
         pipe = null;
-        if (runDir != "")
-            try { Directory.Delete(runDir, recursive: true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* temporary */ }
-        fifo = runDir = "";
+        r?.Dispose();   // its PulseAudio stopped after Soloist, as before, and its pipe let go
     }
 }
