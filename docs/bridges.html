@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-i18n="bridges.doc-title">Mandarin Bridge · Mandarin</title>
-<meta name="description" content="Mandarin's own player for a USB DAC: a device with the DAC on its USB port becomes a room Mandarin plays to, bit-perfect. On Android, on Linux, and as a Raspberry Pi image.">
+<meta name="description" content="Mandarin's own player for a USB DAC: a device with the DAC on its USB port becomes a room Mandarin plays to, bit-perfect. On Android, on Linux, and as Mandarin Bridge OS for a Raspberry Pi 4 or 5.">
 <link rel="icon" href="mandarin-icon.png">
 <link rel="stylesheet" href="site.css">
 </head>
@@ -32,7 +32,7 @@
 
 <main class="wrap page">
   <h1 data-i18n="bridges.h1">Mandarin Bridge</h1>
-  <p class="lead" data-i18n="bridges.lead">Mandarin's own player for a USB DAC: a device with the DAC on its USB port becomes a room Mandarin plays to, bit-perfect. On Android, on Linux, and as a Raspberry Pi image.</p>
+  <p class="lead" data-i18n="bridges.lead-pi">Mandarin's own player for a USB DAC: a device with the DAC on its USB port becomes a room Mandarin plays to, bit-perfect. On Android, on Linux, and as Mandarin Bridge OS for a Raspberry Pi 4 or 5.</p>
 <div class="info-cards">
     <div class="info-card">
       <span class="sym">Android</span>
@@ -49,21 +49,18 @@
     </div>
     <div class="info-card">
       <span class="sym" data-i18n="bridges.top.sym1">Raspberry Pi</span>
-      <h3 data-i18n="bridges.top.h33">The Raspberry Pi image</h3>
-      <p data-i18n="bridges.top.p3">Raspberry Pi OS Lite (64-bit) with the Bridge in it, for a Pi 3, 4, 5 or Zero 2 W: flash it, plug in the DAC,
-         power on.</p>
+      <h3 data-i18n="bridges.top.h33-os">Mandarin Bridge OS for Raspberry Pi</h3>
+      <p data-i18n="bridges.top.p3-os">A card image for a Raspberry Pi 4 or 5 holding only the Bridge: no screen output, no login, nothing to set up.
+         Flash it, plug in the DAC and an Ethernet cable, power on.</p>
     </div>
   </div>
-  <p style="margin-top:16px" data-latest="bridge" data-i18n="bridges.top.p4"><a class="pill solid" href="downloads.html#bridge">⬇ Get Mandarin Bridge v0.3.28</a></p>
+  <p style="margin-top:16px" data-latest="bridge" data-i18n="bridges.top.p4"><a class="pill solid" href="downloads.html#bridge">⬇ Get Mandarin Bridge v0.3.31</a></p>
 
-  <p style="margin-top:16px" data-i18n="bridges.top.p5"><b>Updated: over SlimProto, Mandarin now sends Mandarin Bridge a continuous stream of PCM (DSD still goes as DSD).</b></p>
   <p data-i18n="bridges.top.p6">It finds Mandarin on the network by itself (SlimProto, port 3483; a Linux one can be pointed at it with
      <code>--server</code>), and Mandarin reads the DAC whole from it (every rate, depth and DSD multiple, nothing to
      tick); Now playing's <a href="signal-path.html">signal path</a> says what it feeds the DAC, in its own words. On
      <a href="mandarin-os.html">Mandarin OS</a>, choose it as Mandarin OS installs, or <b>Install</b> it from the system
      page's Settings tab.</p>
-  <p data-i18n="bridges.top.p7">A Bridge that was a UPnP renderer before v0.3.0 keeps the name and settings Mandarin had for it; one whose app is
-     installed again is the device it was.</p>
 
   <h2 data-i18n="bridges.set-up-android.title">Set up on Android (a FiiO R7)</h2>
   <ol class="plain">
@@ -96,7 +93,7 @@
   <h2 data-i18n="bridges.set-up-linux.title">Set up on Linux</h2>
   <p data-i18n="bridges.set-up-linux.p1">As root, on the computer the DAC is plugged into:</p>
   <div class="codebox"><button class="copy-btn" data-copy data-copied="Copied" data-i18n-attr="data-copied:site.copied" data-i18n="site.copy">Copy</button>
-<pre>curl -fsSL https://github.com/meltface-80/Mandarin/releases/download/mandarin-bridge-v0.3.28/install.sh | sudo sh</pre>
+<pre>curl -fsSL https://github.com/meltface-80/Mandarin/releases/download/mandarin-bridge-v0.3.31/install.sh | sudo sh</pre>
 </div>
   <p data-i18n="bridges.set-up-linux.p2">It installs the Bridge and the audio engine, ffmpeg where it isn't there, and a service that starts it at boot.
      Then switch it on in Mandarin's <b>Settings → Audio Devices</b>. Its page,
@@ -105,6 +102,10 @@
      Mandarin runs on, it is how a USB DAC there is played: the server opens no sound device of its own on Linux. On
      <a href="mandarin-os.html">Mandarin OS</a>, choose Mandarin Bridge as it installs, or <b>Install</b> it from the
      system page's Settings tab.</p>
+  <p id="volume" data-i18n="bridges.volume.p1"><b>Volume on Linux and the Pi</b> (0.3.30). Mandarin's slider sets the Bridge's level, a software
+     volume, on by default. On its page under <b>Settings → Audio Devices</b>: <b>Volume limit</b> (40% at first),
+     <b>Start-up volume</b> (10% each time the Bridge starts) and <b>Fixed volume</b>, which sends the samples untouched at
+     full scale, for a DAC or amplifier with a volume of its own. The Bridge's own page shows the three, read only.</p>
   <p id="native-dsd" data-i18n="bridges.set-up-linux.p3"><b>Native DSD, and the kernel.</b> On Linux, native DSD is the kernel's to offer: its USB audio
      driver lists a DAC's native DSD only where its own list knows the DAC's maker, and any other DAC is given DSD as
      DoP, even where it takes DSD natively (as Mandarin Bridge for Android plays it). The Bridge reads the DAC's own USB
@@ -119,10 +120,9 @@
   <h2 data-i18n="bridges.set-up-raspberry.title">Set up on a Raspberry Pi</h2>
   <ol class="plain">
     <li data-i18n="bridges.set-up-raspberry.li1">Download the image from <a href="downloads.html#bridge">Downloads</a>.</li>
-    <li data-i18n="bridges.set-up-raspberry.li2">Flash it with Raspberry Pi Imager: <i>Choose OS → Use custom</i>.</li>
+    <li data-i18n="bridges.set-up-raspberry.li2-os">Flash it to a microSD card (8 GB or more) with Raspberry Pi Imager: <i>Choose OS → Use custom</i>, and say <b>No</b> to its settings.</li>
     <li data-i18n="bridges.set-up-raspberry.li3">Connect the Pi to your router with an Ethernet cable, plug the DAC into its USB port and power it on.</li>
-    <li data-i18n="bridges.set-up-raspberry.li4">Its page is at <b>http://mandarin-bridge.local:49494/</b>. The Pi works on a cable only: Wi-Fi isn't
-        supported.</li>
+    <li data-i18n="bridges.set-up-raspberry.li4-os">It works on a cable only: Wi-Fi and Bluetooth are off. Its system is read-only, so pulling the power can't harm the card. A Pi 3 or Zero 2 W won't start it.</li>
     <li data-i18n="bridges.set-up-raspberry.li5">In Mandarin, <b>Settings → Audio Devices</b>: switch the Bridge on. It plays like any room.</li>
   </ol>
 
@@ -138,10 +138,10 @@
      Bridge's Settings, and <b>Channels</b> there too: a USB DAC plugged in is played otherwise. Mandarin Bridge 0.3.25 or later.</p>
 
   <h2 id="now-playing" data-i18n="bridges.now-playing.title">Now Playing on its screen</h2>
-  <p data-i18n="bridges.now-playing.p1">The Raspberry Pi image shows Now Playing on the screen on its HDMI port by itself: the cover, the track, the
-     artist and album, how far it has played, and how it plays. On <a href="mandarin-os.html">Mandarin OS</a>, with
-     Mandarin Bridge installed beside Mandarin, it shows on the box's screen; <b>Ctrl+Alt+F1</b> shows the box's own
-     screen, <b>Ctrl+Alt+F7</b> goes back. Any browser opens it too, at <code>http://&lt;the Bridge&gt;:49494/now</code>.</p>
+  <p data-i18n="bridges.now-playing.p1-os">On <a href="mandarin-os.html">Mandarin OS</a>, with Mandarin Bridge installed beside Mandarin, Now Playing
+     shows on the box's screen: the cover, the track, how far it has played and how it plays. <b>Ctrl+Alt+F1</b> shows the
+     box's own screen, <b>Ctrl+Alt+F7</b> goes back. A Linux Bridge shows it to any browser at
+     <code>http://&lt;the Bridge&gt;:49494/now</code>. Mandarin Bridge OS on a Pi has no screen output.</p>
 
   <h2 id="updates" data-i18n="bridges.updates.title">Updated from Mandarin</h2>
   <div class="split">

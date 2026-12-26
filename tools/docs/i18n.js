@@ -29,7 +29,7 @@ const RAW = new Set(["script", "style"]);
 // Never prose: code, the selector's own names, pictures.
 const SKIP = new Set(["pre", "code", "script", "style", "select", "svg", "head", "kbd", "samp"]);
 // One word that is a name stays as it is everywhere; any other word is prose.
-const NAMES = new Set(["Mandarin", "Linux", "Android", "Sonos", "Qobuz", "Tidal", "Tailscale", "Windows", "Debian", "Ubuntu"]);
+const NAMES = new Set(["Mandarin", "Linux", "Android", "Sonos", "Qobuz", "Tidal", "Spotify", "Tailscale", "Windows", "Debian", "Ubuntu"]);
 const KEY = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 
 /** @typedef {{ strings: Record<string, string>, attrKeys: Set<string>, problems: string[] }} Extract */
