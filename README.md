@@ -18,15 +18,7 @@ them to Sonos rooms, UPnP/DLNA streamers (a WiiM, a Chord Poly, an AV receiver),
 Bridge, and your phone. Qobuz, Tidal and Spotify (work in progress) albums sit beside your own if you have an
 account; none is needed. Your files are never changed. It installs from a USB stick with Mandarin OS.
 
-<p align="center">
-  <img src="docs/img/screens/home.png" width="19%" alt="Home">
-  <img src="docs/img/screens/album.png" width="19%" alt="An album">
-  <img src="docs/img/screens/now-playing.png" width="19%" alt="Now playing">
-  <img src="docs/img/screens/signal-path.png" width="19%" alt="The signal path">
-  <img src="docs/img/screens/stats.png" width="19%" alt="Stats">
-</p>
-
-Screens from the app on a made-up library. Every feature, the guides and the downloads, in nine languages:
+Every feature, the guides and the downloads, in nine languages:
 **[meltface-80.github.io/Mandarin](https://meltface-80.github.io/Mandarin/)**.
 
 **New in v1.4.0**:
