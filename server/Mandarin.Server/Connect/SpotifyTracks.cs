@@ -77,6 +77,13 @@ internal static partial class SpotifyTracks
         var ahead = ctx.Request.Query["ahead"].ToString() == "1";
         var seconds = double.TryParse(ctx.Request.Query["d"].ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ? d : 0;
         double? from = double.TryParse(ctx.Request.Query["from"].ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var f) && double.IsFinite(f) && f >= 0 ? f : null;
+        // A stray ask, while a room plays Spotify (item 709): turned away before it is made, the room's making untouched.
+        if (!ahead && await SpotifyOneRoom.Stray(id) is { } room)
+        {
+            if (SpotifyOneRoom.Say(id)) Server.Log($"[spotify] spotify:track:{id}: asked for while Spotify plays in {room}, and no room plays it: not made");
+            ctx.Response.StatusCode = 409;
+            return true;
+        }
         var (m, offset) = SpotifyMakes.Join(id, seconds, ahead, from);
         try { await Send(ctx, m, offset); }
         finally { SpotifyMakes.Leave(m, device: from != null); }

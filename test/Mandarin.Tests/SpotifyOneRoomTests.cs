@@ -54,6 +54,43 @@ public sealed class SpotifyOneRoomTests
         Assert.Equal(200, (await s.Api("play", new { offset = spotify, zone_or_output_id = kitchen, kind = "play_now" })).Status);
     }
 
+    [Test]
+    public async Task A_stray_ask_for_a_Spotify_track_no_playing_room_has_is_turned_away_before_it_is_made()
+    {
+        Needs.Server(); Needs.Ffmpeg();
+        await using var s = await Session.Started();
+        var spotify = await SpotifyAlbum(s);
+        // Another Spotify album's track, in no room's queue: what a phone fetching ahead from an old list asks for.
+        s.Server.Exec("INSERT INTO albums(key, title, artist, sort_title, sort_artist, dir, track_count, duration, max_rate, max_bits, lossless, container, compilation, added_at, updated_at) " +
+            "VALUES('spotify:alb709', 'Old List', 'An Artist', 'old list', 'an artist', 'spotify://album/alb709', 1, 3, 44100, 24, 1, 'flac', 0, 1, 1)");
+        var old = (long)s.Server.Scalar("SELECT id FROM albums WHERE key = 'spotify:alb709'")!;
+        s.Server.Exec("INSERT INTO tracks(album_id, path, mtime, size, title, artist, album_artist, album, track_no, disc_no, duration, codec, container, sample_rate, bits, channels, lossless) " +
+            $"VALUES({old}, 'spotify://track/trk3', 0, 0, 'Song 3', 'An Artist', 'An Artist', 'Old List', 1, 1, 3, 'flac', 'flac', 44100, 24, 2, 1)");
+        await s.Server.Reload();
+        async Task<int> Ask(string id)
+        {
+            try { return (await Bytes.Get(s.Base + $"/stream/spotify/track/{id}.wav?d=3", s.H)).Status; }
+            catch (HttpRequestException) { return 0; }   // cut off: a making that failed
+        }
+
+        // No room playing Spotify: any track asked for is made as ever (here it can't be: Spotify Connect isn't set up).
+        Assert.NotEqual(409, await Ask("trk3"));
+
+        // The lounge plays the Spotify album: a track of its queue is made as ever, a stray one turned away and said.
+        var lounge = (await s.Api("phone/hello", new { name = "Lounge" })).J.Str("zone_id");
+        Assert.Equal(200, (await s.Api("play", new { offset = spotify, zone_or_output_id = lounge, kind = "play_now" })).Status);
+        Assert.Equal(200, (await s.Api("phone/state", new { index = 0, position = 1, duration = 3, state = "playing", volume = 40 })).Status);
+        Assert.NotEqual(409, await Ask("trk2"));
+        Assert.Equal(409, await Ask("trk3"));
+        Assert.Contains(s.Server.Logs, l => l.Contains("[spotify] spotify:track:trk3: asked for while Spotify plays in Lounge, and no room plays it: not made", StringComparison.Ordinal));
+        Assert.Equal(409, await Ask("trk3"));
+        Assert.Single(s.Server.Logs, l => l.Contains("spotify:track:trk3: asked for while", StringComparison.Ordinal));   // said once, not at every ask
+
+        // The lounge stopped: made as ever again.
+        Assert.Equal(200, (await s.Api("phone/state", new { index = 0, position = 1, duration = 3, state = "stopped", volume = 40 })).Status);
+        Assert.NotEqual(409, await Ask("trk3"));
+    }
+
     // A Spotify album of the library, as the import writes it: two tracks of three seconds.
     internal static async Task<long> SpotifyAlbum(Session s)
     {
