@@ -20,7 +20,10 @@ class ServerClient(
     private val transport: Transport = HttpTransport(address.baseUrl, token)
 ) {
 
-    class ServerException(val status: Int, message: String) : IOException(message) {
+    /** The server's refusal: its [status], its words, and the rest of what it answered ([body]), where it was JSON. */
+    class ServerException(val status: Int, message: String, val body: JSONObject? = null) : IOException(message) {
+        /** Spotify playing in another room, the room's name (item 707, [SpotifyMove]). */
+        val spotifyElsewhere get() = body?.optString("spotify_elsewhere")?.takeIf { it.isNotEmpty() }
         /** Signed out: the account was reset, or this phone was signed out in Settings. */
         val signedOut get() = status == 401
         /** The server's gate shut on this phone (its sign-in gone, or no account yet), not a password asked again and wrong. */
@@ -31,6 +34,9 @@ class ServerClient(
             val GATE = setOf("Sign in to Mandarin", "Create the Mandarin account first")
         }
     }
+
+    /** This client, its plays stopping Spotify in another room for this one (item 707, [SpotifyMove]). */
+    fun movingSpotify(): ServerClient = ServerClient(address, timeoutMs, token, SpotifyMoving(transport))
 
     fun health(): Health = Health.parse(getJson("/api/health"))
 
