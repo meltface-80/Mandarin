@@ -440,3 +440,11 @@ footer p.coffee img { height: 34px; }
   header.pagehead .spacer { display: none; }
   header.pagehead a.back, header.pagehead a.pill { padding: 6px 10px; }
 }
+
+/* The app's screens on the contents page (v1.4.0): a row that scrolls sideways on a phone. */
+.screens { margin: 8px 0 30px; }
+.screen-row { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x mandatory; }
+.screen-row figure { margin: 0; flex: 0 0 168px; scroll-snap-align: start; text-align: center; }
+.screen-row img { width: 100%; height: auto; display: block; }
+.screen-row figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+@media (min-width: 860px) { .screen-row { display: grid; grid-template-columns: repeat(4, 1fr); overflow: visible; } }
