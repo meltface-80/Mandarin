@@ -75,5 +75,9 @@ jobs:
           gh release create "mandarin-bridge-v$VERSION" "$apk" mandarin-bridge.apk mandarin-bridge.apk.json \
             out/mandarin-bridge-linux-x64.tar.gz out/mandarin-bridge-linux-x64.tar.gz.json \
             out/mandarin-bridge-linux-arm64.tar.gz out/mandarin-bridge-linux-arm64.tar.gz.json install.sh \
-            out/mandarin-bridge-pi-arm64.img.xz --title "Mandarin Bridge v$VERSION" --target "$GITHUB_SHA" --latest=false \
+            --title "Mandarin Bridge v$VERSION" --target "$GITHUB_SHA" --latest=false \
             --notes "${notes:-Mandarin Bridge v$VERSION}"$'\n\n'"Its driver Mandarin's own at ${GITHUB_SHA::7}."
+          # The Raspberry Pi's card image a release of its own (v1.4.0): flashed, not installed, so found on its own tag.
+          gh release create "mandarin-bridge-pi-v$VERSION" out/mandarin-bridge-pi-arm64.img.xz \
+            --title "Mandarin Bridge OS for Raspberry Pi v$VERSION" --target "$GITHUB_SHA" --latest=false \
+            --notes "Mandarin Bridge v$VERSION as a card image for a Raspberry Pi 4 or 5: flash it, plug in the DAC and Ethernet, power on."
