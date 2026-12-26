@@ -27,12 +27,13 @@ internal static partial class Library
         await svc.Changed("opened");
         // No hub (stopping): as the Node server's answer failed to come.
         if (Playback.Hub.Current is not { } hub) return await JsError(ctx, 500, "fetch failed");
-        return await PlayHere(ctx, hub, TJs.Str(zone), offset, kind, Prop(b, "track"));
+        return await PlayHere(ctx, hub, TJs.Str(zone), offset, kind, Prop(b, "track"), Prop(b, "move_spotify") is true);
     }
 
     /* api-service.js play(ctx, zone, offset, kind, track), by the hub here: the whole album, or one track of it. */
-    private static async Task<bool> PlayHere(HttpContext ctx, Playback.Hub hub, string zone, long offset, string kind, object? track)
+    private static async Task<bool> PlayHere(HttpContext ctx, Playback.Hub hub, string zone, long offset, string kind, object? track, bool moveSpotify = false)
     {
+        Connect.SpotifyOneRoom.Move = moveSpotify;   // Spotify playing in another room stopped for this play where asked (item 707)
         try
         {
             if (track is not Undef && track != null)
@@ -52,6 +53,7 @@ internal static partial class Library
         {
             var o = Jso(("error", e.Message));
             if (e.Status == 401) o["connected"] = false;
+            if (e is Connect.SpotifyElsewhere elsewhere) o["spotify_elsewhere"] = elsewhere.Name;
             return await SendJs(ctx, o, e.Status);
         }
     }

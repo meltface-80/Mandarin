@@ -18,7 +18,7 @@ using TJs = Mandarin.Server.Tags.Js;
 
 
 /* An error a route answers with its status and its words (the Node server's e.status). */
-internal sealed class HubError(int status, string message) : Exception(message)
+internal class HubError(int status, string message) : Exception(message)
 {
     public int Status => status;
 }
@@ -171,15 +171,17 @@ internal static class Items
     {
         if (tracks.Count == 0) throw new HubError(500, "Nothing to play");
         List<PlayItem> items;
+        var start = (int)Math.Max(0, startAt);
         using (var c = Db.Open())
         {
             var s = await Library.CurrentCopy() ?? throw new HubError(503, "The library is still being scanned");
             items = ItemsFor(c, s, hub, zoneId, tracks, shuffled);
+            // Spotify in one room at a time (item 707): another room playing Spotify is said, or stopped where asked to move it.
+            if (how == "play_now" && start < tracks.Count) await Connect.SpotifyOneRoom.Claim(hub, c, s, zoneId, tracks[start]);
         }
         // The track that starts first is prepared first; what was being made for this room's play before no longer is
         // (246): only where this play replaces its queue, and never what another room plays or has queued (item 337: a
         // queued album stopped the one playing, its stream cut mid-track).
-        var start = (int)Math.Max(0, startAt);
         // A Spotify track to play now: Spotify plays one thing at a time, so what it was making for another queue gives way
         // (item 588), the track itself kept, made once for every ask (item 591).
         if (how == "play_now" && start < tracks.Count && Connect.SpotifyTracks.IsSpotify(tracks[start])) Connect.SpotifyTracks.GiveWay(tracks[start]);

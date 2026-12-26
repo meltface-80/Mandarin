@@ -91,7 +91,7 @@ class HttpTransport(private val baseUrl: String, private val token: String?) : T
         } ?: ""
         val j = try { JSONObject(text) } catch (e: Exception) { null }
         if (code >= 400) {
-            throw ServerClient.ServerException(code, j?.optString("error")?.takeIf { it.isNotEmpty() } ?: "HTTP $code")
+            throw ServerClient.ServerException(code, j?.optString("error")?.takeIf { it.isNotEmpty() } ?: "HTTP $code", j)
         }
         return j ?: throw ServerClient.ServerException(code, "The server answered with something that isn't JSON")
     }
@@ -121,7 +121,7 @@ class Answer(val status: Int, val json: JSONObject? = null, val bytes: ByteArray
 class LocalTransport(private val answer: (method: String, path: String, query: Map<String, String>, body: JSONObject?) -> Answer) : Transport {
     override fun json(method: String, path: String, body: JSONObject?, timeout: Int): JSONObject {
         val a = ask(method, path, body)
-        if (a.status >= 400) throw ServerClient.ServerException(a.status, a.json?.optString("error")?.takeIf { it.isNotEmpty() } ?: "HTTP ${a.status}")
+        if (a.status >= 400) throw ServerClient.ServerException(a.status, a.json?.optString("error")?.takeIf { it.isNotEmpty() } ?: "HTTP ${a.status}", a.json)
         return a.json ?: throw ServerClient.ServerException(a.status, "The server answered with something that isn't JSON")
     }
 
