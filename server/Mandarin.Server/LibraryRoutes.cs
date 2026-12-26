@@ -98,6 +98,7 @@ internal static partial class Library
         ["/api/favourites"] = SaveFavourite,
         ["/api/album/versions/main"] = SaveMainVersion,
         ["/api/listen-later"] = SaveLater,
+        ["/api/spotify/ready"] = SpotifyReady,   // a Spotify album's page opened: its first track made ahead (item 713, SpotifyReadyRoute.cs)
         ["/api/history/remove"] = HistoryRemove,
         ["/api/settings/history"] = SaveHistorySettings,
         ["/api/settings/transfer"] = SaveTransferSettings,

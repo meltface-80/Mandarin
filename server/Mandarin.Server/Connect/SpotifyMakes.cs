@@ -28,6 +28,8 @@ internal sealed class SpotifyMake(string id, double seconds, double from = 0)
     public double From { get; } = from;
     /// <summary>Where its samples are written: S32 LE stereo at 44.1 kHz, no header.</summary>
     public string File = "";
+    /// <summary>Made because its album's page was opened (item 713), not yet asked for by a play.</summary>
+    public bool Opened;
     /// <summary>Asked for by a device now, not only made ahead of play.</summary>
     public bool Now;
     /// <summary>Its asks still reading or waiting.</summary>
@@ -155,6 +157,29 @@ internal static class SpotifyMakes
         if (!path.StartsWith("spotify://track/", StringComparison.Ordinal)) return true;
         var id = path["spotify://track/".Length..];
         lock (gate) return made.Any(m => m.Id == id);
+    }
+
+    /// <summary>
+    /// Spotify track [id] ([seconds] long), the first of an album whose page was just opened (item 713): made ahead, so a
+    /// play of it starts at once, where nothing else is being made. One made so for another page, which no play has asked
+    /// for, gives way to it; anything asked for by a play goes before it. What came of it: "made" (made already),
+    /// "making" (being made, or in line), "busy" (another track is being made for a play) or "started".
+    /// </summary>
+    public static string Opened(string id, double seconds)
+    {
+        lock (gate)
+        {
+            if (made.Any(m => m.Id == id && m.From == 0)) return "made";
+            if ((running is { From: 0 } r && r.Id == id && !r.Stop.IsCancellationRequested) || waiting.Any(w => w.Id == id && w.From == 0)) return "making";
+            static bool OnlyOpened(SpotifyMake m) => m.Opened && m.Readers == 0;
+            if (running != null && !OnlyOpened(running) && !running.Stop.IsCancellationRequested) return "busy";
+            foreach (var w in waiting.Where(OnlyOpened).ToList()) { waiting.Remove(w); Over(w); }
+            if (waiting.Count > 0) return "busy";
+            if (running != null && OnlyOpened(running)) running.Stop.Cancel();   // another page's, no play having asked for it
+            Place(new SpotifyMake(id, seconds) { Opened = true }, ahead: true);
+            Pump();
+            return "started";
+        }
     }
 
     /// <summary>One ask for [m] let go ([device]: one read from a point): with none left, it is no longer made.</summary>

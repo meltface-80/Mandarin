@@ -164,7 +164,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
             .onSuccess { album = it; favourite = it.album.favourite; later = it.album.later; serviceFav = it.album.serviceFavourite; LibraryWall.coverIs(offset, it.album.imageKey) }
             .onFailure { failed = Failure.said(it, "Couldn't load the album") + if (Failure.worthAgain(it)) ". Trying again…" else "" }
         again = album == null && got.exceptionOrNull()?.let(Failure::worthAgain) == true
-        val a = album ?: return@LaunchedEffect
+        val a = album?.also { al -> com.musicd.server.client.SpotifyReady.opened(al.album) { p, b -> c.post(p, b) } } ?: return@LaunchedEffect
         extras = withContext(Dispatchers.IO) { runCatching { lib.albumExtras(a.album.title, a.album.subtitle) }.getOrNull() }
         // Its credits (item 132): the server may find them there and then, for a few seconds; the rows under them meanwhile.
         coroutineScope {
