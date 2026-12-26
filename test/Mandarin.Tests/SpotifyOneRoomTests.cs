@@ -15,13 +15,7 @@ public sealed class SpotifyOneRoomTests
     {
         Needs.Server(); Needs.Ffmpeg();
         await using var s = await Session.Started();
-        s.Server.Exec("INSERT INTO albums(key, title, artist, sort_title, sort_artist, dir, track_count, duration, max_rate, max_bits, lossless, container, compilation, added_at, updated_at) " +
-            "VALUES('spotify:alb707', 'Spotify Album', 'An Artist', 'spotify album', 'an artist', 'spotify://album/alb707', 2, 6, 44100, 24, 1, 'flac', 0, 1, 1)");
-        var spotify = (long)s.Server.Scalar("SELECT id FROM albums WHERE key = 'spotify:alb707'")!;
-        foreach (var (id, no) in new[] { ("trk1", 1), ("trk2", 2) })
-            s.Server.Exec("INSERT INTO tracks(album_id, path, mtime, size, title, artist, album_artist, album, track_no, disc_no, duration, codec, container, sample_rate, bits, channels, lossless) " +
-                $"VALUES({spotify}, 'spotify://track/{id}', 0, 0, 'Song {no}', 'An Artist', 'An Artist', 'Spotify Album', {no}, 1, 3, 'flac', 'flac', 44100, 24, 2, 1)");
-        await s.Server.Reload();
+        var spotify = await SpotifyAlbum(s);
         var mine = (await s.Album("Album One"))!.Num("offset");
 
         // The lounge's phone plays the Spotify album, and says so.
@@ -58,5 +52,18 @@ public sealed class SpotifyOneRoomTests
         // The lounge's phone stopped: Spotify plays in the kitchen with nothing to say.
         Assert.Equal(200, (await s.Api("phone/state", new { index = 0, position = 1, duration = 3, state = "stopped", volume = 40 })).Status);
         Assert.Equal(200, (await s.Api("play", new { offset = spotify, zone_or_output_id = kitchen, kind = "play_now" })).Status);
+    }
+
+    // A Spotify album of the library, as the import writes it: two tracks of three seconds.
+    internal static async Task<long> SpotifyAlbum(Session s)
+    {
+        s.Server.Exec("INSERT INTO albums(key, title, artist, sort_title, sort_artist, dir, track_count, duration, max_rate, max_bits, lossless, container, compilation, added_at, updated_at) " +
+            "VALUES('spotify:alb707', 'Spotify Album', 'An Artist', 'spotify album', 'an artist', 'spotify://album/alb707', 2, 6, 44100, 24, 1, 'flac', 0, 1, 1)");
+        var spotify = (long)s.Server.Scalar("SELECT id FROM albums WHERE key = 'spotify:alb707'")!;
+        foreach (var (id, no) in new[] { ("trk1", 1), ("trk2", 2) })
+            s.Server.Exec("INSERT INTO tracks(album_id, path, mtime, size, title, artist, album_artist, album, track_no, disc_no, duration, codec, container, sample_rate, bits, channels, lossless) " +
+                $"VALUES({spotify}, 'spotify://track/{id}', 0, 0, 'Song {no}', 'An Artist', 'An Artist', 'Spotify Album', {no}, 1, 3, 'flac', 'flac', 44100, 24, 2, 1)");
+        await s.Server.Reload();
+        return spotify;
     }
 }

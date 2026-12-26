@@ -19,7 +19,9 @@ object Phone {
         val artUrl: String?,
         val durationSeconds: Double,
         /** ReplayGain to apply, in dB (v0.6.0-RC5); null for none. */
-        val gainDb: Double? = null
+        val gainDb: Double? = null,
+        /** Made as it plays (a Spotify track, item 708): away, a head start held before it starts ([HeadStart]). */
+        val made: Boolean = false
     )
 
     /** One command. Only the fields its [op] uses are set. */
@@ -109,7 +111,8 @@ object Phone {
                 album = o.optString("album", ""),
                 artUrl = o.optString("art_url", "").takeIf { it.isNotEmpty() },
                 durationSeconds = o.optDouble("duration", 0.0).let { if (it.isNaN()) 0.0 else it },
-                gainDb = if (!o.has("gain_db") || o.isNull("gain_db")) null else o.optDouble("gain_db").takeIf { !it.isNaN() }
+                gainDb = if (!o.has("gain_db") || o.isNull("gain_db")) null else o.optDouble("gain_db").takeIf { !it.isNaN() },
+                made = o.optBoolean("made")
             )
         }
     }

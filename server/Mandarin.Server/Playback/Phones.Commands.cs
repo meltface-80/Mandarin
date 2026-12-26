@@ -120,7 +120,8 @@ internal sealed partial class Phones
             Title = Or(m["title"], t?.Title), Artist = Or(m["artist"], t?.Artist), Album = Or(m["album"], t?.Album),
             ArtUri = Jv.T(m["artUri"]) ? Jv.Str(m["artUri"]) : "",
             Duration = Jv.T(m["duration"]) ? Jv.Num(m["duration"]) : t?.Duration ?? 0,
-            Gain = it.Gain
+            Gain = it.Gain,
+            Made = t != null && Connect.SpotifyTracks.IsSpotify(t)
         };
     }
 
@@ -136,7 +137,7 @@ internal sealed partial class Phones
             if (how != "play_now" && st.Local && p.Local is { Count: > 0 })
             {
                 var at = how == "add_next" ? (int)Math.Min(p.Local.Count, st.TrackNumber) : p.Local.Count;
-                p.Local.InsertRange(at, list.Select(it => new PhoneItem { Uri = it.Uri, TrackId = it.TrackId, Title = it.Title, Artist = it.Artist, Album = it.Album, ArtUri = it.ArtUri, Duration = it.Duration, Gain = it.Gain, ImageKey = null, AlbumKey = null, Ext = "" }));
+                p.Local.InsertRange(at, list.Select(it => new PhoneItem { Uri = it.Uri, TrackId = it.TrackId, Title = it.Title, Artist = it.Artist, Album = it.Album, ArtUri = it.ArtUri, Duration = it.Duration, Gain = it.Gain, Made = it.Made, ImageKey = null, AlbumKey = null, Ext = "" }));
                 Push(p, new JsonObject { ["op"] = "insert", ["at"] = at, ["local"] = true, ["items"] = Publics(list), ["play"] = false });
                 var n = p.Local.Count;
                 OptimisticLocked(uid, s => { s.QueueLength = n; s.OnQueue = true; });
