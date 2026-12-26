@@ -38,7 +38,7 @@ jobs:
           java-version: '17'
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd  # v4
         with:
-          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.2.12479018 cmake;3.22.1 emulator system-images;android-34;google_apis;x86_64'
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.2.12479018 cmake;3.22.1'
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7
         with:
           go-version-file: android/musicdnet/go.mod
@@ -76,43 +76,28 @@ jobs:
           grep -n 'abiFilters' app/build.gradle.kts
           ../.github/gradle-retry.sh :app:assembleRelease --no-daemon
           cp "$(find app/build/outputs/apk -name '*.apk' | head -1)" "$RUNNER_TEMP/app.apk"
-      - name: Start the emulator
+      - name: Let the emulator use KVM
         run: |
-          set -e
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          echo no | avdmanager create avd -n shots -k "system-images;android-34;google_apis;x86_64" -d pixel_7 --force
-          nohup "$ANDROID_HOME/emulator/emulator" -avd shots -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          adb wait-for-device
-          for i in $(seq 1 120); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 5; done
-          adb shell getprop sys.boot_completed
-          adb shell settings put global window_animation_scale 0
-          adb shell settings put global transition_animation_scale 0
-          adb shell settings put global animator_duration_scale 0
-          # A tidy status bar: 12:00, full battery and signal, no notifications.
-          adb shell settings put global sysui_demo_allowed 1
-          adb shell am broadcast -a com.android.systemui.demo -e command enter
-          adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 1200
-          adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false
-          adb shell am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4
-          adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
-      - name: Start Mandarin on the demo library
-        run: |
-          set -e
-          nohup node tools/screens/serve.js "$RUNNER_TEMP/library" > "$RUNNER_TEMP/server.log" 2>&1 &
-          for i in $(seq 1 120); do grep -q "screens: Mandarin on" "$RUNNER_TEMP/server.log" && break; sleep 5; done
-          grep "screens:" "$RUNNER_TEMP/server.log"
+      # The emulator started, booted (or given up on after 10 minutes) and stopped by android-emulator-runner; Mandarin,
+      # the app and shoot.py by tools/screens/run.sh inside it.
       - name: Take the screens
-        run: |
-          set -e
-          adb install -g "$RUNNER_TEMP/app.apk"
-          python3 tools/screens/shoot.py tools/screens/out
+        uses: ReactiveCircus/android-emulator-runner@e93c997dcab69054e999e3924af3d21c4a736e13  # v2.9.0
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: bash tools/screens/run.sh "$RUNNER_TEMP"
       - name: Keep the logs
         if: always()
         run: |
           mkdir -p tools/screens/out
           tail -n 300 "$RUNNER_TEMP/server.log" > tools/screens/out/server.log || true
-          timeout 30 adb logcat -d -t 2000 > tools/screens/out/logcat.txt || true   # adb waits for a device: not for ever
       - name: Commit the screens to the branch
         if: always()
         env:
