@@ -248,6 +248,7 @@ public sealed class SpotifyConnectRulesTests
         // Item 507: Spotify Connect's stream verified end to end, as a library track is: what the room was sent kept (its
         // plan), the device's word on what its DAC is fed beside it, the ✓ only where it says so and leaves the samples be.
         var bridge = new { by = "Mandarin Bridge", kind = "pcm", rate = 176400, bits = 32, volume = "fixed", untouched = true, matches = true };
+        var bridge44 = new { by = "Mandarin Bridge", kind = "pcm", rate = 44100, bits = 32, volume = "fixed", untouched = true, matches = true };
         var o = await Ask(new
         {
             plans = new[] { "?r=176400&b=24&u=4&f=min", "" },
@@ -257,6 +258,7 @@ public sealed class SpotifyConnectRulesTests
                 new { proof = "not bit-perfect", query = "", normalise = true, confirmed = false },
                 new { proof = "not bit-perfect", query = "", normalise = false, confirmed = false },
                 new { proof = "", query = "?r=48000&b=24", normalise = false, confirmed = false },
+                new { proof = "lossless 16-bit", query = "", normalise = false, fed = bridge44, confirmed = true },
             }
         });
         var plans = o["plans"]!.AsArray();
@@ -275,6 +277,9 @@ public sealed class SpotifyConnectRulesTests
         Assert.StartsWith("source: Spotify · Lossless, as asked of Spotify; not shown to reach Mandarin bit for bit (the log says why) (pending)", Steps(g[2]));
         Assert.Equal("source: Spotify · Lossless, as asked of Spotify (pending) | resample: 44.1 → 48 kHz, by SoX at its finest (enhanced) | output: FLAC 24/48 kHz (enhanced)", Steps(g[3]));
         Assert.DoesNotContain("✓", Lines(g[3]));
+        // Spotify's 16-bit samples as they came, in 24-bit FLAC: said 16-bit, as Now playing's line says them (item 717).
+        Assert.Equal("Spotify Connect · Lossless 16/44.1 ✓", Lines(g[4]));
+        Assert.Equal("source: Spotify · FLAC 16-bit 44.1 kHz, bit for bit from Spotify’s player (lossless) | output: Spotify’s 16-bit samples as they came, in FLAC 24/44.1 kHz (lossless) | fed: PCM 44.1 kHz, the 16-bit samples padded to 32 bits for the DAC, fixed volume: the samples untouched — as Mandarin Bridge reports it (lossless)", Steps(g[4]));
     }
 
     [Test]

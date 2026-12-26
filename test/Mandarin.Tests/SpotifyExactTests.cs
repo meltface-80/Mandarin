@@ -53,6 +53,7 @@ public sealed class SpotifyExactTests
         Assert.Equal("lossless", (string?)o["source"]![0]);
         Assert.Contains("bit for bit from Spotify", (string?)o["source"]![1]);
         Assert.True((bool)o["as_came"]!);
+        Assert.Null(o["deeper"]);   // 24-bit samples in 24-bit FLAC: said as they are
 
         // Not as it came: levelled, resampled, or brought down to 16 bits.
         foreach (var sent in new[] { new double[] { 44100, 24, -3 }, [48000, 24, 0], [44100, 16, 0] })
@@ -64,6 +65,15 @@ public sealed class SpotifyExactTests
         Assert.Equal(cd, Snapped(o));
         Assert.Equal("lossless 16-bit", (string?)o["says"]);
         Assert.True((bool)o["as_came"]!);
+        // Sent as 16 bits: said so already. In 24-bit FLAC (item 717: the owner's R.E.M. said "FLAC 24/44.1 kHz · as it is"
+        // beside a 16-bit source): said 16-bit, its output, Now playing's words and what the DAC is fed.
+        Assert.Null(o["deeper"]);
+        o = await Run(cd, 6, [44100, 24, 0]);
+        Assert.True((bool)o["as_came"]!);
+        var deeper = o["deeper"]!.AsArray().Select(x => (string?)x).ToArray();
+        Assert.Equal("Spotify’s 16-bit samples as they came, in FLAC 24/44.1 kHz", deeper[0]);
+        Assert.Equal("FLAC 16/44.1 kHz", deeper[1]);
+        Assert.Equal("PCM 44.1 kHz, the 16-bit samples padded to 32 bits for the DAC, fixed volume: the samples untouched — as Mandarin Bridge reports it", deeper[2]);
 
         // Off the grid (Spotify's volume, or lossy): left as it came, not proved, never green.
         var off = floats.Select((v, i) => i % 7 == 0 ? v + 3 : v).ToArray();

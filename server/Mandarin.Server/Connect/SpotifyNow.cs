@@ -69,6 +69,8 @@ internal static class SpotifyNow
             steps.Add(SignalPath.Step("resample", "Resampling", $"44.1 → {khz} kHz, by SoX at its finest", "enhanced"));
             steps.Add(SignalPath.Step("output", "Output", $"FLAC {sound.Bits}/{khz} kHz", "enhanced"));
         }
+        // 16-bit samples carried in 24-bit FLAC said 16-bit, there and as the DAC is fed (item 717).
+        else if (proof == "lossless 16-bit" && sound.Bits > 16) { steps.Add(SignalPath.Step("output", "Output", $"Spotify’s 16-bit samples as they came, in FLAC {sound.Bits}/44.1 kHz", "lossless")); sent = sent == null ? null : sent with { Bits = 16 }; }
         else steps.Add(SignalPath.Step("output", "Output", $"FLAC {sound.Bits}/44.1 kHz, Spotify’s samples as they came", sound.Bits >= 24 ? "lossless" : "enhanced"));
         if (fed != null && sent != null) steps.Add(SignalPath.Fed(fed, sent));
         var lines = new JsonArray(JsonValue.Create(NowText(proof, sound) + (confirmed ? " ✓" : "")));

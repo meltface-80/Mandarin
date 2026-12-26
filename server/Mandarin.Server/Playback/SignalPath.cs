@@ -69,6 +69,7 @@ internal static partial class SignalPath
             extras.Add("DSP");
         }
         string output;
+        SentInfo fedAs = s;   // as the DAC's step says the samples: a Spotify track's 16-bit ones in deeper words said 16-bit (item 717)
         if (s.Dsd != 0 && !s.Transcode)
         {
             // DSD as it is: the file itself.
@@ -113,6 +114,7 @@ internal static partial class SignalPath
                     how += " · dither " + Upsample.Dither.Words(s.Dither, Upsample.Dither.Depth((int)s.Bits, s.RealBits)) + (s.RealBits > 0 && s.RealBits < s.Bits ? $" in {N(s.Bits)}-bit words" : "");
                 steps.Add(Step("upsample", "Upsampling", how, "enhanced"));
             }
+            else if (SpotifyDeeper(t, s, words) is { } deep) { steps.Add(deep.Step); (words, fedAs) = (deep.Words, deep.Fed); }
             else steps.Add(Step("output", "Output", $"{words}{(came ? (given!.Copied ? ", the stream as it came" : ", the stream as it came, put into FLAC") : SpotifyAsCame(t, s) ? ", Spotify’s samples as they came" : exact ? ", the file as it is" : "")}", exact ? "lossless" : "enhanced"));
             output = words + (s.Upsampled != 0 ? $" ↑×{N(s.Upsampled)}" : "") + (exact ? " · as it is" : "");
         }
@@ -122,7 +124,7 @@ internal static partial class SignalPath
         // How fast what it is sent is being made, as it plays (item 346: Upsample/KeepingUp.cs).
         if (Keeping(z) is var (step, behind) && step != null) { steps.Add(step); if (behind != null) making = behind; }
         // What the device reports feeding its DAC, as it reports it (item 287).
-        if (st.Fed is { } fed) steps.Add(Fed(fed, s));
+        if (st.Fed is { } fed) steps.Add(Fed(fed, fedAs));
         if (st.Confirmed && !Converted(t, s)) output += " ✓";   // the samples converted: no tick, whatever the device says of them (item 561b)
         // A stream never made DSD although the device is set to it.
         // Tidal's alone (item 440): a Qobuz track is made DSD as a file is.
