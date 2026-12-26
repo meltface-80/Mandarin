@@ -161,7 +161,7 @@ internal static partial class Transcoder
             try
             {
                 var psi = new ProcessStartInfo(Ff.Value.Bin) { UseShellExecute = false, RedirectStandardError = true, RedirectStandardInput = true };
-                foreach (var a in Args(src, plan, job.Part)) psi.ArgumentList.Add(a);
+                foreach (var a in Connect.SpotifyFlac.Args(t.Path, plan, Args(src, plan, job.Part))) psi.ArgumentList.Add(a);   // heard as made (item 715)
                 // On playback's cores (Cpu.cs): made ahead, not waited for, just below what a device is waiting for.
                 var kind = background ? CpuKind.Ahead : CpuKind.Playback;
                 Cpu.Place(psi, kind);
