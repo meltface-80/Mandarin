@@ -4,7 +4,8 @@ using System.Diagnostics;
 
 namespace Mandarin.Audio;
 
-internal sealed class DeviceException(string message) : Exception(message);
+// [stalled]: the device took nothing for a while (EIO), as a DAC slow to start does; the engine starts it again (item 716).
+internal sealed class DeviceException(string message, bool stalled = false) : Exception(message) { public bool Stalled { get; } = stalled; }
 
 internal interface ISink : IDisposable
 {
@@ -72,7 +73,7 @@ internal sealed class AlsaSink(string device, uint latencyUs) : ISink
                 if (err == -32) Xruns++;
                 if (Alsa.Recover(pcm, err, 1) >= 0 && attempt < 3) continue;
             }
-            throw new DeviceException(Describe(err));
+            throw new DeviceException(Describe(err), stalled: err == -5 /* EIO: nothing taken for a while */);
         }
     }
 

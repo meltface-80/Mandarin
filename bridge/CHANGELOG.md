@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.3.31
+
+- Fixed - A DAC slow to start no longer stops the track (Mandarin's item 716): a USB DAC that took no samples for about half a second after a track started (Linux says "Input/output error") was taken as gone, and the track stopped a second in, to play at the next press. The Bridge now starts the DAC again and carries on from where it was, nothing of the track lost; three times at most within ten seconds, then the track stops as before. Each time is in the Bridge's log
+- Improved - Mandarin Bridge is 0.3.31
+
 ## v0.3.30
 
 - Added - A software volume for Mandarin Bridge for Linux and the Pi's (Mandarin's item 711), on by default: Mandarin's volume slider now sets the Bridge's level, the engine scaling the samples (never DSD's, nor an MQA track sent untouched). It was always at full scale before, whatever the slider said
