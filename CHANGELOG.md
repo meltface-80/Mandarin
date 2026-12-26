@@ -2,6 +2,37 @@
 
 ## Unreleased
 
+## v1.4.0
+
+Spotify joins your library (work in progress, 99.5% working), Mandarin OS rips CDs, and Stats and Your year in music arrive. With Mandarin OS 0.1.28 and Mandarin Bridge 0.3.31.
+
+**What's new**
+
+- New - Spotify (work in progress, 99.5% working): sign in, and your saved albums join the library; tracks play bit for bit in any room and on the phone, at home and away
+- New - CD ripping on Mandarin OS: a CD is ripped as it goes in, checked with AccurateRip, tagged from MusicBrainz and filed in `CD Rips` or a folder you choose; Held CDs in Settings → Music folders
+- New - Stats: minutes listened, albums, genres and your top 10, for this year or all time
+- New - Your year in music: seven animated cards, with a card to share
+- New - A volume limit for every audio device
+- New - Mandarin Bridge OS for Raspberry Pi 4 and 5: flash the card, plug in the DAC and Ethernet, power on
+- New - A software volume on Mandarin Bridge for Linux and the Pi
+
+**What's changed**
+
+- Changed - The bar along the foot is Home, Search, Settings
+- Changed - A device's DSP section folds away while DSP is off
+- Changed - Spotify plays in one room at a time
+
+**What's fixed**
+
+- Fixed - A Squeezelite player or Mandarin Bridge no longer goes to 100% after an update
+- Fixed - A USB DAC slow to start no longer stops the track
+- Fixed - A Bridge's progress no longer runs ahead before the sound starts
+- Fixed - Android Auto carries on where it stopped when plugged back in
+- Fixed - Smart Picks and Your year in music's buttons work first time
+
+### Every change
+
+
 - Fixed - A Spotify track proved 16-bit is said 16-bit (item 717): its signal path's source said "FLAC 16-bit 44.1 kHz, bit for bit from Spotify's player", while Now playing said "FLAC 24/44.1 kHz · as it is ✓", its output "FLAC 24/44.1 kHz" and the DAC "the 24-bit samples padded to 32 bits". Spotify's 16-bit samples go as they came in 24-bit FLAC; Now playing now says "FLAC 16/44.1 kHz · as it is", the output "Spotify's 16-bit samples as they came, in FLAC 24/44.1 kHz", and the DAC "the 16-bit samples padded to 32 bits". The same for Spotify Connect's stream. Nothing of the sound changed.
 - Improved - A Spotify track being made is heard about 3 seconds sooner (item 715): its sound reached a room's Bridge 3.5 s after Soloist first played it, as the FLAC made of it was written in blocks of 256 KB and read ten frames ahead. It is now written frame by frame, in smaller frames, as away's Opus already is: what is heard is within half a second of what is made. The samples are the same (FLAC keeps every one); every other track is made as before.
 - Fixed - A DAC slow to start no longer stops the track (item 716): a USB DAC on Mandarin Bridge that took no samples for about half a second after a track started gave "the device stopped: Input/output error", and the track stopped a second in, playing only when started again. Mandarin's audio engine (the Bridge's, and this server's own sound devices) now starts the DAC again and carries on from where it was, nothing lost, three times at most within ten seconds. Mandarin Bridge 0.3.31.

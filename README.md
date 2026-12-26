@@ -37,15 +37,14 @@ Mandarin plays to.
 Every feature and how to use it, the guides to install, set up and troubleshoot, and the downloads, in nine
 languages: **[meltface-80.github.io/Mandarin](https://meltface-80.github.io/Mandarin/)**.
 
-**New in v1.3.18**:
-* **The app finds Mandarin by itself**: nothing to type at home, and the app is the one way to use Mandarin.
-* **Tiles everywhere**: Home, Settings and Genres are grids of tiles; Settings' tiles can be put in your own order;
-  Qobuz and Tidal have Home tiles with your Favourites.
-* **Box sets and Extra**: an album of two discs or more opens disc by disc, classical albums by work and movement,
-  and an album's pictures and PDFs are a tap away.
-* **Album cards** in every grid show the title, artist and year on a line each; share cards of Qobuz and Tidal
-  albums carry their genres.
-* **Mandarin OS 0.1.27** keeps pace.
+**New in v1.4.0**:
+* **Spotify** (work in progress, 99.5% working): your saved albums in the library, played bit for bit in any room
+  and on the phone.
+* **CD ripping** on Mandarin OS: put a CD in and it is ripped, checked with AccurateRip, tagged and filed.
+* **Stats** and **Your year in music**.
+* **A volume limit** for every audio device.
+* **Mandarin Bridge OS** for Raspberry Pi 4 and 5, with a software volume.
+* **Mandarin OS 0.1.28** and **Mandarin Bridge 0.3.31**.
 
 [What's new](https://meltface-80.github.io/Mandarin/whats-new.html) on the site, and every change in the [changelog](CHANGELOG.md).
 
