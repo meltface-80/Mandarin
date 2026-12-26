@@ -1,34 +1,67 @@
-# Mandarin Bridge for Raspberry Pi
+# Mandarin Bridge OS for Raspberry Pi
 
-A Raspberry Pi beside the DAC, as a player Mandarin plays to bit-perfect (over SlimProto): Raspberry Pi OS Lite (64-bit) with
-[Mandarin Bridge for Linux](../linux/README.md), the audio engine it plays with and ffmpeg, the Bridge started at
-boot. For a Pi 3, 4, 5 or Zero 2 W.
+A Raspberry Pi beside the DAC, as a player Mandarin plays to bit-perfect (over SlimProto). The card holds only one thing,
+[Mandarin Bridge](../linux/README.md), on a system of its own: like Roon Bridge, it has no screen, no web page and no
+login, and there's nothing to set up. **For a Raspberry Pi 4 (or 400, CM4) or a Raspberry Pi 5 (or 500, CM5).**
 
 ## Set it up
 
 1. Download `mandarin-bridge-pi-arm64.img.xz` from the
    [test-bridge](https://github.com/meltface-80/Mandarin/releases/tag/test-bridge) pre-release.
-2. Flash it with [Raspberry Pi Imager](https://www.raspberrypi.com/software/): *Choose OS → Use custom*. Its own
-   settings work as usual (a user and SSH, should you want to log in), or leave them.
-3. Connect the Pi to your router with an **Ethernet cable**, plug the DAC into its USB port and power it on.
-4. Its page is at **http://mandarin-bridge.local:49494/**.
-5. In Mandarin, *Settings → Audio Devices*: switch the Bridge on. It plays like any room.
+2. Flash it to a microSD card (8 GB or more) with [Raspberry Pi Imager](https://www.raspberrypi.com/software/):
+   *Choose OS → Use custom*. Say **No** to its settings (user, Wi-Fi, SSH): the card has no use for them.
+3. Put the card in the Pi, connect it to your router with an **Ethernet cable**, plug the DAC into a USB port and power
+   it on.
+4. In Mandarin, *Settings → Audio Devices*: it shows as **Mandarin Bridge**. Switch it on, name it and choose its
+   output there. It plays like any room.
 
-**Ethernet only.** Wi-Fi isn't supported on the Pi: the Bridge doesn't set it up, and the image leaves it off. (Until
-Mandarin Bridge 0.3.28 the Pi had a Wi-Fi setup network of its own; any device on the home network could move it to
-another network, so it was taken out.)
+That's all. Mandarin is where it's looked after:
+
+- **Updates** come from Mandarin's *Settings → Updates*, as any Bridge's do.
+- **Its log** is in Mandarin's log (the lines marked `bridge <its name>`), so a log sent from Mandarin has the Pi's too.
+- **Its settings** (name, output, DSD, volume) are Mandarin's *Audio Devices* page.
+
+**Ethernet only.** Wi-Fi and Bluetooth are switched off.
+
+**Pulling the power is fine.** The system is read-only: nothing is written to it as it runs, so a card can't be harmed
+by the power going. What the Bridge keeps (who it is to Mandarin, its settings, its updates) is on a small partition of
+its own, written only when it changes.
+
+**A Pi 3 or a Zero 2 W** isn't supported by this card: it won't start on one.
+
+**The system itself** (its kernel, Raspberry Pi's firmware) changes by flashing a newer card. The Bridge on it keeps
+updating from Mandarin in between, and a card flashed again starts as a new Bridge.
+
+## What's on it
+
+Debian 13 (arm64) with Raspberry Pi's own kernels and firmware (the ones Raspberry Pi OS has, so DACs and HATs behave
+as they do there), and nothing else but:
+
+- Mandarin Bridge, run as its own user (`mandarin-bridge`) with `--headless`: no page and no Now Playing page, only
+  what Mandarin reads and sets;
+- the audio engine it plays with, Mandarin OS's lean ffmpeg, and amixer (what an HDMI output's receiver takes, item
+  545);
+- systemd's network (a cable, DHCP), clock and names; a firewall letting in only Mandarin's port (49494) from the
+  home network.
+
+No user can log in: root is locked, there's no SSH and no login prompt on any screen or serial port.
+
+| Partition | | |
+|---|---|---|
+| 1 `BOOTFS` | FAT32, 256 MiB | firmware, kernels (`kernel8.img` for a Pi 4, `kernel_2712.img` for a Pi 5), device trees, `config.txt` |
+| 2 `mandarin-root` | ext4, read-only | the system |
+| 3 `mandarin-data` | ext4, 512 MiB | the Bridge's own (`/var/lib/mandarin-bridge`) |
 
 ## How it is made
 
-`build-image.sh`, on 64-bit ARM Linux (GitHub's ARM runner in `bridge-pi.yml`), as root:
+`bridge-pi.yml`, on GitHub's ARM runner:
 
-- takes the latest Raspberry Pi OS Lite (64-bit) and grows its root partition by a gigabyte;
-- installs ffmpeg in it, amixer (an HDMI output's receiver or TV read, item 545), and DejaVu's fonts for its Now Playing
-  screen (items 546, 548: the Bridge draws it itself, `mandarin-bridge --screen`, full screen on a screen on its HDMI
-  port, started at boot as its own user, mandarin-now; any browser shows the same at /now);
-- installs the Bridge, the engine and their systemd service, with `pi.conf` laid over it: run as root, as it always
-  ran on the Pi;
-- names it `mandarin-bridge`;
-- checks that the Bridge and ffmpeg run inside it.
+- builds the Bridge and the engine;
+- `build-image.sh` builds the system with [mkosi](https://github.com/systemd/mkosi) (`mkosi.conf`, as Mandarin OS is
+  built: Debian, Raspberry Pi's archive for the kernels and firmware, ffmpeg built as `os/ffmpeg` says, the Bridge and
+  its service with `mkosi.extra`'s settings over them, `mkosi.postinst.chroot` closing it) and lays it out on the card;
+- `test/boot-test.sh` starts the card's kernel and system in QEMU's Raspberry Pi 3 (QEMU has no Pi 4 or 5; the Pi 4's
+  kernel is the same one) and checks that the system is read-only, the data partition is the Bridge's, the Bridge runs
+  headless as its own user, there's no way to log in and the firewall is on.
 
 A push to dev puts the image on the `test-bridge` pre-release.
