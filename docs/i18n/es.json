@@ -565,7 +565,7 @@
   "index.help.name2": "Registros",
   "index.help.name3": "Solución de problemas",
   "index.help.title": "Ayuda",
-  "index.lead-v14": "Un servidor de música para tu casa y su app de Android. Analiza tus carpetas de música y las reproduce en habitaciones Sonos, streamers UPnP/DLNA (un WiiM, un Chord Poly, un receptor AV), un DAC USB o HDMI a través de Mandarin Bridge, y tu teléfono. Los álbumes de Qobuz, Tidal y Spotify pueden estar junto a los tuyos; no hace falta ninguna cuenta. Tus archivos nunca se modifican. Se instala desde una memoria USB con Mandarin OS.",
+  "index.lead": "Un servidor de música para tu casa y su app de Android. Analiza tus carpetas de música y las reproduce en habitaciones Sonos, streamers UPnP/DLNA (un WiiM, un Chord Poly, un receptor AV), un DAC USB o HDMI a través de Mandarin Bridge, y tu teléfono. Los álbumes de Qobuz, Tidal y Spotify pueden estar junto a los tuyos; no hace falta ninguna cuenta. Tus archivos nunca se modifican. Se instala desde una memoria USB con Mandarin OS.",
   "index.listening.d1": "Todo lo que hace Mandarin, cada cosa con cómo activarla y usarla.",
   "index.listening.d2-v14": "Un DAC USB en un dispositivo Android, un ordenador Linux o una Raspberry Pi 4 o 5, como una habitación más.",
   "index.listening.d3": "Original o con sobremuestreo, los filtros, la frecuencia máxima, DSD y el volumen.",

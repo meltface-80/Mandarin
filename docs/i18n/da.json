@@ -565,7 +565,7 @@
   "index.help.name2": "Logs",
   "index.help.name3": "Fejlfinding",
   "index.help.title": "Hjælp",
-  "index.lead-v14": "En musikserver til dit hjem og dens Android-app. Den scanner dine musikmapper og spiller dem til Sonos-rum, UPnP/DLNA-streamere (en WiiM, en Chord Poly, en AV-receiver), en USB-DAC eller HDMI via Mandarin Bridge og din telefon. Qobuz-, Tidal- og Spotify-albums kan stå ved siden af dine egne; ingen konto er nødvendig. Dine filer ændres aldrig. Den installeres fra et USB-stik med Mandarin OS.",
+  "index.lead": "En musikserver til dit hjem og dens Android-app. Den scanner dine musikmapper og spiller dem til Sonos-rum, UPnP/DLNA-streamere (en WiiM, en Chord Poly, en AV-receiver), en USB-DAC eller HDMI via Mandarin Bridge og din telefon. Qobuz-, Tidal- og Spotify-albums kan stå ved siden af dine egne; ingen konto er nødvendig. Dine filer ændres aldrig. Den installeres fra et USB-stik med Mandarin OS.",
   "index.listening.d1": "Alt, hvad Mandarin gør, hver med en forklaring på, hvordan du slår det til og bruger det.",
   "index.listening.d2-v14": "En USB DAC på en Android-enhed, en Linux-computer eller en Raspberry Pi 4 eller 5 som et rum.",
   "index.listening.d3": "Original eller upsamplet, filtrene, den højeste rate, DSD og lydstyrken.",
