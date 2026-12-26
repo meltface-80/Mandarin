@@ -161,11 +161,11 @@ test("Mandarin Bridge for Linux: found, its DAC read whole, played to bit-perfec
     assert.equal(all.length, whole.length, "every track's samples, the silence between the albums, nothing else");
     assert.ok(all.equals(whole), "one stream a format, bit for bit, half a second of silence where the rate changes");
     // Made by Mandarin as runs of PCM (two, as a rule: one an album), each after the first given ahead, none begun again
-    // by a stop; the album at 44.1 kHz given ahead where the rate changed, and tracks one on into the next in a run.
+    // by a stop (run 1 heard once, item 712); the album at 44.1 kHz given ahead where the rate changed, and tracks one on into the next in a run.
     const runs = logs.filter(l => /\[slimproto\] .*run \d/.test(l));
     assert.match(runs.join("\n"), /run 1: PCM 24\/96 kHz/);
     assert.match(runs.join("\n"), /run \d+ given ahead: PCM 16\/44\.1 kHz/);
-    assert.ok(runs.every(l => /run 1: PCM 24\/96|given ahead: PCM (24\/96|16\/44\.1) kHz|\((24\/96|16\/44\.1) kHz\) made to its end/.test(l)), runs.join("\n"));
+    assert.ok(runs.every(l => /run 1: PCM 24\/96|run 1: heard \d+\.\d s after it was set|given ahead: PCM (24\/96|16\/44\.1) kHz|\((24\/96|16\/44\.1) kHz\) made to its end/.test(l)), runs.join("\n"));
     assert.ok(runs.some(l => /made to its end, [2-9] track\(s\)/.test(l)), "tracks one on into the next in a run: " + runs.join("\n"));
   } catch (e) { console.log(said); throw e; }
 });
