@@ -209,6 +209,7 @@ internal static class SpotifyMakes
 
     private static void Ended(SpotifyMake m)
     {
+        bool whole;
         lock (gate)
         {
             if (running == m) running = null;
@@ -224,9 +225,11 @@ internal static class SpotifyMakes
                 if (m.From == 0) m.Whole = false;
                 if (m.From == 0 || m.Readers == 0) Forget(m);
             }
+            whole = m.Whole && m.From == 0;
             Over(m);
             Pump();
         }
+        if (whole) _ = Task.Run(() => SpotifyNext.After(m.Id));   // the next of the room playing it made ahead (item 710)
     }
 
     private static void Over(SpotifyMake m)
