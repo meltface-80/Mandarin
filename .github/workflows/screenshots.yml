@@ -56,18 +56,24 @@ jobs:
           echo "$HOME/ffmpeg-static" >> "$GITHUB_PATH"
       - name: Build the server
         run: ./server/build.sh
-      # The emulator is a 64-bit Intel phone: the app built for it as well as for ARM, for this run only.
+      # The emulator is a 64-bit Intel phone: the app built for it as well as for ARM, for this run only. Go builds the
+      # Tailscale engine for Android on Intel only through the NDK's compiler (cgo); on ARM without it, as android.yml.
+      - name: Build the Tailscale engine
+        working-directory: android/musicdnet
+        run: |
+          set -e
+          version=$(grep -oP 'versionName = "\K[^"]+' ../app/build.gradle.kts)
+          mkdir -p ../app/src/main/jniLibs/arm64-v8a ../app/src/main/jniLibs/x86_64
+          GOOS=android GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=$version" -o ../app/src/main/jniLibs/arm64-v8a/libmusicdnet.so .
+          CC="$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/x86_64-linux-android26-clang" \
+            GOOS=android GOARCH=amd64 CGO_ENABLED=1 go build -trimpath -ldflags="-s -w -X main.version=$version" -o ../app/src/main/jniLibs/x86_64/libmusicdnet.so .
+          ls -la ../app/src/main/jniLibs/*/
       - name: Build the app
         working-directory: android
         run: |
           set -e
           sed -i 's/abiFilters += "arm64-v8a"/abiFilters += listOf("arm64-v8a", "x86_64")/' app/build.gradle.kts
           grep -n 'abiFilters' app/build.gradle.kts
-          version=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
-          for a in arm64:arm64-v8a amd64:x86_64; do
-            mkdir -p "app/src/main/jniLibs/${a#*:}"
-            (cd musicdnet && GOOS=android GOARCH="${a%%:*}" CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=$version" -o "../app/src/main/jniLibs/${a#*:}/libmusicdnet.so" .)
-          done
           ../.github/gradle-retry.sh :app:assembleRelease --no-daemon
           cp "$(find app/build/outputs/apk -name '*.apk' | head -1)" "$RUNNER_TEMP/app.apk"
       - name: Start the emulator
@@ -106,7 +112,7 @@ jobs:
         run: |
           mkdir -p tools/screens/out
           tail -n 300 "$RUNNER_TEMP/server.log" > tools/screens/out/server.log || true
-          adb logcat -d -t 2000 > tools/screens/out/logcat.txt || true
+          timeout 30 adb logcat -d -t 2000 > tools/screens/out/logcat.txt || true   # adb waits for a device: not for ever
       - name: Commit the screens to the branch
         if: always()
         env:
