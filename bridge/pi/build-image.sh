@@ -1,6 +1,6 @@
 #!/bin/bash
 # Mandarin Bridge OS for Raspberry Pi (item 706; Raspberry Pi OS Lite with the Bridge before, item 283): a card image
-# that does one thing, Mandarin Bridge, with no screen, no page, no login and nothing to set up. Flash it, plug in the
+# that does one thing, Mandarin Bridge, with no screen, no login and nothing to set up (its one page only shows its volume). Flash it, plug in the
 # DAC and an Ethernet cable, power on: Mandarin finds it. mkosi builds the system (mkosi.conf: Debian 13, Raspberry Pi's
 # kernels and firmware, the Bridge, its engine, ffmpeg); this lays it out on the card as a Pi starts from it:
 #

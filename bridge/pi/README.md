@@ -1,8 +1,8 @@
 # Mandarin Bridge OS for Raspberry Pi
 
 A Raspberry Pi beside the DAC, as a player Mandarin plays to bit-perfect (over SlimProto). The card holds only one thing,
-[Mandarin Bridge](../linux/README.md), on a system of its own: like Roon Bridge, it has no screen, no web page and no
-login, and there's nothing to set up. **For a Raspberry Pi 4 (or 400, CM4) or a Raspberry Pi 5 (or 500, CM5).**
+[Mandarin Bridge](../linux/README.md), on a system of its own: like Roon Bridge, it has no screen and no login, and
+there's nothing to set up on it. Its one web page only shows its volume as Mandarin set it (item 711). **For a Raspberry Pi 4 (or 400, CM4) or a Raspberry Pi 5 (or 500, CM5).**
 
 ## Set it up
 
@@ -37,8 +37,9 @@ updating from Mandarin in between, and a card flashed again starts as a new Brid
 Debian 13 (arm64) with Raspberry Pi's own kernels and firmware (the ones Raspberry Pi OS has, so DACs and HATs behave
 as they do there), and nothing else but:
 
-- Mandarin Bridge, run as its own user (`mandarin-bridge`) with `--headless`: no page and no Now Playing page, only
-  what Mandarin reads and sets;
+- Mandarin Bridge, run as its own user (`mandarin-bridge`) with `--headless`: no Now Playing page, and its own page the
+  short one (its software volume, start-up volume and volume limit as Mandarin set them, and the level it plays at,
+  with nothing on it to set: item 711), besides what Mandarin reads and sets;
 - the audio engine it plays with, Mandarin OS's lean ffmpeg, and amixer (what an HDMI output's receiver takes, item
   545);
 - systemd's network (a cable, DHCP), clock and names; a firewall letting in only Mandarin's port (49494) from the

@@ -3,7 +3,7 @@
 # it is flashed: its kernel, device tree and partitions. Once it has started, a command given on the kernel's command
 # line (systemd.run, for this test alone; the image's own cmdline.txt has none) says on the serial port what the test
 # checks: the system read-only and the data partition the Bridge's, the Bridge running and answering headless (its
-# JSON, no page), and no login anywhere.
+# JSON, and only its short page: its volume, nothing on it to set, item 711; no Now Playing), and no login anywhere.
 set -euo pipefail
 IMG=$(realpath "${1:?the image}")
 WORK=$(mktemp -d)
@@ -44,6 +44,7 @@ echo "CHECK root=$(findmnt -no OPTIONS / | cut -d, -f1)"
 echo "CHECK data=$(findmnt -no FSTYPE,OPTIONS /var/lib/mandarin-bridge | cut -d, -f1) owner=$(stat -c %U /var/lib/mandarin-bridge)"
 echo "CHECK bridge=$(systemctl is-active mandarin-bridge) user=$(stat -c %U /proc/$b)"
 echo "CHECK dac=$(curl -s -o /dev/null -w %{http_code} $u/dac.json) page=$(curl -s -o /dev/null -w %{http_code} $u/) now=$(curl -s -o /dev/null -w %{http_code} $u/now)"
+echo "CHECK short=$(curl -s $u/ | grep -q 'Start-up volume' && echo yes || echo no) inputs=$(curl -s $u/ | grep -qE '<input|<select|<button' && echo yes || echo no)"
 echo "CHECK logins=$(systemctl list-units --no-legend --all --type=service --state=active,activating '*getty*' | wc -l) ssh=$(command -v sshd || echo none) root=$(passwd -S root | cut -d' ' -f2)"
 echo "CHECK firewall=$(systemctl is-active nftables) written=$(touch /usr/x 2>/dev/null && echo yes || echo no)"
 systemctl is-active -q mandarin-bridge || journalctl -b -u mandarin-bridge --no-pager | tail -n 20 | sed 's/^/CHECK-LOG /'
@@ -70,7 +71,8 @@ expect() { grep -q "CHECK .*$1" "$WORK/serial.log" || { echo "::error::$2 (wante
 expect "root=ro" "the system isn't read-only"
 expect "data=ext4 rw owner=mandarin-bridge" "the data partition isn't the Bridge's, written"
 expect "bridge=active user=mandarin-bridge" "the Bridge isn't running as its own user"
-expect "dac=200 page=404 now=404" "the Bridge isn't headless"
+expect "dac=200 page=200 now=404" "the Bridge isn't headless"
+expect "short=yes inputs=no" "the Bridge's page isn't its short one, with nothing on it to set"
 expect "logins=0 ssh=none root=L" "there is a way to log in"
 expect "firewall=active written=no" "the firewall isn't on, or the system can be written"
 # QEMU's Pi has no network here: only waiting for one may fail.
