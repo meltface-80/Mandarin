@@ -26,7 +26,6 @@ import androidx.media3.datasource.cache.CacheDataSink
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.CacheKeyFactory
 import androidx.media3.datasource.cache.CacheWriter
-import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.audio.AudioSink
@@ -215,12 +214,8 @@ class PhonePlayerService : MediaLibraryService() {
         // Held ahead in memory too: the playing track is fetched whole as fast
         // as the network allows (up to 5 minutes or 48 MB ahead), so leaving the
         // house is heard from what's on the phone — the tracks after it are in
-        // the cache.
-        val ahead = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(AHEAD_MS, AHEAD_MS, 1_500, 3_000)
-            .setTargetBufferBytes(AHEAD_BYTES)
-            .setPrioritizeTimeOverSizeThresholds(false)
-            .build()
+        // the cache. A Spotify track away starts on a head start of its own (item 708).
+        val ahead = HeadStartLoadControl(AHEAD_MS, AHEAD_BYTES) { Store.isAway(this) }
         // A fetch that fails (no network for a moment) is tried again quickly and
         // for a good while, from where it stopped, while the music plays on from
         // what's held — it only becomes an error after about a minute and a half.
@@ -914,10 +909,10 @@ class PhonePlayerService : MediaLibraryService() {
             .setArtist(it.artist)
             .setAlbumTitle(it.album)
             .apply { it.artUrl?.let { u -> setArtworkUri(Uri.parse(Store.localize(this@PhonePlayerService, u))) } }
-            // Which of the server's tracks it is, so a list the phone holds
-            // itself can name it to the server (its cover, its album).
+            // Which of the server's tracks it is, so a list the phone holds itself can name it to the server (its cover,
+            // its album); and whether it is made as it plays (a Spotify track: its head start away, item 708).
             .setExtras(android.os.Bundle().apply {
-                it.trackId?.let { id -> putLong("track_id", id) }
+                it.trackId?.let { id -> putLong("track_id", id) }; putBoolean("made", it.made)
                 putDouble("duration", it.durationSeconds)
                 // ReplayGain as the server worked it out (v0.6.0-RC5).
                 // (None from the server is none: it already knew this phone's setting.)

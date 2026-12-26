@@ -31,13 +31,15 @@ internal sealed class PhoneItem
     // The phone's own list (report local_items): its cover and album, the file's extension.
     public string? ImageKey, AlbumKey;
     public string Ext = "";
+    // Made as it plays (a Spotify track, item 708): away, the phone holds more of it before it starts.
+    public bool Made;
 
     /* publicItem(it): what the app is sent for each track. */
-    public JsonObject Public() => new()
+    public JsonObject Public() => new JsonObject
     {
         ["url"] = Uri, ["track_id"] = TrackId, ["title"] = Title, ["artist"] = Artist,
         ["album"] = Album, ["art_url"] = ArtUri, ["duration"] = Duration, ["gain_db"] = Gain
-    };
+    }.With(Made);
 
     public QueueEntry Entry(int position) => new()
     {
@@ -61,4 +63,14 @@ internal sealed class UpnpItem
     public double Duration { get; set; }
     public SentInfo? Sent { get; set; }
     public JsObj? Output { get; set; }   // the device's Output it was planned by (item 346)
+}
+
+/* "made": true on a track made as it plays (item 708), and only there: every other item as it was. */
+internal static class MadeItem
+{
+    public static JsonObject With(this JsonObject o, bool made)
+    {
+        if (made) o["made"] = true;
+        return o;
+    }
 }
