@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 717 | A Spotify track proved 16-bit said 24-bit everywhere but its source (Now playing "FLAC 24/44.1 kHz · as it is ✓", output, the DAC's "24-bit samples padded"): said 16-bit, the samples carried in 24-bit FLAC; library tracks and Spotify Connect; labels only | `717-spotify-16-bit-labels` | In progress |
 | 716 | A DAC slow to start (EIO, "the device stopped: Input/output error" a second into a track) is started again, what it held handed over again, three times at most within ten seconds, not taken as gone; Mandarin Bridge 0.3.31 | `716-bridge-dac-slow-start` | In progress |
 | 715 | A Spotify track being made heard ~3 s sooner on a Bridge: its FLAC written frame by frame (ffmpeg wrote 256 KB blocks) in 1152-sample frames (read ten frames ahead); 3.5 s → 0.4 s behind what is made | `715-spotify-heard-sooner` | In progress |
 | 714 | A private sound server kept ready for the next Spotify track (made ready as each is taken and as a Spotify album's page opens, stopped after ten minutes unused); each track's first sound logged with the sound server's and Soloist's share | `714-spotify-sound-server-ready` | In progress |

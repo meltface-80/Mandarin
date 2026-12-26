@@ -11,9 +11,10 @@ internal static class SpotifyExactRules
 {
     /*
      * { samples: [s32 …] (interleaved stereo), times?, sent: [rate, bits, gain] } → { snapped: [s32 …], says, source:
-     * [quality, detail], as_came }: the samples snapped as a track's making snaps them; the proof of the samples played
-     * [times] over (once by default) as a track's making proves them, kept for track "rules"; and the signal path's
-     * source step and whether its output is as it came, for that track sent at [sent].
+     * [quality, detail], as_came, deeper }: the samples snapped as a track's making snaps them; the proof of the samples
+     * played [times] over (once by default) as a track's making proves them, kept for track "rules"; and the signal path's
+     * source step, whether its output is as it came, for that track sent at [sent], and where 16-bit samples go in deeper
+     * words (item 717) its output step, Now playing's words and a Bridge's DAC step at 32 bits, fixed volume (else null).
      */
     public static JsObj Run(JsObj job)
     {
@@ -30,12 +31,15 @@ internal static class SpotifyExactRules
         var track = new PlayTrack { Path = "spotify://track/rules", Codec = "flac", Container = "flac", SampleRate = 44100, Bits = 24, Channels = 2, Lossless = true };
         var s = new SentInfo(true, At(0), At(1), 0, false, 0, "flac", "audio/flac") { Gain = At(2) };
         var source = SignalPath.Source(track, false);
+        var deep = SignalPath.SpotifyDeeper(track, s, $"FLAC {TJs.Num(s.Bits)}/{TJs.Num(s.Rate / 1000)} kHz");
+        var bridge = new Fed("Mandarin Bridge", "pcm", s.Rate, 32, 0, "fixed", 0, true, true);
         return new JsObj
         {
             ["snapped"] = snapped.Select(v => (object?)(double)v).ToList(),
             ["says"] = proof.Says(),
             ["source"] = new List<object?> { (string?)source["quality"], (string?)source["detail"] },
             ["as_came"] = SignalPath.SpotifyAsCame(track, s),
+            ["deeper"] = deep is { } d ? new List<object?> { (string?)d.Step["detail"], d.Words, (string?)SignalPath.Fed(bridge, d.Fed)["detail"] } : null,
         };
     }
 }
