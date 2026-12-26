@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 714 | A private sound server kept ready for the next Spotify track (made ready as each is taken and as a Spotify album's page opens, stopped after ten minutes unused); each track's first sound logged with the sound server's and Soloist's share | `714-spotify-sound-server-ready` | In progress |
 | 713 | Opening a Spotify album's page in the app has its first track made there and then, so Play starts it at once (not while a room plays Spotify; another album opened takes its place) | `713-spotify-first-track-on-album-open` | In progress |
 | 712 | A Mandarin Bridge's room says it is playing only once the Bridge is heard: loading at 0 s until then, so the progress no longer runs a few seconds ahead of a Spotify track's sound and goes back; how long it took is logged | `712-spotify-start-heard` | In progress |
 | 711 | Mandarin Bridge for Linux and the Pi's has a software volume (on by default, Mandarin's slider the engine's gain), a start-up volume (10%) and a volume limit (40%), each set from Mandarin's Audio Devices page and told to the Bridge; Fixed volume gives full scale untouched; the Bridge's own page (headless too) shows them read only, to check against Mandarin's | `711-bridge-software-volume` | In progress |

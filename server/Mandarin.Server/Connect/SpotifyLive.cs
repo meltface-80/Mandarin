@@ -80,6 +80,7 @@ internal static partial class SpotifyLive
         builds?.Dispose();
         levels?.Dispose();
         Player?.Dispose();
+        SoloistSpare.Clear();   // the sound server kept ready for the next track (item 714)
     }
 
     // ------------------------------------------------------------ the settings

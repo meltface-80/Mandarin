@@ -4,7 +4,7 @@
 // album's page is opened (POST /api/spotify/ready), and its first track is made there and then, so Play reads a track
 // already made, or well under way. It is a play of that track on the account, as the owner agreed. Never while a room
 // plays Spotify (its making is that room's), nor where Spotify Connect isn't set up; another page opened, or a play of
-// anything else, takes its place (SpotifyMakes.Opened).
+// anything else, takes its place (SpotifyMakes.Opened). A sound server is made ready as well (SoloistRoom.cs, item 714).
 using Mandarin.Server.Playback;
 
 namespace Mandarin.Server.Connect;
@@ -25,6 +25,8 @@ internal static class SpotifyReady
             var st = hub.StateOf(z.ZoneId);
             if (st?.State is ("playing" or "loading") && st.TrackId is { } now && Tracks.Of(c, s, now) is { } t && SpotifyTracks.IsSpotify(t)) return "no";
         }
+        // A sound server made ready too (item 714), for whichever of its tracks is played first.
+        SoloistSpare.Prepare(SpotifyLive.TrackSetup().PulseAudio, Path.Combine(SpotifyLive.DataDir, "spotify", "track"), Server.Log);
         var id = first.Path["spotify://track/".Length..];
         var said = SpotifyMakes.Opened(id, first.Duration);
         if (said == "started") Server.Log($"[spotify] spotify:track:{id}: made ahead, its album opened");

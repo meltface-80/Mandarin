@@ -280,6 +280,7 @@ internal static class SpotifyMakes
             waiting.Clear();
             made.Clear();
         }
+        SoloistSpare.Clear();
         if (!Directory.Exists(folder)) return;
         foreach (var f in Directory.EnumerateFiles(folder, "*.raw"))
             try { System.IO.File.Delete(f); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* in use */ }
