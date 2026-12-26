@@ -1,0 +1,32 @@
+step connect
+  kept 00-start: Pixel Launcher isn't responding | Close app | Wait
+  MISSED connect: nothing reads /Type its address instead/
+  kept missed-connect: Pixel Launcher isn't responding | Close app | Wait
+step home
+  kept 01-home: Pixel Launcher isn't responding | Close app | Wait
+  kept 01-home-more: Pixel Launcher isn't responding | Close app | Wait
+step album
+  MISSED album: nothing reads /Low Tide Lanterns/
+  kept missed-album: Pixel Launcher isn't responding | Close app | Wait
+step play
+  MISSED play: nothing reads /^Play( Now)?$/
+  kept missed-play: Pixel Launcher isn't responding | Close app | Wait
+step search
+  MISSED search: nothing reads /^Search$/
+  kept missed-search: Pixel Launcher isn't responding | Close app | Wait
+step settings
+  MISSED settings: nothing reads /^Settings$/
+  kept missed-settings: Pixel Launcher isn't responding | Close app | Wait
+step stats
+  MISSED stats: nothing reads /^Stats$/
+  kept missed-stats: Pixel Launcher isn't responding | Close app | Wait
+step genres
+  MISSED genres: nothing reads /^Genres$/
+  kept missed-genres: Pixel Launcher isn't responding | Close app | Wait
+step artists
+  MISSED artists: nothing reads /^Artists$/
+  kept missed-artists: Pixel Launcher isn't responding | Close app | Wait
+step time-machine
+  MISSED time-machine: nothing reads /Time Machine/
+  kept missed-time-machine: Pixel Launcher isn't responding | Close app | Wait
+done
