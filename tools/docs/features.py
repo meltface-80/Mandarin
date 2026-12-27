@@ -372,11 +372,13 @@ FEATURES = [
      "**All time**. Read from your listening history: an album counts as a play when heard end to end in one "
      "sitting, Qobuz, Tidal and Spotify albums in the library too."),
     ("year-report", "🎁", "Your year in music", True,
-     "Your year as seven animated cards: minutes, your most played album, your top 10, genres, your months, and a "
-     "summary to share.",
-     "Made by itself on 24 December (the Stats tile then opens it), or at any time with **Report** on the Stats "
-     "page; it covers the year so far. Tap to go from card to card; the last one is **Share card** or **Save**. "
-     "Its look follows the season. Every report is kept and listed on Stats."),
+     "Your year as seven animated cards over a scene of the season: minutes, your most played album, your top 10, "
+     "genres, your months, and a summary to share.",
+     "Open it at any time with **Report** on the Stats page, or from 24 December to 6 January with Home's Stats "
+     "tile; it covers the year so far. Tap to go from card to card. **Save** at the top keeps it, listed on Stats; "
+     "the bin beside a saved one deletes it. The summary card has **Share card**, **Save picture**, **Export video** "
+     "(the whole report filmed into Movies) and **Export PDF** (a page a card, in Download). Its look follows the "
+     "season, with Halloween from 15 to 31 October."),
     ("sharecard", "🖼️", "Share card", False,
      "The album as a picture: its cover, title and artist, its review and whose words they are, "
      "Pitchfork's score, its genres, and the duck in its corner.",
