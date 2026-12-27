@@ -33,6 +33,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -58,7 +64,9 @@ import org.json.JSONObject
  * Christmas's lights, summer's sun). Bars along the top fill as each card shows (six seconds, then the next); tapping
  * the right of the screen goes on, the left back; Pause holds it; ✕ closes it. [id] a report kept, or none (0) for one
  * made now (Report, or Home's Stats tile), shown and not kept until Save at the top keeps it, no question asked (item
- * 718); a kept one's Save reads Saved. The cards are ReportCards.kt's. The screens contract's `year-report`.
+ * 718); a kept one's Save reads Saved. The summary card's Export video and Export PDF (item 720, ReportExport.kt) film
+ * the report's own layer as it plays from the first card, or make each card a page, the controls hidden meanwhile and
+ * how far it has got said over the foot, with Stop. The cards are ReportCards.kt's. The screens contract's `year-report`.
  */
 
 /** A report, opened ([id]) or made now (0). */
@@ -75,62 +83,111 @@ internal fun ReportScreen(id: Long, client: () -> ServerClient?, onBack: () -> U
         r.onSuccess { (made, body) -> report = made; unkept = body; said = null }.onFailure { e -> said = "Couldn't make the report: " + Failure.said(e, "no answer") }
     }
     val look = ReportLooks.of(report?.season ?: YearReports.CHRISTMAS)
-    Box(Modifier.fillMaxSize().background(ReportLooks.ground(look))) {
-        SeasonFx(look, Modifier.fillMaxSize())
-        val r = report
-        if (r == null) {
-            Text(said.orEmpty(), Modifier.parity("year-report.note").align(Alignment.Center).padding(24.dp), color = Color.White, fontSize = 16.sp, lineHeight = 22.sp,
-                textAlign = TextAlign.Center)
-            Close(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp), onBack)
-        } else Story(r, look, client, onBack) { Keep(unkept, client) { unkept = null } }
+    // The report's own layer (all but what's said of an export over it), filmed or made pages by an export (item 720).
+    val layer = rememberGraphicsLayer()
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val view = LocalView.current
+    val scope = rememberCoroutineScope()
+    var exporting by remember { mutableStateOf<ReportExportKind?>(null) }
+    var run by remember { mutableIntStateOf(0) }
+    var page by remember { mutableStateOf<Int?>(null) }
+    var ended by remember { mutableStateOf(false) }
+    var words by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(exporting) {
+        val kind = exporting ?: return@LaunchedEffect
+        val r = report ?: return@LaunchedEffect
+        view.keepScreenOn = true
+        try {
+            val ok = if (kind == ReportExportKind.VIDEO) filmReport(context, layer, density, YearReports.videoName(r), { ended }) { words = it }
+            else pageReport(context, layer, YearReports.pdfName(r), { page = it }) { words = it }
+            val done = YearReports.exported(kind == ReportExportKind.VIDEO, ok)
+            scope.launch { words = done; delay(3000); if (exporting == null && words == done) words = null }
+        } finally {
+            view.keepScreenOn = false
+            page = null
+            exporting = null
+        }
+    }
+    fun export(kind: ReportExportKind) {
+        if (exporting != null) return
+        ended = false
+        page = null
+        words = null
+        if (kind == ReportExportKind.VIDEO) run++
+        exporting = kind
+    }
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().drawWithContent { layer.record { this@drawWithContent.drawContent() }; drawLayer(layer) }.background(ReportLooks.ground(look))) {
+            SeasonFx(look, Modifier.fillMaxSize())
+            val r = report
+            if (r == null) {
+                Text(said.orEmpty(), Modifier.parity("year-report.note").align(Alignment.Center).padding(24.dp), color = Color.White, fontSize = 16.sp, lineHeight = 22.sp,
+                    textAlign = TextAlign.Center)
+                Close(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp), onBack)
+            } else key(run) {
+                Story(r, look, client, onBack, Shown(exporting != null, page, { ended = true }, ::export)) { Keep(unkept, client) { unkept = null } }
+            }
+        }
+        words?.let { ReportExporting(it, if (exporting != null) ({ exporting = null; words = null }) else null, Modifier.align(Alignment.BottomCenter)) }
     }
 }
 
+/** How the story is shown: [exporting] (the controls hidden, the taps off), [page] the card held for a PDF's page, [ended] said once the last card has had its time, [export] the summary's Export buttons. */
+private class Shown(val exporting: Boolean, val page: Int?, val ended: () -> Unit, val export: (ReportExportKind) -> Unit)
+
 /** The cards, one at a time, the bars and the controls over them. */
 @Composable
-private fun Story(r: YearReport, look: ReportLook, client: () -> ServerClient?, onBack: () -> Unit, keep: @Composable () -> Unit) {
+private fun Story(r: YearReport, look: ReportLook, client: () -> ServerClient?, onBack: () -> Unit, how: Shown, keep: @Composable () -> Unit) {
     val last = YearReports.CARDS.size - 1
     var at by remember { mutableIntStateOf(0) }
     var playing by remember { mutableStateOf(true) }
     val shown = remember { Animatable(0f) }
     val begun = remember { intArrayOf(-1) }
-    LaunchedEffect(at, playing) {
-        // A new card starts its bar from nothing; Play after Pause goes on from where it was held.
+    val page = how.page
+    val showing = page ?: at
+    LaunchedEffect(at, playing, page) {
+        // A new card starts its bar from nothing; Play after Pause goes on from where it was held; a card held for a
+        // PDF's page waits.
+        if (page != null) return@LaunchedEffect
         if (begun[0] != at) { shown.snapTo(0f); begun[0] = at }
         if (!playing) return@LaunchedEffect
         shown.animateTo(1f, tween(((1f - shown.value) * YearReports.CARD_MS).toInt(), easing = LinearEasing))
-        if (at < last) at++ else playing = false
+        if (at < last) at++ else { playing = false; how.ended() }
     }
     fun go(to: Int) { at = to.coerceIn(0, last); if (!playing) playing = true }
     Box(Modifier.fillMaxSize()) {
         // The taps either side first, so under the card: a button on it (Share card, Save) takes its own tap, and a
         // tap anywhere else falls through to them (item 684). Then the card, its parts rising in turn (ReportCards.kt).
         Row(Modifier.fillMaxSize().padding(top = 90.dp)) {
-            Box(Modifier.parity("year-report.previous", Contract.label("year-report.previous")).weight(2f).fillMaxHeight().clickable(indication = null,
+            Box(Modifier.parity("year-report.previous", Contract.label("year-report.previous")).weight(2f).fillMaxHeight().clickable(enabled = !how.exporting, indication = null,
                 interactionSource = remember { MutableInteractionSource() }) { go(at - 1) })
-            Box(Modifier.parity("year-report.next", Contract.label("year-report.next")).weight(3f).fillMaxHeight().clickable(indication = null,
+            Box(Modifier.parity("year-report.next", Contract.label("year-report.next")).weight(3f).fillMaxHeight().clickable(enabled = !how.exporting, indication = null,
                 interactionSource = remember { MutableInteractionSource() }) { if (at < last) go(at + 1) })
         }
-        key(at) { ReportCard(at, r, look, client, Modifier.fillMaxSize().statusBarsPadding().padding(start = 24.dp, end = 24.dp, top = 96.dp, bottom = 40.dp)) }
+        key(showing) { ReportCard(showing, r, look, client, if (how.exporting) null else how.export, Modifier.fillMaxSize().statusBarsPadding().padding(start = 24.dp, end = 24.dp, top = 96.dp, bottom = 40.dp)) }
         Column(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 14.dp, end = 10.dp, top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.parity("year-report.bars").fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 for (i in 0..last) {
-                    val fill = when { i < at -> 1f; i == at -> shown.value; else -> 0f }
+                    val fill = when { i < showing -> 1f; i == showing -> if (page != null) 1f else shown.value; else -> 0f }
                     Box(Modifier.weight(1f).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.25f))) {
                         if (fill > 0f) Box(Modifier.fillMaxWidth(fill).fillMaxHeight().background(Color.White))
                     }
                 }
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Mandarin · ${at + 1} of ${last + 1}", Modifier.parity("year-report.count").weight(1f), color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp,
+                Text("Mandarin · ${showing + 1} of ${last + 1}", Modifier.parity("year-report.count").weight(1f), color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp,
                     lineHeight = 18.sp, maxLines = 1)
-                keep()
-                val words = if (playing) "Pause" else "Play"
-                Box(Modifier.parity("year-report.pause", Contract.label("year-report.pause", if (playing) 0 else 1)).height(36.dp).clip(RoundedCornerShape(18.dp))
-                    .background(Color.White.copy(alpha = 0.16f)).clickable { playing = !playing }.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
-                    Text(words, color = Color.White, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.W600, maxLines = 1)
+                // Hidden while the report is filmed or made pages: the film and the pages are the report alone.
+                if (!how.exporting) {
+                    keep()
+                    val words = if (playing) "Pause" else "Play"
+                    Box(Modifier.parity("year-report.pause", Contract.label("year-report.pause", if (playing) 0 else 1)).height(36.dp).clip(RoundedCornerShape(18.dp))
+                        .background(Color.White.copy(alpha = 0.16f)).clickable { playing = !playing }.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+                        Text(words, color = Color.White, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.W600, maxLines = 1)
+                    }
+                    Close(Modifier, onBack)
                 }
-                Close(Modifier, onBack)
             }
         }
     }

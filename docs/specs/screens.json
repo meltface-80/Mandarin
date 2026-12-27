@@ -1131,11 +1131,12 @@
       }
     },
     "year-report": {
-      "page": "The year in music (item 683), from Stats' Report (one made now), a report kept on Stats, or Home's Stats tile while the one made by itself on 24 December waits (it then bears the report's title): seven cards over the whole screen in the season's look (autumn's leaves, winter's snow, Christmas's snow and lights, spring's petals, summer's sun and rising specks; the time of year it was made): Hello (when it was made, its title, the span it covers), Minutes (counted up, in days and hours too, across how many albums), Most played (its cover with a record spinning behind it, its plays end to end and how often), Top 10 (each rising in turn, its plays; why the first wins a tie), Genres (bars growing), Your months (a bar a month, the biggest in the accent; the longest run of days and the favourite time) and the Summary (the most played album and four figures) with Share card (Android's share sheet) and Save (Pictures); bars along the top filling as each card shows, six seconds each, then the next; the right of the screen tapped goes on, the left back; Pause and Play; ✕ closes it; what's said while it is made or opened, or when it couldn't be",
+      "page": "The year in music (item 683), from Stats' Report (one made now), a report kept on Stats, or Home's Stats tile while the one made by itself on 24 December waits (it then bears the report's title): seven cards over the whole screen in the season's look (autumn's leaves, winter's snow, Christmas's snow and lights, spring's petals, summer's sun and rising specks; the time of year it was made): Hello (when it was made, its title, the span it covers), Minutes (counted up, in days and hours too, across how many albums), Most played (its cover with a record spinning behind it, its plays end to end and how often), Top 10 (each rising in turn, its plays; why the first wins a tie), Genres (bars growing), Your months (a bar a month, the biggest in the accent; the longest run of days and the favourite time) and the Summary (the most played album and four figures) with Share card (Android's share sheet), Save picture (Pictures), Export video (the report filmed as it plays from the first card, into Movies) and Export PDF (each card a page, into Download), what's said of an export's progress with Stop, the controls hidden meanwhile (item 720); bars along the top filling as each card shows, six seconds each, then the next; the right of the screen tapped goes on, the left back; Pause and Play; ✕ closes it; what's said while it is made or opened, or when it couldn't be",
       "native": [
         "android/app/src/main/java/com/musicd/server/android/ReportScreen.kt",
         "android/app/src/main/java/com/musicd/server/android/ReportCards.kt",
-        "android/app/src/main/java/com/musicd/server/android/ReportLooks.kt"
+        "android/app/src/main/java/com/musicd/server/android/ReportLooks.kt",
+        "android/app/src/main/java/com/musicd/server/android/ReportExport.kt"
       ],
       "preview": false,
       "items": {
@@ -1153,6 +1154,10 @@
         "season": { "kind": "shows", "when": "always" },
         "share": { "kind": "action", "label": "Share card", "when": "the summary card shown" },
         "save": { "kind": "action", "label": "Save picture", "when": "the summary card shown" },
+        "video": { "kind": "action", "label": "Export video", "when": "the summary card shown, nothing being exported" },
+        "pdf": { "kind": "action", "label": "Export PDF", "when": "the summary card shown, nothing being exported" },
+        "exporting": { "kind": "shows", "when": "the report being filmed or made pages, or once saved" },
+        "stop": { "kind": "action", "label": "Stop", "when": "the report being filmed or made pages" },
         "note": { "kind": "shows", "when": "the report being made or opened, or it couldn't be" }
       }
     },

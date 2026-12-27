@@ -7,6 +7,7 @@
 - Changed - Nothing is saved by itself on 24 December: from then to 6 January Home's Stats tile opens a new report, kept only if you save it
 - New - Your year in music has scenes behind its cards: snowmen in a snowball fight and Santa's sleigh at Christmas; icicles, frost, the northern lights, a skater, a robin and a snowman being built in winter; flowers opening, butterflies and a shower with a rainbow in spring; waves, gulls and a beach ball in summer; gusts of leaves, a squirrel and geese in autumn
 - New - A Halloween look, 15 to 31 October: jack-o'-lanterns, ghosts and bats under a big moon
+- New - Your year in music exported from its summary card: Export video films the whole report as it plays, animations and all (about 45 seconds, saved to Movies/Mandarin); Export PDF makes each card a page (saved to Download/Mandarin)
 
 ## v1.4.0
 

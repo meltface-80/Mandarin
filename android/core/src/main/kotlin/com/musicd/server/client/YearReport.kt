@@ -155,6 +155,38 @@ object YearReports {
 
     /** The bin's question. */
     fun deleteAsk(title: String): String = "Delete “$title”?"
+
+    /** The report filmed (Export video, item 720): “Mandarin 2026 in music.mp4”, in Movies/Mandarin. */
+    fun videoName(r: YearReport): String = "Mandarin ${r.year} in music.mp4"
+
+    /** The report as pages (Export PDF, item 720): “Mandarin 2026 in music.pdf”, in Download/Mandarin. */
+    fun pdfName(r: YearReport): String = "Mandarin ${r.year} in music.pdf"
+
+    /** How long a card is held before it is made a page: every part of the longest (Top 10's eleven) risen. */
+    const val PAGE_MS = 3200L
+
+    /**
+     * The film's size from the report's [w]×[h] pixels on the screen: 720 wide, as every phone's encoder takes, the
+     * height in step; both multiples of 16, as encoders like them, the height no more than 1920.
+     */
+    fun filmSize(w: Int, h: Int): Pair<Int, Int> {
+        if (w <= 0 || h <= 0) return 720 to 1280
+        val high = ((720L * h / w + 8) / 16 * 16).toInt()
+        return 720 to high.coerceIn(16, 1920)
+    }
+
+    /** Said while the report is filmed: how far, of the whole (seven cards of six seconds). */
+    fun filming(ms: Long): String = "Filming… ${(ms / 1000).coerceIn(0, CARDS.size * CARD_MS / 1000)} of ${CARDS.size * CARD_MS / 1000} s"
+
+    /** Said while the report is made pages: which, 1 on. */
+    fun paging(page: Int): String = "Making the PDF… page $page of ${CARDS.size}"
+
+    /** Said once the film or the PDF is saved, or it couldn't be. */
+    fun exported(video: Boolean, ok: Boolean): String = when {
+        !ok -> if (video) "Couldn't film the report" else "Couldn't make the PDF"
+        video -> "Saved to Movies/Mandarin"
+        else -> "Saved to Download/Mandarin"
+    }
 }
 
 /** The reports kept, and the one ready for Home (GET /api/stats/reports). */

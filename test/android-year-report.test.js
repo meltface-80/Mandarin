@@ -14,7 +14,7 @@ const read = (/** @type {string} */ f) => fs.readFileSync(path.join(APP, f), "ut
 test("the taps that turn the cards lie under the card, so its buttons take their own taps (item 684)", () => {
   const s = read("ReportScreen.kt");
   const zones = s.indexOf('Modifier.parity("year-report.previous"');
-  const card = s.indexOf("key(at) { ReportCard(");
+  const card = s.indexOf("key(showing) { ReportCard(");
   assert.ok(zones > 0 && card > 0, "both drawn");
   assert.ok(zones < card, "the taps drawn first, the card over them");
   assert.doesNotMatch(s, /bottom = if \(at == last\)/, "no strip left clear by guess for the buttons");
@@ -30,7 +30,7 @@ test("a report made now is shown, kept only by Save at the top; a kept one delet
   assert.match(core, /fun ServerClient\.keepYearReport\(body: JSONObject\): Long = post\(YearReports\.keepPath\(\), body\)/);
   assert.match(core, /fun ServerClient\.deleteYearReport\(id: Long\) \{ post\(YearReports\.deletePath\(\), JSONObject\(\)\.put\("id", id\)\) \}/);
   const screen = read("ReportScreen.kt");
-  assert.match(screen, /Story\(r, look, client, onBack\) \{ Keep\(unkept, client\) \{ unkept = null \} \}/, "Save among the controls at the top");
+  assert.match(screen, /Story\(r, look, client, onBack, Shown\([^\n]*\)\) \{ Keep\(unkept, client\) \{ unkept = null \} \}/, "Save among the controls at the top");
   assert.match(screen, /Modifier\.parity\("year-report\.keep"[\s\S]{0,400}\.clickable\(enabled = !saved && words == null\)[\s\S]{0,300}c\.keepYearReport\(b\)/, "Save keeps it, no question");
   assert.doesNotMatch(screen, /ConfirmDialog/, "no pop-up on Save");
   const stats = read("StatsReports.kt");
@@ -58,4 +58,35 @@ test("each season's scenes play behind the cards, Halloween's look among them (i
   assert.match(looks, /WindowInsets\.statusBars\.getTop/);
   const core = fs.readFileSync(path.join(__dirname, "..", "android/core/src/main/kotlin/com/musicd/server/client/YearReport.kt"), "utf8");
   assert.match(core, /"halloween" to "Halloween"/);
+});
+
+test("the report exported: filmed as it plays into Movies, or each card a page of a PDF in Download (item 720)", () => {
+  const screen = read("ReportScreen.kt");
+  // The report's own layer is what is filmed or paged; what's said of the export, with Stop, lies over it.
+  assert.match(screen, /drawWithContent \{ layer\.record \{ this@drawWithContent\.drawContent\(\) \}; drawLayer\(layer\) \}/);
+  const inner = screen.indexOf("drawWithContent");
+  const over = screen.indexOf("words?.let { ReportExporting(");
+  assert.ok(inner > 0 && over > inner, "the progress drawn after the layer, outside it");
+  // A film starts the story again from its first card and ends a moment after the last has had its time.
+  assert.match(screen, /if \(kind == ReportExportKind\.VIDEO\) run\+\+/);
+  assert.match(screen, /key\(run\) \{\s+Story\(/);
+  assert.match(screen, /if \(at < last\) at\+\+ else \{ playing = false; how\.ended\(\) \}/);
+  // A PDF holds each card in turn; the controls are hidden and the taps off meanwhile.
+  assert.match(screen, /val showing = page \?: at/);
+  assert.match(screen, /if \(!how\.exporting\) \{\s+keep\(\)/);
+  assert.match(screen, /clickable\(enabled = !how\.exporting, indication = null/);
+  const ex = read("ReportExport.kt");
+  assert.match(ex, /MediaCodec\.createEncoderByType\(MediaFormat\.MIMETYPE_VIDEO_AVC\)/);
+  assert.match(ex, /COLOR_FormatSurface/);
+  assert.match(ex, /MediaMuxer\(file\.path, MediaMuxer\.OutputFormat\.MUXER_OUTPUT_MPEG_4\)/);
+  assert.match(ex, /surface\.lockHardwareCanvas\(\)[\s\S]{0,600}drawLayer\(layer\)/, "each frame the layer as it stands");
+  assert.match(ex, /if \(now - last < 33_000_000L\) continue/, "thirty frames a second at most");
+  assert.match(ex, /PdfDocument\(\)/);
+  assert.match(ex, /delay\(YearReports\.PAGE_MS\)\s+pages\.page\(layer\)/, "a page once the card's parts have risen");
+  assert.match(ex, /Environment\.DIRECTORY_MOVIES else Environment\.DIRECTORY_DOWNLOADS/);
+  assert.match(ex, /if \(!whole\) film\.cancel\(\)/, "stopped, nothing kept");
+  const cards = read("ReportCards.kt");
+  assert.match(cards, /parity\("year-report\.video"[\s\S]{0,200}\.clickable \{ export\(ReportExportKind\.VIDEO\) \}/);
+  assert.match(cards, /parity\("year-report\.pdf"[\s\S]{0,200}\.clickable \{ export\(ReportExportKind\.PDF\) \}/);
+  assert.match(cards, /if \(export != null\) Rise\(3\)/, "the buttons left out of the film and the pages");
 });

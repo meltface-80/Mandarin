@@ -69,15 +69,15 @@ import java.util.Locale
  * The year in music's cards (item 683, ReportScreen.kt), as the mock-up's: Hello (when it was made, its title, the span
  * it covers), Minutes (counted up), Most played (its cover on a spinning record), Top 10 (each rising in turn), Genres
  * (bars growing), Your months (a bar a month, the biggest in the accent; the longest run and favourite time) and the
- * Summary, shared as a picture (ReportCardPainter.kt) through Android's share sheet or saved to Pictures. Each part of a
- * card rises into place in turn.
+ * Summary, shared as a picture (ReportCardPainter.kt) through Android's share sheet or saved to Pictures, or the whole
+ * report exported as a film or a PDF (item 720, ReportExport.kt). Each part of a card rises into place in turn.
  */
 
 private val Dim = Color.White.copy(alpha = 0.78f)
 
-/** Card [at] of report [r]. */
+/** Card [at] of report [r]; [export] the summary's Export buttons, none while it is being exported (its buttons then left out). */
 @Composable
-internal fun ReportCard(at: Int, r: YearReport, look: ReportLook, client: () -> ServerClient?, modifier: Modifier) {
+internal fun ReportCard(at: Int, r: YearReport, look: ReportLook, client: () -> ServerClient?, export: ((ReportExportKind) -> Unit)?, modifier: Modifier) {
     Column(modifier.parity("year-report.card"), verticalArrangement = Arrangement.Center) {
         when (at) {
             0 -> Hello(r, look)
@@ -86,7 +86,7 @@ internal fun ReportCard(at: Int, r: YearReport, look: ReportLook, client: () -> 
             3 -> Top(r, look, client)
             4 -> Genres(r, look)
             5 -> Months(r, look)
-            else -> Summary(r, look, client)
+            else -> Summary(r, look, client, export)
         }
     }
 }
@@ -238,7 +238,7 @@ private fun Months(r: YearReport, look: ReportLook) {
 }
 
 @Composable
-private fun Summary(r: YearReport, look: ReportLook, client: () -> ServerClient?) {
+private fun Summary(r: YearReport, look: ReportLook, client: () -> ServerClient?, export: ((ReportExportKind) -> Unit)?) {
     val first = r.stats.topAlbums.firstOrNull()
     val cover = rememberCover(first?.imageKey, 600, client)
     Rise(0) { Small(r.title, look) }
@@ -263,7 +263,27 @@ private fun Summary(r: YearReport, look: ReportLook, client: () -> ServerClient?
         }
     }
     Rise(2) { Line("Share it, or press Report on Stats to make a new one at any time.") }
-    Rise(3) { ShareRow(r, look, cover) }
+    if (export != null) Rise(3) {
+        Column {
+            ShareRow(r, look, cover)
+            ExportRow(export)
+        }
+    }
+}
+
+/** Export video and Export PDF (item 720): the report filmed as it plays, or each card a page; the screen says how far. */
+@Composable
+private fun ExportRow(export: (ReportExportKind) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.parity("year-report.video", Contract.label("year-report.video")).weight(1f).height(44.dp).clip(RoundedCornerShape(22.dp))
+            .background(Color.White.copy(alpha = 0.16f)).clickable { export(ReportExportKind.VIDEO) }, contentAlignment = Alignment.Center) {
+            Text(Contract.label("year-report.video"), color = Color.White, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.W700, maxLines = 1)
+        }
+        Box(Modifier.parity("year-report.pdf", Contract.label("year-report.pdf")).weight(1f).height(44.dp).clip(RoundedCornerShape(22.dp))
+            .background(Color.White.copy(alpha = 0.16f)).clickable { export(ReportExportKind.PDF) }, contentAlignment = Alignment.Center) {
+            Text(Contract.label("year-report.pdf"), color = Color.White, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.W700, maxLines = 1)
+        }
+    }
 }
 
 /** Share card (Android's share sheet) and Save picture (Pictures/Mandarin): the summary drawn as a picture; what happened said a moment on the button. */
