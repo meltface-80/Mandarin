@@ -1,5 +1,5 @@
 // ListenReports.cs — the year in music's reports, kept (item 683, ListenReport.cs): a report made by Report on the
-// stats page is shown, not kept, until Save keeps it (item 717) in the listen_reports table whole as it was made, so
+// stats page is shown, not kept, until Save keeps it (item 718) in the listen_reports table whole as it was made, so
 // it opens again as it was; a kept one is deleted from the stats page. Nothing is made by itself: from 24 December to
 // 6 January the year's report is due, for Home's Stats tile to say so, until a report is made in that time (Mark).
 using System.Text.Json.Nodes;

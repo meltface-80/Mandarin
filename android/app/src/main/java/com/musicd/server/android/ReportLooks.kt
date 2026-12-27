@@ -1,6 +1,8 @@
 package com.musicd.server.android
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -18,26 +20,34 @@ import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.random.Random
 
-/** What falls, or rises, across a report: autumn's leaves, winter's and Christmas's snow, spring's petals, summer's specks of light. */
+/** What falls, or rises, across a report: autumn's leaves, winter's and Christmas's snow, spring's petals, summer's specks of light, Halloween's embers. */
 internal enum class ReportFx { LEAF, SNOW, PETAL, SPARK }
 
 /**
  * A season's look for the year in music (item 683), as the mock-up agreed: the ground's two colours top to bottom, the
  * [accent] (bars, the disc's label, buttons), the [gold] (small headings, the ranks), what drifts across it and in
- * which colours, how many, and Christmas's fairy lights along the top or summer's sun in its corner.
+ * which colours, how many, and Christmas's fairy lights along the top or summer's sun in its corner; [scene] the
+ * season whose scenes play behind the cards (ReportScenes.kt, item 719).
  */
 internal class ReportLook(val top: Color, val bottom: Color, val accent: Color, val gold: Color, val fx: ReportFx, val colours: List<Color>, val count: Int,
-                          val speeds: ClosedFloatingPointRange<Float>, val lights: Boolean = false, val sun: Boolean = false)
+                          val speeds: ClosedFloatingPointRange<Float>, val lights: Boolean = false, val sun: Boolean = false, val scene: String = "")
 
 internal object ReportLooks {
     private fun c(hex: Long) = Color(0xFF000000 or hex)
 
     private val LOOKS = mapOf(
-        "autumn" to ReportLook(c(0x5a2410), c(0x1c0d06), c(0xe8742c), c(0xf4c25b), ReportFx.LEAF, listOf(c(0xe8742c), c(0xc94a1c), c(0xf4c25b), c(0xa8521e)), 16, 9f..15f),
-        "winter" to ReportLook(c(0x1d3a57), c(0x08111b), c(0x6fb7e8), c(0xd8ecfa), ReportFx.SNOW, listOf(c(0xffffff), c(0xd8ecfa), c(0xbcdcf2)), 34, 10f..18f),
-        YearReports.CHRISTMAS to ReportLook(c(0x174a2b), c(0x0a140d), c(0xd23a3a), c(0xf2c94c), ReportFx.SNOW, listOf(c(0xffffff), c(0xfbe9c6)), 26, 11f..18f, lights = true),
-        "spring" to ReportLook(c(0x3c5a3a), c(0x16201a), c(0xf08cae), c(0xf9d56e), ReportFx.PETAL, listOf(c(0xf8b4c8), c(0xf08cae), c(0xfde2ea)), 20, 10f..16f),
-        "summer" to ReportLook(c(0x0f6f8f), c(0x0a2433), c(0xff9a3c), c(0xffe08a), ReportFx.SPARK, listOf(c(0xffe08a), c(0xffffff), c(0xffc56b)), 18, 8f..14f, sun = true),
+        "autumn" to ReportLook(c(0x5a2410), c(0x1c0d06), c(0xe8742c), c(0xf4c25b), ReportFx.LEAF, listOf(c(0xe8742c), c(0xc94a1c), c(0xf4c25b), c(0xa8521e)), 16, 9f..15f,
+            scene = "autumn"),
+        "halloween" to ReportLook(c(0x2a1240), c(0x0a0610), c(0xff7a1a), c(0xffc04d), ReportFx.SPARK, listOf(c(0xffa24d), c(0xff7a1a), c(0xffd36b)), 14, 9f..15f,
+            scene = "halloween"),
+        "winter" to ReportLook(c(0x1d3a57), c(0x08111b), c(0x6fb7e8), c(0xd8ecfa), ReportFx.SNOW, listOf(c(0xffffff), c(0xd8ecfa), c(0xbcdcf2)), 34, 10f..18f,
+            scene = "winter"),
+        YearReports.CHRISTMAS to ReportLook(c(0x174a2b), c(0x0a140d), c(0xd23a3a), c(0xf2c94c), ReportFx.SNOW, listOf(c(0xffffff), c(0xfbe9c6)), 26, 11f..18f, lights = true,
+            scene = YearReports.CHRISTMAS),
+        "spring" to ReportLook(c(0x3c5a3a), c(0x16201a), c(0xf08cae), c(0xf9d56e), ReportFx.PETAL, listOf(c(0xf8b4c8), c(0xf08cae), c(0xfde2ea)), 20, 10f..16f,
+            scene = "spring"),
+        "summer" to ReportLook(c(0x0f6f8f), c(0x0a2433), c(0xff9a3c), c(0xffe08a), ReportFx.SPARK, listOf(c(0xffe08a), c(0xffffff), c(0xffc56b)), 18, 8f..14f, sun = true,
+            scene = "summer"),
     )
 
     /** The look of a [season]; an unknown one, Christmas's. */
@@ -53,7 +63,7 @@ internal object ReportLooks {
 /** One thing drifting: where across (0–1), how long one fall takes (s), how far into it it starts, its size (dp), sway (dp) and spin (degrees a fall). */
 private class Drift(val x: Float, val secs: Float, val phase: Float, val size: Float, val sway: Float, val spin: Float, val colour: Color)
 
-/** The season's drifting things, its lights or its sun, over the whole screen, moving for as long as it shows. */
+/** The season's sun, its scenes (ReportScenes.kt), its drifting things and its lights, over the whole screen, moving for as long as it shows. */
 @Composable
 internal fun SeasonFx(look: ReportLook, modifier: Modifier) {
     val drifts = remember(look) {
@@ -67,9 +77,11 @@ internal fun SeasonFx(look: ReportLook, modifier: Modifier) {
     }
     val secs = produceState(0f) { val start = withFrameMillis { it }; while (true) withFrameMillis { value = (it - start) / 1000f } }
     val dp = LocalDensity.current.density
+    val top = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
     Canvas(modifier.parity("year-report.season")) {
         val t = secs.value
         if (look.sun) sun(t, dp)
+        reportScene(look.scene, t, dp, top)
         for (d in drifts) drift(d, look.fx, t, dp)
         if (look.lights) lights(t, dp)
     }

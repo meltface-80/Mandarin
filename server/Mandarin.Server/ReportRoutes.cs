@@ -1,8 +1,8 @@
 // ReportRoutes.cs — the year in music over HTTP (item 683, Playback/ListenReport.cs and ListenReports.cs):
 //   GET  /api/stats/reports         { reports: [{ id, made, year, season, title, auto, seen }] (the newest first),
 //                                   due: "Your 2026 in music" from 24 December to 6 January until a report is made
-//                                   then, else null (Home's Stats tile says so; item 717) }
-//   POST /api/stats/reports         a report made now: { keep: false } shown, not kept (item 717: Save keeps it); an
+//                                   then, else null (Home's Stats tile says so; item 718) }
+//   POST /api/stats/reports         a report made now: { keep: false } shown, not kept (item 718: Save keeps it); an
 //                                   older app's {} kept as before; answered whole (ListenReport.cs's fields, its id once kept)
 //   POST /api/stats/reports/keep    a report made with keep: false, sent back whole, kept: answered { id }
 //   POST /api/stats/reports/delete  { id }: that report kept deleted; 404 when there is none

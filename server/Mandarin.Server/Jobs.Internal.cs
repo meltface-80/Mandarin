@@ -19,7 +19,7 @@ internal static partial class Jobs
      * cover finder's run made now, its summary answered) and POST /internal/playback/revision (the hub's
      * change counter set, then bumped), POST /internal/jobs/year-report { now, make } (the year in music at that moment,
      * item 683: with make, a report made then and not kept, as Report makes one; the look and span a report made then
-     * has, and the title Home's Stats tile shows then, after it, item 717).
+     * has, and the title Home's Stats tile shows then, after it, item 718).
      */
     public static void UseInternal(WebApplication app)
     {
@@ -50,7 +50,7 @@ internal static partial class Jobs
             }
             if (p == "/internal/jobs/year-report")
             {
-                // The year in music at { now } (ms; items 683, 717): a report's look and span then, and the report due then, if any.
+                // The year in music at { now } (ms; items 683, 718): a report's look and span then, and the report due then, if any.
                 var yb = await System.Net.Http.Json.HttpContentJsonExtensions.ReadFromJsonAsync<JsonObject>(new StreamContent(ctx.Request.Body));
                 var now = yb?["now"] is JsonValue nv && nv.TryGetValue<double>(out var ms) ? DateTimeOffset.FromUnixTimeMilliseconds((long)ms) : DateTimeOffset.Now;
                 if (yb?["make"] is JsonValue mk && mk.TryGetValue<bool>(out var make) && make) await Library.MakeReportAt(now);

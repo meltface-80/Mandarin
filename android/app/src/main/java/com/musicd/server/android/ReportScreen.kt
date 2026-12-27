@@ -58,7 +58,7 @@ import org.json.JSONObject
  * Christmas's lights, summer's sun). Bars along the top fill as each card shows (six seconds, then the next); tapping
  * the right of the screen goes on, the left back; Pause holds it; ✕ closes it. [id] a report kept, or none (0) for one
  * made now (Report, or Home's Stats tile), shown and not kept until Save at the top keeps it, no question asked (item
- * 717); a kept one's Save reads Saved. The cards are ReportCards.kt's. The screens contract's `year-report`.
+ * 718); a kept one's Save reads Saved. The cards are ReportCards.kt's. The screens contract's `year-report`.
  */
 
 /** A report, opened ([id]) or made now (0). */
@@ -137,7 +137,7 @@ private fun Story(r: YearReport, look: ReportLook, client: () -> ServerClient?, 
 }
 
 /**
- * Save (item 717): a report made now kept as it was made, at once, no question; then, as for a report opened kept,
+ * Save (item 718): a report made now kept as it was made, at once, no question; then, as for a report opened kept,
  * Saved, which does nothing. [body] what to send back, none once kept; [kept] said once it is.
  */
 @Composable

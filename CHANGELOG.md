@@ -5,6 +5,8 @@
 - Changed - Your year in music: Report shows the report without keeping it; Save at the top keeps it. The summary card's button is now Save picture
 - New - A bin beside each saved report on Stats, asking before it deletes
 - Changed - Nothing is saved by itself on 24 December: from then to 6 January Home's Stats tile opens a new report, kept only if you save it
+- New - Your year in music has scenes behind its cards: snowmen in a snowball fight and Santa's sleigh at Christmas; icicles, frost, the northern lights, a skater, a robin and a snowman being built in winter; flowers opening, butterflies and a shower with a rainbow in spring; waves, gulls and a beach ball in summer; gusts of leaves, a squirrel and geese in autumn
+- New - A Halloween look, 15 to 31 October: jack-o'-lanterns, ghosts and bats under a big moon
 
 ## v1.4.0
 

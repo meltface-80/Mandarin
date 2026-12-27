@@ -5,10 +5,11 @@
 //   winter     7 January to the end of February
 //   spring     March to May
 //   summer     June to August
-//   autumn     September to November
+//   autumn     September to November, but for
+//   halloween  15 to 31 October (item 719)
 // It covers the year so far (1 January to the day it is made); one made 1 to 6 January covers all of the year just
 // ended. On top of the stats page's numbers (minutes, albums, albums_through, genres, top_albums, genre_shares):
-//   year, season, title  "Your 2026 in music" (christmas), else "Your autumn in music" and so on
+//   year, season, title  "Your 2026 in music" (christmas), "Your Halloween in music", else "Your autumn in music" and so on
 //   made, from, to       when it was made, and the span it covers (ms; to the moment it was made)
 //   months               the minutes of each month, January first (twelve)
 //   streak               the most days in a row with something heard
@@ -28,6 +29,7 @@ internal static class ListenReport
         1 or 2 => "winter",
         >= 3 and <= 5 => "spring",
         >= 6 and <= 8 => "summer",
+        10 when day.Day >= 15 => "halloween",
         _ => "autumn",
     };
 
@@ -41,11 +43,16 @@ internal static class ListenReport
     }
 
     /// <summary>The report's title for its <paramref name="season"/> and <paramref name="year"/>.</summary>
-    public static string Title(string season, int year) => season == "christmas" ? $"Your {year} in music" : $"Your {season} in music";
+    public static string Title(string season, int year) => season switch
+    {
+        "christmas" => $"Your {year} in music",
+        "halloween" => "Your Halloween in music",
+        _ => $"Your {season} in music",
+    };
 
-    private static readonly string[] Seasons = ["christmas", "winter", "spring", "summer", "autumn"];
+    private static readonly string[] Seasons = ["christmas", "winter", "spring", "summer", "autumn", "halloween"];
 
-    /// <summary>Whether <paramref name="o"/>, sent back to be kept (item 717), is a report as Compute makes one: its year, season, title, when it was made and its months.</summary>
+    /// <summary>Whether <paramref name="o"/>, sent back to be kept (item 718), is a report as Compute makes one: its year, season, title, when it was made and its months.</summary>
     public static bool Whole(JsonObject o) =>
         o["made"] is JsonValue m && m.TryGetValue<double>(out _) && o["year"] is JsonValue y && y.TryGetValue<double>(out _)
         && o["season"] is JsonValue s && s.TryGetValue<string>(out var season) && Seasons.Contains(season)
