@@ -266,13 +266,13 @@ private fun Summary(r: YearReport, look: ReportLook, client: () -> ServerClient?
     Rise(3) { ShareRow(r, look, cover) }
 }
 
-/** Share card (Android's share sheet) and Save (Pictures/Mandarin): the summary drawn as a picture; what happened said a moment on the button. */
+/** Share card (Android's share sheet) and Save picture (Pictures/Mandarin): the summary drawn as a picture; what happened said a moment on the button. */
 @Composable
 private fun ShareRow(r: YearReport, look: ReportLook, cover: ImageBitmap?) {
     val activity = LocalContext.current as? Activity
     val scope = rememberCoroutineScope()
     var shareWords by remember { mutableStateOf("Share card") }
-    var saveWords by remember { mutableStateOf("Save") }
+    var saveWords by remember { mutableStateOf("Save picture") }
     fun picture(): ByteArray = ReportCardPainter.png(r, look, cover?.asAndroidBitmap())
     Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(Modifier.parity("year-report.share", Contract.label("year-report.share")).weight(1f).height(44.dp).clip(RoundedCornerShape(22.dp)).background(Color.White)
@@ -292,7 +292,7 @@ private fun ShareRow(r: YearReport, look: ReportLook, cover: ImageBitmap?) {
                     val ok = withContext(Dispatchers.IO) { runCatching { ShareBridge(a).save(picture(), YearReports.fileName(r), "image/png") }.getOrDefault(false) }
                     saveWords = if (ok) "Saved to Pictures" else "Couldn't save"
                     delay(2500)
-                    saveWords = "Save"
+                    saveWords = "Save picture"
                 }
             }, contentAlignment = Alignment.Center) {
             Text(saveWords, color = Color.White, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.W700, maxLines = 1)

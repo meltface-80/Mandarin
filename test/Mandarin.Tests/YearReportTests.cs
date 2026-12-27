@@ -4,8 +4,9 @@ namespace Mandarin.Tests;
 
 /// <summary>
 /// The year in music (item 683, Playback/ListenReport.cs, ListenReports.cs, ReportRoutes.cs): made by Report (POST
-/// /api/stats/reports) for the year so far, kept and opened again; made by itself on 24 December once a year, ready for
-/// Home until opened; one made 1 to 6 January covers the year just ended; the look follows the calendar's seasons.
+/// /api/stats/reports) for the year so far, shown and not kept until Save keeps it, then opened again or deleted (item
+/// 717); nothing made by itself, the year's report due for Home from 24 December to 6 January until one is made; one
+/// made 1 to 6 January covers the year just ended; the look follows the calendar's seasons.
 /// </summary>
 public sealed class YearReportTests
 {
@@ -27,7 +28,8 @@ public sealed class YearReportTests
                 one, t[i], Ms(y, 1, d) + i * 600_000);
         s.Server.Exec("INSERT INTO listened(album_id, track_id, title, artist, album, zone, ts, secs) VALUES($1, $2, 'Song', 'Artist A', 'Album One', 'z', $3, 600)", one, t[0], Ms(y - 1, 6, 1));
 
-        var made = (await s.Api("stats/reports", new JsonObject())).J;
+        // Made, shown and not kept (item 717).
+        var made = (await s.Api("stats/reports", new JsonObject { ["keep"] = false })).J;
         Assert.Equal(y, made.Num("year"));
         Assert.Equal(60, made.Num("minutes"));
         var top = made["top_albums"]!.AsArray();
@@ -40,49 +42,59 @@ public sealed class YearReportTests
         Assert.Equal(2, made.Num("streak"));
         Assert.Equal("afternoon", made.Str("part"));
         Assert.Equal(Ms(y, 1, 1, 0), made.Num("from"));
+        Assert.Null(made["id"]);
+        Assert.Empty((await s.Api("stats/reports")).J["reports"]!.AsArray());
 
+        // Save: kept as it was made, listed and opened again.
+        var id = (await s.Api("stats/reports/keep", made.AsObject().DeepClone())).J.Num("id")!.Value;
         var list = (await s.Api("stats/reports")).J;
         var kept = list["reports"]!.AsArray();
         Assert.Single(kept);
-        Assert.Equal(made.Num("id"), kept[0].Num("id"));
+        Assert.Equal(id, kept[0].Num("id"));
         Assert.Equal(made.Str("title"), kept[0].Str("title"));
+        Assert.Equal(made.Num("made"), kept[0].Num("made"));
         Assert.False(kept[0]!["auto"]!.GetValue<bool>());
-        Assert.Null(list["ready"]);
-        var again = (await s.Api($"stats/report?id={made.Num("id")}")).J;
+        var again = (await s.Api($"stats/report?id={id}")).J;
         Assert.Equal(60, again.Num("minutes"));
+        Assert.Equal(2, again.Num("streak"));
         Assert.Equal(404, (await s.Api("stats/report?id=99999")).Status);
+        // What isn't a report isn't kept.
+        Assert.Equal(400, (await s.Api("stats/reports/keep", new JsonObject { ["title"] = "Mine", ["year"] = y })).Status);
+        Assert.Single((await s.Api("stats/reports")).J["reports"]!.AsArray());
+
+        // The bin: deleted, gone from the list and no longer opened; deleted again, none.
+        Assert.True((await s.Api("stats/reports/delete", new JsonObject { ["id"] = id })).J["ok"]!.GetValue<bool>());
+        Assert.Empty((await s.Api("stats/reports")).J["reports"]!.AsArray());
+        Assert.Equal(404, (await s.Api($"stats/report?id={id}")).Status);
+        Assert.Equal(404, (await s.Api("stats/reports/delete", new JsonObject { ["id"] = id })).Status);
+
+        // An older app's Report ({}): kept at once, as before.
+        var old = (await s.Api("stats/reports", new JsonObject())).J;
+        Assert.Equal(old.Num("id"), (await s.Api("stats/reports")).J["reports"]!.AsArray().Single().Num("id"));
     }
 
     [Test]
-    public async Task On_24_December_it_is_made_by_itself_once_and_ready_for_Home_until_opened()
+    public async Task Nothing_is_made_by_itself_and_the_year_s_report_is_due_from_24_December_until_one_is_made()
     {
-        Needs.Server(); Needs.Ffmpeg();
+        Needs.Server();
         await using var s = await Session.Started();
         var y = DateTimeOffset.Now.Year;
-        s.Server.Exec("INSERT INTO listened(album_id, track_id, title, artist, album, zone, ts, secs) VALUES(NULL, NULL, 'So What', 'Miles Davis', 'Kind of Blue', 'z', $1, 600)", Ms(y, 3, 1));
-        // Heard after 24 December: not in the report made then.
-        s.Server.Exec("INSERT INTO listened(album_id, track_id, title, artist, album, zone, ts, secs) VALUES(NULL, NULL, 'Blue', 'Joni Mitchell', 'Blue', 'z', $1, 600)", Ms(y, 12, 25));
-        async Task<JsonNode> Due(long ms) => (await s.Server.Internal("/internal/jobs/year-report", new JsonObject { ["now"] = ms })).J;
+        async Task<JsonNode> At(long ms, bool make = false) => (await s.Server.Internal("/internal/jobs/year-report", new JsonObject { ["now"] = ms, ["make"] = make })).J;
 
-        Assert.Null((await Due(Ms(y, 12, 23)))["made"]);
-        var id = (await Due(Ms(y, 12, 24, 0)))["made"]!.GetValue<long>();
-        Assert.Null((await Due(Ms(y, 12, 24, 1)))["made"]);
-        Assert.Null((await Due(Ms(y, 12, 27)))["made"]);
-        var kept = (await s.Api("stats/reports")).J["reports"]!.AsArray();
-        Assert.Single(kept);
-        Assert.True(kept[0]!["auto"]!.GetValue<bool>());
-        Assert.Equal($"Your {y} in music", kept[0].Str("title"));
-        Assert.Equal("christmas", kept[0].Str("season"));
-        // Ready for Home while the Christmas look lasts (the server's clock: today), until it is opened.
-        var christmas = DateTimeOffset.Now.Month == 12;
-        var list = (await s.Api("stats/reports")).J;
-        if (christmas) Assert.Equal(id, list["ready"]!.GetValue<long>());
-        else Assert.Null(list["ready"]);
-        var r = (await s.Api($"stats/report?id={id}")).J;
-        Assert.Equal(10, r.Num("minutes"));
-        Assert.Equal(1, r.Num("streak"));
-        Assert.Equal(new DateTime(y, 3, 1).DayOfWeek.ToString().ToLowerInvariant(), r.Str("day"));
-        Assert.Null((await s.Api("stats/reports")).J["ready"]);
+        Assert.Null((await At(Ms(y, 12, 23)))["due"]);
+        Assert.Equal($"Your {y} in music", (await At(Ms(y, 12, 24, 0))).Str("due"));
+        Assert.Equal($"Your {y} in music", (await At(Ms(y, 12, 31, 23))).Str("due"));
+        Assert.Equal($"Your {y} in music", (await At(Ms(y + 1, 1, 6))).Str("due"));
+        Assert.Null((await At(Ms(y + 1, 1, 7)))["due"]);
+        // A report made before 24 December leaves it due; one made on 26 December, not kept, ends it, to 6 January.
+        await At(Ms(y, 12, 23), make: true);
+        Assert.Equal($"Your {y} in music", (await At(Ms(y, 12, 24))).Str("due"));
+        Assert.Null((await At(Ms(y, 12, 26), make: true))["due"]);
+        Assert.Null((await At(Ms(y + 1, 1, 3)))["due"]);
+        // The next year's is due again on its 24 December.
+        Assert.Equal($"Your {y + 1} in music", (await At(Ms(y + 1, 12, 24))).Str("due"));
+        // Nothing kept by itself, then or since.
+        Assert.Empty((await s.Api("stats/reports")).J["reports"]!.AsArray());
     }
 
     [Test]

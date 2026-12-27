@@ -9,26 +9,23 @@ import kotlin.math.roundToInt
 
 /*
  * The year in music (item 683): a report of the year so far (ReportRoutes.cs, Playback/ListenReport.cs), made by
- * Report on the stats page or by the server itself on 24 December, kept and opened again; its cards, as the screen
- * reads and says them. Its look ([YearReport.season]) is the time of year it was made: christmas (1 December to
+ * Report on the stats page or Home's Stats tile, shown and kept only by Save, opened again or deleted (item 717); its
+ * cards, as the screen reads and says them. Its look ([YearReport.season]) is the time of year it was made: christmas (1 December to
  * 6 January), winter, spring, summer or autumn.
  */
 
-/** A report kept, as the stats page lists it: [auto] one made by itself on 24 December, [seen] opened. */
+/** A report kept, as the stats page lists it: [auto] one made by itself on 24 December (before item 717), [seen] opened. */
 data class ReportEntry(val id: Long, val made: Long, val year: Int, val season: String, val title: String, val auto: Boolean, val seen: Boolean)
 
-/** The reports kept, the newest first, and [ready]: the one made by itself not opened yet (Home's Stats tile says it), none else. */
-data class ReportList(val reports: List<ReportEntry>, val ready: Long?) {
-    /** The report ready for Home, if any. */
-    val readyEntry: ReportEntry? get() = ready?.let { r -> reports.firstOrNull { it.id == r } }
-
+/** The reports kept, the newest first, and [due]: the year's report's title from 24 December to 6 January until one is made then (Home's Stats tile says it), none else. */
+data class ReportList(val reports: List<ReportEntry>, val due: String?) {
     companion object {
         fun parse(j: JSONObject): ReportList {
             val a = j.optJSONArray("reports")
             val list = (0 until (a?.length() ?: 0)).mapNotNull { a?.optJSONObject(it) }.map { r ->
                 ReportEntry(r.optLong("id"), r.optLong("made"), r.optInt("year"), r.optString("season"), r.optString("title"), r.optBoolean("auto"), r.optBoolean("seen"))
             }
-            return ReportList(list, Stats.long(j, "ready"))
+            return ReportList(list, Stats.text(j, "due").ifEmpty { null })
         }
     }
 }
@@ -150,8 +147,14 @@ object YearReports {
     /** The summary card's picture's file name: “Mandarin 2026 in music.png”. */
     fun fileName(r: YearReport): String = "Mandarin ${r.year} in music.png"
 
-    /** Home's Stats tile while a report made by itself waits to be opened: its title (“Your 2026 in music”). */
-    fun tileWords(l: ReportList): String? = l.readyEntry?.title
+    /** Home's Stats tile while the year's report is due: its title (“Your 2026 in music”). */
+    fun tileWords(l: ReportList): String? = l.due
+
+    fun keepPath(): String = "/api/stats/reports/keep"
+    fun deletePath(): String = "/api/stats/reports/delete"
+
+    /** The bin's question. */
+    fun deleteAsk(title: String): String = "Delete “$title”?"
 }
 
 /** The reports kept, and the one ready for Home (GET /api/stats/reports). */
@@ -160,5 +163,14 @@ fun ServerClient.yearReports(): ReportList = ReportList.parse(getJson(YearReport
 /** A report kept, opened (and marked opened). */
 fun ServerClient.yearReport(id: Long): YearReport = YearReport.parse(getJson(YearReports.reportPath(id)))
 
-/** A report made now and kept (Report). */
-fun ServerClient.makeYearReport(): YearReport = YearReport.parse(post(YearReports.reportsPath(), JSONObject()))
+/** A report made now, shown and not kept (Report; item 717): it, and what Save sends back to keep it. */
+fun ServerClient.makeYearReport(): Pair<YearReport, JSONObject> {
+    val j = post(YearReports.reportsPath(), JSONObject().put("keep", false))
+    return YearReport.parse(j) to j
+}
+
+/** A report made with [makeYearReport] kept, as it was made (Save): its id. */
+fun ServerClient.keepYearReport(body: JSONObject): Long = post(YearReports.keepPath(), body).getLong("id")
+
+/** A report kept deleted (the bin). */
+fun ServerClient.deleteYearReport(id: Long) { post(YearReports.deletePath(), JSONObject().put("id", id)) }

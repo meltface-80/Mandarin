@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Changed - Your year in music: Report shows the report without keeping it; Save at the top keeps it. The summary card's button is now Save picture
+- New - A bin beside each saved report on Stats, asking before it deletes
+- Changed - Nothing is saved by itself on 24 December: from then to 6 January Home's Stats tile opens a new report, kept only if you save it
+
 ## v1.4.0
 
 Spotify joins your library (work in progress, 99.5% working), Mandarin OS rips CDs, and Stats and Your year in music arrive. With Mandarin OS 0.1.28 and Mandarin Bridge 0.3.31.

@@ -63,14 +63,17 @@ class YearReportTest {
         assertEquals("", YearReports.tie(listOf(a.copy(plays = 2), a)))
     }
 
-    @Test fun `the reports kept and the one ready for Home`() {
-        // One made by hand since (the newest, first); the one made by itself still waits.
+    @Test fun `the reports kept and the year's report due for Home`() {
+        // The newest first; the year's report due (item 717): the tile bears its title.
         val l = ReportList.parse(JSONObject("""{"reports":[{"id":10,"made":$made,"year":2026,"season":"christmas","title":"Your winter in music","auto":false,"seen":true},
-            {"id":9,"made":$made,"year":2026,"season":"christmas","title":"Your 2026 in music","auto":true,"seen":false}],"ready":9}"""))
+            {"id":9,"made":$made,"year":2026,"season":"christmas","title":"Your 2026 in music","auto":true,"seen":false}],"due":"Your 2026 in music"}"""))
         assertEquals(listOf(10L, 9L), l.reports.map { it.id })
         assertEquals("Your 2026 in music", YearReports.tileWords(l))
         assertEquals("12 Oct 2026", YearReports.listed(l.reports[1], zone, Locale.UK))
-        assertNull(YearReports.tileWords(ReportList.parse(JSONObject("""{"reports":[],"ready":null}"""))))
+        // None due, or an older server's answer (a report made by itself waiting, "ready"): no title, the tile as ever.
+        assertNull(YearReports.tileWords(ReportList.parse(JSONObject("""{"reports":[],"due":null}"""))))
+        assertNull(YearReports.tileWords(ReportList.parse(JSONObject("""{"reports":[],"ready":9}"""))))
+        assertEquals("Delete “Your 2026 in music”?", YearReports.deleteAsk("Your 2026 in music"))
         // Nothing heard: no busiest month, no habits.
         val empty = YearReport.parse(JSONObject("""{"id":1,"year":2026,"season":"spring","months":[0,0,0,0,0,0,0,0,0,0,0,0],"streak":0,"day":null,"part":null}"""))
         assertEquals("No music heard yet", YearReports.busiestLine(empty.months))
