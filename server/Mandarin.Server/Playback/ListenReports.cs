@@ -1,8 +1,7 @@
-// ListenReports.cs — the year in music's reports, kept (item 683, ListenReport.cs): each one made, by Report on the
-// stats page or by itself, kept in the listen_reports table whole as it was made, so an earlier one opens again as it
-// was. The one made by itself: on 24 December (or the first look after it, to the year's end), once a year, looked
-// for every half hour and as the server starts (Start). It is ready, for Home's Stats tile to say so, until it is
-// opened, while the Christmas look lasts (to 6 January).
+// ListenReports.cs — the year in music's reports, kept (item 683, ListenReport.cs): a report made by Report on the
+// stats page is shown, not kept, until Save keeps it (item 717) in the listen_reports table whole as it was made, so
+// it opens again as it was; a kept one is deleted from the stats page. Nothing is made by itself: from 24 December to
+// 6 January the year's report is due, for Home's Stats tile to say so, until a report is made in that time (Mark).
 using System.Text.Json.Nodes;
 using Microsoft.Data.Sqlite;
 
@@ -21,10 +20,8 @@ CREATE TABLE IF NOT EXISTS listen_reports (
   seen    INTEGER NOT NULL DEFAULT 0,
   body    TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS listen_report_looked (year INTEGER PRIMARY KEY);
 """;
-
-    private static readonly SemaphoreSlim Gate = new(1, 1);
-    private static Timer? timer;
 
     /// <summary>The table made.</summary>
     public static void Ensure(SqliteConnection c)
@@ -35,7 +32,7 @@ CREATE TABLE IF NOT EXISTS listen_reports (
     }
 
     /// <summary>A report made (<paramref name="report"/>, ListenReport.Compute's) kept; its id put in it and answered.</summary>
-    public static long Keep(SqliteConnection c, JsonObject report, bool auto)
+    public static long Keep(SqliteConnection c, JsonObject report, bool auto = false)
     {
         Ensure(c);
         using var cmd = c.CreateCommand();
@@ -90,47 +87,42 @@ CREATE TABLE IF NOT EXISTS listen_reports (
         return o;
     }
 
-    /// <summary>The report made by itself and not opened yet, while the Christmas look lasts at <paramref name="now"/>: its id, else none.</summary>
-    public static long? Ready(SqliteConnection c, DateTimeOffset now)
+    /// <summary>A report kept deleted: whether there was one by that id.</summary>
+    public static bool Delete(SqliteConnection c, long id)
     {
-        if (ListenReport.Season(now.ToLocalTime().DateTime) != "christmas") return null;
         Ensure(c);
         using var cmd = c.CreateCommand();
-        cmd.CommandText = "SELECT id FROM listen_reports WHERE auto = 1 AND seen = 0 AND year = $y ORDER BY made DESC LIMIT 1";
-        cmd.Parameters.AddWithValue("$y", ListenReport.Span(now).Year);
-        return cmd.ExecuteScalar() is long id ? id : null;
+        cmd.CommandText = "DELETE FROM listen_reports WHERE id = $id";
+        cmd.Parameters.AddWithValue("$id", id);
+        return cmd.ExecuteNonQuery() > 0;
     }
 
-    /// <summary>Whether the year's report is due at <paramref name="now"/>: 24 to 31 December, none made by itself this year yet.</summary>
-    public static bool Due(SqliteConnection c, DateTimeOffset now)
+    // The year whose report is due at [now]: 24 to 31 December that year's, 1 to 6 January the one just ended's; else none.
+    private static int? DueYear(DateTimeOffset now)
     {
         var local = now.ToLocalTime();
-        if (local.Month != 12 || local.Day < 24) return false;
+        return local.Month == 12 && local.Day >= 24 ? local.Year : local.Month == 1 && local.Day <= 6 ? local.Year - 1 : null;
+    }
+
+    /// <summary>The year's report due at <paramref name="now"/>, for Home's Stats tile: its title ("Your 2026 in music") from 24 December to 6 January until a report is made then, else none.</summary>
+    public static string? Due(SqliteConnection c, DateTimeOffset now)
+    {
+        if (DueYear(now) is not { } year) return null;
         Ensure(c);
         using var cmd = c.CreateCommand();
-        cmd.CommandText = "SELECT COUNT(*) FROM listen_reports WHERE auto = 1 AND year = $y";
-        cmd.Parameters.AddWithValue("$y", local.Year);
-        return (long)cmd.ExecuteScalar()! == 0;
+        cmd.CommandText = "SELECT COUNT(*) FROM listen_report_looked WHERE year = $y";
+        cmd.Parameters.AddWithValue("$y", year);
+        return (long)cmd.ExecuteScalar()! == 0 ? ListenReport.Title("christmas", year) : null;
     }
 
-    /// <summary>The year's report made by itself when due (<paramref name="make"/> makes and keeps it), one at a time: its id, else none.</summary>
-    public static async Task<long?> MakeIfDue(DateTimeOffset now, Func<DateTimeOffset, Task<long?>> make)
+    /// <summary>A report made at <paramref name="now"/>: the year's report, due then, is due no more.</summary>
+    public static void Mark(SqliteConnection c, DateTimeOffset now)
     {
-        await Gate.WaitAsync();
-        try
-        {
-            using (var c = Db.Open())
-                if (!Due(c, now)) return null;
-            return await make(now);
-        }
-        finally { Gate.Release(); }
-    }
-
-    /// <summary>Looked for as the server starts and every half hour.</summary>
-    public static void Start(Func<DateTimeOffset, Task<long?>> make, Action<string> log)
-    {
-        timer?.Dispose();
-        timer = new Timer(_ => _ = MakeIfDue(DateTimeOffset.Now, make).ContinueWith(t => log($"[report] {t.Exception?.InnerException?.Message}"),
-            TaskContinuationOptions.OnlyOnFaulted), null, TimeSpan.FromSeconds(20), TimeSpan.FromMinutes(30));
+        if (DueYear(now) is not { } year) return;
+        Ensure(c);
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "INSERT OR IGNORE INTO listen_report_looked(year) VALUES($y)";
+        cmd.Parameters.AddWithValue("$y", year);
+        cmd.ExecuteNonQuery();
     }
 }

@@ -1,5 +1,5 @@
 // ListenReport.cs — the year in music (item 683): the stats page's numbers (ListenStats.cs) for the year a report
-// covers, and what else the report's cards say. Made by Report on the stats page, or by itself on 24 December
+// covers, and what else the report's cards say. Made by Report on the stats page or Home's Stats tile, kept by Save
 // (ListenReports.cs). Its look follows the day it is made, by the calendar's seasons (the server's clock):
 //   christmas  1 December to 6 January
 //   winter     7 January to the end of February
@@ -42,6 +42,14 @@ internal static class ListenReport
 
     /// <summary>The report's title for its <paramref name="season"/> and <paramref name="year"/>.</summary>
     public static string Title(string season, int year) => season == "christmas" ? $"Your {year} in music" : $"Your {season} in music";
+
+    private static readonly string[] Seasons = ["christmas", "winter", "spring", "summer", "autumn"];
+
+    /// <summary>Whether <paramref name="o"/>, sent back to be kept (item 717), is a report as Compute makes one: its year, season, title, when it was made and its months.</summary>
+    public static bool Whole(JsonObject o) =>
+        o["made"] is JsonValue m && m.TryGetValue<double>(out _) && o["year"] is JsonValue y && y.TryGetValue<double>(out _)
+        && o["season"] is JsonValue s && s.TryGetValue<string>(out var season) && Seasons.Contains(season)
+        && o["title"] is JsonValue t && t.TryGetValue<string>(out var title) && title.Length > 0 && o["months"] is JsonArray { Count: 12 };
 
     /// <summary>The report made <paramref name="now"/> from Listening History's <paramref name="rows"/> (oldest first).</summary>
     public static JsonObject Compute(IReadOnlyList<ListenHistory.Row> rows, DateTimeOffset now, ListenStats.Lookup lib)

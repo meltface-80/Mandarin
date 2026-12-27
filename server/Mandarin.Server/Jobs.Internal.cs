@@ -17,8 +17,9 @@ internal static partial class Jobs
      * POST /internal/jobs/watch (the services' favourites looked at now, as
      * the watch's timer looks), POST /internal/jobs/covers[?wide=1] (the
      * cover finder's run made now, its summary answered) and POST /internal/playback/revision (the hub's
-     * change counter set, then bumped), POST /internal/jobs/year-report { now } (the year in music made by itself if due
-     * then, item 683: its id, and the look and span a report made then has).
+     * change counter set, then bumped), POST /internal/jobs/year-report { now, make } (the year in music at that moment,
+     * item 683: with make, a report made then and not kept, as Report makes one; the look and span a report made then
+     * has, and the title Home's Stats tile shows then, after it, item 717).
      */
     public static void UseInternal(WebApplication app)
     {
@@ -49,14 +50,16 @@ internal static partial class Jobs
             }
             if (p == "/internal/jobs/year-report")
             {
-                // The year in music made by itself if due at { now } (ms; item 683): its id, else null.
+                // The year in music at { now } (ms; items 683, 717): a report's look and span then, and the report due then, if any.
                 var yb = await System.Net.Http.Json.HttpContentJsonExtensions.ReadFromJsonAsync<JsonObject>(new StreamContent(ctx.Request.Body));
                 var now = yb?["now"] is JsonValue nv && nv.TryGetValue<double>(out var ms) ? DateTimeOffset.FromUnixTimeMilliseconds((long)ms) : DateTimeOffset.Now;
-                var made = await Playback.ListenReports.MakeIfDue(now, Library.MakeYearReport);
+                if (yb?["make"] is JsonValue mk && mk.TryGetValue<bool>(out var make) && make) await Library.MakeReportAt(now);
+                string? due;
+                using (var dc = Db.Open()) due = Playback.ListenReports.Due(dc, now);
                 var (year, spanFrom, spanTo) = Playback.ListenReport.Span(now);
                 await ctx.Response.WriteAsync(new JsonObject
                 {
-                    ["ok"] = true, ["made"] = made, ["season"] = Playback.ListenReport.Season(now.ToLocalTime().DateTime), ["year"] = year, ["from"] = spanFrom, ["to"] = spanTo,
+                    ["ok"] = true, ["due"] = due, ["season"] = Playback.ListenReport.Season(now.ToLocalTime().DateTime), ["year"] = year, ["from"] = spanFrom, ["to"] = spanTo,
                 }.ToJsonString());
                 return;
             }

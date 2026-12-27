@@ -28,6 +28,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,29 +43,36 @@ import com.musicd.server.client.Contract
 import com.musicd.server.client.ServerClient
 import com.musicd.server.client.YearReport
 import com.musicd.server.client.YearReports
+import com.musicd.server.client.keepYearReport
 import com.musicd.server.client.makeYearReport
 import com.musicd.server.client.yearReport
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 
 /*
  * The year in music (item 683), as the mock-up agreed: a report's seven cards one after another over the whole screen,
  * in its season's look (ReportLooks.kt: its ground, and its leaves, snow, petals or specks of light drifting across,
  * Christmas's lights, summer's sun). Bars along the top fill as each card shows (six seconds, then the next); tapping
  * the right of the screen goes on, the left back; Pause holds it; ✕ closes it. [id] a report kept, or none (0) for one
- * made now (Report). The cards are ReportCards.kt's. The screens contract's `year-report`.
+ * made now (Report, or Home's Stats tile), shown and not kept until Save at the top keeps it, no question asked (item
+ * 717); a kept one's Save reads Saved. The cards are ReportCards.kt's. The screens contract's `year-report`.
  */
 
 /** A report, opened ([id]) or made now (0). */
 @Composable
 internal fun ReportScreen(id: Long, client: () -> ServerClient?, onBack: () -> Unit) {
     var report by remember { mutableStateOf<YearReport?>(null) }
+    // What Save sends back to keep a report made now; none once kept, or for one opened kept.
+    var unkept by remember { mutableStateOf<JSONObject?>(null) }
     var said by remember { mutableStateOf<String?>(if (id > 0) "Opening your report…" else "Making your report…") }
     BackHandler(onBack = onBack)
     LaunchedEffect(id) {
         val c = client() ?: run { said = "Not connected"; return@LaunchedEffect }
-        val r = withContext(Dispatchers.IO) { runCatching { if (id > 0) c.yearReport(id) else c.makeYearReport() } }
-        r.onSuccess { report = it; said = null }.onFailure { e -> said = "Couldn't make the report: " + Failure.said(e, "no answer") }
+        val r = withContext(Dispatchers.IO) { runCatching { if (id > 0) c.yearReport(id) to null else c.makeYearReport() } }
+        r.onSuccess { (made, body) -> report = made; unkept = body; said = null }.onFailure { e -> said = "Couldn't make the report: " + Failure.said(e, "no answer") }
     }
     val look = ReportLooks.of(report?.season ?: YearReports.CHRISTMAS)
     Box(Modifier.fillMaxSize().background(ReportLooks.ground(look))) {
@@ -74,13 +82,13 @@ internal fun ReportScreen(id: Long, client: () -> ServerClient?, onBack: () -> U
             Text(said.orEmpty(), Modifier.parity("year-report.note").align(Alignment.Center).padding(24.dp), color = Color.White, fontSize = 16.sp, lineHeight = 22.sp,
                 textAlign = TextAlign.Center)
             Close(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp), onBack)
-        } else Story(r, look, client, onBack)
+        } else Story(r, look, client, onBack) { Keep(unkept, client) { unkept = null } }
     }
 }
 
 /** The cards, one at a time, the bars and the controls over them. */
 @Composable
-private fun Story(r: YearReport, look: ReportLook, client: () -> ServerClient?, onBack: () -> Unit) {
+private fun Story(r: YearReport, look: ReportLook, client: () -> ServerClient?, onBack: () -> Unit, keep: @Composable () -> Unit) {
     val last = YearReports.CARDS.size - 1
     var at by remember { mutableIntStateOf(0) }
     var playing by remember { mutableStateOf(true) }
@@ -116,6 +124,7 @@ private fun Story(r: YearReport, look: ReportLook, client: () -> ServerClient?, 
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Mandarin · ${at + 1} of ${last + 1}", Modifier.parity("year-report.count").weight(1f), color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp,
                     lineHeight = 18.sp, maxLines = 1)
+                keep()
                 val words = if (playing) "Pause" else "Play"
                 Box(Modifier.parity("year-report.pause", Contract.label("year-report.pause", if (playing) 0 else 1)).height(36.dp).clip(RoundedCornerShape(18.dp))
                     .background(Color.White.copy(alpha = 0.16f)).clickable { playing = !playing }.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
@@ -124,6 +133,30 @@ private fun Story(r: YearReport, look: ReportLook, client: () -> ServerClient?, 
                 Close(Modifier, onBack)
             }
         }
+    }
+}
+
+/**
+ * Save (item 717): a report made now kept as it was made, at once, no question; then, as for a report opened kept,
+ * Saved, which does nothing. [body] what to send back, none once kept; [kept] said once it is.
+ */
+@Composable
+private fun Keep(body: JSONObject?, client: () -> ServerClient?, kept: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var words by remember { mutableStateOf<String?>(null) }
+    val saved = body == null
+    Box(Modifier.parity("year-report.keep", Contract.label("year-report.keep", if (saved) 1 else 0)).height(36.dp).clip(RoundedCornerShape(18.dp))
+        .background(if (saved) Color.White.copy(alpha = 0.10f) else Color.White).clickable(enabled = !saved && words == null) {
+            val b = body ?: return@clickable
+            val c = client() ?: return@clickable
+            scope.launch {
+                words = "Saving…"
+                val ok = withContext(Dispatchers.IO) { runCatching { c.keepYearReport(b) }.isSuccess }
+                if (ok) { kept(); words = null } else { words = "Couldn't save"; delay(2000); words = null }
+            }
+        }.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+        Text(words ?: if (saved) "Saved" else "Save", color = if (saved) Color.White.copy(alpha = 0.75f) else Color(0xFF111111), fontSize = 13.sp, lineHeight = 18.sp,
+            fontWeight = FontWeight.W700, maxLines = 1)
     }
 }
 

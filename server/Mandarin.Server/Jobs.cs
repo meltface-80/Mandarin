@@ -176,8 +176,6 @@ internal static partial class Jobs
         Connect.SpotifyLive.Start(dataDir);
         // The month's prune of the services' albums only ever played from the browser (v0.8.44): daily.
         Services.Prune.Start();
-        // The year in music made by itself on 24 December (item 683, Playback/ListenReports.cs).
-        Playback.ListenReports.Start(Library.MakeYearReport, Log);
         // Their import and the favourites' watch (v0.8.45): on the Node server's timers.
         Services.Import.Start(cfg);
         // Spotify's albums' genres from MusicBrainz, an artist at a time (item 597).

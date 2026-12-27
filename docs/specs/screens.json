@@ -1126,7 +1126,8 @@
         "genre": { "kind": "shows", "each": true, "when": "a parent genre heard" },
         "empty": { "kind": "shows", "when": "the numbers couldn't be read" },
         "report": { "kind": "action", "label": "Report" },
-        "past": { "kind": "action", "label": "{report}", "each": true, "when": "a report kept" }
+        "past": { "kind": "action", "label": "{report}", "each": true, "when": "a report kept" },
+        "delete": { "kind": "action", "label": "Delete {report}", "each": true, "when": "a report kept" }
       }
     },
     "year-report": {
@@ -1142,6 +1143,7 @@
         "bars": { "kind": "shows", "when": "the report read" },
         "count": { "kind": "shows", "when": "the report read" },
         "pause": { "kind": "action", "label": ["Pause", "Play"], "when": "the report read" },
+        "keep": { "kind": "action", "label": ["Save", "Saved"], "when": "the report read" },
         "previous": { "kind": "action", "label": "Back a card", "when": "the report read" },
         "next": { "kind": "action", "label": "Next card", "when": "the report read" },
         "card": { "kind": "shows", "when": "the report read" },
@@ -1150,7 +1152,7 @@
         "cover": { "kind": "shows", "each": true, "when": "an album played end to end" },
         "season": { "kind": "shows", "when": "always" },
         "share": { "kind": "action", "label": "Share card", "when": "the summary card shown" },
-        "save": { "kind": "action", "label": "Save", "when": "the summary card shown" },
+        "save": { "kind": "action", "label": "Save picture", "when": "the summary card shown" },
         "note": { "kind": "shows", "when": "the report being made or opened, or it couldn't be" }
       }
     },

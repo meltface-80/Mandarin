@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 717 | Your year in music saved only by Save: Report (and Home's Stats tile, 24 December to 6 January) shows a report without keeping it; Save at the top of the report keeps it at once, no question, then reads Saved; each saved report on Stats has a bin, "Delete “Your 2026 in music”?" asked Yes or No in Mandarin's box; nothing made by itself on 24 December any more; the summary card's Save is Save picture | `717-reports-saved-by-save` | In progress |
 | 717 | A Spotify track proved 16-bit said 24-bit everywhere but its source (Now playing "FLAC 24/44.1 kHz · as it is ✓", output, the DAC's "24-bit samples padded"): said 16-bit, the samples carried in 24-bit FLAC; library tracks and Spotify Connect; labels only | `717-spotify-16-bit-labels` | Fixed |
 | 716 | A DAC slow to start (EIO, "the device stopped: Input/output error" a second into a track) is started again, what it held handed over again, three times at most within ten seconds, not taken as gone; Mandarin Bridge 0.3.31 | `716-bridge-dac-slow-start` | Fixed |
 | 715 | A Spotify track being made heard ~3 s sooner on a Bridge: its FLAC written frame by frame (ffmpeg wrote 256 KB blocks) in 1152-sample frames (read ten frames ahead); 3.5 s → 0.4 s behind what is made | `715-spotify-heard-sooner` | Fixed |

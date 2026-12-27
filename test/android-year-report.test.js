@@ -23,3 +23,19 @@ test("the taps that turn the cards lie under the card, so its buttons take their
   assert.match(cards, /ShareBridge\(a\)\.shareImage\(|shareImage\(/, "Share card shares");
   assert.match(cards, /\.save\(/, "Save saves");
 });
+
+test("a report made now is shown, kept only by Save at the top; a kept one deleted by its bin, asked first (item 717)", () => {
+  const core = fs.readFileSync(path.join(__dirname, "..", "android/core/src/main/kotlin/com/musicd/server/client/YearReport.kt"), "utf8");
+  assert.match(core, /post\(YearReports\.reportsPath\(\), JSONObject\(\)\.put\("keep", false\)\)/, "Report asks for one not kept");
+  assert.match(core, /fun ServerClient\.keepYearReport\(body: JSONObject\): Long = post\(YearReports\.keepPath\(\), body\)/);
+  assert.match(core, /fun ServerClient\.deleteYearReport\(id: Long\) \{ post\(YearReports\.deletePath\(\), JSONObject\(\)\.put\("id", id\)\) \}/);
+  const screen = read("ReportScreen.kt");
+  assert.match(screen, /Story\(r, look, client, onBack\) \{ Keep\(unkept, client\) \{ unkept = null \} \}/, "Save among the controls at the top");
+  assert.match(screen, /Modifier\.parity\("year-report\.keep"[\s\S]{0,400}\.clickable\(enabled = !saved && words == null\)[\s\S]{0,300}c\.keepYearReport\(b\)/, "Save keeps it, no question");
+  assert.doesNotMatch(screen, /ConfirmDialog/, "no pop-up on Save");
+  const stats = read("StatsReports.kt");
+  assert.match(stats, /ConfirmDialog\(YearReports\.deleteAsk\(e\.title\)\) \{ yes ->[\s\S]{0,200}if \(yes && c != null\)[\s\S]{0,120}c\.deleteYearReport\(e\.id\)/, "the bin asks, Yes deletes");
+  assert.match(stats, /parity\("stats\.delete"[\s\S]{0,200}\.clickable \{ deleting = e \}[\s\S]{0,200}R\.drawable\.dl_bin/);
+  // Home's tile from 24 December: a report made now (0), not one kept by itself.
+  assert.match(read("HomeRows.kt"), /readyTitle = YearReports\.tileWords\(l\)\s+readyReport = readyTitle\?\.let \{ 0L \}/);
+});
