@@ -45,6 +45,25 @@ class YearReportTest {
         assertEquals("Mandarin 2026 in music.png", YearReports.fileName(r))
         assertEquals("Autumn", YearReports.seasonName(r.season))
         assertEquals("Halloween", YearReports.seasonName("halloween"))
+        assertEquals("Mandarin 2026 in music.mp4", YearReports.videoName(r))
+        assertEquals("Mandarin 2026 in music.pdf", YearReports.pdfName(r))
+    }
+
+    @Test fun `the report filmed and made pages (item 720)`() {
+        // A 1080×2400 phone: 720 wide, the height in step and a multiple of 16.
+        assertEquals(720 to 1600, YearReports.filmSize(1080, 2400))
+        assertEquals(720 to 1280, YearReports.filmSize(1080, 1920))
+        assertEquals(720 to 1920, YearReports.filmSize(1080, 4000))
+        assertEquals(720 to 400, YearReports.filmSize(2560, 1440))
+        assertEquals(720 to 1280, YearReports.filmSize(0, 0))
+        assertEquals("Filming… 0 of 42 s", YearReports.filming(0))
+        assertEquals("Filming… 12 of 42 s", YearReports.filming(12_400))
+        assertEquals("Filming… 42 of 42 s", YearReports.filming(50_000))
+        assertEquals("Making the PDF… page 3 of 7", YearReports.paging(3))
+        assertEquals("Saved to Movies/Mandarin", YearReports.exported(video = true, ok = true))
+        assertEquals("Saved to Download/Mandarin", YearReports.exported(video = false, ok = true))
+        assertEquals("Couldn't film the report", YearReports.exported(video = true, ok = false))
+        assertEquals("Couldn't make the PDF", YearReports.exported(video = false, ok = false))
     }
 
     @Test fun `how long and how often`() {
