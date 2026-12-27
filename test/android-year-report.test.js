@@ -90,3 +90,10 @@ test("the report exported: filmed as it plays into Movies, or each card a page o
   assert.match(cards, /parity\("year-report\.pdf"[\s\S]{0,200}\.clickable \{ export\(ReportExportKind\.PDF\) \}/);
   assert.match(cards, /if \(export != null\) Rise\(3\)/, "the buttons left out of the film and the pages");
 });
+
+test("the snowmen are plain snow, no ring drawn round a ball (item 721)", () => {
+  const s = read("ScenesChristmas.kt");
+  assert.match(s, /for \(\(c, rad\) in listOf\(c1 to r1, c2 to r2, c3 to r3\)\) drawCircle\(SNOW, rad, c\)\n/);
+  const man = s.slice(s.indexOf("fun DrawScope.snowman("), s.indexOf("fun DrawScope.snowman(") + 2500);
+  assert.doesNotMatch(man.slice(0, man.indexOf("val front")), /style = Stroke/, "no outline on the body");
+});

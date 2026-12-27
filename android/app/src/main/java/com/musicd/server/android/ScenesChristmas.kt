@@ -114,10 +114,8 @@ private fun DrawScope.snowman(at: Offset, facing: Float, r: Float, hat: Boolean,
     val hand = handAt(at, facing, r, dp)
     val shoulderBack = Offset(at.x - facing * r2 * 0.8f, c2.y)
     drawLine(TWIG, shoulderBack, hand, 2.5f * dp, StrokeCap.Round)
-    for ((c, rad) in listOf(c1 to r1, c2 to r2, c3 to r3)) {
-        drawCircle(SNOW, rad, c)
-        drawCircle(SHADE, rad * 0.9f, Offset(c.x - facing * rad * 0.15f, c.y + rad * 0.12f), style = Stroke(dp * 1.2f))
-    }
+    // Plain snow, no ring round a ball (item 721).
+    for ((c, rad) in listOf(c1 to r1, c2 to r2, c3 to r3)) drawCircle(SNOW, rad, c)
     val front = Offset(at.x + facing * r2 * 0.8f, c2.y)
     val frontEnd = Offset(at.x + facing * (r2 + 16 * dp), c2.y + 6 * dp)
     drawLine(TWIG, front, frontEnd, 2.5f * dp, StrokeCap.Round)
