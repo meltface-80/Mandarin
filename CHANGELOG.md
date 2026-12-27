@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+## v1.4.1
+
+Your year in music plays the season's scenes behind its cards, gains a Halloween look, and exports as a video or a PDF. With Mandarin OS 0.1.28 and Mandarin Bridge 0.3.31.
+
+**What's new**
+
+- New - Scenes behind Your year in music's cards: snowmen in a snowball fight and Santa's sleigh at Christmas; icicles, frost, the northern lights, a skater, a robin and a snowman being built in winter; flowers, butterflies and a rainbow after a shower in spring; waves, gulls and a beach ball in summer; gusts of leaves, a squirrel and geese in autumn
+- New - A Halloween look, 15 to 31 October: jack-o'-lanterns, ghosts and bats under a big moon
+- New - Export video (the whole report as it plays, saved to Movies) and Export PDF (a page a card, saved to Download) on the summary card
+- New - A bin beside each saved report on Stats, asking before it deletes
+
+**What's changed**
+
+- Changed - Report shows a report without saving it; Save at the top saves it
+- Changed - Nothing is saved by itself on 24 December: Home's Stats tile opens a new report until 6 January
+
+### Every change
+
 - Changed - Your year in music: Report shows the report without keeping it; Save at the top keeps it. The summary card's button is now Save picture
 - New - A bin beside each saved report on Stats, asking before it deletes
 - Changed - Nothing is saved by itself on 24 December: from then to 6 January Home's Stats tile opens a new report, kept only if you save it
