@@ -44,6 +44,26 @@ class YearReportTest {
         assertEquals("Your longest run: 23 days in a row with music. Your favourite time: Sunday evenings.", YearReports.habits(r))
         assertEquals("Mandarin 2026 in music.png", YearReports.fileName(r))
         assertEquals("Autumn", YearReports.seasonName(r.season))
+        assertEquals("Halloween", YearReports.seasonName("halloween"))
+        assertEquals("Mandarin 2026 in music.mp4", YearReports.videoName(r))
+        assertEquals("Mandarin 2026 in music.pdf", YearReports.pdfName(r))
+    }
+
+    @Test fun `the report filmed and made pages (item 720)`() {
+        // A 1080×2400 phone: 720 wide, the height in step and a multiple of 16.
+        assertEquals(720 to 1600, YearReports.filmSize(1080, 2400))
+        assertEquals(720 to 1280, YearReports.filmSize(1080, 1920))
+        assertEquals(720 to 1920, YearReports.filmSize(1080, 4000))
+        assertEquals(720 to 400, YearReports.filmSize(2560, 1440))
+        assertEquals(720 to 1280, YearReports.filmSize(0, 0))
+        assertEquals("Filming… 0 of 42 s", YearReports.filming(0))
+        assertEquals("Filming… 12 of 42 s", YearReports.filming(12_400))
+        assertEquals("Filming… 42 of 42 s", YearReports.filming(50_000))
+        assertEquals("Making the PDF… page 3 of 7", YearReports.paging(3))
+        assertEquals("Saved to Movies/Mandarin", YearReports.exported(video = true, ok = true))
+        assertEquals("Saved to Download/Mandarin", YearReports.exported(video = false, ok = true))
+        assertEquals("Couldn't film the report", YearReports.exported(video = true, ok = false))
+        assertEquals("Couldn't make the PDF", YearReports.exported(video = false, ok = false))
     }
 
     @Test fun `how long and how often`() {
@@ -63,14 +83,17 @@ class YearReportTest {
         assertEquals("", YearReports.tie(listOf(a.copy(plays = 2), a)))
     }
 
-    @Test fun `the reports kept and the one ready for Home`() {
-        // One made by hand since (the newest, first); the one made by itself still waits.
+    @Test fun `the reports kept and the year's report due for Home`() {
+        // The newest first; the year's report due (item 718): the tile bears its title.
         val l = ReportList.parse(JSONObject("""{"reports":[{"id":10,"made":$made,"year":2026,"season":"christmas","title":"Your winter in music","auto":false,"seen":true},
-            {"id":9,"made":$made,"year":2026,"season":"christmas","title":"Your 2026 in music","auto":true,"seen":false}],"ready":9}"""))
+            {"id":9,"made":$made,"year":2026,"season":"christmas","title":"Your 2026 in music","auto":true,"seen":false}],"due":"Your 2026 in music"}"""))
         assertEquals(listOf(10L, 9L), l.reports.map { it.id })
         assertEquals("Your 2026 in music", YearReports.tileWords(l))
         assertEquals("12 Oct 2026", YearReports.listed(l.reports[1], zone, Locale.UK))
-        assertNull(YearReports.tileWords(ReportList.parse(JSONObject("""{"reports":[],"ready":null}"""))))
+        // None due, or an older server's answer (a report made by itself waiting, "ready"): no title, the tile as ever.
+        assertNull(YearReports.tileWords(ReportList.parse(JSONObject("""{"reports":[],"due":null}"""))))
+        assertNull(YearReports.tileWords(ReportList.parse(JSONObject("""{"reports":[],"ready":9}"""))))
+        assertEquals("Delete “Your 2026 in music”?", YearReports.deleteAsk("Your 2026 in music"))
         // Nothing heard: no busiest month, no habits.
         val empty = YearReport.parse(JSONObject("""{"id":1,"year":2026,"season":"spring","months":[0,0,0,0,0,0,0,0,0,0,0,0],"streak":0,"day":null,"part":null}"""))
         assertEquals("No music heard yet", YearReports.busiestLine(empty.months))

@@ -29,13 +29,12 @@ account; none is needed. Your files are never changed. It installs from a USB st
 Every feature, the guides and the downloads, in nine languages:
 **[meltface-80.github.io/Mandarin](https://meltface-80.github.io/Mandarin/)**.
 
-**New in v1.4.0**:
-* **Spotify** (work in progress, 99.5% working): your saved albums in the library, played bit for bit in any room
-  and on the phone.
-* **CD ripping** on Mandarin OS: put a CD in and it is ripped, checked with AccurateRip, tagged and filed.
-* **Stats** and **Your year in music**.
-* **A volume limit** for every audio device.
-* **Mandarin Bridge OS** for Raspberry Pi 4 and 5, with a software volume.
+**New in v1.4.1**:
+* **Your year in music** plays the season's scenes behind its cards: snowmen and Santa's sleigh at Christmas,
+  icicles and the northern lights in winter, flowers and a rainbow in spring, waves in summer, leaves and geese in
+  autumn, and a new Halloween look.
+* **Export** a report as a video, animations and all, or as a PDF.
+* **Saved only when you say**: Report shows a report, Save keeps it, the bin deletes it.
 
 [What's new](https://meltface-80.github.io/Mandarin/whats-new.html) on the site; every change in the [changelog](CHANGELOG.md).
 

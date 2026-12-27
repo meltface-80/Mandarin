@@ -9,26 +9,23 @@ import kotlin.math.roundToInt
 
 /*
  * The year in music (item 683): a report of the year so far (ReportRoutes.cs, Playback/ListenReport.cs), made by
- * Report on the stats page or by the server itself on 24 December, kept and opened again; its cards, as the screen
- * reads and says them. Its look ([YearReport.season]) is the time of year it was made: christmas (1 December to
- * 6 January), winter, spring, summer or autumn.
+ * Report on the stats page or Home's Stats tile, shown and kept only by Save, opened again or deleted (item 718); its
+ * cards, as the screen reads and says them. Its look ([YearReport.season]) is the time of year it was made: christmas (1 December to
+ * 6 January), winter, spring, summer, autumn or halloween (15 to 31 October, item 719).
  */
 
-/** A report kept, as the stats page lists it: [auto] one made by itself on 24 December, [seen] opened. */
+/** A report kept, as the stats page lists it: [auto] one made by itself on 24 December (before item 718), [seen] opened. */
 data class ReportEntry(val id: Long, val made: Long, val year: Int, val season: String, val title: String, val auto: Boolean, val seen: Boolean)
 
-/** The reports kept, the newest first, and [ready]: the one made by itself not opened yet (Home's Stats tile says it), none else. */
-data class ReportList(val reports: List<ReportEntry>, val ready: Long?) {
-    /** The report ready for Home, if any. */
-    val readyEntry: ReportEntry? get() = ready?.let { r -> reports.firstOrNull { it.id == r } }
-
+/** The reports kept, the newest first, and [due]: the year's report's title from 24 December to 6 January until one is made then (Home's Stats tile says it), none else. */
+data class ReportList(val reports: List<ReportEntry>, val due: String?) {
     companion object {
         fun parse(j: JSONObject): ReportList {
             val a = j.optJSONArray("reports")
             val list = (0 until (a?.length() ?: 0)).mapNotNull { a?.optJSONObject(it) }.map { r ->
                 ReportEntry(r.optLong("id"), r.optLong("made"), r.optInt("year"), r.optString("season"), r.optString("title"), r.optBoolean("auto"), r.optBoolean("seen"))
             }
-            return ReportList(list, Stats.long(j, "ready"))
+            return ReportList(list, Stats.text(j, "due").ifEmpty { null })
         }
     }
 }
@@ -54,7 +51,7 @@ object YearReports {
     const val CHRISTMAS = "christmas"
 
     /** The looks, by season, with their names. */
-    val SEASONS = linkedMapOf("autumn" to "Autumn", "winter" to "Winter", CHRISTMAS to "Christmas", "spring" to "Spring", "summer" to "Summer")
+    val SEASONS = linkedMapOf("autumn" to "Autumn", "halloween" to "Halloween", "winter" to "Winter", CHRISTMAS to "Christmas", "spring" to "Spring", "summer" to "Summer")
 
     /** The cards, in order. */
     val CARDS = listOf("Hello", "Minutes", "Most played", "Top 10", "Genres", "Your months", "Summary")
@@ -150,8 +147,46 @@ object YearReports {
     /** The summary card's picture's file name: “Mandarin 2026 in music.png”. */
     fun fileName(r: YearReport): String = "Mandarin ${r.year} in music.png"
 
-    /** Home's Stats tile while a report made by itself waits to be opened: its title (“Your 2026 in music”). */
-    fun tileWords(l: ReportList): String? = l.readyEntry?.title
+    /** Home's Stats tile while the year's report is due: its title (“Your 2026 in music”). */
+    fun tileWords(l: ReportList): String? = l.due
+
+    fun keepPath(): String = "/api/stats/reports/keep"
+    fun deletePath(): String = "/api/stats/reports/delete"
+
+    /** The bin's question. */
+    fun deleteAsk(title: String): String = "Delete “$title”?"
+
+    /** The report filmed (Export video, item 720): “Mandarin 2026 in music.mp4”, in Movies/Mandarin. */
+    fun videoName(r: YearReport): String = "Mandarin ${r.year} in music.mp4"
+
+    /** The report as pages (Export PDF, item 720): “Mandarin 2026 in music.pdf”, in Download/Mandarin. */
+    fun pdfName(r: YearReport): String = "Mandarin ${r.year} in music.pdf"
+
+    /** How long a card is held before it is made a page: every part of the longest (Top 10's eleven) risen. */
+    const val PAGE_MS = 3200L
+
+    /**
+     * The film's size from the report's [w]×[h] pixels on the screen: 720 wide, as every phone's encoder takes, the
+     * height in step; both multiples of 16, as encoders like them, the height no more than 1920.
+     */
+    fun filmSize(w: Int, h: Int): Pair<Int, Int> {
+        if (w <= 0 || h <= 0) return 720 to 1280
+        val high = ((720L * h / w + 8) / 16 * 16).toInt()
+        return 720 to high.coerceIn(16, 1920)
+    }
+
+    /** Said while the report is filmed: how far, of the whole (seven cards of six seconds). */
+    fun filming(ms: Long): String = "Filming… ${(ms / 1000).coerceIn(0, CARDS.size * CARD_MS / 1000)} of ${CARDS.size * CARD_MS / 1000} s"
+
+    /** Said while the report is made pages: which, 1 on. */
+    fun paging(page: Int): String = "Making the PDF… page $page of ${CARDS.size}"
+
+    /** Said once the film or the PDF is saved, or it couldn't be. */
+    fun exported(video: Boolean, ok: Boolean): String = when {
+        !ok -> if (video) "Couldn't film the report" else "Couldn't make the PDF"
+        video -> "Saved to Movies/Mandarin"
+        else -> "Saved to Download/Mandarin"
+    }
 }
 
 /** The reports kept, and the one ready for Home (GET /api/stats/reports). */
@@ -160,5 +195,14 @@ fun ServerClient.yearReports(): ReportList = ReportList.parse(getJson(YearReport
 /** A report kept, opened (and marked opened). */
 fun ServerClient.yearReport(id: Long): YearReport = YearReport.parse(getJson(YearReports.reportPath(id)))
 
-/** A report made now and kept (Report). */
-fun ServerClient.makeYearReport(): YearReport = YearReport.parse(post(YearReports.reportsPath(), JSONObject()))
+/** A report made now, shown and not kept (Report; item 718): it, and what Save sends back to keep it. */
+fun ServerClient.makeYearReport(): Pair<YearReport, JSONObject> {
+    val j = post(YearReports.reportsPath(), JSONObject().put("keep", false))
+    return YearReport.parse(j) to j
+}
+
+/** A report made with [makeYearReport] kept, as it was made (Save): its id. */
+fun ServerClient.keepYearReport(body: JSONObject): Long = post(YearReports.keepPath(), body).getLong("id")
+
+/** A report kept deleted (the bin). */
+fun ServerClient.deleteYearReport(id: Long) { post(YearReports.deletePath(), JSONObject().put("id", id)) }
