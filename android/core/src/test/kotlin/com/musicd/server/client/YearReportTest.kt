@@ -44,6 +44,7 @@ class YearReportTest {
         assertEquals("Your longest run: 23 days in a row with music. Your favourite time: Sunday evenings.", YearReports.habits(r))
         assertEquals("Mandarin 2026 in music.png", YearReports.fileName(r))
         assertEquals("Autumn", YearReports.seasonName(r.season))
+        assertEquals("Halloween", YearReports.seasonName("halloween"))
     }
 
     @Test fun `how long and how often`() {
@@ -64,7 +65,7 @@ class YearReportTest {
     }
 
     @Test fun `the reports kept and the year's report due for Home`() {
-        // The newest first; the year's report due (item 717): the tile bears its title.
+        // The newest first; the year's report due (item 718): the tile bears its title.
         val l = ReportList.parse(JSONObject("""{"reports":[{"id":10,"made":$made,"year":2026,"season":"christmas","title":"Your winter in music","auto":false,"seen":true},
             {"id":9,"made":$made,"year":2026,"season":"christmas","title":"Your 2026 in music","auto":true,"seen":false}],"due":"Your 2026 in music"}"""))
         assertEquals(listOf(10L, 9L), l.reports.map { it.id })

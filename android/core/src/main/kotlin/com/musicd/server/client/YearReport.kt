@@ -9,12 +9,12 @@ import kotlin.math.roundToInt
 
 /*
  * The year in music (item 683): a report of the year so far (ReportRoutes.cs, Playback/ListenReport.cs), made by
- * Report on the stats page or Home's Stats tile, shown and kept only by Save, opened again or deleted (item 717); its
+ * Report on the stats page or Home's Stats tile, shown and kept only by Save, opened again or deleted (item 718); its
  * cards, as the screen reads and says them. Its look ([YearReport.season]) is the time of year it was made: christmas (1 December to
- * 6 January), winter, spring, summer or autumn.
+ * 6 January), winter, spring, summer, autumn or halloween (15 to 31 October, item 719).
  */
 
-/** A report kept, as the stats page lists it: [auto] one made by itself on 24 December (before item 717), [seen] opened. */
+/** A report kept, as the stats page lists it: [auto] one made by itself on 24 December (before item 718), [seen] opened. */
 data class ReportEntry(val id: Long, val made: Long, val year: Int, val season: String, val title: String, val auto: Boolean, val seen: Boolean)
 
 /** The reports kept, the newest first, and [due]: the year's report's title from 24 December to 6 January until one is made then (Home's Stats tile says it), none else. */
@@ -51,7 +51,7 @@ object YearReports {
     const val CHRISTMAS = "christmas"
 
     /** The looks, by season, with their names. */
-    val SEASONS = linkedMapOf("autumn" to "Autumn", "winter" to "Winter", CHRISTMAS to "Christmas", "spring" to "Spring", "summer" to "Summer")
+    val SEASONS = linkedMapOf("autumn" to "Autumn", "halloween" to "Halloween", "winter" to "Winter", CHRISTMAS to "Christmas", "spring" to "Spring", "summer" to "Summer")
 
     /** The cards, in order. */
     val CARDS = listOf("Hello", "Minutes", "Most played", "Top 10", "Genres", "Your months", "Summary")
@@ -163,7 +163,7 @@ fun ServerClient.yearReports(): ReportList = ReportList.parse(getJson(YearReport
 /** A report kept, opened (and marked opened). */
 fun ServerClient.yearReport(id: Long): YearReport = YearReport.parse(getJson(YearReports.reportPath(id)))
 
-/** A report made now, shown and not kept (Report; item 717): it, and what Save sends back to keep it. */
+/** A report made now, shown and not kept (Report; item 718): it, and what Save sends back to keep it. */
 fun ServerClient.makeYearReport(): Pair<YearReport, JSONObject> {
     val j = post(YearReports.reportsPath(), JSONObject().put("keep", false))
     return YearReport.parse(j) to j

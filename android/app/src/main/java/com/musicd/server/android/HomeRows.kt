@@ -75,7 +75,7 @@ internal object HomeKept {
     /** The Genres screen's families (item 673), as the server last said them. */
     val genres = mutableStateListOf<ParentGenre>()
     var genresNote by mutableStateOf<String?>(null)
-    /** The year's report due, 24 December to 6 January until one is made (items 683, 717): 0, a report made now, and its title, Home's Stats tile naming it and opening it. */
+    /** The year's report due, 24 December to 6 January until one is made (items 683, 718): 0, a report made now, and its title, Home's Stats tile naming it and opening it. */
     var readyReport by mutableStateOf<Long?>(null)
     var readyTitle by mutableStateOf<String?>(null)
     /** A row of the last visit's failed, worth asking again (item 157: Home asks again — [AskAgain] — rather than keep "Couldn’t load."). */
@@ -236,7 +236,7 @@ internal object HomeKept {
         if (covers != artists.toList()) { artists.clear(); artists.addAll(covers) }
     }
 
-    /** The year in music due for Home's Stats tile (items 683, 717); kept as it was when the server can't say. */
+    /** The year in music due for Home's Stats tile (items 683, 718); kept as it was when the server can't say. */
     private suspend fun reports(client: ServerClient) {
         if (layout.none { it.id == "stats" && on(it) }) return
         val l = withContext(Dispatchers.IO) { runCatching { client.yearReports() }.getOrNull() } ?: return

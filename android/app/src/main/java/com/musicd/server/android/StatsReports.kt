@@ -49,7 +49,7 @@ import java.util.Locale
  * The year in music on the stats page (item 683): Report beside the title, making one now (ReportScreen.kt), and the
  * reports kept at the foot, the newest first, each its title, its season and when it was made, tapped to open again,
  * and its bin at the end: "Delete “Your 2026 in music”?" asked in the Yes-or-No box (ConfirmDialog.kt), Yes deleting
- * it (item 717).
+ * it (item 718).
  */
 
 /** Report: the year in music made now. */

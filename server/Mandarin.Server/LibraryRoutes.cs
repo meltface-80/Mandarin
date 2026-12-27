@@ -105,7 +105,7 @@ internal static partial class Library
         ["/api/bookmarks"] = SaveBookmark,
         ["/api/bookmarks/delete"] = DeleteBookmark,
         ["/api/stats/reports"] = ReportMake,   // a year in music made now (item 683, ReportRoutes.cs)
-        ["/api/stats/reports/keep"] = ReportKeep,   // kept by Save, deleted by the bin (item 717)
+        ["/api/stats/reports/keep"] = ReportKeep,   // kept by Save, deleted by the bin (item 718)
         ["/api/stats/reports/delete"] = ReportDelete,
         ["/api/home/services/add"] = AddHomeSection,   // a Qobuz or Tidal section on Home (item 568, HomeSectionRoutes.cs)
         ["/api/home/services/open"] = OpenHomeSectionAlbums,   // its albums made rows, to be played (item 568)

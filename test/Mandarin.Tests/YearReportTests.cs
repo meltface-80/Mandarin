@@ -5,8 +5,8 @@ namespace Mandarin.Tests;
 /// <summary>
 /// The year in music (item 683, Playback/ListenReport.cs, ListenReports.cs, ReportRoutes.cs): made by Report (POST
 /// /api/stats/reports) for the year so far, shown and not kept until Save keeps it, then opened again or deleted (item
-/// 717); nothing made by itself, the year's report due for Home from 24 December to 6 January until one is made; one
-/// made 1 to 6 January covers the year just ended; the look follows the calendar's seasons.
+/// 718); nothing made by itself, the year's report due for Home from 24 December to 6 January until one is made; one
+/// made 1 to 6 January covers the year just ended; the look follows the calendar's seasons, Halloween's 15 to 31 October (item 719).
 /// </summary>
 public sealed class YearReportTests
 {
@@ -28,7 +28,7 @@ public sealed class YearReportTests
                 one, t[i], Ms(y, 1, d) + i * 600_000);
         s.Server.Exec("INSERT INTO listened(album_id, track_id, title, artist, album, zone, ts, secs) VALUES($1, $2, 'Song', 'Artist A', 'Album One', 'z', $3, 600)", one, t[0], Ms(y - 1, 6, 1));
 
-        // Made, shown and not kept (item 717).
+        // Made, shown and not kept (item 718).
         var made = (await s.Api("stats/reports", new JsonObject { ["keep"] = false })).J;
         Assert.Equal(y, made.Num("year"));
         Assert.Equal(60, made.Num("minutes"));
@@ -105,9 +105,9 @@ public sealed class YearReportTests
         const int y = 2026;
         async Task<JsonNode> At(int m, int d) => (await s.Server.Internal("/internal/jobs/year-report", new JsonObject { ["now"] = Ms(y, m, d) })).J;
         var looks = new List<string>();
-        foreach (var (m, d) in new[] { (1, 6), (1, 7), (2, 28), (3, 1), (5, 31), (6, 1), (8, 31), (9, 1), (11, 30), (12, 1) })
+        foreach (var (m, d) in new[] { (1, 6), (1, 7), (2, 28), (3, 1), (5, 31), (6, 1), (8, 31), (9, 1), (10, 14), (10, 15), (10, 31), (11, 1), (11, 30), (12, 1) })
             looks.Add((await At(m, d)).Str("season")!);
-        Assert.Equal("christmas|winter|winter|spring|spring|summer|summer|autumn|autumn|christmas", string.Join("|", looks));
+        Assert.Equal("christmas|winter|winter|spring|spring|summer|summer|autumn|autumn|halloween|halloween|autumn|autumn|christmas", string.Join("|", looks));
         // 6 January: all of the year just ended; 7 January: this one, so far.
         var jan6 = await At(1, 6);
         Assert.Equal(y - 1, jan6.Num("year"));
