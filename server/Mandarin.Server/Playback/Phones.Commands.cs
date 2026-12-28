@@ -143,25 +143,27 @@ internal sealed partial class Phones
                 OptimisticLocked(uid, s => { s.QueueLength = n; s.OnQueue = true; });
                 return new JsonObject { ["queued"] = list.Count };
             }
-            // Started only when the queue was empty: one with music in it that isn't playing just takes what's added (v0.8.34).
+            // Only Play now plays, as Lyrion Music Server's addtracks and inserttracks never start a player (item 732):
+            // added to an empty queue, the list is the phone's, on its first track, stopped, for Play to start.
             var idle = p.Queue.Count == 0;
-            if (how == "play_now" || (how != "queue" && idle))
+            if (how == "play_now" || idle)
             {
+                var play = how == "play_now";
                 p.Queue = list;
-                var index = (int)Math.Max(0, Math.Min(list.Count - 1, startAt));
-                Push(p, new JsonObject { ["op"] = "load", ["items"] = Publics(list), ["index"] = index, ["seconds"] = seconds, ["play"] = true });
+                var index = play ? (int)Math.Max(0, Math.Min(list.Count - 1, startAt)) : 0;
+                Push(p, new JsonObject { ["op"] = "load", ["items"] = Publics(list), ["index"] = index, ["seconds"] = play ? seconds : 0, ["play"] = play });
                 var it = list[index];
                 OptimisticLocked(uid, s =>
                 {
-                    s.Local = false; s.ImageKey = null; s.AlbumOffset = null; s.State = "loading"; s.TrackNumber = index + 1; s.QueueLength = list.Count; s.OnQueue = true;
-                    s.TrackUri = it.Uri; s.TrackId = it.TrackId; s.Title = it.Title; s.Artist = it.Artist; s.Album = it.Album; s.ArtUri = it.ArtUri; s.Duration = it.Duration; s.Position = seconds;
+                    s.Local = false; s.ImageKey = null; s.AlbumOffset = null; s.State = play ? "loading" : "stopped"; s.TrackNumber = index + 1; s.QueueLength = list.Count; s.OnQueue = true;
+                    s.TrackUri = it.Uri; s.TrackId = it.TrackId; s.Title = it.Title; s.Artist = it.Artist; s.Album = it.Album; s.ArtUri = it.ArtUri; s.Duration = it.Duration; s.Position = play ? seconds : 0;
                 });
             }
             else if (how == "add_next")
             {
                 var at = (int)Math.Min(p.Queue.Count, st.TrackNumber);
                 p.Queue.InsertRange(at, list);
-                Push(p, new JsonObject { ["op"] = "insert", ["at"] = at, ["items"] = Publics(list), ["play"] = idle });
+                Push(p, new JsonObject { ["op"] = "insert", ["at"] = at, ["items"] = Publics(list), ["play"] = false });
                 var n = p.Queue.Count;
                 OptimisticLocked(uid, s => { s.QueueLength = n; s.OnQueue = true; });
             }
@@ -169,7 +171,7 @@ internal sealed partial class Phones
             {
                 var at = p.Queue.Count;
                 p.Queue.AddRange(list);
-                Push(p, new JsonObject { ["op"] = "insert", ["at"] = at, ["items"] = Publics(list), ["play"] = idle });
+                Push(p, new JsonObject { ["op"] = "insert", ["at"] = at, ["items"] = Publics(list), ["play"] = false });
                 var n = p.Queue.Count;
                 OptimisticLocked(uid, s => { s.QueueLength = n; s.OnQueue = true; });
             }

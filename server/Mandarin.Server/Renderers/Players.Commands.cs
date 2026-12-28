@@ -155,12 +155,13 @@ internal sealed partial class Players
         var p = Get(id);
         var list = items.Take(QueueMax).Select(ToItem).ToList();
         if (list.Count == 0) throw new HubError(500, "Nothing to play");
-        int? jumpTo = null;
+        int? jumpTo = null, cueTo = null;
         lock (gate)
         {
-            // Started only when the queue was empty: a queue with music in it that isn't playing just takes what's added (v0.8.34).
+            // Only Play now plays, as Lyrion Music Server's addtracks and inserttracks never start a player (item 732):
+            // added to an empty queue, the first added is the track the room is on, stopped, for Play to start.
             var idle = p.Queue.Count == 0;
-            if (how == "play_now" || (how != "queue" && p.Queue.Count == 0))
+            if (how == "play_now")
             {
                 p.Queue = list;
                 p.Played = [];
@@ -168,18 +169,30 @@ internal sealed partial class Players
             }
             else if (how == "add_next")
             {
-                var at = p.Index >= 0 ? Math.Min(p.Queue.Count, p.Index + 1) : 0;
+                var at = p.Index >= 0 && !idle ? Math.Min(p.Queue.Count, p.Index + 1) : 0;
                 p.Queue.InsertRange(at, list);
-                if (idle) jumpTo = at;
+                if (idle) cueTo = at;
             }
             else
             {
                 var at = p.Queue.Count;
                 p.Queue.AddRange(list);
-                if (idle) jumpTo = at;
+                if (idle) cueTo = at;
             }
+            if (cueTo is { } c) { p.Index = c; p.Next = null; p.Run = null; p.Held = null; p.Played = p.Shuffle ? [p.Queue[c]] : []; }
         }
-        if (jumpTo is { } j) await Jump(p, j, how == "play_now" || how != "queue" && jumpTo == 0 && p.Queue == list ? seconds : 0);
+        if (jumpTo is { } j) await Jump(p, j, seconds);
+        else if (cueTo is { } c)
+        {
+            var it = p.Queue[c];
+            Optimistic(id, st =>
+            {
+                if (st.State is not ("playing" or "loading")) st.State = "stopped";
+                st.TrackNumber = c + 1; st.QueueLength = p.Queue.Count; st.OnQueue = true; st.Position = 0;
+                st.TrackUri = it.Uri; st.TrackId = it.TrackId; st.Title = it.Title; st.Artist = it.Artist; st.Album = it.Album; st.ArtUri = it.ArtUri;
+                st.Duration = it.Duration; st.Sent = it.Sent;
+            });
+        }
         else Optimistic(id, st => { st.QueueLength = p.Queue.Count; st.OnQueue = true; });
         zm.Persist(id);
         PokeAfter(p);

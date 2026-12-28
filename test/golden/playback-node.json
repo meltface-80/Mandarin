@@ -5243,7 +5243,21 @@
   "v": [
    "AddMultipleURIsToQueue",
    "SetAVTransportURI",
-   "Seek",
+   "Seek"
+  ]
+ },
+ {
+  "label": "POST /api/control",
+  "v": {
+   "status": 200,
+   "json": {
+    "ok": true
+   }
+  }
+ },
+ {
+  "label": "the speaker: Kitchen",
+  "v": [
    "Play"
   ]
  },
