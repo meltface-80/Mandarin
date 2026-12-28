@@ -159,19 +159,23 @@ internal sealed class SlimPlayer
         if (uri.Length > 0) Send(StreamOf(uri, autostart: '0'));
     }
 
-    /* The next after the one playing: started now where the one playing has been read to its end, else once it has. */
+    /* The next after the one playing: started now where the one playing has been read to its end, else once it has.
+       Where another was given already (the queue edited since), the one playing is fetched again from where it is,
+       and this one follows it (item 723): what it was given it plays, from its buffer. */
     public void SetNextUri(string uri, string meta = "")
     {
         if (Runs is { } r) { r.SetNextUri(uri, meta); return; }
-        bool now;
+        bool now, again;
         lock (gate)
         {
             if (uri.Length > 0) said[uri] = Headers(meta);
             next = uri;
-            now = uri.Length > 0 && streamRead && streaming == current && state != "STOPPED";
+            again = streaming != current && streaming.Length > 0 && streaming != uri && state != "STOPPED";
+            now = !again && uri.Length > 0 && streamRead && streaming == current && state != "STOPPED";
             if (now) { streaming = uri; streamRead = false; }
         }
-        if (now) Send(StreamOf(uri, autostart: '1'));
+        if (again) SeekTime(Position.Seconds);
+        else if (now) Send(StreamOf(uri, autostart: '1'));
     }
 
     public void Play()

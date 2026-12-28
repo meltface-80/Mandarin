@@ -87,11 +87,31 @@ internal sealed class SlimRuns(string playerId, Action<byte[]> send, Action<stri
         if (r != null) { log($"[slimproto] run {r.Serial}: {(r.Pcm is { } f ? "PCM " + f : "the file as it is")}"); send(Strm(r, '0')); }
     }
 
-    /* The track to follow: made into the run being made where it is of its format, else a run of its own once that one ends. */
+    /* The track to follow: made into the run being made where it is of its format, else a run of its own once that one ends.
+       Where the Bridge already has another after the track heard (made into its run, or given as a run of its own: the
+       queue edited since), the track heard is given again from where it is heard, and this one follows it (item 723). */
     public void SetNextUri(string uri, string meta)
     {
-        lock (gate) { if (uri.Length > 0) metas[uri] = meta; next = uri.Length > 0 ? (uri, meta) : null; }
-        Advance();
+        double? again = null;
+        lock (gate)
+        {
+            if (uri.Length > 0) metas[uri] = meta;
+            var had = Following();
+            if (had == null) next = uri.Length > 0 ? (uri, meta) : null;
+            else if (had == uri) next = null;   // there already
+            else { next = uri.Length > 0 ? (uri, meta) : null; again = Position.Seconds; }
+        }
+        if (again is { } at) Again(at, keepNext: false, why: ", as what follows it changed");
+        else Advance();
+    }
+
+    // What the Bridge has after the track heard: the next entry of the run heard, or the first of the run given after it; null where nothing yet.
+    private string? Following()
+    {
+        if (playing is not { } p) return null;
+        var (_, i) = At(p, Elapsed());
+        if (i + 1 < p.Entries.Count) return p.Entries[i + 1].Uri;
+        return streaming is { } s && s != p ? s.Entries[0].Uri : null;
     }
 
     // The next given as a run of its own: once the run given has ended and is being heard.
@@ -230,7 +250,10 @@ internal sealed class SlimRuns(string playerId, Action<byte[]> send, Action<stri
 
     /* A seek: the track heard made again from [seconds] in, a run of its own, playing on where it played; the track
        made into the run after it (Players gave it once) set to follow again. */
-    public void SeekTime(double seconds)
+    public void SeekTime(double seconds) => Again(seconds, keepNext: true, why: "");
+
+    // The track heard made again from [seconds] in, a run of its own; [keepNext]: what was made after it set to follow again.
+    private void Again(double seconds, bool keepNext, string why)
     {
         Run r;
         bool playOn;
@@ -238,7 +261,7 @@ internal sealed class SlimRuns(string playerId, Action<byte[]> send, Action<stri
         {
             if (playing is not { } p) return;
             var (e, i) = At(p, Elapsed());
-            if (next == null && i + 1 < p.Entries.Count) next = (p.Entries[i + 1].Uri, metas.GetValueOrDefault(p.Entries[i + 1].Uri, ""));
+            if (keepNext && next == null && i + 1 < p.Entries.Count) next = (p.Entries[i + 1].Uri, metas.GetValueOrDefault(p.Entries[i + 1].Uri, ""));
             LetGo();
             var at = Math.Max(0, seconds);
             r = NewRun(e.Uri, SlimPlayer.From(e.Uri, at), at);
@@ -247,7 +270,7 @@ internal sealed class SlimRuns(string playerId, Action<byte[]> send, Action<stri
             loaded = playWanted = false; fresh = !playOn; heard = -1;
             elapsedMs = 0; elapsedAt = Environment.TickCount64;
         }
-        log($"[slimproto] run {r.Serial}: the track again from {seconds.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)} s, {(r.Pcm is { } f ? "PCM " + f : "the file as it is")}");
+        log($"[slimproto] run {r.Serial}: the track again from {seconds.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)} s{why}, {(r.Pcm is { } f ? "PCM " + f : "the file as it is")}");
         send(SlimFrames.Strm('q'));
         send(Strm(r, playOn ? '1' : '0'));
     }

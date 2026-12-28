@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed - A track taken out of the queue is no longer heard on a Mandarin Bridge or Squeezelite player that already had it: the track playing carries on from where it is, a moment's pause, and what the queue now says follows it. The Kaiser Chiefs taken out went on playing while the screens said Mansun
+
 ## v1.4.1
 
 Your year in music plays the season's scenes behind its cards, gains a Halloween look, and exports as a video or a PDF. With Mandarin OS 0.1.28 and Mandarin Bridge 0.3.31.
