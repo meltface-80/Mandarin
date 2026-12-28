@@ -27,7 +27,11 @@ internal sealed class SlimPlayer
 
     /* Its transport where it takes Mandarin's continuous PCM (item 322: SlimRuns.cs), else null (a track's file at a time, here). */
     public SlimRuns? Runs => Helo.Caps().Pairs.TryGetValue("ContinuousPcm", out var v) && v == "1"
-        ? runs ??= new SlimRuns(Id, Send, log, e => { lock (gate) lastError = $"{Name} {e}"; }, () => Playback.Hub.Current?.Upnp?.OnNotify(Id, new Tags.JsObj())) : null;
+        ? runs ??= new SlimRuns(Id, Send, log, e => { lock (gate) lastError = $"{Name} {e}"; }, () => Playback.Hub.Current?.Upnp?.OnNotify(Id, new Tags.JsObj()))
+        {
+            // Its volume made here, in its stream, where its hello says it takes it so (item 725: SlimLevel.cs).
+            Levels = Helo.Caps().Pairs.TryGetValue("ServerVolume", out var sv) && sv == "1" ? new SlimLevel(Send, isFixed, Volume) : null,
+        } : null;
     private SlimRuns? runs;
 
     /* Its name: as it was named (setd 0), else its model's. */
@@ -59,7 +63,7 @@ internal sealed class SlimPlayer
     }
 
     /* Just started (its hello doesn't say it reconnects): at its start-up volume [v] (item 711: BridgeVolume.cs), given it at its hello. */
-    public void StartAt(double v) { lock (gate) volume = Math.Clamp(v, 0, 100); }
+    public void StartAt(double v) { lock (gate) volume = Math.Clamp(v, 0, 100); runs?.Levels?.Set(v); }
 
     /* Its gain given again (its volume made fixed, or not: item 711). */
     public void Regain() => Send(Audg(Gain()));
@@ -250,7 +254,7 @@ internal sealed class SlimPlayer
     public double Volume { get { lock (gate) return volume; } }
     public bool Muted { get { lock (gate) return muted; } }
 
-    public void SetVolume(double v) { lock (gate) volume = Math.Clamp(v, 0, 100); Send(Audg(Gain())); }
+    public void SetVolume(double v) { lock (gate) volume = Math.Clamp(v, 0, 100); runs?.Levels?.Set(v); Send(Audg(Gain())); }
     public void SetMute(bool m) { lock (gate) muted = m; Send(Audg(Gain())); }
 
     /* Squeezelite's volume is a gain on the samples: unity while it plays a track sent untouched to an MQA DAC (item 418)

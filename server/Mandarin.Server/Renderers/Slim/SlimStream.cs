@@ -34,13 +34,14 @@ internal static partial class SlimStream
         await Make(runs, run, ctx.Response.Body, ctx.RequestAborted, player!.Name);
     });
 
-    /* The address of run [serial] of [playerId], on the server [trackUri] is fetched from (as the Bridge reaches it), signed. */
-    public static string For(string trackUri, string playerId, int serial)
+    /* The address of run [serial] of [playerId], on the server [trackUri] is fetched from (as the Bridge reaches it), signed;
+       the [level] it is made at to begin with, where it is made at the volume (lv=, 16.16: SlimLevel.cs, item 725). */
+    public static string For(string trackUri, string playerId, int serial, uint? level = null)
     {
         var u = new Uri(trackUri);
         string secret;
         using (var c = Db.Open()) secret = Db.Setting(c, "authSecret") is { } sv && Mandarin.Server.Js.Str(sv) is { Length: > 0 } s ? s : "";   // as Hub.Secret reads it
-        return Signing.SignExpiring(secret, $"{u.Scheme}://{u.Authority}/stream/slim/{playerId}/{serial.ToString(CultureInfo.InvariantCulture)}.pcm");
+        return Signing.SignExpiring(secret, $"{u.Scheme}://{u.Authority}/stream/slim/{playerId}/{serial.ToString(CultureInfo.InvariantCulture)}.pcm" + (level is { } l ? "?lv=" + l.ToString(CultureInfo.InvariantCulture) : ""));
     }
 
     /* [run] made into [body]: its tracks, then each set to follow while of its format, until it ends or is let go. */
@@ -51,6 +52,10 @@ internal static partial class SlimStream
         var (maker, had) = runs.Begin(run);
         var f = run.Pcm!;
         var tracks = 0;
+        // Made at the volume (item 725): each part at the level it is counted at, from the start of the run.
+        var levels = run.Level != null ? runs.Levels : null;
+        levels?.Making(run.Serial, maker == 1);
+        Func<long, uint>? take = levels is { } lv ? n => lv.Take(run.Serial, n) : null;
         try
         {
             for (var i = 0; ; i++)
@@ -58,11 +63,12 @@ internal static partial class SlimStream
                 SlimRuns.Entry? e;
                 if (i < had.Count) { runs.Starts(run, maker, i); e = had[i]; }
                 else e = await runs.NextInto(run, maker, ct);
-                if (e == null || !await Track(e.Fetch, f, body, n => runs.Made(run, maker, n), ct)) break;
+                if (e == null || !await Track(e.Fetch, f, body, n => runs.Made(run, maker, n), take, ct)) break;
                 tracks++;
             }
         }
         catch (Exception x) when (x is OperationCanceledException or IOException or ObjectDisposedException) { /* let go, or the Bridge went */ }
+        if (maker == run.Maker) levels?.Done(run.Serial);
         var how = ct.IsCancellationRequested ? "let go after" : "made to its end,";
         Server.Log($"[slimproto] {name}: run {run.Serial} ({f}) {how} {tracks} track(s), {run.Seconds.ToString("0.0", CultureInfo.InvariantCulture)} s");
         if (!ct.IsCancellationRequested) runs.Ended(run, maker);
@@ -76,8 +82,9 @@ internal static partial class SlimStream
         return $"http://127.0.0.1:{port.ToString(CultureInfo.InvariantCulture)}{u.PathAndQuery}";
     }
 
-    /* The track at [uri] decoded into [body] as [f]'s samples, whole frames; false where it couldn't be, or isn't [f]. */
-    private static async Task<bool> Track(string uri, PcmFormat f, Stream body, Action<long> made, CancellationToken ct)
+    /* The track at [uri] decoded into [body] as [f]'s samples, whole frames, each part at the level [take] says where
+       the run is made at the volume; false where it couldn't be, or isn't [f]. */
+    private static async Task<bool> Track(string uri, PcmFormat f, Stream body, Action<long> made, Func<long, uint>? take, CancellationToken ct)
     {
         var psi = new ProcessStartInfo(Transcoder.Bin) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
         foreach (var a in new[] { "-hide_banner", "-loglevel", "error", "-nostdin", "-i", Local(uri), "-map", "0:a:0", "-vn",
@@ -113,6 +120,7 @@ internal static partial class SlimStream
             var whole = carry - carry % f.FrameBytes;
             if (whole > 0)
             {
+                if (take != null) SlimLevel.Scale(buf.AsSpan(0, whole), take(whole / f.FrameBytes));
                 await body.WriteAsync(buf.AsMemory(0, whole), ct);
                 made(whole / f.FrameBytes);
                 Buffer.BlockCopy(buf, whole, buf, 0, carry - whole);

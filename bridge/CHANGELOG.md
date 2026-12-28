@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.3.33
+
+- Changed - On Linux and the Pi, the volume is made by Mandarin, in the stream it sends, as Roon makes it (Mandarin's item 725): the Bridge says it takes it so, and hands its DAC what comes, untouched. Moved, the slider is heard at once: the 10 seconds the Bridge holds, made at the old level, are scaled by the difference until what Mandarin made at the new level reaches the DAC. Its page and Mandarin's signal path say "made by Mandarin in the stream". Fixed volume, DSD and an MQA track sent to an MQA DAC go untouched as before
+- Improved - Mandarin Bridge is 0.3.33
+
 ## v0.3.32
 
 - Changed - Mandarin Bridge is a transport for the stream Mandarin makes, as a Roon endpoint is (Mandarin's item 724): it holds 10 seconds of it ahead of the DAC, where it held minutes (three at CD rate on Linux and the Pi, five on Android), taking the stream no faster than the DAC plays it

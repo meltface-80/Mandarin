@@ -26,6 +26,7 @@ internal sealed class SlimRuns(string playerId, Action<byte[]> send, Action<stri
         public List<Entry> Entries { get; } = [first];
         public bool Ended;                                       // the last of it given (made to its end, or the file read)
         public long Frames;                                      // PCM made and sent so far
+        public uint? Level;                                      // made at the volume, from this level (item 725: SlimLevel.cs); null: as it is
         public int Maker;                                        // which asking for it is making it (the last: one asked again)
         public CancellationTokenSource Gone { get; } = new();   // let go: another track set, a seek, a stop
         public double Seconds => Pcm is { } f ? (double)Frames / f.Rate : 0;
@@ -45,8 +46,21 @@ internal sealed class SlimRuns(string playerId, Action<byte[]> send, Action<stri
     /* The run [n] of this player, given and not let go; null for any other. */
     public Run? Get(int n) { lock (gate) return playing is { } p && p.Serial == n && !p.Gone.IsCancellationRequested ? p : streaming is { } s && s.Serial == n && !s.Gone.IsCancellationRequested ? s : null; }
 
-    private Run NewRun(string uri, string fetch, double offset) =>
-        new(++serial, PcmFormat.Of(uri, metas.GetValueOrDefault(uri, "")), new Entry(uri, fetch, 0, offset));
+    /* The Bridge's volume, where it is made here (item 725: its hello says ServerVolume=1); null where the Bridge makes it. */
+    public SlimLevel? Levels { get; init; }
+
+    private Run NewRun(string uri, string fetch, double offset)
+    {
+        var r = new Run(++serial, FormatOf(uri, metas.GetValueOrDefault(uri, "")), new Entry(uri, fetch, 0, offset));
+        if (r.Pcm != null && Levelled(uri)) r.Level = Levels!.Begin(r.Serial);
+        return r;
+    }
+
+    // Whether [uri]'s run is made at the volume: where it is made here, not fixed, and not an MQA track sent untouched.
+    private bool Levelled(string uri) => Levels is { On: true } && !Mqa.MqaPlan.Untouched(uri);
+
+    // [uri] as a run's PCM: 32-bit where it is made at the volume, so nothing of a quiet track is lost; else as it is.
+    private PcmFormat? FormatOf(string uri, string meta) => PcmFormat.Of(uri, meta) is { } f && Levelled(uri) ? f with { Bits = 32 } : PcmFormat.Of(uri, meta);
 
     private void LetGo() { playing?.Gone.Cancel(); streaming?.Gone.Cancel(); }
 
@@ -65,7 +79,7 @@ internal sealed class SlimRuns(string playerId, Action<byte[]> send, Action<stri
     {
         var e = r.Entries[0];
         var headers = SlimPlayer.Headers(metas.GetValueOrDefault(e.Uri, "")) + Mqa.MqaPlan.HeaderFor(e.Uri);   // untouched, where it is (item 418)
-        return r.Pcm is { } f ? SlimPlayer.Request(SlimStream.For(e.Fetch, playerId, r.Serial), f.Strm, headers, autostart)
+        return r.Pcm is { } f ? SlimPlayer.Request(SlimStream.For(e.Fetch, playerId, r.Serial, r.Level), f.Strm, headers, autostart)
             : SlimPlayer.Request(e.Fetch, SlimPlayer.FormatOf(new Uri(e.Fetch).AbsolutePath), headers, autostart);
     }
 
@@ -151,7 +165,7 @@ internal sealed class SlimRuns(string playerId, Action<byte[]> send, Action<stri
                 if (next is { } n)
                 {
                     // Of its format, and untouched as it is (an MQA track to an MQA DAC, item 418: a run of its own, which the Bridge is told of).
-                    if (PcmFormat.Of(n.Uri, n.Meta) != r.Pcm || Mqa.MqaPlan.Untouched(n.Uri) != Mqa.MqaPlan.Untouched(r.Entries[0].Uri)) return null;
+                    if (FormatOf(n.Uri, n.Meta) != r.Pcm || Mqa.MqaPlan.Untouched(n.Uri) != Mqa.MqaPlan.Untouched(r.Entries[0].Uri)) return null;
                     var e = new Entry(n.Uri, n.Uri, r.Seconds, 0);
                     r.Entries.Add(e);
                     next = null;

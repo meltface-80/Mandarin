@@ -13,6 +13,7 @@
 //             {"cmd":"next","uri":"…"}        the track after, gapless ("" clears it)
 //             {"cmd":"pause"} {"cmd":"resume"} {"cmd":"stop"}
 //             {"cmd":"gain","value":0.5}      linear, 1 = untouched
+//             {"cmd":"made","uri":"…","from":96000,"level":0.4}   a run the server made at the volume (item 725: Engine.Level.cs)
 //             {"cmd":"capture",…} {"cmd":"capture_stop"} {"cmd":"capture_drop","n":1}
 //                                             a recording of what the device is handed (Capture.cs, item 412)
 //             {"cmd":"quit"}
@@ -114,6 +115,7 @@ internal static class Program
                 {
                     case "play": engine.Play(Str(c, "uri"), Num(c, "offset"), Bool(c, "paused")); break;
                     case "next": engine.Next(Str(c, "uri")); break;
+                    case "made": engine.Made(Str(c, "uri"), (long)Num(c, "from"), Num(c, "level")); break;
                     case "pause": engine.Pause(); break;
                     case "resume": engine.Resume(); break;
                     case "stop": engine.Stop(); break;

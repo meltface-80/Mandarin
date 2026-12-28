@@ -97,12 +97,13 @@ test("the Pi's Bridge: software volume, start-up 10, limit 40, as Mandarin sets 
     assert.equal((await api("audio-devices/" + ID, { enabled: true }, "PATCH")).status, 200);
     await until(async () => (await api("zones")).zones.some(z => z.zone_id === ID));
 
-    // Played at 10%: what reaches the "DAC" is each sample of the track at the engine's gain, as Mandarin's level says.
+    // Played at 10%: what reaches the "DAC" is each sample of the track at the engine's gain, as Mandarin's level says,
+    // the samples now made so by Mandarin in its stream and handed on by the Bridge (item 725: "server").
     const albums = (await api("library/albums?sort=album")).albums;
     const hi = albums.find(a => a.title === "Hi Res");
     assert.equal((await api("play", { offset: hi.offset, zone_or_output_id: ID, kind: "play_now" })).ok, true);
     const now = await until(async () => { const j = await (await fetch(BR + "/dac.json")).json(); return j.now && j.now.rate === 96000 && j.now; });
-    assert.deepEqual([now.volume, now.level, now.untouched], ["software", 10, false]);
+    assert.deepEqual([now.volume, now.level, now.untouched], ["server", 10, false]);
     const file = path.join(lib.music, "Artist B", "Hi Res", "01 Hi 1.flac");
     const want = spawnSync(FFMPEG, ["-v", "error", "-i", file, "-f", "s32le", "-c:a", "pcm_s32le", "-"], { maxBuffer: 1 << 26 }).stdout;
     const g = Math.fround(Math.round(0.1 * 65536) / 65536);

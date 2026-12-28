@@ -25,8 +25,10 @@ test("the server tells a Bridge which track goes untouched, and keeps it a run o
   assert.match(plan, /public const string Header = "X-Mandarin-Untouched";/);
   assert.match(plan, /HeaderFor\(string\? uri\) => Untouched\(uri\) \? Header \+ ": mqa\\r\\n" : ""/);
   assert.match(runs, /SlimPlayer\.Headers\(metas\.GetValueOrDefault\(e\.Uri, ""\)\) \+ Mqa\.MqaPlan\.HeaderFor\(e\.Uri\)/, "a run's request says it");
-  assert.match(runs, /PcmFormat\.Of\(n\.Uri, n\.Meta\) != r\.Pcm \|\| Mqa\.MqaPlan\.Untouched\(n\.Uri\) != Mqa\.MqaPlan\.Untouched\(r\.Entries\[0\]\.Uri\)/,
+  assert.match(runs, /FormatOf\(n\.Uri, n\.Meta\) != r\.Pcm \|\| Mqa\.MqaPlan\.Untouched\(n\.Uri\) != Mqa\.MqaPlan\.Untouched\(r\.Entries\[0\]\.Uri\)/,
     "an untouched track never joins another's run, nor another its");
+  // Nor is it made at the volume, where a Bridge's volume is made in its stream (item 725).
+  assert.match(runs, /private bool Levelled\(string uri\) => Levels is \{ On: true \} && !Mqa\.MqaPlan\.Untouched\(uri\);/, "an untouched run never made at the volume");
   assert.match(player, /extra \+ Mqa\.MqaPlan\.HeaderFor\(uri\)/, "a file's request says it");
   // A Squeezelite's volume is a gain on the samples: unity while the untouched track plays (or its volume is fixed:
   // item 711), silence still silence.
@@ -56,5 +58,7 @@ test("the Linux Bridge's gain is Mandarin's volume, 1 where fixed, and never on 
   assert.doesNotMatch(player, /\["cmd"\] = "gain", \["value"\] = (?!gain )/, "only the gain it was told");
   assert.match(volume, /if \(!store\.SoftwareVolume\) return a <= 0 \? 0 : 1;/, "fixed: full scale, silence still silence");
   const engine = read("engine/Mandarin.Audio/Engine.cs");
-  assert.match(engine, /float g = mark\.Fmt == OutFormat\.Pcm \? Untouched\.Gain\(mark\.Uri, gain\) : 1f;/, "the engine's own: no volume on an untouched stream");
+  assert.match(engine, /float g = mark\.Fmt == OutFormat\.Pcm \? HeldGain\(mark, from, len\) : 1f;/, "the engine's own gain, by what it holds (item 725)");
+  const level = read("engine/Mandarin.Audio/Engine.Level.cs");
+  assert.match(level, /if \(Untouched\.Of\(mark\.Uri\) \|\| LevelsOf\(mark\.Uri\) is not \{ \} levels\) return Untouched\.Gain\(mark\.Uri, gain\);/, "no volume on an untouched stream");
 });

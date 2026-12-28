@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 725 | A Mandarin Bridge made its own volume (its engine scaled the samples): the server now makes it in the stream, as Roon does, and the Bridge only hands the DAC what comes; a slider move is heard at once, what the Bridge holds scaled by the difference until the new level arrives (Bridge 0.3.33; Linux and the Pi; the Android Bridge next) | `725-server-volume` | In progress |
 | 724 | A Mandarin Bridge played on for minutes after the server went away (an update): it held up to 3 minutes of the stream (5 on Android). It now holds 10 s ahead of the DAC and goes silent at once when the server is gone (Bridge 0.3.32) | `724-bridge-holds-10s` | In progress |
 | 723 | A track taken out of the queue still heard on a Mandarin Bridge or Squeezelite (the screens saying the next): the player already had it, made into its run or given ahead, and nothing took it back. The track playing is now given again from where it is heard, and the queue's next follows | `723-removed-track-not-played` | In progress |
 | 722 | The queue's select bar (count, ⋯, Done) went up out of sight when scrolling down to pick more: it now stays under the tabs on the black ground while picking, the queue going under it | `722-queue-select-bar-pinned` | In progress |
