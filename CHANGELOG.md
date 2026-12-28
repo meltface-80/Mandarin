@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed - A Mandarin Bridge that goes away, to update itself say, leaves its room paused where it was heard, that track and how far into it; Play goes on from there. The queue came back an album early after the Bridge and then the server updated (Billy F Gibbons had been playing, and the album before started again), and with the Bridge back the room had moved on to the next track by itself
 - Changed - The volume of a Mandarin Bridge on Linux or the Pi is made by the server, in the stream it sends, as Roon does: the Bridge hands the DAC what comes. A move of the slider is still heard at once, the seconds the Bridge holds being scaled by the difference until the new level reaches the DAC. Runs to such a Bridge are made 32-bit so nothing of a quiet track is lost (Bridge 0.3.33)
 - Changed - A Mandarin Bridge holds 10 seconds of Mandarin's stream ahead of its DAC, where it held minutes, so it plays the stream as the server sends it, as a Roon endpoint does; when the server goes away (an update, a restart) the Bridge goes silent at once instead of playing on for minutes (Bridge 0.3.32)
 - Fixed - A track taken out of the queue is no longer heard on a Mandarin Bridge or Squeezelite player that already had it: the track playing carries on from where it is, a moment's pause, and what the queue now says follows it. The Kaiser Chiefs taken out went on playing while the screens said Mansun
