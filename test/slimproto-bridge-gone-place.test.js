@@ -5,7 +5,8 @@
  * and comes back a moment later, a new program, saying it is 0 s in. The room was put back at the run's start, Song 1,
  * and kept there; the server, updated next, started again on it. On the Pi's Bridge the queue came back an album
  * early: the run had gone on from the album before into Billy F Gibbons'. Now the room is paused on Song 2, where it was
- * heard, and Play goes on from there; the queue the server keeps and puts back after a restart is on Song 2 too.
+ * heard, and when the Bridge is back it plays on from there by itself (item 729), as it does after Play; one paused
+ * before it went stays paused. The queue the server keeps and puts back after a restart is on Song 2 too.
  */
 const ports = require("./ports");
 const test = require("node:test");
@@ -26,8 +27,9 @@ async function until(fn, ms = 15000, what = "") {
   }
 }
 
-/* A server, a Bridge as a room, Album One heard to Song 2 on it, and the Bridge gone and back: what the test asks of it. */
-async function goneAtSong2(t) {
+/* A server, a Bridge as a room, Album One heard to Song 2 on it (paused there where [o.paused]), and the Bridge gone
+   and, unless [o.away], back: what the test asks of it. */
+async function goneAtSong2(t, o = {}) {
   const PORT = ports.port(), SLIM = ports.port(), B = "http://127.0.0.1:" + PORT;
   const lib = makeLibrary();
   const { createServer } = require("./server");
@@ -55,33 +57,47 @@ async function goneAtSong2(t) {
   await until(async () => (await line1()) === "Song 2", 20000, "Song 2 heard");
   await sleep(1000);
   assert.equal(w.bridge.streams.length, 1, "Album One one run");
+  if (o.paused) {
+    assert.equal((await api("control", { zone_or_output_id: ID, command: "pause" })).status, 200);
+    await until(async () => (await zone()).state === "paused", 10000, "paused");
+  }
 
   // Gone (to update itself), and back a moment later: a new program, 0 s into nothing, as its heartbeat says.
   const from = logs.length;
   w.bridge.close();
   await sleep(500);
-  w.bridge = new FakeSlimPcm({ port: SLIM, name: "Gone", mac });
-  await w.bridge.connect();
-  await sleep(3500);
+  await until(async () => (await zone()).state !== "playing", 5000, "the room told the Bridge went");
+  await sleep(1500);
+  if (!o.away) {
+    w.bridge = new FakeSlimPcm({ port: SLIM, name: "Gone", mac });
+    await w.bridge.connect();
+  }
   return Object.assign(w, { api, zone, line1, logs, from, make, B, SLIM, mac, ID });
 }
 
-test("a Bridge gone and back while Song 2 plays: its room paused on Song 2, where it was heard, and Play goes on from there", { skip, timeout: 120000 }, async (t) => {
+test("a Bridge gone and back while Song 2 plays: its room plays on by itself from where Song 2 was heard", { skip, timeout: 120000 }, async (t) => {
   const w = await goneAtSong2(t);
+  const said = () => w.logs.slice(w.from).join("\n");
+  await until(() => w.logs.slice(w.from).some(l => /on from 1(\.\d+)? s, where the Bridge went/.test(l)), 10000, "Song 2 made again from where it was heard, no Play pressed:\n" + said());
+  await until(async () => { const y = await w.zone(); return y.state === "playing" && (y.now_playing || {}).line1 === "Song 2"; }, 10000, "Song 2 playing again");
+  assert.ok(!w.logs.slice(w.from).some(l => /names track 1/.test(l)), "never put back at the run's start:\n" + said());
+});
+
+test("a Bridge gone while paused on Song 2: back, its room stays paused there until Play", { skip, timeout: 120000 }, async (t) => {
+  const w = await goneAtSong2(t, { paused: true });
+  await sleep(3000);
   const z = await w.zone();
-  assert.equal((z.now_playing || {}).line1, "Song 2", "on the track heard when the Bridge went:\n" + w.logs.slice(w.from).join("\n"));
-  assert.equal(z.state, "paused", "paused there, nothing started by itself");
-  assert.ok(!w.logs.slice(w.from).some(l => /names track 1/.test(l)), "never put back at the run's start");
+  assert.equal((z.now_playing || {}).line1, "Song 2", "on the track it was paused on");
+  assert.equal(z.state, "paused", "still paused, nothing started by itself");
   assert.equal((w.bridge.streams || []).length, 0, "nothing given it");
   assert.equal((await w.api("control", { zone_or_output_id: w.ID, command: "play" })).status, 200);
-  await until(() => w.logs.slice(w.from).some(l => /on from 1(\.\d+)? s, where the Bridge went/.test(l)), 10000, "Song 2 made again from where it was heard");
+  await until(() => w.logs.slice(w.from).some(l => /on from 1(\.\d+)? s, where the Bridge went/.test(l)), 10000, "Song 2 made again from where it was paused");
   await until(async () => { const y = await w.zone(); return y.state === "playing" && (y.now_playing || {}).line1 === "Song 2"; }, 10000, "Song 2 playing again");
 });
 
 test("a Bridge gone while Song 2 plays, then the server restarted: the queue put back on Song 2", { skip, timeout: 120000 }, async (t) => {
-  const w = await goneAtSong2(t);
+  const w = await goneAtSong2(t, { away: true });
   await sleep(11000);   // the place kept, as it is every ten seconds
-  w.bridge.close();
   await w.srv.stop();
   w.srv = w.make();
   await w.srv.start();

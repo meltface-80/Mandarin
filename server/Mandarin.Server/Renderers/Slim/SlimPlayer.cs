@@ -75,7 +75,8 @@ internal sealed class SlimPlayer
         return this;
     }
 
-    /* Said hello: asked its name, its outputs on, its volume as it was, and asked how it is every second. */
+    /* Said hello: asked its name, its outputs on, its volume as it was, and asked how it is every second; a Mandarin
+       Bridge back where it went while playing plays on from there. */
     public void Hello()
     {
         Send(Setd(0));
@@ -84,6 +85,7 @@ internal sealed class SlimPlayer
         heartbeat?.Dispose();
         heartbeat = new Timer(_ => Send(Strm('t', interval: (uint)Environment.TickCount)), null, 1000, 1000);
         log($"[slimproto] {Name} ({Ip}) connected: {Helo.Capabilities}");
+        runs?.Back();   // back where it went while playing: played on from there (item 729)
     }
 
     public void Named(string name) { if (name.Trim().Length > 0) named = name.Trim(); }

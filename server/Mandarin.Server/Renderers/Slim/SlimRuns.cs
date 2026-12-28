@@ -38,6 +38,7 @@ internal sealed class SlimRuns(string playerId, Action<byte[]> send, Action<stri
     private Run? playing, streaming;     // the run being heard, and the last given (the same, or the one after it)
     private (string Uri, string Meta)? next, last;   // the track set to follow, not yet in a run; the last heard, after a stop
     private double lastSeconds;                       // how far into [last] it was heard, where the Bridge went (item 728)
+    private long playOnBackUntil;                     // it went while playing: played on from there if back by then (item 729)
     private string state = "STOPPED";
     private bool loaded, playWanted, fresh;
     private uint elapsedMs;
@@ -92,7 +93,7 @@ internal sealed class SlimRuns(string playerId, Action<byte[]> send, Action<stri
         {
             LetGo();
             metas.Clear(); metas[uri] = meta;
-            next = last = null; lastSeconds = 0;
+            next = last = null; lastSeconds = 0; playOnBackUntil = 0;
             if (uri.Length > 0) { r = NewRun(uri, uri, 0); last = (uri, meta); }
             playing = streaming = r;
             loaded = playWanted = false; fresh = r != null; heard = -1;
@@ -251,7 +252,7 @@ internal sealed class SlimRuns(string playerId, Action<byte[]> send, Action<stri
         else if (unpause) send(SlimFrames.Strm('u'));
     }
 
-    public void Pause() { send(SlimFrames.Strm('p')); lock (gate) if (state is "PLAYING" or "TRANSITIONING") state = "PAUSED_PLAYBACK"; }
+    public void Pause() { send(SlimFrames.Strm('p')); lock (gate) { playOnBackUntil = 0; if (state is "PLAYING" or "TRANSITIONING") state = "PAUSED_PLAYBACK"; } }
 
     public void Stop()
     {
@@ -314,7 +315,7 @@ internal sealed class SlimRuns(string playerId, Action<byte[]> send, Action<stri
 
     /*
      * The Bridge has gone (to update itself, say): what was being made for it let go, and it paused where it was
-     * heard, that track and how far into it kept as its place (item 728). Its run is no longer its: back, a new program,
+     * heard, that track and how far into it kept as its place (item 728), played on from when it is back (Back). Its run is no longer its: back, a new program,
      * it says it is 0 s into nothing, which once put its place back at the run's first track, an album early where the
      * run had gone on from one into the next, and the queue was kept there for the server's restart.
      */
@@ -329,11 +330,23 @@ internal sealed class SlimRuns(string playerId, Action<byte[]> send, Action<stri
             }
             LetGo();
             playing = streaming = null;
+            // Playing when it went: played on from there when it is back (Back), unless that is more than ten minutes on.
+            playOnBackUntil = last != null && (state is "PLAYING" or "TRANSITIONING" || playWanted) ? Environment.TickCount64 + OnBackWithin : 0;
             // Paused there, not stopped: a stop at a track's end has the room start the next (Players.Poll.cs). Play
             // goes on from the place.
             state = last != null && state is "PLAYING" or "TRANSITIONING" or "PAUSED_PLAYBACK" ? "PAUSED_PLAYBACK" : "STOPPED";
             loaded = playWanted = fresh = false; elapsedMs = 0;
         }
+    }
+
+    private const long OnBackWithin = 10 * 60 * 1000;   // ms: back later (a power cut overnight, say), it waits for Play
+
+    /* The Bridge is back (its hello): where it went while playing, it plays on from there by itself (item 729). */
+    public void Back()
+    {
+        bool on;
+        lock (gate) on = HeldAfterGoing && playOnBackUntil != 0 && Environment.TickCount64 <= playOnBackUntil;
+        if (on) Resume();
     }
 
     // Paused where the Bridge went (Gone): its place is [last], [lastSeconds] in, and no run is its.
@@ -347,6 +360,7 @@ internal sealed class SlimRuns(string playerId, Action<byte[]> send, Action<stri
         {
             var (uri, _) = last!.Value;
             var at = lastSeconds;
+            playOnBackUntil = 0;
             LetGo();
             r = NewRun(uri, SlimPlayer.From(uri, at), at);
             playing = streaming = r;
