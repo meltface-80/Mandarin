@@ -196,6 +196,7 @@ internal sealed partial class Players
         {
             case "play":
                 if (p.Index < 0 && p.Queue.Count > 0) { await Jump(p, 0); break; }
+                if (p.HeldPaused && p.Held?.Index == p.Index && p.Index < p.Queue.Count) { await Jump(p, p.Index, HeldAt(p)); break; }
                 if (st.State == "stopped" && p.Index >= 0 && p.Index < p.Queue.Count) { await Jump(p, p.Index, HeldAt(p)); break; }
                 await Serially(p, r.Play);
                 Optimistic(id, s => { s.State = "playing"; s.Position = Hub.PositionNow(st); });
@@ -205,7 +206,7 @@ internal sealed partial class Players
                 Optimistic(id, s => { s.State = "paused"; s.Position = Hub.PositionNow(st); });
                 break;
             case "stop":
-                p.ExpectStop = true;
+                p.ExpectStop = true; p.Held = null; p.HeldPaused = false;   // Play after Stop: the track from its start
                 await Serially(p, r.Stop);
                 Optimistic(id, s => { s.State = "stopped"; s.Position = 0; });
                 break;
@@ -238,8 +239,14 @@ internal sealed partial class Players
         ZoneState st;
         lock (zm.Gate) st = zm.State.GetValueOrDefault(id) ?? new ZoneState();
         var target = Math.Max(0, how == "relative" ? Hub.PositionNow(st) + seconds : seconds);
-        // In an album as one stream (item 300), its run begun again at the track and the seconds into it.
-        if (Stuck(p, st) || p.Run != null) await Jump(p, p.Index, target);
+        // As Lyrion Music Server's (item 731): stopped, a seek does nothing; paused, it stays paused, there. A device
+        // left starting a track (item 272) is sent it again, from there.
+        if (st.State == "stopped") return;
+        if (Stuck(p, st)) await Jump(p, p.Index, target);
+        // In an album as one stream (item 300), its run is begun again at the track and the seconds into it: paused,
+        // that waits for Play, the device stopped and the room paused there.
+        else if (p.Run != null && st.State == "paused") await HoldPaused(p, target);
+        else if (p.Run != null) await Jump(p, p.Index, target);
         else await Serially(p, () => RendererOf(p).SeekTime(target));
         p.SeekedAt = Hub.Now(); Optimistic(id, s => s.Position = target);
         PokeAfter(p);

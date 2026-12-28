@@ -58,6 +58,7 @@ internal sealed class Player(string id)
     // track) or was lost with that state, and the track is asked only once.
     public DeviceWord? Word;
     public (int Index, double Seconds)? Held;   // a list held here, not playing (item 570: Players.Held.cs): Play starts it there
+    public bool HeldPaused;                     // ... held by a seek while paused (item 731): the room paused there, not stopped
     public Timer? NotifyTimer;
     public (double At, JsObj Vars)? LastEvent;
 }
