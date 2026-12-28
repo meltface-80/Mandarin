@@ -196,6 +196,7 @@ internal sealed class Slim
             case "strm": Strm(b); break;
             case "setd" when b.Length == 1 && b[0] == 0: Send("SETD", [0, .. Encoding.UTF8.GetBytes(name() + "\0")]); break;
             case "mtrk": Told(Encoding.ASCII.GetString(b)); break;
+            case "mlev" when b.Length >= 16: Made((int)BinaryPrimitives.ReadUInt32BigEndian(b), BinaryPrimitives.ReadInt64BigEndian(b.AsSpan(4)), BinaryPrimitives.ReadUInt32BigEndian(b.AsSpan(12)) / 65536.0); break;
             case "audg" when b.Length >= 18: level(BinaryPrimitives.ReadUInt32BigEndian(b.AsSpan(10)) / 65536.0); break;   // the new gain, 16.16
             case "audg" when b.Length >= 4: level(BinaryPrimitives.ReadUInt32BigEndian(b) / 65536.0); break;
             case "audg" or "aude" or "serv" or "setd": break;
@@ -218,6 +219,15 @@ internal sealed class Slim
             case 'u': lock (gate) { waiting = paused = false; } player.Resume(); Stat("STMr"); break;
             case 's': Track(b); break;
         }
+    }
+
+    // mlev (item 725): run [serial] of Mandarin's PCM made at [level] from its frame [from] on; to the engine, which scales
+    // what it holds of it made at another level by the difference, so the slider is heard at once.
+    private void Made(int serial, long from, double level)
+    {
+        string? uri;
+        lock (gate) uri = new[] { Current?.Uri, Next?.Uri }.FirstOrDefault(u => u != null && u.Contains($"/{serial}.pcm?", StringComparison.Ordinal));
+        if (uri != null) player.Made(uri, from, level);
     }
 
     // strm s: the track, or (given while one plays, not after a stop) the next, gapless.

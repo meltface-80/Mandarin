@@ -100,6 +100,8 @@ internal sealed class Player(string engine, string ffmpeg, Action<string> log)
         Send(new JsonObject { ["cmd"] = "play", ["uri"] = uri, ["offset"] = offset, ["paused"] = paused });
     }
     public void Next(string uri) => Send(new JsonObject { ["cmd"] = "next", ["uri"] = uri });
+    /* Run [uri] made by Mandarin at [level] from its frame [from] on (item 725). */
+    public void Made(string uri, long from, double level) => Send(new JsonObject { ["cmd"] = "made", ["uri"] = uri, ["from"] = from, ["level"] = level });
     public void Pause() { State = "PAUSED_PLAYBACK"; Send(new JsonObject { ["cmd"] = "pause" }); }
     public void Resume() { State = "PLAYING"; Send(new JsonObject { ["cmd"] = "resume" }); }
     public void Stop() { State = "STOPPED"; Seconds = 0; Send(new JsonObject { ["cmd"] = "stop" }); }

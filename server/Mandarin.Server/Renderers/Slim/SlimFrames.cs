@@ -130,6 +130,16 @@ internal static class SlimFrames
 
     /* mtrk: a Mandarin Bridge playing Mandarin's continuous PCM told the track it has come to in it (item 322), as a
        track's request says it ([headers]: X-Mandarin-Title and the rest), for its screen. */
+    /* mlev (Mandarin's, item 725: SlimLevel.cs): run [serial] made at [level] (16.16) from its frame [from] on. */
+    public static byte[] Mlev(int serial, long from, uint level)
+    {
+        var b = new byte[16];
+        BinaryPrimitives.WriteUInt32BigEndian(b, (uint)serial);
+        BinaryPrimitives.WriteInt64BigEndian(b.AsSpan(4), from);
+        BinaryPrimitives.WriteUInt32BigEndian(b.AsSpan(12), level);
+        return Frame("mlev", b);
+    }
+
     public static byte[] Mtrk(string headers) => Frame("mtrk", Encoding.ASCII.GetBytes(headers));
 
     /* aude: its outputs on or off. */

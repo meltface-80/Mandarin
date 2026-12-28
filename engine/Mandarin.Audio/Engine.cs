@@ -362,13 +362,13 @@ internal sealed partial class Engine
                 int idx = (int)(from % Capacity);
                 int contiguous = Math.Min(len, Capacity - idx);
                 byte* src = basePtr + idx;
-                float g = mark.Fmt == OutFormat.Pcm ? Untouched.Gain(mark.Uri, gain) : 1f;   // DSD's bits never scaled, nor MQA's (item 418)
+                float g = mark.Fmt == OutFormat.Pcm ? HeldGain(mark, from, len) : 1f;   // DSD's bits never scaled, nor MQA's (item 418); the server's level (item 725)
                 if (g != 1f || contiguous < len)
                 {
                     // Scaled (or wrapping round the buffer's end): through the scratch.
                     Buffer.MemoryCopy(src, scratchPtr, scratch.Length, contiguous);
                     if (contiguous < len) Buffer.MemoryCopy(basePtr, scratchPtr + contiguous, scratch.Length - contiguous, len - contiguous);
-                    if (g != 1f) Scale(scratchPtr, len, g);
+                    if (g != 1f) ScaleHeld(scratchPtr, mark, from, len, g);
                     src = scratchPtr;
                 }
                 int frameBytes = 4 * mark.Channels;
