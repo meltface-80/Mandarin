@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 724 | A Mandarin Bridge played on for minutes after the server went away (an update): it held up to 3 minutes of the stream (5 on Android). It now holds 10 s ahead of the DAC and goes silent at once when the server is gone (Bridge 0.3.32) | `724-bridge-holds-10s` | In progress |
 | 723 | A track taken out of the queue still heard on a Mandarin Bridge or Squeezelite (the screens saying the next): the player already had it, made into its run or given ahead, and nothing took it back. The track playing is now given again from where it is heard, and the queue's next follows | `723-removed-track-not-played` | In progress |
 | 722 | The queue's select bar (count, ⋯, Done) went up out of sight when scrolling down to pick more: it now stays under the tabs on the black ground while picking, the queue going under it | `722-queue-select-bar-pinned` | In progress |
 | 721 | The Christmas snowmen showed a ring round each ball (a shading stroke): plain snow now | `721-snowmen-no-rings` | Fixed |

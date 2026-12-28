@@ -72,7 +72,7 @@ class DacService : Service() {
         const val ACTION_STOP = "com.musicd.usbdac.action.STOP"
         private const val CHANNEL = "player"
         private const val NOTIFICATION_ID = 1
-        private const val AHEAD_MS = 5 * 60 * 1000
+        private const val AHEAD_MS = 10 * 1000
         private const val AHEAD_BYTES = 48 * 1024 * 1024
         private const val RETRIES = 40
         /** What [UsbOrOwn] says when there is no USB stream to play into, nor the device's own DAC. */
@@ -194,7 +194,7 @@ class DacService : Service() {
             .setReadTimeoutMs(3_600_000)
         val usual = DefaultDataSource.Factory(this, http)
         val sources = DataSource.Factory { PatientDataSource(usual.createDataSource(), patient.createDataSource()) }
-        // The playing track fetched well ahead (up to 5 minutes or 48 MB), so a Wi-Fi hiccup is never heard.
+        // A transport for the stream Mandarin makes (item 724): 10 s held ahead of the DAC, no more (it was 5 minutes).
         val ahead = DefaultLoadControl.Builder()
             .setBufferDurationsMs(AHEAD_MS, AHEAD_MS, 1_500, 3_000)
             .setTargetBufferBytes(AHEAD_BYTES)
