@@ -52,7 +52,8 @@ internal sealed class Player(string engine, string ffmpeg, Action<string> log)
             Close();
             (device, dsd, channels) = (location, nativeDsd, outChannels);
             var psi = new ProcessStartInfo(engine) { RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
-            foreach (var a in new[] { "--device", location, "--ffmpeg", ffmpeg }) psi.ArgumentList.Add(a);
+            // A transport for the stream Mandarin makes (item 724): 10 s held ahead of the DAC, no more.
+            foreach (var a in new[] { "--device", location, "--ffmpeg", ffmpeg, "--hold-s", HoldSeconds }) psi.ArgumentList.Add(a);
             if (nativeDsd.Length > 0) { psi.ArgumentList.Add("--dsd-native"); psi.ArgumentList.Add(nativeDsd); }
             if (outChannels > 2) { psi.ArgumentList.Add("--channels"); psi.ArgumentList.Add(outChannels.ToString(System.Globalization.CultureInfo.InvariantCulture)); }
             try { proc = Process.Start(psi); }
@@ -61,9 +62,12 @@ internal sealed class Player(string engine, string ffmpeg, Action<string> log)
             new Thread(() => ReadEvents(p)) { IsBackground = true, Name = "engine-out" }.Start();
             new Thread(() => { string? l; while ((l = p.StandardError.ReadLine()) != null) log("[engine] " + l); }) { IsBackground = true, Name = "engine-err" }.Start();
             Send(new JsonObject { ["cmd"] = "gain", ["value"] = gain });
-            log($"[player] the engine on {location}" + (nativeDsd.Length > 0 ? $", native DSD {nativeDsd}" : "") + (outChannels > 2 ? $", {outChannels} channels" : ""));
+            log($"[player] the engine on {location}, {HoldSeconds} s held" + (nativeDsd.Length > 0 ? $", native DSD {nativeDsd}" : "") + (outChannels > 2 ? $", {outChannels} channels" : ""));
         }
     }
+
+    /* The seconds of the stream the engine holds ahead of the DAC (item 724). */
+    public const string HoldSeconds = "10";
 
     public void Close()
     {

@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.3.32
+
+- Changed - Mandarin Bridge is a transport for the stream Mandarin makes, as a Roon endpoint is (Mandarin's item 724): it holds 10 seconds of it ahead of the DAC, where it held minutes (three at CD rate on Linux and the Pi, five on Android), taking the stream no faster than the DAC plays it
+- Changed - When its connection to Mandarin ends (an update, a restart, the server switched off), the Bridge drops what it holds and the DAC goes silent at once; it used to play on for minutes. It connects again as before, and plays what Mandarin then says
+- Improved - Mandarin Bridge is 0.3.32
+
 ## v0.3.31
 
 - Fixed - A DAC slow to start no longer stops the track (Mandarin's item 716): a USB DAC that took no samples for about half a second after a track started (Linux says "Input/output error") was taken as gone, and the track stopped a second in, to play at the next press. The Bridge now starts the DAC again and carries on from where it was, nothing of the track lost; three times at most within ten seconds, then the track stops as before. Each time is in the Bridge's log

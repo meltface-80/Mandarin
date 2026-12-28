@@ -93,8 +93,19 @@ internal sealed class Slim
             try { Connect(at); }
             catch (Exception e) when (e is IOException or SocketException or ObjectDisposedException or EndOfStreamException) { log($"[slimproto] the connection to {at} ended: {e.Message}"); }
             (Server, net) = (null, null);
+            if (running) Dropped();
             if (running) Thread.Sleep(3000);
         }
+    }
+
+    // Mandarin gone (an update, a restart, switched off): what is held is dropped and the DAC goes silent at once, as
+    // a transport's does (item 724); what plays is Mandarin's to say again once it is back.
+    private void Dropped()
+    {
+        bool was;
+        lock (gate) { was = Current != null; flushed = true; waiting = paused = false; startedUri = decodedUri = sentDecoded = null; Current = Next = null; }
+        player.Stop();
+        if (was) log("[slimproto] stopped: Mandarin is gone");
     }
 
     // Mandarin's address: its answer to a broadcast 'e' on port 3483, or null after three seconds of none.

@@ -73,8 +73,16 @@ class Slim(private val service: DacService, private val transport: Transport) {
             if (at == null) { sleep(5000); continue }
             try { connect(at) } catch (e: IOException) { Log.i(TAG, "connection to $at ended: ${e.message}") }
             server = null; out = null
+            if (running) dropped()
             if (running) sleep(3000)
         }
+    }
+
+    /** Mandarin gone (an update, a restart, switched off): what is held is dropped and the DAC goes silent at once, as a
+     *  transport's does (item 724); what plays is Mandarin's to say again once it is back. */
+    private fun dropped() {
+        onMain { flushed = true; waiting = false; startedUri = null }
+        transport.stop()
     }
 
     private fun sleep(ms: Long) = try { Thread.sleep(ms) } catch (_: InterruptedException) {}

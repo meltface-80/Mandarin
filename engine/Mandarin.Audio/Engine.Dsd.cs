@@ -7,8 +7,6 @@ namespace Mandarin.Audio;
 
 internal sealed partial class Engine
 {
-    private static readonly HttpClient Http = new() { Timeout = Timeout.InfiniteTimeSpan };
-
     /* The DSD multiples the DAC takes natively (64 for DSD64), and the format it takes them in; DoP for any other. */
     public HashSet<int> NativeDsd { get; init; } = [];
     public OutFormat NativeFormat { get; init; } = OutFormat.Pcm;

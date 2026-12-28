@@ -2,6 +2,7 @@
 //
 //   mandarin-audio --version
 //   mandarin-audio --device alsa:plughw:CARD=Mojo,DEV=0 [--ffmpeg PATH] [--core N] [--latency-ms 500] [--dsd-native DSD_U32_BE:64,128] [--settle-ms 500]
+//                  [--hold-s 10]   (a Mandarin Bridge: only so many seconds held ahead of the device, item 724)
 //                  [--channels 8]   (the device plays up to 8: a track keeps its own, 5.1 and 7.1 in ALSA's order: item 545)
 //   mandarin-audio --device file:/tmp/out.raw          (the tests' device)
 //
@@ -59,6 +60,8 @@ internal static class Program
                 // The DSD the DAC takes natively (item 256): "DSD_U32_BE:64,128,256"; any other DSD goes as DoP.
                 case "--dsd-native": dsdNative = Arg(args, ref i); break;
                 // The silence a change of format is given, so the DAC settles at the new rate before the music (item 322).
+                // The seconds held ahead of the device (item 724: a Mandarin Bridge's 10); none: the whole buffer.
+                case "--hold-s": Engine.HoldSeconds = Math.Max(0, double.Parse(Arg(args, ref i), CultureInfo.InvariantCulture)); break;
                 case "--settle-ms": settleMs = int.Parse(Arg(args, ref i), CultureInfo.InvariantCulture); break;
                 case "--channels": Layout.Max = Math.Clamp(int.Parse(Arg(args, ref i), CultureInfo.InvariantCulture), 2, 8); break;
                 default: Console.Error.WriteLine("unknown argument " + args[i]); return 2;

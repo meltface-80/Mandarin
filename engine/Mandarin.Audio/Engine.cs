@@ -236,7 +236,7 @@ internal sealed partial class Engine
                 for (;;)
                 {
                     if (gen != generation) return -1;
-                    long free = Capacity - History - (writeBytes - readBytes);
+                    long free = Room();
                     if (free > 0) { n = (int)Math.Min(free, data.Length - at); break; }
                     Monitor.Wait(gate, 100);
                 }
