@@ -43,6 +43,7 @@ internal sealed partial class Players
             p.Next = null; p.NamesBefore = null;   // SetAVTransportURI clears a renderer's next, and what it names
             p.Heard = true;             // started by us: a stop now is this track's
             p.Index = index; p.NamedEarly = -1; p.EndedOn = -1;
+            p.Held = null; p.HeldPaused = false;   // a place held for Play no longer: this is played (item 731)
             p.LoadingSince = Hub.Now();
             p.Jumping++;
             gen = ++p.JumpGen;
@@ -89,7 +90,7 @@ internal sealed partial class Players
         {
             if (index < 0 || index >= p.Queue.Count) return;
             it = p.Queue[index];
-            p.Index = index; p.Next = null; p.Run = null; p.Successor = null; p.Held = null;
+            p.Index = index; p.Next = null; p.Run = null; p.Successor = null; p.Held = null; p.HeldPaused = false;
             p.NamedEarly = -1; p.EndedOn = -1;
             p.ExpectStop = true;   // its stop is ours, no end of a track
             p.Heard = false;

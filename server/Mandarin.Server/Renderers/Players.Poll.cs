@@ -283,6 +283,8 @@ internal sealed partial class Players
         next.TrackNumber = item != null ? index + 1 : 0;
         lock (gate) { next.QueueLength = p.Queue.Count; next.OnQueue = p.Queue.Count > 0; next.Shuffle = p.Shuffle; next.Loop = p.Loop; }
         next.Position = rel;
+        // Paused by a seek in an album as one stream (item 731): the device stopped, the room paused where it was sought to.
+        lock (gate) if (tstate == "stopped" && p.HeldPaused && p.Held is { } held && held.Index == index) { next.State = "paused"; next.Position = held.Seconds; }
         var dur = Didl.ToSeconds(pi["TrackDuration"]);
         // The device's word on the length, unless it is far from the track's own: a WAV whose length is left open (item
         // 238) the FiiO SR11 says is 419 hours long (item 245).
