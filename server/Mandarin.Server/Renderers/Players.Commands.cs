@@ -266,6 +266,10 @@ internal sealed partial class Players
         var p = Get(id);
         var i = (int)position - 1;
         bool wasCurrent, hasNext;
+        // Playing, it plays on from the next; paused or stopped, it stays silent, the next cued (item 730, as LMS's
+        // Playlist::removeTrack jumps with noplay unless it was playing).
+        bool playing;
+        lock (zm.Gate) playing = zm.State.GetValueOrDefault(id)?.State is "playing" or "loading";
         lock (gate)
         {
             if (i < 0 || i >= p.Queue.Count) return;
@@ -277,7 +281,8 @@ internal sealed partial class Players
         }
         if (wasCurrent)
         {
-            if (hasNext) await Jump(p, i);
+            if (hasNext && playing) await Jump(p, i);
+            else if (hasNext) await Cue(p, i);
             else
             {
                 p.ExpectStop = true;

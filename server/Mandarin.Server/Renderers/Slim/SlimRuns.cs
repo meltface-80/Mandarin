@@ -260,7 +260,7 @@ internal sealed class SlimRuns(string playerId, Action<byte[]> send, Action<stri
         lock (gate)
         {
             if (playing != null && At(playing, Elapsed()).Entry is var e) last = (e.Uri, metas.GetValueOrDefault(e.Uri, ""));
-            lastSeconds = 0;
+            lastSeconds = 0; playOnBackUntil = 0;   // stopped: never played on by itself (item 730)
             LetGo();
             playing = streaming = null; next = null;
             state = "STOPPED"; loaded = playWanted = fresh = false; elapsedMs = 0;
