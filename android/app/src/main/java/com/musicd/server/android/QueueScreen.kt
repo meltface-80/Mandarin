@@ -99,10 +99,10 @@ internal fun QueueScreen(zoneId: String, client: () -> ServerClient?, changed: A
     val v = view
     val summary = failed ?: v?.summary ?: "Loading queue…"
 
-    LazyColumn(modifier.fillMaxWidth()) {
-        item {
-            // The page's summary line (.queue-summary): 13px dim, 28 tall at least, 36 under the tabs' line and 10 over the list; its tools small pills.
-            Row(Modifier.fillMaxWidth().padding(top = 36.dp, bottom = 10.dp).defaultMinSize(minHeight = 28.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    // The page's summary line (.queue-summary): 13px dim, 28 tall at least, 36 under the tabs' line and 10 over the list; its tools small pills.
+    // While tracks are picked it stays under the tabs on the screen's ground, the queue going under it, so ⋯ and Done are always there (item 722).
+    val summaryLine: @Composable () -> Unit = {
+            Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(top = 36.dp, bottom = 10.dp).defaultMinSize(minHeight = 28.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(if (v?.empty == true) "" else summary, Modifier.parity("queue.summary").weight(1f), fontSize = 13.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 val p = picks
                 if (p == null && v != null && v.items.isNotEmpty()) {
@@ -133,7 +133,9 @@ internal fun QueueScreen(zoneId: String, client: () -> ServerClient?, changed: A
                     Box(Modifier.parity("queue.done", Contract.label("queue.done")).pill().clickable { picks = null }.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) { PillWord(Contract.label("queue.done")) }
                 }
             }
-        }
+    }
+    LazyColumn(modifier.fillMaxWidth()) {
+        if (picks != null) stickyHeader { summaryLine() } else item { summaryLine() }
         if (v == null) return@LazyColumn
         if (v.empty) {
             item { Text("Queue is empty.", Modifier.parity("queue.empty").fillMaxWidth().padding(vertical = 30.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
