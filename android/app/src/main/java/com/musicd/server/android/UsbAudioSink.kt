@@ -7,6 +7,7 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
+import com.musicd.server.client.MadeLevels
 import com.musicd.server.client.OpusGain
 import com.musicd.server.client.PcmWords
 import java.nio.ByteBuffer
@@ -40,6 +41,11 @@ import java.nio.ByteOrder
  * by the volume, never past full scale (OpusGain). A DAC with its own volume has it raised by the gain as the track
  * reaches the DAC (the frames before it played first); one without, the software gain takes it on, as far as ×1.
  * With fixed volume it isn't given back. A sample still over full scale is held at it, and counted (PcmWords.clipped).
+ *
+ * A run whose volume Mandarin made in it (Mandarin Bridge for Android, item 727: MadeLevels; its format's id names it)
+ * is handed to the DAC as it comes, the DAC's own volume at its top from when it reaches the DAC, as an Opus gain is
+ * given; what the Bridge holds of it made at a level the slider has since moved from is scaled by the difference,
+ * frame by frame from where Mandarin said, so a move is heard at once.
  */
 @UnstableApi
 class UsbAudioSink(private val inner: AudioSink, private val context: Context) : ForwardingAudioSink(inner) {
@@ -78,6 +84,9 @@ class UsbAudioSink(private val inner: AudioSink, private val context: Context) :
     @Volatile private var owed = 0.0         // the Opus header's gain of the stream being packed (item 585), in dB
     private var dacOwed = 0.0                // ... for the DAC's own volume, once it has taken [dacAt] frames
     private var dacAt = -1L
+    private var madeRun = -1                 // the run being packed, where Mandarin made its volume (item 727); else -1
+    private var madeFrames = 0L              // ... the frames of it packed
+    private var madeOwed = false             // ... for the DAC's own volume (at its top), once it has taken [dacAt] frames
 
     private fun wantUsb(f: Format): Boolean =
         Store.usbDirect(context) && UsbDac.device() != null && f.sampleMimeType == MimeTypes.AUDIO_RAW &&
@@ -123,12 +132,13 @@ class UsbAudioSink(private val inner: AudioSink, private val context: Context) :
             }
             val kind = if (plan.first == "dop") "dop" else "dsd"
             // The next track as the one playing (item 304): its stream kept, nothing of the last dropped, the DoP marker going on.
-            owed = 0.0; dacAt = -1
+            owed = 0.0; dacAt = -1; madeRun = -1; madeOwed = false
             if (UsbDriver.owedDb != 0.0) UsbDriver.owe(0.0)
             if (mode == plan.first && keeps(kind, plan.second)) { drained = false; return }
             val probe = UsbDriver.streamFor(UsbDac.info(), plan.second, kind == "dsd") ?: throw DsdUnplayable.make("no stream", inputFormat)
             val sil = silence(kind, probe.channels * probe.subslot, probe.subslot)
             val change = usb
+            UsbDriver.made = false   // DSD at the DAC's own volume
             if (!UsbDriver.open(context, plan.second, kind, sil)) {
                 usb = false
                 throw DsdUnplayable.make(UsbDriver.lastError ?: "the stream couldn't be opened", inputFormat)
@@ -147,12 +157,13 @@ class UsbAudioSink(private val inner: AudioSink, private val context: Context) :
             drained = false
             // The DAC's volume takes the new track's gain as its first frame is heard: what is in the ring before it first.
             owed = OpusGain.db(inputFormat.initializationData.firstOrNull())
-            dacOwed = owed; dacAt = UsbDriver.played() + UsbDriver.pending()
+            dacOwed = owed; madeOwed = madeBy(inputFormat); dacAt = UsbDriver.played() + UsbDriver.pending()
             return
         }
         val change = usb
         owed = if (wantUsb(inputFormat)) OpusGain.db(inputFormat.initializationData.firstOrNull()) else 0.0
         UsbDriver.owedDb = owed; dacAt = -1   // set before the open, which sets the DAC's volume ahead of the first note
+        if (wantUsb(inputFormat)) { madeOwed = madeBy(inputFormat); UsbDriver.made = madeOwed }
         if (wantUsb(inputFormat) && UsbDriver.open(context, inputFormat.sampleRate)) {
             usb = true; mode = "pcm"; words = inputFormat.pcmEncoding == C.ENCODING_PCM_32BIT
             rate = inputFormat.sampleRate; channels = inputFormat.channelCount
@@ -165,6 +176,13 @@ class UsbAudioSink(private val inner: AudioSink, private val context: Context) :
         }
         if (usb) { UsbDriver.close(); usb = false }
         inner.configure(inputFormat, specifiedBufferSize, outputChannels)
+    }
+
+    /** Whether [f] is a run Mandarin made its volume in: it is then [madeRun], counted from its start where it is new. */
+    private fun madeBy(f: Format): Boolean {
+        val serial = MadeLevels.serialOf(f.id) ?: -1
+        if (serial != madeRun) { madeRun = serial; madeFrames = 0 }
+        return serial >= 0
     }
 
     /**
@@ -240,13 +258,20 @@ class UsbAudioSink(private val inner: AudioSink, private val context: Context) :
         room(samples * subslot)
         val src = buffer.duplicate().order(if (words) ByteOrder.LITTLE_ENDIAN else ByteOrder.nativeOrder())
         // 1 (the usual: a DAC with its own volume control, or fixed volume) leaves the samples untouched; a software
-        // volume takes the Opus header's gain on, as far as ×1.
+        // volume takes the Opus header's gain on, as far as ×1. A run Mandarin made its volume in: what the slider asks
+        // over what it was made at, from frame to frame (exactly 1, untouched, where they are the same).
+        val run = madeRun
         val slider = UsbDriver.softwareGain().toDouble()
-        val gain = if (owed != 0.0 && UsbDriver.softwareVolume) OpusGain.software(slider, owed) else slider
+        var gain = if (run >= 0) 1.0 else if (owed != 0.0 && UsbDriver.softwareVolume) OpusGain.software(slider, owed) else slider
+        val ch = channels.coerceAtLeast(1)
+        var until = Long.MAX_VALUE
+        if (run >= 0) MadeLevels.gainAt(run, madeFrames).let { gain = it.first; until = it.second }
         for (i in 0 until samples) {
+            if (run >= 0 && i % ch == 0 && madeFrames + i / ch >= until) MadeLevels.gainAt(run, madeFrames + i / ch).let { gain = it.first; until = it.second }
             val w = if (words) PcmWords.scaled(src.getInt(), gain) else PcmWords.of(src.getFloat().toDouble() * gain)
             PcmWords.put(out, w, subslot)
         }
+        if (run >= 0) madeFrames += samples / ch
         out.flip()
     }
 
@@ -309,7 +334,11 @@ class UsbAudioSink(private val inner: AudioSink, private val context: Context) :
 
     /** The DAC's own volume given the Opus gain of the track reaching it, once the frames ahead of it are played. */
     private fun due() {
-        if (dacAt >= 0 && UsbDriver.played() >= dacAt) { dacAt = -1; if (UsbDriver.owedDb != dacOwed) UsbDriver.owe(dacOwed) }
+        if (dacAt >= 0 && UsbDriver.played() >= dacAt) {
+            dacAt = -1
+            if (UsbDriver.owedDb != dacOwed) UsbDriver.owe(dacOwed)
+            if (UsbDriver.made != madeOwed) UsbDriver.heardMade(madeOwed)
+        }
     }
 
     /**

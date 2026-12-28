@@ -124,3 +124,28 @@ test("a Squeezelite player never set: no start-up volume, no limit, as before (i
   assert.equal(d.volume_limit, null);
   assert.equal(d.startup_volume, null);
 });
+
+test("an Android Bridge that says its limit is 80: given 80, not 40, so it plays no quieter at its top (item 727)", { skip, timeout: 60000 }, async (t) => {
+  const told = [];
+  const volume = { software_volume: true, startup_volume: 10, volume_limit: 80, level: 10, told: null };
+  const web = http.createServer((req, res) => {
+    if (req.url === "/dac.json") { res.setHeader("Content-Type", "application/json"); res.end(JSON.stringify({ model: "Mandarin Bridge", platform: "android", dac: { rates: [44100, 96000], bits: [16, 24, 32], dsd: [], volume_control: true, fixed: false }, volume })); return; }
+    if (req.url === "/api/volume" && req.method === "POST") { let b = ""; req.on("data", d => { b += d; }); req.on("end", () => { told.push(JSON.parse(b)); res.end("{}"); }); return; }
+    res.statusCode = 404; res.end();
+  });
+  const web2 = ports.port();
+  await new Promise(r => web.listen(web2, "127.0.0.1", r));
+  const lib = makeLibrary();
+  const port = ports.port(), slim = ports.port(), base = "http://127.0.0.1:" + port;
+  const { createServer } = require("./server");
+  const srv = createServer({ port, musicDir: lib.music, dataDir: lib.data, serverIp: "127.0.0.1", sonosHosts: [], upnpMulticast: false, identify: false, slimprotoPort: slim });
+  const player = new FakeSlim({ port: slim, name: "Android Bridge", mac: "02:00:00:00:07:27", caps: "Model=mandarinbridge,ModelName=Mandarin Bridge,MaxSampleRate=96000,ServerVolume=cubic,flc,pcm,MandarinBridge=" + web2 });
+  t.after(async () => { player.close(); await srv.stop(); web.close(); });
+  await srv.start();
+  const token = await signIn(base);
+  await player.connect();
+  const device = async () => { const r = await fetch(base + "/api/audio-devices/SLIM_020000000727", { headers: { Authorization: "Bearer " + token } }); return r.ok ? r.json() : null; };
+  const d = await until(async () => { const x = await device(); return x && x.startup_volume === 10 && x; }, 20000, "its defaults");
+  assert.equal(d.volume_limit, 80, "the limit it said it has");
+  await until(() => told.some(o => o.volume_limit === 80 && o.startup_volume === 10 && o.software_volume === true), 15000, "told them");
+});

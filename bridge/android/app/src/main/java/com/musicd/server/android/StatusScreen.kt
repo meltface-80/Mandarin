@@ -24,13 +24,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -105,16 +103,15 @@ internal fun StatusScreen(activity: MainActivity, s: MainActivity.Snapshot, cras
                 u.streaming?.let { Cap("Streaming now", it) }
                 u.streamError?.let { Note(it, danger = true) }
 
+                // Its volume settings are Mandarin's, set there and told it (item 727: MandarinVolume.kt), shown here.
                 Spacer(Modifier.height(8.dp))
-                ToggleRow("Fixed volume", u.fixed) { Store.setUsbFixed(activity, it); UsbDriver.settingsChanged(); evented(); again() }
-                Note(u.fixedNote)
+                Cap("Fixed volume", if (u.fixed) "on: the DAC at full, the amplifier for the level" else "off: Mandarin makes the volume in the stream it sends")
                 if (!u.fixed) {
-                    var limit by remember(u.limit) { mutableFloatStateOf(u.limit.toFloat()) }
-                    Line("Volume limit ${limit.toInt()}% · volume now ${s.volume}%")
-                    Slider(limit, { limit = (Math.round(it / 5f) * 5).toFloat() }, Modifier.fillMaxWidth(), valueRange = 10f..100f, steps = 17,
-                        onValueChangeFinished = { Store.setUsbLimit(activity, limit.toInt()); UsbDriver.settingsChanged(); evented(); again() })
-                    Note(UsbView.LIMIT_NOTE + " The volume itself is set from Mandarin, or with this device's volume buttons while the app is in front.")
+                    Cap("Volume limit", if (u.limit < 100) "${u.limit}%" else "none")
+                    Cap("Start-up volume", "${Store.startupVolume(activity)}%")
+                    Cap("Volume now", "${com.musicd.server.client.MadeLevels.percent()}%")
                 }
+                Note(VOLUME_IN_MANDARIN)
                 if (u.showDsd) {
                     Line("DSD", strong = true)
                     Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -157,8 +154,6 @@ private fun ago(at: Long): String {
     return when { s < 5 -> "just now"; s < 60 -> "$s s ago"; s < 3600 -> "${s / 60} min ago"; else -> "${s / 3600} h ago" }
 }
 
-/** A USB setting changed: Mandarin told again what it plays (a hello). */
-private fun evented() { DacService.current?.let { d -> d.main.post { if (d.ready) d.slim.rehello() } } }
 
 @Composable private fun Section(title: String) {
     HorizontalDivider(Modifier.padding(top = 20.dp, bottom = 12.dp))
@@ -266,6 +261,7 @@ private const val HDMI_ON = "Mandarin sends 5.1 and 7.1 albums as they are, ever
 
 private const val OWN_PLAYER = "A music player: its firmware passes an app's audio on at the track's own rate, unmixed, so the Bridge plays to its DAC untouched, at each track's rate. A USB DAC plugged in is played instead."
 private const val OWN_PHONE = "On a phone, Android mixes an app's audio at its own rate before the DAC, so it isn't bit-perfect: off unless you switch it on."
+private const val VOLUME_IN_MANDARIN = "Fixed volume, the volume limit and the start-up volume are set in Mandarin: Settings → Audio Devices, on this player. Mandarin makes the volume in the stream it sends, as Roon does, and the DAC is handed what comes; a DSD track plays at the DAC's own volume."
 private const val OWN_FIXED = "Android's output here stays at {rate} kHz whatever rate a track is given at, and Android would resample anything else to it. So Mandarin sends {rate} kHz (or a rate listed as reaching the DAC), converting other rates itself with its own resampler, and its signal path says so: bit-perfect only for {rate} kHz tracks. Every way an app may ask Android for a track was tried (below); none made the output follow."
 private const val OWN_DOP_OFF = "DSD is sent as PCM, converted by Mandarin. Switch on to send it as DoP instead (DSD packed in PCM at its rate over 16, 176.4 kHz for DSD64): where this player's DAC takes DoP, it plays DSD natively. Start at a low volume: a DAC that doesn't take it plays a quiet signal far above hearing. A FiiO R7 doesn't: its own code keeps DSD for FiiO's player, and plays DoP from an app as PCM, the music barely audible."
 private const val OWN_DOP_ON = "DSD goes as DoP: {dsd}. Its own display should say DSD as it plays (a FiiO's status bar and rings). If it doesn't, switch this off and DSD goes as PCM again."

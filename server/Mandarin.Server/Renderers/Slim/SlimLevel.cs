@@ -6,24 +6,32 @@
 // new level reaches its DAC, so a move is heard at once, and from then on hands the samples on untouched. Muted, a run
 // goes on as it was and the Bridge is silent (audg says 0); at 0% it is made at a thousandth, so that turning it up
 // is heard at once too. With its volume fixed, or an MQA track sent untouched, a run is made as it is, as before.
+// Each Bridge keeps its own curve (item 727): the Pi's is straight (ServerVolume=1, the slider's share of full scale);
+// Android's a loudness curve (ServerVolume=cubic: the share cubed, 10% at −60 dB, as its DAC's own volume went), worked
+// out in whole numbers from audg's gain, so that the Bridge, working it out from the same gain, has the same level.
 using System.Runtime.InteropServices;
 using static Mandarin.Server.Renderers.Slim.SlimFrames;
 
 namespace Mandarin.Server.Renderers.Slim;
 
-internal sealed class SlimLevel(Action<byte[]> send, Func<bool> isFixed, double volume)
+internal sealed class SlimLevel(Action<byte[]> send, Func<bool> isFixed, double volume, bool cubic = false)
 {
     public const uint Unity = 65536;
-    private const uint Least = 66;   // a thousandth: the least a run is made at
+    private const uint Least = 66;   // a thousandth: the least a run is made at (straight; cubed, the least there is, 1)
     private readonly object gate = new();
     private readonly Dictionary<int, (uint Level, long Scaled)> runs = [];
-    private uint level = Of(volume);
+    private uint level = Of(volume, cubic);
 
     /* Whether runs are made at the level: not where the volume is fixed. */
     public bool On => !isFixed();
 
-    /* The level a run is made at for the slider at [v] (0–100), 16.16, as audg says a gain. */
-    public static uint Of(double v) => Math.Max(Least, (uint)Math.Round(Math.Clamp(v / 100, 0, 1) * Unity));
+    /* The level a run is made at for the slider at [v] (0–100), 16.16, as audg says a gain; [cubic]: that gain cubed. */
+    public static uint Of(double v, bool cubic = false)
+    {
+        var g = (ulong)Math.Round(Math.Clamp(v / 100, 0, 1) * Unity);   // audg's gain
+        if (!cubic) return Math.Max(Least, (uint)g);
+        return (uint)Math.Max(1, (g * g * g + (1UL << 31)) >> 32);     // (g/65536)³ in 16.16, rounded, as the Bridge works it
+    }
 
     /* Run [serial] set: to be made at the level now, which is returned (its address says it). */
     public uint Begin(int serial)
@@ -63,7 +71,7 @@ internal sealed class SlimLevel(Action<byte[]> send, Func<bool> isFixed, double 
     /* The slider at [v] (0–100): each run being made goes on at it from where its making has got to, the Bridge told where. */
     public void Set(double v)
     {
-        var to = Of(v);
+        var to = Of(v, cubic);
         List<byte[]> say = [];
         lock (gate)
         {

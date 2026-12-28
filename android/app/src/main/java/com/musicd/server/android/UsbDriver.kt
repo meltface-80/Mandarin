@@ -111,6 +111,14 @@ object UsbDriver {
         private set
     /** [db] owed from now (the sink, as the track it belongs to reaches the DAC): the DAC's volume set again. */
     fun owe(db: Double) { owedDb = db; onStream(Unit) { applyVolume(it.conn, it.info) } }
+    /**
+     * What the DAC plays now had its volume made by Mandarin, in the stream (Mandarin Bridge for Android, item 727):
+     * the DAC's own volume at its top, the samples as they come. Set before an open, or by [heardMade] as such a run
+     * reaches the DAC (the frames before it played first); never set by Mandarin's own app.
+     */
+    @Volatile var made = false
+    /** [made] from now (the sink, as the run it belongs to reaches the DAC): the DAC's volume set again. */
+    fun heardMade(on: Boolean) { made = on; onStream(Unit) { applyVolume(it.conn, it.info) } }
     /** A settings change (fixed, limit): the DAC's level follows at once. */
     fun settingsChanged() {
         volumePct = volumePct.coerceAtMost(limit())
@@ -279,7 +287,7 @@ object UsbDriver {
         if (!info.volumeControl || info.featureUnit < 0) return
         val idx = (info.featureUnit shl 8) or info.controlInterface
         val range = volumeRange ?: intArrayOf(-64 * 256, 0, 256)
-        val pct = level()
+        val pct = if (made) 100 else level()
         // A loudness curve, not a straight line across the DAC's range (often
         // -127 dB to 0): 60·log10(pct/100) dB below the top, so 50% is -18 dB,
         // 20% is -42 dB and 10% is -60 dB, whatever the DAC states. 0% is its floor.
