@@ -5,7 +5,8 @@
 //   doesn't say it is reconnecting), rather than the one it last had (KeptVolume.cs, item 690, which a reconnect, a
 //   restart of Mandarin's, still gives back); held at its limit;
 // - a Bridge that says it has a software volume (its /dac.json's "volume") is given, once, a start-up volume of 10 and
-//   a volume limit of 40, and its volume set to the start-up volume; the owner changes either in Audio Devices;
+//   the volume limit it says it has (40, the Pi's own, where it says none; Android's 80, so that it plays no quieter at
+//   its top than it did, item 727), and its volume set to the start-up volume; the owner changes either in Audio Devices;
 // - its settings (software volume, which is Mandarin's Fixed volume switch off; the start-up volume; the volume limit)
 //   are told to it (POST /api/volume) when it connects and whenever they change, so its page shows what Mandarin has.
 // A player whose volume is fixed is given full scale (its gain 1), never the slider's level.
@@ -50,12 +51,14 @@ internal static class BridgeVolume
 
     /// <summary>
     /// A Bridge [id] that says it has a software volume ([dac], its /dac.json, says its "volume"): its start-up volume and
-    /// volume limit given once (true where they were just given), on [c].
+    /// volume limit given once (true where they were just given), on [c]; the limit the one it says it has, where it says
+    /// one (1–99, or null for none).
     /// </summary>
     public static bool Defaults(SqliteConnection c, string id, JsObj dac)
     {
-        if (dac["volume"] is not JsObj || Register.Get(c, id) is not { } r || Jv.T(r.Settings[Given])) return false;
-        Register.SetSettings(c, id, Jv.Obj((Key, StartupDefault), (VolumeLimit.Key, LimitDefault), (Given, true)));
+        if (dac["volume"] is not JsObj said || Register.Get(c, id) is not { } r || Jv.T(r.Settings[Given])) return false;
+        object? limit = !said.Has("volume_limit") ? LimitDefault : said["volume_limit"] is double l && l is >= 1 and <= 99 && Math.Floor(l) == l ? l : null;
+        Register.SetSettings(c, id, Jv.Obj((Key, StartupDefault), (VolumeLimit.Key, limit), (Given, true)));
         VolumeLimit.Forget(id);
         return true;
     }

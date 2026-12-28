@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.3.34
+
+- Changed - On Android, the volume is made by Mandarin, in the stream it sends, as on Linux and the Pi (Mandarin's item 727): the Bridge says it takes it so, on its own loudness curve (10% at −60 dB, as its DAC's volume went), and hands its DAC what comes, the DAC's own volume at its top while it plays. Moved, the slider is heard at once: the seconds it holds are scaled by the difference until what Mandarin made at the new level reaches the DAC, then handed on untouched. A DSD track plays at the DAC's own volume, as before
+- Changed - On Android, Fixed volume, the volume limit and the start-up volume are set in Mandarin (Settings → Audio Devices, on the player) and told to the Bridge, as on Linux and the Pi; its screen shows them. Met for the first time, it keeps the volume limit it had (80 unless changed), so it plays no quieter at its top
+- Fixed - On Android, a hello after the first since it started says it reconnects, so a restart of Mandarin's keeps its volume rather than giving it its start-up volume
+- Improved - Mandarin Bridge is 0.3.34
+
 ## v0.3.33
 
 - Changed - On Linux and the Pi, the volume is made by Mandarin, in the stream it sends, as Roon makes it (Mandarin's item 725): the Bridge says it takes it so, and hands its DAC what comes, untouched. Moved, the slider is heard at once: the 10 seconds the Bridge holds, made at the old level, are scaled by the difference until what Mandarin made at the new level reaches the DAC. Its page and Mandarin's signal path say "made by Mandarin in the stream". Fixed volume, DSD and an MQA track sent to an MQA DAC go untouched as before

@@ -11,6 +11,7 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import java.nio.ByteBuffer
 import java.security.MessageDigest
+import com.musicd.server.client.MadeLevels
 
 /**
  * Mandarin Bridge as a SlimProto player (item 315): how Mandarin plays it, where before it was a UPnP renderer.
@@ -24,6 +25,11 @@ import java.security.MessageDigest
  * Its hello says it takes Mandarin's continuous PCM (item 322): a strm s of PCM ('p') is a run, one stream of samples
  * alone, track on into track, its format said in the strm and put on its address for [RawPcmExtractor]
  * ("#pcm=s24le:96000:2"); Mandarin tells it each track it comes to in the run (mtrk), for the screen and notification.
+ * Its hello says Mandarin makes its volume, in the stream, on its own loudness curve (ServerVolume=cubic, item 727):
+ * a run's address says the level it was made at (lv=), and Mandarin tells it where that changes (mlev); audg's gain is
+ * the level the slider asks (MadeLevels), and the USB sink hands the DAC what comes, scaling only what it holds made at
+ * a level since moved from. A hello after its first since it started says it reconnects, so Mandarin keeps its volume
+ * rather than giving it its start-up volume.
  *
  * A frame from the server: 2 bytes of length, four letters, the rest; one to it: four letters, 4 bytes of length.
  */
@@ -53,6 +59,7 @@ class Slim(private val service: DacService, private val transport: Transport) {
     private var startedUri: String? = null
     private var erred: String? = null
     private var paused = false
+    private var helloed = false   // a hello said since it started: the next says it reconnects
 
     fun start() {
         if (running) return
@@ -138,7 +145,7 @@ class Slim(private val service: DacService, private val transport: Transport) {
     private fun capabilities(): String {
         val rates = service.dacJson().optJSONObject("dac")?.optJSONArray("rates")
         val max = if (rates != null && rates.length() > 0) (0 until rates.length()).maxOf { rates.optInt(it) } else 192000
-        return "Model=mandarinbridge,ModelName=${Transport.MODEL},Firmware=${BuildConfig.VERSION_NAME},MaxSampleRate=$max,MandarinBridge=${Store.PORT},UDN=${Store.udn(service)},ContinuousPcm=1,flc,pcm,wav,dsf,dff"
+        return "Model=mandarinbridge,ModelName=${Transport.MODEL},Firmware=${BuildConfig.VERSION_NAME},MaxSampleRate=$max,MandarinBridge=${Store.PORT},UDN=${Store.udn(service)},ContinuousPcm=1,ServerVolume=cubic,flc,pcm,wav,dsf,dff"
     }
 
     /** Mandarin told again what it plays (a DAC plugged in or taken out, a new address): a hello again, where connected. */
@@ -148,7 +155,9 @@ class Slim(private val service: DacService, private val transport: Transport) {
         val caps = capabilities().toByteArray(Charsets.UTF_8)
         val b = ByteBuffer.allocate(36 + caps.size)
         b.put(12.toByte()); b.put(0.toByte()); b.put(mac())
-        b.put(ByteArray(16)); b.putShort(0); b.putInt(0); b.putInt(0); b.put(ByteArray(2))
+        b.put(ByteArray(16)); b.putShort(if (helloed) 0x4000.toShort() else 0.toShort())   // reconnecting (SlimProto's 0x4000 of its wlan word)
+        b.putInt(0); b.putInt(0); b.put(ByteArray(2))
+        helloed = true
         b.put(caps)
         send("HELO", b.array())
     }
@@ -169,6 +178,7 @@ class Slim(private val service: DacService, private val transport: Transport) {
         when (op) {
             "strm" -> strm(b)
             "audg" -> if (b.size >= 18) volume(ByteBuffer.wrap(b, 10, 4).int)
+            "mlev" -> if (b.size >= 16) ByteBuffer.wrap(b).let { MadeLevels.made(it.getInt(0), it.getLong(4), it.getInt(12).toLong() and 0xFFFFFFFFL) }
             "setd" -> if (b.isNotEmpty() && b[0] == 0.toByte() && b.size == 1)
                 send("SETD", byteArrayOf(0) + (Store.friendlyName(service) + "\u0000").toByteArray(Charsets.UTF_8))
             "mtrk" -> told(String(b, Charsets.US_ASCII))
@@ -194,6 +204,8 @@ class Slim(private val service: DacService, private val transport: Transport) {
                 val said = item("http://$host:$port", request) ?: return
                 // A run of Mandarin's PCM: what its samples are, on its address.
                 val item = raw(b)?.let { Transport.Item(said.uri + it, said.title, said.artist, said.album, said.untouched, said.art) } ?: said
+                // Its volume made by Mandarin (item 727): the level it was made at, from its address.
+                if (item !== said) made(said.uri)
                 stat("STMc")
                 // After a stop, or with nothing playing: the track itself; else the next, gapless after the one playing.
                 val asNext = onMain { !flushed && transport.current != null }
@@ -229,6 +241,11 @@ class Slim(private val service: DacService, private val transport: Transport) {
         return "#pcm=s${bits}le:${RATES[r]}:$channels"
     }
 
+    /** A run whose address says the level Mandarin made it at (lv=, 16.16): that level, kept for the USB sink (MadeLevels). */
+    private fun made(uri: String) {
+        MadeLevels.begin(MadeLevels.serialIn(uri) ?: return, MadeLevels.levelIn(uri) ?: return)
+    }
+
     /** Mandarin told it the track it has come to in the run it plays (mtrk, item 322): what it is, for the screen and notification. */
     private fun told(headers: String) {
         val lines = headers.split("\r\n")
@@ -237,6 +254,7 @@ class Slim(private val service: DacService, private val transport: Transport) {
 
     /** The volume Mandarin sets: its gain (16.16, 1 the whole), the DAC's own where it has one and isn't fixed. */
     private fun volume(gain: Int) {
+        MadeLevels.asked(gain.toLong() and 0xFFFFFFFFL)
         val pct = Math.round((gain.toLong() and 0xFFFFFFFFL) * 100.0 / 65536).toInt().coerceIn(0, 100)
         if (UsbDriver.controlsVolume) UsbDriver.setVolume(pct)
     }

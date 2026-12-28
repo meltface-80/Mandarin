@@ -496,6 +496,8 @@ class DacService : Service() {
         if (c != null) dac.put("rates", JSONArray(c.rates)).put("bits", JSONArray(takenBits(c.bits))).put("dac_bits", JSONArray(c.bits))
             .put("dsd", JSONArray(c.dsd)).put("dsd_native", JSONArray(c.native)).put("dsd_dop", JSONArray(c.dop))
         o.put("dac", dac)
+        // Its volume settings, Mandarin's, as it was told them (item 727: MandarinVolume.kt).
+        o.put("volume", MandarinVolume.json(this, info != null && hdmi == null))
         // A recording of what the DAC is fed, made when asked (Capture.kt): the server's bit-perfect check.
         o.put("capture", "/capture")
         o.put("capture_parts", true)   // a whole track recorded in parts, from the restart (item 286)
@@ -514,8 +516,10 @@ class DacService : Service() {
         else o.put("now", if (s == null || !UsbDriver.active) JSONObject.NULL else JSONObject().put("rate", s.rate).put("bits", s.bits).put("kind", s.kind)
             .put("dsd", if (s.dsd) s.dsdMultiple else 0).put("transport", if (ready) transport.stateNow() else "STOPPED")
             // How the level is set and whether the samples reach the DAC untouched (item 287): the signal path says it as ours.
-            .put("volume", when { UsbDriver.fixed(this) -> "fixed"; s.info.volumeControl -> "dac"; else -> "software" })
-            .put("level", UsbDriver.level()).put("untouched", UsbDriver.softwareGain() == 1f)
+            // Made by Mandarin in the stream (item 727: MadeLevels), the DAC's own at its top: "server", at the slider's level.
+            .put("volume", when { UsbDriver.made -> "server"; UsbDriver.fixed(this) -> "fixed"; s.info.volumeControl -> "dac"; else -> "software" })
+            .put("level", if (UsbDriver.made) com.musicd.server.client.MadeLevels.percent() else UsbDriver.level())
+            .put("untouched", if (UsbDriver.made) com.musicd.server.client.MadeLevels.percent() >= 100 else UsbDriver.softwareGain() == 1f)
             .put("stats", UsbDriver.stats() ?: JSONObject.NULL))
         return o
     }
@@ -553,6 +557,12 @@ class DacService : Service() {
                 val why = Updater.start(this, tag)
                 return if (why == null) HttpServer.Response.text(202, Updater.json().toString(), "application/json")
                 else HttpServer.Response.text(409, JSONObject().put("error", why).toString(), "application/json")
+            }
+            // Its volume settings, Mandarin's, told it (item 727: MandarinVolume.kt).
+            path == "/api/volume" && r.method == "POST" -> {
+                val why = MandarinVolume.set(this, String(r.body, Charsets.UTF_8), UsbDac.info() != null && !(hdmiNow() && Hdmi.find(this) != null))
+                return if (why == null) HttpServer.Response.text(200, MandarinVolume.json(this, UsbDac.info() != null).toString(), "application/json")
+                else HttpServer.Response.text(400, JSONObject().put("error", why).toString(), "application/json")
             }
             // Its log, for Mandarin's (items 291, 389: BridgeLog.kt).
             path == "/log" && r.method == "GET" -> return HttpServer.Response.text(200, BridgeLog.text(this), "text/plain; charset=utf-8")

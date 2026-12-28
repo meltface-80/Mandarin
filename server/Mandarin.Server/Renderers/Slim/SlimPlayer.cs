@@ -29,8 +29,9 @@ internal sealed class SlimPlayer
     public SlimRuns? Runs => Helo.Caps().Pairs.TryGetValue("ContinuousPcm", out var v) && v == "1"
         ? runs ??= new SlimRuns(Id, Send, log, e => { lock (gate) lastError = $"{Name} {e}"; }, () => Playback.Hub.Current?.Upnp?.OnNotify(Id, new Tags.JsObj()))
         {
-            // Its volume made here, in its stream, where its hello says it takes it so (item 725: SlimLevel.cs).
-            Levels = Helo.Caps().Pairs.TryGetValue("ServerVolume", out var sv) && sv == "1" ? new SlimLevel(Send, isFixed, Volume) : null,
+            // Its volume made here, in its stream, where its hello says it takes it so (item 725: SlimLevel.cs), on its
+            // own curve: straight (1, the Pi's) or cubed (cubic, Android's: item 727).
+            Levels = Helo.Caps().Pairs.TryGetValue("ServerVolume", out var sv) && sv is "1" or "cubic" ? new SlimLevel(Send, isFixed, Volume, sv == "cubic") : null,
         } : null;
     private SlimRuns? runs;
 
