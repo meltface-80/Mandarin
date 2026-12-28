@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Fixed - A track taken out of the queue is no longer heard on a Mandarin Bridge or Squeezelite player that already had it: the track playing carries on from where it is, a moment's pause, and what the queue now says follows it. The Kaiser Chiefs taken out went on playing while the screens said Mansun
+- Fixed - In the queue, picking tracks: the bar with the count, ⋯ and Done stays under the tabs as the list scrolls, the queue going under it, so more can be picked further down and acted on without scrolling back up
 
 ## v1.4.1
 
