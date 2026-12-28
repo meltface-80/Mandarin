@@ -76,6 +76,38 @@ internal sealed partial class Players
         }
     }
 
+    /*
+     * Track [index] made the current one, NOT played (item 730; LMS's `playlist jump` with noplay): the renderer
+     * stopped and told nothing else, the room stopped on it at its start, so Play starts it there and nothing before.
+     */
+    private async Task Cue(Player p, int index)
+    {
+        UpnpItem it;
+        string named;
+        lock (zm.Gate) named = zm.State.GetValueOrDefault(p.Id)?.DeviceUri ?? "";
+        lock (gate)
+        {
+            if (index < 0 || index >= p.Queue.Count) return;
+            it = p.Queue[index];
+            p.Index = index; p.Next = null; p.Run = null; p.Successor = null; p.Held = null;
+            p.NamedEarly = -1; p.EndedOn = -1;
+            p.ExpectStop = true;   // its stop is ours, no end of a track
+            p.Heard = false;
+            // What it still names, stopped, is the track before: not taken for a place in the queue (Players.Poll.cs).
+            p.NamesBefore = named.Length > 0 ? named : null;
+            p.JumpedAt = Hub.Now();   // and a read asked before now is from before
+            p.JumpGen++;           // a jump still waiting its turn is passed over
+            if (p.Shuffle) p.Played.Add(it);
+        }
+        try { await Serially(p, RendererOf(p).Stop); } catch (RendererError) { /* stopped already */ }
+        Optimistic(p.Id, st =>
+        {
+            st.State = "stopped"; st.TrackNumber = index + 1; st.QueueLength = p.Queue.Count; st.OnQueue = true;
+            st.TrackUri = it.Uri; st.TrackId = it.TrackId; st.Title = it.Title; st.Artist = it.Artist; st.Album = it.Album; st.ArtUri = it.ArtUri;
+            st.Duration = it.Duration; st.Position = 0; st.Sent = it.Sent; st.Verified = null; st.Fed = null;
+        });
+    }
+
     // The cache's name of [it]'s file where it is made as it plays (Upsample/MadeAsPlayed.cs); else null.
     private static string? MadeKey(UpnpItem? it)
     {
