@@ -36,6 +36,7 @@ internal sealed partial class Engine
     private long Room()
     {
         long free = Capacity - History - (writeBytes - readBytes);
+        if (cutAt >= 0) free = Math.Min(free, cutAt - writeBytes);   // reading on to a cut: no further (Engine.Cut.cs)
         if (HoldSeconds <= 0 || marks.Count == 0) return free;
         var m = marks[^1];
         return Math.Min(free, (long)(HoldSeconds * 4 * m.Channels * m.Rate) - (writeBytes - playedBytes));

@@ -23,7 +23,7 @@ internal sealed partial class Engine
         if (offset > 0) Skip(input, (long)(offset * raw.Rate) * inFrame);
         lock (gate)
         {
-            if (gen != generation) return false;
+            if (Stale(gen)) return false;
             marks.Add(new Mark(writeBytes, uri, offset, raw.Rate, raw.Channels));
             Monitor.PulseAll(gate);
         }
@@ -39,7 +39,7 @@ internal sealed partial class Engine
             try
             {
                 while (!read.Wait(200))
-                    lock (gate) if (gen != generation) { cancel.Cancel(); return false; }
+                    lock (gate) if (Stale(gen)) { cancel.Cancel(); return false; }
                 n = read.Result;
             }
             catch (AggregateException e)

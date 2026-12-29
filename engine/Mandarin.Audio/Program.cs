@@ -14,6 +14,8 @@
 //             {"cmd":"pause"} {"cmd":"resume"} {"cmd":"stop"}
 //             {"cmd":"gain","value":0.5}      linear, 1 = untouched
 //             {"cmd":"made","uri":"…","from":96000,"level":0.4}   a run the server made at the volume (item 725: Engine.Level.cs)
+//             {"cmd":"cut","uri":"…","frame":96000,"next":"…"}   what is held of a run from its frame on let go, the next
+//                                             decoded on from there, gapless ("" for none: it ends there; item 741: Engine.Cut.cs)
 //             {"cmd":"capture",…} {"cmd":"capture_stop"} {"cmd":"capture_drop","n":1}
 //                                             a recording of what the device is handed (Capture.cs, item 412)
 //             {"cmd":"quit"}
@@ -21,6 +23,7 @@
 //             {"ev":"pos","state":"PLAYING","uri":"…","seconds":12.8,"rate":96000,"channels":2,"ahead":41.2}
 //             {"ev":"format","rate":96000,"channels":2}   the device opened at this format
 //             {"ev":"decoded","uri":"…"}      a track's last sample is in the buffer
+//             {"ev":"cut","uri":"…","ok":true}   a cut done; false: too late (handed to the device), or no such run held
 //             {"ev":"ended"}                  the queue played out
 //             {"ev":"xrun","count":1}         the device ran dry (should never happen)
 //             {"ev":"error","message":"…"}    words the page can show
@@ -116,6 +119,7 @@ internal static class Program
                     case "play": engine.Play(Str(c, "uri"), Num(c, "offset"), Bool(c, "paused")); break;
                     case "next": engine.Next(Str(c, "uri")); break;
                     case "made": engine.Made(Str(c, "uri"), (long)Num(c, "from"), Num(c, "level")); break;
+                    case "cut": engine.Cut(Str(c, "uri"), (long)Num(c, "frame"), Str(c, "next")); break;
                     case "pause": engine.Pause(); break;
                     case "resume": engine.Resume(); break;
                     case "stop": engine.Stop(); break;

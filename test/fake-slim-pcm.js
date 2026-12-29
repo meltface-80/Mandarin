@@ -7,7 +7,8 @@
  * file) is fake-slim's. Each track Mandarin tells it it has come to in a run (mtrk) is logged: "mtrk Song 2".
  * Told to play a run it was waiting with (strm u), it says so at once (STMr) and begins it (STMs) only once it is heard,
  * as the Bridge does (item 712): its first bytes in, and [firstSoundMs] more, as long as a slow making or the DAC's
- * start takes.
+ * start takes. Made with { late: true }, its hello says it can let go of its run from a frame on (CutRun=1, item 741),
+ * and each time it is told to (mcut, logged "mcut <run> <frame> <follows>") it answers that it was too late.
  */
 const { FakeSlim } = require("./fake-slim");
 
@@ -15,7 +16,7 @@ const RATES = [11025, 22050, 32000, 44100, 48000, 8000, 12000, 16000, 24000, 960
 
 class FakeSlimPcm extends FakeSlim {
   constructor(o) {
-    super(Object.assign({ caps: "Model=mandarinbridge,ModelName=Mandarin Bridge,Firmware=0.3.0,MaxSampleRate=192000,ContinuousPcm=1,flc,pcm,wav,dsf,dff" }, o));
+    super(Object.assign({ caps: `Model=mandarinbridge,ModelName=Mandarin Bridge,Firmware=0.3.0,MaxSampleRate=192000,ContinuousPcm=1,${o && o.late ? "CutRun=1," : ""}flc,pcm,wav,dsf,dff` }, o));
     this.firstSoundMs = (o && o.firstSoundMs) || 0;
     this.heardAt = null;   // when it began its first run, heard (STMs)
   }
@@ -31,6 +32,14 @@ class FakeSlimPcm extends FakeSlim {
       const heard = () => { if (!w.abort.signal.aborted && !this.playing) this.begin(w); };
       const first = () => { if (w.abort.signal.aborted) return; if (w.bytes > 0 || w.done) this.later(this.firstSoundMs, heard); else this.later(20, first); };
       first();
+      return;
+    }
+    if (op === "mcut") {   // told to let go of its run from a frame on: too late, always (MCUT: the run, 0)
+      const serial = b.readUInt32BE(0);
+      this.log.push(`mcut ${serial} ${b.readBigInt64BE(4)} ${b[12]}`);
+      const said = Buffer.alloc(5);
+      said.writeUInt32BE(serial, 0);
+      this.send("MCUT", said);
       return;
     }
     if (op === "mtrk") {

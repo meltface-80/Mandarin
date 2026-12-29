@@ -140,6 +140,16 @@ internal static class SlimFrames
         return Frame("mlev", b);
     }
 
+    /* mcut (item 741): what is held of run [serial] from its [frame] on let go; [follows]: a strm s comes now, gone on into there. */
+    public static byte[] Mcut(int serial, long frame, bool follows)
+    {
+        var b = new byte[13];
+        BinaryPrimitives.WriteUInt32BigEndian(b, (uint)serial);
+        BinaryPrimitives.WriteInt64BigEndian(b.AsSpan(4), frame);
+        b[12] = (byte)(follows ? 1 : 0);
+        return Frame("mcut", b);
+    }
+
     public static byte[] Mtrk(string headers) => Frame("mtrk", Encoding.ASCII.GetBytes(headers));
 
     /* aude: its outputs on or off. */

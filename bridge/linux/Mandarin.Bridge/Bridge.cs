@@ -123,7 +123,7 @@ internal sealed partial class Bridge
         var d = Dac;
         var max = d is { Rates.Count: > 0 } ? d.Rates.Max() : 48000;
         var dsd = d != null && Dsd(d).Count > 0 ? ",dsf,dff" : "";
-        return $"Model=mandarinbridge,ModelName={Model},Firmware={Program.Version},MaxSampleRate={max},MandarinBridge={http.Port},UDN={store.Udn},ContinuousPcm=1,ServerVolume=1,flc,pcm,wav{dsd}";
+        return $"Model=mandarinbridge,ModelName={Model},Firmware={Program.Version},MaxSampleRate={max},MandarinBridge={http.Port},UDN={store.Udn},ContinuousPcm=1,CutRun=1,ServerVolume=1,flc,pcm,wav{dsd}";
     }
 
     /* /dac.json: the DAC, what it takes, and what it is being fed (the Android app's, the same words). */
