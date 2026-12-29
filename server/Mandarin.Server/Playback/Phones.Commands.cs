@@ -196,6 +196,11 @@ internal sealed partial class Phones
         var cmd = command;
         if (cmd == "playpause") cmd = st.State is "playing" or "loading" ? "pause" : "play";
         if (cmd is not ("play" or "pause" or "stop" or "next" or "previous")) throw new HubError(500, "unknown command " + command);
+        // In the first 5 s of the first track, the last, as Lyrion Music Server's (item 734); shuffled, the phone's own Previous.
+        var last = 0;
+        if (cmd == "previous" && st.TrackNumber == 1 && Hub.PositionNow(st) <= 5 && !st.Shuffle)
+            lock (zm.Gate) last = (st.Local && p.Local != null ? p.Local : p.Queue).Count;
+        if (last > 1) { PlayFromHere(uid, last); return; }
         lock (zm.Gate) Push(p, new JsonObject { ["op"] = cmd });
         if (cmd == "play") Optimistic(uid, s => { s.State = "playing"; s.Position = Hub.PositionNow(st); });
         if (cmd is "pause" or "stop") Optimistic(uid, s => { s.State = cmd == "stop" ? "stopped" : "paused"; s.Position = Hub.PositionNow(st); });

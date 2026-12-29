@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 734 | Previous in the first 5 s of the first track began it again; as Lyrion Music Server, it now goes to the last track (a queue of one begun again), on every player (Bridge, Squeezelite, UPnP, Sonos, phone) | `734-previous-wraps` | In progress |
 | 739 | A Squeezelite paused or stopped just after it was told to start read as playing (its answers on their way taken as of now; a go-on sent after a pause it was decided before): a stopped one stayed "playing", and a queue edit then played on (dev's CI met it on item 730's test) | `739-squeezelite-pause-in-flight` | In progress |
 | 732 | Add to queue or Play next on an empty queue started the music at once. Now as LMS: an add never plays; the music waits on the first track added, stopped, until Play. Only Play now plays (Random Album Radio switched on still starts) | `732-add-never-plays` | In progress |
 | 738 | Random albums' Refresh could give back the same set in the same order (the seed was only added to each name, so names alike kept their order: some 300 orders for a dozen albums, a repeat about one Refresh in 200; dev's CI red on item 537's test). Each seed now its own order | `738-random-refresh-reshuffles` | In progress |
