@@ -14,9 +14,10 @@ const net = require("net");
 const dgram = require("dgram");
 
 class FakeSlim {
-  /** @param {{ port: number, name?: string, mac?: string, caps?: string, seconds?: number, refuse?: RegExp, refuseError?: number, early?: boolean }} o */
-  constructor({ port, name = "Fake Slim", mac = "02:00:00:00:00:31", caps = "Model=squeezelite,ModelName=SqueezeLite,MaxSampleRate=192000,dsf,dff,flc,pcm,mp3", seconds = 2, refuse = null, refuseError = 0, early = false }) {
-    Object.assign(this, { port, name, mac, caps, seconds, refuse, refuseError, early });
+  /** @param {{ port: number, name?: string, mac?: string, caps?: string, seconds?: number, refuse?: RegExp, refuseError?: number, early?: boolean, loadedMs?: number }} o */
+  constructor({ port, name = "Fake Slim", mac = "02:00:00:00:00:31", caps = "Model=squeezelite,ModelName=SqueezeLite,MaxSampleRate=192000,dsf,dff,flc,pcm,mp3", seconds = 2, refuse = null, refuseError = 0, early = false, loadedMs = 0 }) {
+    // [loadedMs]: a stream given to wait (autostart 0) is said buffered (STMl) that much later, as a slow network makes it.
+    Object.assign(this, { port, name, mac, caps, seconds, refuse, refuseError, early, loadedMs });
     this.log = [];        // "strm s f 0 /stream/t1.flac", "strm u", "audg 19661", …
     this.fetched = [];    // { path, bytes }
     this.requests = [];   // each strm s's HTTP request, whole
@@ -86,6 +87,9 @@ class FakeSlim {
     this.send("STAT", b);
   }
 
+  /* [s], given to wait, said buffered: at once, or [loadedMs] later while it still waits. */
+  loaded(s) { if (!this.loadedMs) this.stat("STMl"); else this.later(this.loadedMs, () => { if (this.waiting === s) this.stat("STMl"); }); }
+
   later(ms, f) { const t = setTimeout(() => { this.timers.delete(t); f(); }, ms); this.timers.add(t); }
 
   frame(op, b) {
@@ -116,7 +120,7 @@ class FakeSlim {
       const s = { path, base: 0, started: 0 };
       const buffered = () => {
         if (this.playing) this.queued.push(s);   // follows the one heard, from the buffer
-        else if (autostart === "0") { this.waiting = s; this.stat("STMl"); }
+        else if (autostart === "0") { this.waiting = s; this.loaded(s); }
         else this.begin(s);
       };
       this.fetch(port, path, this.early ? buffered : null).then(bytes => {
