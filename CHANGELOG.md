@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed - A Squeezelite paused or stopped in the moment after it was told to start (its answer still on its way, as over a slow network) could read as playing: a stopped one stayed so, and a queue edit then played on. What it says of a stream it was told to stop is now set aside, a pause is kept until it says it has paused, and what the server tells it goes in the order it was decided
 - Changed - Add to queue and Play next never start a room, as in Lyrion Music Server: added to an empty queue, the music waits on its first track, stopped, for Play. Before, an add to an empty queue played at once. Only Play now plays straight away; Random Album Radio switched on in a silent room still starts it, and a Sonos speaker playing something else is no longer switched to its queue by an add
 - Fixed - Random albums' Refresh could give back the same albums in the same order: the order was made by adding the seed to each album's name, so names alike kept their places, a dozen albums could come in only some 300 orders, and about one Refresh in two hundred changed nothing. Each seed now gives an order of its own (Random albums, a random sort of albums or artists)
 - Fixed - Pause pressed while a Bridge or a Squeezelite was still starting the track it was told to play (buffering it, or told to go on and not yet heard) was forgotten: the room played by itself a moment after it was paused, or said it was playing when it wasn't. Now it stays paused, as in Lyrion Music Server, and Play starts it

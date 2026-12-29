@@ -8,16 +8,18 @@
  * It reports as Squeezelite does: STMf flushed, STMl buffered, STMd the stream read, STMs a track begun, STMp, STMr,
  * STMu all played, STMt to the server's 't', with how far into the track it is. log: every command, in order.
  * [refuse]: the streams it can't play (item 346), which it says so of (STMn) and fetches nothing of. [early]: it begins
- * a stream once its first bytes are in, as a player's buffer does, not once the whole of it is read.
+ * a stream once its first bytes are in, as a player's buffer does, not once the whole of it is read. [lagMs]: each way
+ * between it and the server takes that long, as over a slow network (item 739): what it says reaches the server later,
+ * and what the server says reaches it later, each in order.
  */
 const net = require("net");
 const dgram = require("dgram");
 
 class FakeSlim {
-  /** @param {{ port: number, name?: string, mac?: string, caps?: string, seconds?: number, refuse?: RegExp, refuseError?: number, early?: boolean, loadedMs?: number }} o */
-  constructor({ port, name = "Fake Slim", mac = "02:00:00:00:00:31", caps = "Model=squeezelite,ModelName=SqueezeLite,MaxSampleRate=192000,dsf,dff,flc,pcm,mp3", seconds = 2, refuse = null, refuseError = 0, early = false, loadedMs = 0 }) {
+  /** @param {{ port: number, name?: string, mac?: string, caps?: string, seconds?: number, refuse?: RegExp, refuseError?: number, early?: boolean, loadedMs?: number, lagMs?: number }} o */
+  constructor({ port, name = "Fake Slim", mac = "02:00:00:00:00:31", caps = "Model=squeezelite,ModelName=SqueezeLite,MaxSampleRate=192000,dsf,dff,flc,pcm,mp3", seconds = 2, refuse = null, refuseError = 0, early = false, loadedMs = 0, lagMs = 0 }) {
     // [loadedMs]: a stream given to wait (autostart 0) is said buffered (STMl) that much later, as a slow network makes it.
-    Object.assign(this, { port, name, mac, caps, seconds, refuse, refuseError, early, loadedMs });
+    Object.assign(this, { port, name, mac, caps, seconds, refuse, refuseError, early, loadedMs, lagMs });
     this.log = [];        // "strm s f 0 /stream/t1.flac", "strm u", "audg 19661", …
     this.fetched = [];    // { path, bytes }
     this.requests = [];   // each strm s's HTTP request, whole
@@ -53,7 +55,9 @@ class FakeSlim {
         while (buf.length >= 2) {
           const n = buf.readUInt16BE(0);
           if (buf.length < 2 + n) break;
-          this.frame(buf.toString("ascii", 2, 6), buf.subarray(6, 2 + n));
+          const op = buf.toString("ascii", 2, 6), body = Buffer.from(buf.subarray(6, 2 + n));
+          if (this.lagMs) setTimeout(() => { if (!this.sock.destroyed) this.frame(op, body); }, this.lagMs);
+          else this.frame(op, body);
           buf = buf.subarray(2 + n);
         }
       });
@@ -64,7 +68,9 @@ class FakeSlim {
 
   send(op, body) {
     const h = Buffer.alloc(8); h.write(op, 0, "ascii"); h.writeUInt32BE(body.length, 4);
-    if (this.sock && !this.sock.destroyed) this.sock.write(Buffer.concat([h, body]));
+    const frame = Buffer.concat([h, body]);
+    const go = () => { if (this.sock && !this.sock.destroyed) this.sock.write(frame); };
+    if (this.lagMs) setTimeout(go, this.lagMs); else go();
   }
 
   hello() {
