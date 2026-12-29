@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+## v1.4.2
+
+Mandarin Bridge plays as a Roon endpoint does: one continuous stream made by the server, its volume too, DSD natively and gapless, and the queue and playback behave as in Lyrion Music Server. With Mandarin OS 0.1.28 and Mandarin Bridge 0.3.36.
+
+**What's new**
+
+- New - DSD in a Mandarin Bridge's continuous stream, as Roon sends it: its bits untouched, natively or as DoP, a DSD album gapless, and a move within a DSD track now plays from there
+- New - A Mandarin Bridge's volume (Linux, Pi and Android) is made by the server in its stream; a move of the slider is still heard at once
+
+**What's changed**
+
+- Changed - A Mandarin Bridge holds 10 seconds of the stream, and goes silent at once when the server goes
+- Changed - The queue edited in a track's last seconds plays on into the new next without a gap, nothing heard again
+- Changed - Queue and playback as in Lyrion Music Server: a queue edit reaches the player at once, paused too; Add to queue and Play next never start a room; a seek when stopped does nothing, and paused stays paused; Previous at the start of the first track goes to the last
+- Changed - A player that was playing when the server stopped plays on once it is back; a Bridge that goes away plays on when it is back only if music was playing; while it is away, Pause, Stop and queue edits work
+
+**What's fixed**
+
+- Fixed - A track taken out of the queue is no longer heard on a Bridge or Squeezelite that already had it
+- Fixed - Taking out the track a paused room is on keeps it silent
+- Fixed - Pause while a track is still starting is kept
+- Fixed - Random albums' Refresh gives a new order every time
+- Fixed - The queue's select bar stays in sight while picking tracks
+
+### Every change
+
 - Changed - DSD to a Mandarin Bridge (Linux, Pi, Android) goes in its continuous stream, as Roon sends DSD to its endpoints: the server unpacks each DSD track's bits out of its file (DSF or DFF) and sends them one track on into the next while they are of one rate, as it sends PCM, and the Bridge hands them to the DAC untouched, natively where the DAC takes it at that rate, else as DoP. A DSD album is gapless: the DAC is no longer let go and opened again between tracks, and DoP's markers carry on from one track to the next. No volume is made in DSD (its bits can't be scaled without making them PCM): the DAC's own, as before. A track at another rate, or PCM, begins a run of its own. Moving within a DSD track on a Bridge, refused before, now plays it from there; the queue edited in its last seconds is met as for PCM. DSD made from PCM and multichannel DSD go as their files, as before; a Squeezelite is sent DSD as before. Needs Mandarin Bridge 0.3.36 (item 726)
 - Changed - The queue edited in the last seconds of a track (the track after it taken out, moved or another put next) is heard on a Mandarin Bridge without a gap and with nothing heard again, as Roon plays to its endpoints: the stream to the Bridge is continuous, and where the Bridge already holds the start of the track that was to follow, the server tells it the exact sample the track playing ends on; the Bridge lets go of what it holds from there, plays the track to its last sample, then the new next. Before, the track playing was begun again from where it was. Only too late, in its last moment (on Android its last seconds), the new next is begun from its start. Needs Mandarin Bridge 0.3.35 (Linux, the Pi's and Android); an older Bridge, Squeezelite and UPnP go on as before
 - Changed - A queue edit (a track added, put next, taken out or moved) is told to a Squeezelite or Mandarin Bridge at once, paused too, as Lyrion Music Server drops the track it has streamed ahead in any state. Before, it was told only while the room played: paused, a track taken out could still be heard after the one paused, once Play was pressed. A Squeezelite 2.0 or later now drops what it holds after the track playing without touching that track (its flush, as LMS asks it), where it was given that track again from where it was, a moment's gap; one before 2.0 still is, its flush stopping the track playing too. Also fixed: a paused Squeezelite, or one waiting for Play, was given the track after its own to start at once, which a Squeezelite starts playing by; it is now given it only while it plays. UPnP renderers are left as they were.
