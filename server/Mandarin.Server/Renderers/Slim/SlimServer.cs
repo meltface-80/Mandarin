@@ -70,6 +70,9 @@ internal sealed class SlimServer : IDisposable
     /* The player of [id] connected now, or null. */
     public SlimPlayer? Get(string id) => players.TryGetValue(id, out var p) && p.Connected ? p : null;
 
+    /* The player of [id] met since the start, connected or gone (item 736), or null. */
+    public SlimPlayer? Known(string id) => players.TryGetValue(id, out var p) ? p : null;
+
     /* Every player connected now. */
     public IReadOnlyList<SlimPlayer> All => [.. players.Values.Where(p => p.Connected)];
 

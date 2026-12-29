@@ -369,6 +369,9 @@ internal sealed class SlimRuns(string playerId, Action<byte[]> send, Action<stri
         if (on) Resume();
     }
 
+    /* Asked something while it is away (item 736): back, it waits for Play. */
+    public void NoPlayOnBack() { lock (gate) playOnBackUntil = 0; }
+
     // Paused where the Bridge went (Gone): its place is [last], [lastSeconds] in, and no run is its.
     private bool HeldAfterGoing => playing == null && last != null && state == "PAUSED_PLAYBACK";
 

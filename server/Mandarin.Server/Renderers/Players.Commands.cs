@@ -153,7 +153,7 @@ internal sealed partial class Players
     public async Task<System.Text.Json.Nodes.JsonObject> Enqueue(string id, List<PlayItem> items, string how, double startAt, double seconds)
     {
         NoPlayOn(id);   // asked of it: not played on by itself after a restart (item 735)
-        var p = Get(id);
+        var p = Get(id, awayOk: how != "play_now");   // an add, a Bridge away or not (item 736)
         var list = items.Take(QueueMax).Select(ToItem).ToList();
         if (list.Count == 0) throw new HubError(500, "Nothing to play");
         int? jumpTo = null, cueTo = null;
@@ -203,7 +203,7 @@ internal sealed partial class Players
     public async Task Control(string id, string command)
     {
         NoPlayOn(id);   // asked of it: not played on by itself after a restart (item 735)
-        var p = Get(id);
+        var p = Get(id, awayOk: command is "pause" or "stop");   // a Bridge away paused or stopped (item 736)
         var r = RendererOf(p);
         ZoneState st;
         lock (zm.Gate) st = zm.State.GetValueOrDefault(id) ?? new ZoneState();
@@ -293,7 +293,7 @@ internal sealed partial class Players
     public async Task RemoveFromQueue(string id, double position)
     {
         NoPlayOn(id);   // asked of it: not played on by itself after a restart (item 735)
-        var p = Get(id);
+        var p = Get(id, awayOk: true);
         var i = (int)position - 1;
         bool wasCurrent, hasNext;
         // Playing, it plays on from the next; paused or stopped, it stays silent, the next cued (item 730, as LMS's
@@ -327,7 +327,7 @@ internal sealed partial class Players
     public QueueMoves.Plan MoveAfterCurrent(string id, List<double> positions)
     {
         NoPlayOn(id);   // asked of it: not played on by itself after a restart (item 735)
-        var p = Get(id);
+        var p = Get(id, awayOk: true);
         QueueMoves.Plan plan;
         lock (gate)
         {
@@ -347,7 +347,7 @@ internal sealed partial class Players
         return plan;
     }
 
-    public Task ClearQueue(string id) { NoPlayOn(id); return Emptied(Get(id)); }
+    public Task ClearQueue(string id) { NoPlayOn(id); return Emptied(Get(id, awayOk: true)); }
 
     public void SetSettings(string id, bool? shuffle, string? loop)
     {
