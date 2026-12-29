@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
-# (id, emoji, title, new in v1.4.0, what it is, how to set it up and use it)
+# (id, emoji, title, new or changed in v1.4, what it is, how to set it up and use it)
 FEATURES = [
     # ---- Home and finding music
     ("home", "🏠", "Home", False,
@@ -304,9 +304,9 @@ FEATURES = [
      "**Settings → Audio Devices →** the device **→ Volume limit**. The slider still reads 0 to 100 and stops at a "
      "mark at the limit; the steps, the phone's keys and a restart's kept volume stop there too. Turned up past it "
      "with its own remote or app, a UPnP renderer, a Sonos room or the phone is set back to it."),
-    ("dsd", "💎", "DSD", False,
-     "A device that takes DSD is sent the DSF or DFF itself, natively or as DoP; PCM can be made DSD64–256 "
-     "with a choice of three modulators.",
+    ("dsd", "💎", "DSD", True,
+     "DSD to a device natively or as DoP, its bits untouched: the file itself, or in a Mandarin Bridge's continuous "
+     "stream, gapless. PCM can be made DSD64–256 with three modulators.",
      "On a device's page in **Settings → Audio Devices**, switch the DSD rates it takes on or off; "
      "**Output → PCM as DSD** and **Modulator** make PCM DSD. On Linux, a Mandarin Bridge's own page says "
      "when the computer's kernel holds back a DAC's native DSD, and the line that frees it."),
@@ -405,7 +405,7 @@ FEATURES = [
      "Plug the DAC in. It shows on **This phone**'s page in **Settings → Audio Devices**; switch on "
      "**USB direct** there. Pull it out while playing and the phone pauses, as when headphones come out. "
      "Opus's +3 dB is given back by the DAC's volume, not on the samples, so no peak is clipped."),
-    ("bridge", "🌉", "Mandarin Bridge", False,
+    ("bridge", "🌉", "Mandarin Bridge", True,
      "A USB DAC on an Android device, a Linux computer or a Raspberry Pi 4 or 5, or a receiver or TV on HDMI, as a "
      "room.",
      "Install it from [Downloads](#downloads): the Android app, the Linux install line, or Mandarin Bridge OS, the "
@@ -416,9 +416,9 @@ FEATURES = [
      "it off on a FiiO R7). On Linux or Android (an Android TV box, a player with HDMI), a receiver or TV on HDMI is listed by its own name "
      "with the channels it plays: choose it under **Play to** on the Bridge's page (and **Channels** where a TV says "
      "stereo with a soundbar behind it). Mandarin Bridge OS has no screen output and no login: plug in the DAC and an "
-     "Ethernet cable and power it on. On Linux and the Pi, Mandarin's volume slider sets the Bridge's level (a software "
-     "volume, on by default), with a **Start-up volume** (10%) and a **Volume limit** (40%) on its page; **Fixed volume** "
-     "sends the samples untouched. Details under [Mandarin Bridge](#mandarin-bridge)."),
+     "Ethernet cable and power it on. Mandarin sends it one continuous stream, as Roon does, the volume made in it and "
+     "DSD natively; it holds 10 seconds. A **Start-up volume**, a **Volume limit** and **Fixed volume** (the samples "
+     "untouched) are on its page. Details under [Mandarin Bridge](#mandarin-bridge)."),
     ("output", "📈", "Upsampling and output", False,
      "For each streamer or DAC: Bit-perfect or upsampled recipes, filters in either phase, shaped dither, PCM "
      "made DSD, Headroom against clipping, and a safety net when the server falls behind.",

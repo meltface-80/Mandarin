@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title data-i18n="whats-new.doc-title-v141">What's new in v1.4.1 · Mandarin</title>
-<meta name="description" content="Mandarin v1.4.1: Your year in music plays the season's scenes behind its cards, gains a Halloween look, and exports as a video or a PDF.">
+<title data-i18n="whats-new.doc-title-v142">What's new in v1.4.2 · Mandarin</title>
+<meta name="description" content="Mandarin v1.4.2: Mandarin Bridge plays as a Roon endpoint, one continuous stream made by the server with its volume, native DSD in it, and queue and playback as in Lyrion Music Server.">
 <link rel="icon" href="mandarin-icon.png">
 <link rel="stylesheet" href="site.css">
 </head>
@@ -31,20 +31,32 @@
 </header>
 
 <main class="wrap page">
-  <h1 data-i18n="whats-new.v141.h1">What's new in v1.4.1</h1>
-  <p class="lead" data-i18n="whats-new.v141.lead">Mandarin v1.4.1, with Mandarin OS 0.1.28 and Mandarin Bridge 0.3.31.</p>
+  <h1 data-i18n="whats-new.v142.h1">What's new in v1.4.2</h1>
+  <p class="lead" data-i18n="whats-new.v142.lead">Mandarin v1.4.2, with Mandarin OS 0.1.28 and Mandarin Bridge 0.3.36.</p>
   <h2 data-i18n="whats-new.new.title">What's new</h2>
   <div class="newlist info-cards">
-    <div class="info-card"><h3 data-i18n="whats-new.v141.h31">A scene for every season</h3><p data-i18n="whats-new.v141.p1">Your year in music plays a scene behind its cards: snowmen in a snowball fight and Santa's sleigh at Christmas; icicles, frost and the northern lights in winter; flowers, butterflies and a rainbow in spring; waves, gulls and a beach ball in summer; falling leaves, a squirrel and geese in autumn.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v141.h32">A Halloween look</h3><p data-i18n="whats-new.v141.p2">From 15 to 31 October: jack-o'-lanterns, ghosts and bats under a big moon.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v141.h33">Export as a video or a PDF</h3><p data-i18n="whats-new.v141.p3">On the summary card, <b>Export video</b> films the whole report as it plays, animations and all, into Movies; <b>Export PDF</b> makes each card a page, in Download.</p></div>
-    <div class="info-card"><h3 data-i18n="whats-new.v141.h34">Delete a report</h3><p data-i18n="whats-new.v141.p4">A bin beside each saved report on Stats, asking before it deletes.</p></div>
+    <div class="info-card"><h3 data-i18n="whats-new.v142.h31">Mandarin Bridge as a Roon endpoint</h3><p data-i18n="whats-new.v142.p1">The server does the work: it decodes the queue and sends the Bridge one continuous stream, one track on into the next, the volume made in it. The Bridge holds 10 seconds and hands the DAC what comes; when the server goes, it goes silent at once.</p></div>
+    <div class="info-card"><h3 data-i18n="whats-new.v142.h32">Native DSD in the stream</h3><p data-i18n="whats-new.v142.p2">DSD goes in that stream too, its bits untouched: natively where the DAC takes it, else as DoP. A DSD album is gapless, and a move within a DSD track now plays from there. The DAC's own volume, as before.</p></div>
+    <div class="info-card"><h3 data-i18n="whats-new.v142.h33">The queue changed at a track's end</h3><p data-i18n="whats-new.v142.p3">A track taken out, moved or put next in the last seconds of the one playing: the Bridge lets go of what it holds from that track's last sample and goes straight on into the new next, without a gap and with nothing heard again.</p></div>
+    <div class="info-card"><h3 data-i18n="whats-new.v142.h34">Plays on after an update</h3><p data-i18n="whats-new.v142.p4">A Bridge or Squeezelite that was playing when the server stopped plays on once it is back. A Bridge that goes away to update itself plays on when it is back, only if music was playing.</p></div>
   </div>
 
   <h2 data-i18n="whats-new.changed.title">What's changed</h2>
   <ul class="plain">
-    <li data-i18n="whats-new.v141.changed.li1"><b>Report</b> shows a report without saving it; <b>Save</b> at the top saves it.</li>
-    <li data-i18n="whats-new.v141.changed.li2">Nothing is saved by itself on 24 December: until 6 January, Home's Stats tile opens a new report.</li>
+    <li data-i18n="whats-new.v142.changed.li1">Queue and playback as in Lyrion Music Server: a queue edit reaches the player at once, paused too, and <b>Add to queue</b> and <b>Play next</b> never start a room.</li>
+    <li data-i18n="whats-new.v142.changed.li2">A seek in a stopped room does nothing; in a paused one it stays paused, and Play carries on from there.</li>
+    <li data-i18n="whats-new.v142.changed.li3"><b>Previous</b> in the first 5 seconds of the first track goes to the last.</li>
+    <li data-i18n="whats-new.v142.changed.li4">While a Bridge is away, Pause, Stop and queue edits work, and cancel its playing on.</li>
+    <li data-i18n="whats-new.v142.changed.li5">Mandarin Bridge for Android's volume is made by the server too; its <b>Fixed volume</b>, volume limit and start-up volume are set in <b>Settings → Audio Devices</b>.</li>
+  </ul>
+
+  <h2 data-i18n="whats-new.fixed.title">What's fixed</h2>
+  <ul class="plain">
+    <li data-i18n="whats-new.v142.fixed.li1">A track taken out of the queue is no longer heard on a Bridge or Squeezelite that already had it.</li>
+    <li data-i18n="whats-new.v142.fixed.li2">Taking out the track a paused room is on keeps it silent.</li>
+    <li data-i18n="whats-new.v142.fixed.li3">Pause pressed while a track is still starting is kept.</li>
+    <li data-i18n="whats-new.v142.fixed.li4">Random albums' <b>Refresh</b> gives a new order every time.</li>
+    <li data-i18n="whats-new.v142.fixed.li5">The queue's select bar stays in sight while picking tracks.</li>
   </ul>
 
   <div class="note" style="margin-top:22px" data-i18n="whats-new.update.note1"><b>Updating:</b> the server from <b>Settings → Updates</b>, the Android app beside it. Mandarin OS updates itself from its system page (<a href="mandarin-os.html#updating">how</a>). Every change is listed in the <a href="https://github.com/meltface-80/Mandarin/blob/main/CHANGELOG.md">changelog</a>.</div>
