@@ -146,17 +146,22 @@ internal sealed class SlimPlayer
                     startAsked = false;
                     if (!pauseWanted) state = "PLAYING";   // paused while its start was on its way: its pause still to come
                     gain = true;   // its gain for this track: unity for one untouched (item 418)
+                    if (streamRead && next.Length > 0 && streaming == current && Plays) nextToSend = next;   // held while it waited
                     break;
                 case "STMl":   // buffered enough to start: started, where Play was asked for
                     loaded = true;
                     if (playWanted) { playWanted = false; sendUnpause = startAsked = true; }
                     break;
-                case "STMd":   // the last of its stream read: the next started, where there is one
+                case "STMd":   // the last of its stream read: the next started, where there is one and it plays
                     streamRead = true;
-                    if (next.Length > 0 && streaming == current) nextToSend = next;
+                    if (next.Length > 0 && streaming == current && Plays) nextToSend = next;
                     break;
                 case "STMp": if (state == "PLAYING" || pauseWanted) state = "PAUSED_PLAYBACK"; pauseWanted = startAsked = false; break;
-                case "STMr": startAsked = false; if (!pauseWanted && (state == "PAUSED_PLAYBACK" || loaded)) state = "PLAYING"; break;
+                case "STMr":
+                    startAsked = false;
+                    if (!pauseWanted && (state == "PAUSED_PLAYBACK" || loaded)) state = "PLAYING";
+                    if (streamRead && next.Length > 0 && streaming == current && Plays) nextToSend = next;   // held while it was paused
+                    break;
                 case "STMu":   // all it had is played: the end, where nothing more was given
                     if (streamRead && streaming == current) state = "STOPPED";
                     break;
@@ -193,18 +198,32 @@ internal sealed class SlimPlayer
 
     private void SetNextInOrder(string uri, string meta)
     {
-        bool now, again;
+        bool now, again, flush;
         lock (gate)
         {
             if (uri.Length > 0) said[uri] = Headers(meta);
             next = uri;
             again = streaming != current && streaming.Length > 0 && streaming != uri && state != "STOPPED";
-            now = !again && uri.Length > 0 && streamRead && streaming == current && state != "STOPPED";
+            // What it holds after the track playing dropped, the track itself untouched, as LMS's flushStreamingSong
+            // (item 733): a Squeezelite that flushes only that (2.0 on); one before, the track given again from where it is.
+            flush = again && FlushesNext;
+            if (flush) { streaming = current; streamRead = true; again = false; }
+            // Given only while it plays: one given to start at once while it is paused or waits for Play would start it.
+            now = !again && uri.Length > 0 && streamRead && streaming == current && Plays;
             if (now) { streaming = uri; streamRead = false; }
         }
+        if (flush) Send(Strm('f'));
         if (again) SeekTime(Position.Seconds);
         else if (now) Send(StreamOf(uri, autostart: '1'));
     }
+
+    // Playing, no pause on its way (under the gate): a track given now, to start at once, only goes on after the one playing.
+    private bool Plays => state == "PLAYING" && !pauseWanted;
+
+    // A Squeezelite whose flush (strm f) drops only what follows the track playing: 2.0 on (Firmware=2.0.0-1613); the
+    // full flush of those before stopped the track playing too.
+    private bool FlushesNext => Helo.Caps().Pairs.TryGetValue("Model", out var m) && m == "squeezelite"
+        && Helo.Caps().Pairs.TryGetValue("Firmware", out var f) && int.TryParse(f.TrimStart('v').Split('.')[0], out var major) && major >= 2;
 
     public void Play()
     {
