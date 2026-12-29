@@ -54,13 +54,19 @@
          Flash it, plug in the DAC and an Ethernet cable, power on.</p>
     </div>
   </div>
-  <p style="margin-top:16px" data-latest="bridge" data-i18n="bridges.top.p4"><a class="pill solid" href="downloads.html#bridge">⬇ Get Mandarin Bridge v0.3.31</a></p>
+  <p style="margin-top:16px" data-latest="bridge" data-i18n="bridges.top.p4"><a class="pill solid" href="downloads.html#bridge">⬇ Get Mandarin Bridge v0.3.36</a></p>
 
   <p data-i18n="bridges.top.p6">It finds Mandarin on the network by itself (SlimProto, port 3483; a Linux one can be pointed at it with
      <code>--server</code>), and Mandarin reads the DAC whole from it (every rate, depth and DSD multiple, nothing to
      tick); Now playing's <a href="signal-path.html">signal path</a> says what it feeds the DAC, in its own words. On
      <a href="mandarin-os.html">Mandarin OS</a>, choose it as Mandarin OS installs, or <b>Install</b> it from the system
      page's Settings tab.</p>
+
+  <p data-i18n="bridges.stream.p1"><b>One continuous stream, as Roon plays to its endpoints</b>. Mandarin does the
+     work: it decodes the queue and sends the Bridge one stream, one track on into the next, the volume made in it, and
+     DSD in it natively, its bits untouched. The Bridge holds 10 seconds and hands the DAC what comes; when the server
+     goes away, it goes silent at once. The queue changed in a track's last seconds plays on without a gap: the Bridge
+     lets go of what it holds from that track's last sample.</p>
 
   <h2 data-i18n="bridges.set-up-android.title">Set up on Android (a FiiO R7)</h2>
   <ol class="plain">
@@ -78,8 +84,11 @@
      nothing to tap: Mandarin chooses what plays. Until Mandarin has played something on it, Now Playing shows how to set
      it up instead, the settings cog circled. The cog opens <b>Settings</b> (the DAC, the Bridge's name, the USB settings,
      Keep awake); Back returns to Now Playing.</p>
-  <p data-i18n="bridges.set-up-android.p1"><b>Volume.</b> A DAC with a volume control of its own is driven by Mandarin's slider. A DAC without one — a line-out
-     DAC into an amplifier — is on <b>Fixed volume</b>: full level, bit-perfect, the amplifier's knob for the volume.</p>
+  <p data-i18n="bridges.set-up-android.p1-server"><b>Volume</b> (0.3.34). Mandarin makes the volume, in the stream it sends, and the Bridge hands the
+     DAC what comes, the DAC's own volume at its top; a move of the slider is heard at once. On its page in <b>Settings →
+     Audio Devices</b>: <b>Volume limit</b>, <b>Start-up volume</b> and <b>Fixed volume</b>, full level and bit-perfect for a
+     line-out DAC into an amplifier, the amplifier's knob for the volume; its own screen shows them. DSD, whose bits
+     can't be scaled, plays at the DAC's own volume.</p>
   <p data-i18n="bridges.set-up-android.p3"><b>MQA.</b> For a DAC that decodes MQA, switch on <b>This DAC decodes MQA</b> for the Bridge in
      Mandarin's <b>Settings → Audio Devices</b>: an MQA track is then played with no software volume, so the DAC is fed
      the file's samples with MQA's signalling intact, and the DAC decodes and unfolds it. The Bridge doesn't decode MQA
@@ -93,7 +102,7 @@
   <h2 data-i18n="bridges.set-up-linux.title">Set up on Linux</h2>
   <p data-i18n="bridges.set-up-linux.p1">As root, on the computer the DAC is plugged into:</p>
   <div class="codebox"><button class="copy-btn" data-copy data-copied="Copied" data-i18n-attr="data-copied:site.copied" data-i18n="site.copy">Copy</button>
-<pre>curl -fsSL https://github.com/meltface-80/Mandarin/releases/download/mandarin-bridge-v0.3.31/install.sh | sudo sh</pre>
+<pre>curl -fsSL https://github.com/meltface-80/Mandarin/releases/download/mandarin-bridge-v0.3.36/install.sh | sudo sh</pre>
 </div>
   <p data-i18n="bridges.set-up-linux.p2">It installs the Bridge and the audio engine, ffmpeg where it isn't there, and a service that starts it at boot.
      Then switch it on in Mandarin's <b>Settings → Audio Devices</b>. Its page,
@@ -102,8 +111,8 @@
      Mandarin runs on, it is how a USB DAC there is played: the server opens no sound device of its own on Linux. On
      <a href="mandarin-os.html">Mandarin OS</a>, choose Mandarin Bridge as it installs, or <b>Install</b> it from the
      system page's Settings tab.</p>
-  <p id="volume" data-i18n="bridges.volume.p1"><b>Volume on Linux and the Pi</b> (0.3.30). Mandarin's slider sets the Bridge's level, a software
-     volume, on by default. On its page under <b>Settings → Audio Devices</b>: <b>Volume limit</b> (40% at first),
+  <p id="volume" data-i18n="bridges.volume.p1-server"><b>Volume on Linux and the Pi</b> (0.3.33). Mandarin makes the volume, in the stream it
+     sends, as Roon does, and the Bridge hands the DAC what comes; a move of the slider is still heard at once. On its page under <b>Settings → Audio Devices</b>: <b>Volume limit</b> (40% at first),
      <b>Start-up volume</b> (10% each time the Bridge starts) and <b>Fixed volume</b>, which sends the samples untouched at
      full scale, for a DAC or amplifier with a volume of its own. The Bridge's own page shows the three, read only.</p>
   <p id="native-dsd" data-i18n="bridges.set-up-linux.p3"><b>Native DSD, and the kernel.</b> On Linux, native DSD is the kernel's to offer: its USB audio
