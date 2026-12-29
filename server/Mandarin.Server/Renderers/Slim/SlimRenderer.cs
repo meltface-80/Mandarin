@@ -20,12 +20,13 @@ internal sealed class SlimRenderer(string id, string name, Func<string, SlimPlay
 
     public Task Pause() { PlayerOrAway.Pause(); return Task.CompletedTask; }
     public Task Stop() { PlayerOrAway.Stop(); return Task.CompletedTask; }
-    /* A seek: the track fetched again from there (SlimPlayer.SeekTime); DSD sent as it is can't be begun part-way. */
+    /* A seek: the track fetched again from there (SlimPlayer.SeekTime); DSD sent as it is can't be begun part-way, but
+       its bits in a run can (item 726: SlimRuns.Dsd.cs). */
     public Task SeekTime(double seconds)
     {
         var p = Player;
         var path = Uri.TryCreate(p.Position.Uri, UriKind.Absolute, out var u) ? u.AbsolutePath : "";
-        if (path.EndsWith(".orig.dsf", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".orig.dff", StringComparison.OrdinalIgnoreCase))
+        if ((path.EndsWith(".orig.dsf", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".orig.dff", StringComparison.OrdinalIgnoreCase)) && p.Runs?.HeardDsd != true)
             throw new RendererError($"{Name} can't seek in a DSD file sent as it is", double.NaN);
         p.SeekTime(seconds);
         return Task.CompletedTask;

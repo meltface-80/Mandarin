@@ -33,6 +33,9 @@ import com.musicd.server.client.MadeLevels
  * It holds 10 s (item 724), so the queue edited in a track's last seconds finds the first of the old next held: Mandarin
  * says where in the run the track heard ends (mcut, item 741) and gives the new next; the Bridge lets go of what it
  * holds from there ([RunCuts]: RawPcmExtractor, CutSink) and goes on into the new one, gapless (CutRun=1 in its hello).
+ * Its hello says it takes DSD in the stream too (ContinuousDsd=1, item 726), as Roon sends DSD to its endpoints: a strm
+ * s of DSD's bits ('d' of one bit, the rate of its bytes a channel) is a run of them, track on into track, its DSD rate
+ * and channels put on its address for [RawDsdExtractor] ("#dsd=2822400:2"), handed to the DAC untouched, native or DoP.
  *
  * A frame from the server: 2 bytes of length, four letters, the rest; one to it: four letters, 4 bytes of length.
  */
@@ -42,7 +45,8 @@ class Slim(private val service: DacService, private val transport: Transport) {
         private const val DEVICE_STOPPED = 1   // a STMn's error: the DAC or the network, not the track (Mandarin's SlimFrames.Failed)
         const val PORT = 3483
         private val RAW_RATE = Regex("#pcm=s(?:16|24|32)le:([0-9]+):")
-        private val RATES = intArrayOf(11025, 22050, 32000, 44100, 48000, 8000, 12000, 16000, 24000, 96000, 88200, 176400, 192000, 352800, 384000, 0, 705600, 768000, 1411200, 1536000)
+        private val RAW_DSD = Regex("#dsd=([0-9]+):")   // its frames a second an eighth of it, a byte of each channel
+        private val RATES = intArrayOf(11025, 22050, 32000, 44100, 48000, 8000, 12000, 16000, 24000, 96000, 88200, 176400, 192000, 352800, 384000, 0, 705600, 768000, 1411200, 1536000, 2822400, 3072000)
     }
 
     @Volatile private var running = false
@@ -151,7 +155,7 @@ class Slim(private val service: DacService, private val transport: Transport) {
     private fun capabilities(): String {
         val rates = service.dacJson().optJSONObject("dac")?.optJSONArray("rates")
         val max = if (rates != null && rates.length() > 0) (0 until rates.length()).maxOf { rates.optInt(it) } else 192000
-        return "Model=mandarinbridge,ModelName=${Transport.MODEL},Firmware=${BuildConfig.VERSION_NAME},MaxSampleRate=$max,MandarinBridge=${Store.PORT},UDN=${Store.udn(service)},ContinuousPcm=1,CutRun=1,ServerVolume=cubic,flc,pcm,wav,dsf,dff"
+        return "Model=mandarinbridge,ModelName=${Transport.MODEL},Firmware=${BuildConfig.VERSION_NAME},MaxSampleRate=$max,MandarinBridge=${Store.PORT},UDN=${Store.udn(service)},ContinuousPcm=1,CutRun=1,ServerVolume=cubic,flc,pcm,wav,ContinuousDsd=1,dsf,dff"
     }
 
     /** Mandarin told again what it plays (a DAC plugged in or taken out, a new address): a hello again, where connected. */
@@ -240,8 +244,14 @@ class Slim(private val service: DacService, private val transport: Transport) {
     private fun header(lines: List<String>, name: String) = Said.header(lines, name)
     private fun art(lines: List<String>) = Said.art(lines)
 
-    /** A strm s of PCM ('p', item 322): its samples' format as [RawPcmExtractor] reads it ("#pcm=s24le:96000:2"); null for any other stream. */
+    /** A strm s of PCM ('p', item 322): its samples' format as [RawPcmExtractor] reads it ("#pcm=s24le:96000:2"); of DSD's bits ('d' of one
+     *  bit, item 726), their DSD rate (eight times the bytes a channel strm names) and channels as [RawDsdExtractor] reads them
+     *  ("#dsd=2822400:2"); null for any other stream (a file, DSD's too). */
     private fun raw(b: ByteArray): String? {
+        if (b.size >= 7 && b[2] == 'd'.code.toByte() && b[3] == '1'.code.toByte()) {
+            val d = b[4] - '0'.code.toByte(); val c = b[5] - '0'.code.toByte()
+            if (d in RATES.indices && RATES[d] != 0 && c in 1..8) return "#dsd=${RATES[d] * 8}:$c"
+        }
         if (b.size < 7 || b[2] != 'p'.code.toByte()) return null
         val bits = when (b[3].toInt().toChar()) { '1' -> 16; '2' -> 24; '3' -> 32; else -> return null }
         val r = b[4] - '0'.code.toByte(); val channels = b[5] - '0'.code.toByte()
@@ -257,13 +267,17 @@ class Slim(private val service: DacService, private val transport: Transport) {
      * start the run playing again from its start: it can't be sought within), when it is too late.
      */
     private fun cut(serial: Int, frame: Long, follows: Boolean) {
-        val (separate, rate) = onMain { (transport.next != null) to (RAW_RATE.find(transport.current?.uri ?: "")?.groupValues?.get(1)?.toLongOrNull() ?: 0L) }
+        val (separate, rate) = onMain { (transport.next != null) to rateOf(transport.current?.uri ?: "") }
         val done = RunCuts.now.cut(serial, frame, if (separate) 4 * rate else 0)
         refused = !done && follows
         if (done && !follows) transport.setNext(null)
         send("MCUT", ByteBuffer.allocate(5).putInt(serial).put((if (done) 1 else 0).toByte()).array())
         Log.i(TAG, "run $serial: " + if (done) "let go from frame $frame, where the track heard ends, gapless" else "too late to let go of what follows")
     }
+
+    /** A run's frames a second, by its address: PCM's rate; DSD's bytes a channel, an eighth of its rate (item 726); 0 for a file. */
+    private fun rateOf(uri: String): Long =
+        RAW_RATE.find(uri)?.groupValues?.get(1)?.toLongOrNull() ?: RAW_DSD.find(uri)?.groupValues?.get(1)?.toLongOrNull()?.div(8) ?: 0L
 
     /** A run whose address says the level Mandarin made it at (lv=, 16.16): that level, kept for the USB sink (MadeLevels). */
     private fun made(uri: String) {

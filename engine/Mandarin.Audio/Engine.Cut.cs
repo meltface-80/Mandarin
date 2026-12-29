@@ -5,7 +5,9 @@
 // it: what is held of the run from that frame is let go, whatever of it is still to come is never read, and the next
 // is decoded on from there, as though the stream had always ended at that frame. Not yet read so far, it is read on
 // to that frame first. Too late (that frame handed to the device, or about to be), nothing changes and it says so:
-// the server then plays the track again from where it is, as before.
+// the server then plays the track again from where it is, as before. A run of DSD (item 726) is cut the same: its
+// frames, a byte of each channel, are handed on two (DoP) or four (native) to a frame of the device's, and each track
+// in it begins on a whole one; DoP's markers go on alternating from the last frame kept.
 namespace Mandarin.Audio;
 
 internal sealed partial class Engine
@@ -37,9 +39,12 @@ internal sealed partial class Engine
             if (state == PlayState.Stopped || frame <= 0) return false;
             Mark? m = null;
             foreach (var x in marks) if (x.Uri == uri) m = x;
-            if (m == null || m.Fmt != OutFormat.Pcm) return false;
+            if (m == null) return false;
+            // A run's frame as the device's: PCM's one to one; DSD's a byte of each channel, two or four to one of the device's.
+            int per = m.Fmt == OutFormat.Pcm ? 1 : Dsd.BytesPerFrame(m.Fmt);
+            if (frame % per != 0) return false;
             int frameBytes = 4 * m.Channels;
-            cut = m.Byte + frame * frameBytes;
+            cut = m.Byte + frame / per * frameBytes;
             // Two of the play loop's writes (a twentieth of a second each) beyond what the device has been handed.
             if (cut < readBytes + 2L * frameBytes * Math.Max(1024, m.Rate / 20)) return false;
             gen = generation;
@@ -68,6 +73,8 @@ internal sealed partial class Engine
         cutAt = -1;
         writeBytes = cut;
         marks.RemoveAll(x => x.Byte >= cut);
+        // DoP's markers on from the last frame kept: the other of the one on top of its last word.
+        if (marks.Count > 0 && marks[^1].Fmt == OutFormat.Dop && cut > marks[^1].Byte) dopMarker = ring[(int)((cut - 1) % Capacity)] == Dsd.MarkerA;
         endBytes = -1; nextUri = null; failedNext = null;
         var epoch = cutEpoch;
         decodeThread = new Thread(() => { myEpoch = epoch; if (next != null) DecodeLoop(gen, next, 0); else Then(gen); }) { IsBackground = true, Name = "decoder" };

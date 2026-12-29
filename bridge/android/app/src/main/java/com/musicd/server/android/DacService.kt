@@ -226,11 +226,11 @@ class DacService : Service() {
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
             .setEnableAudioFloatOutput(true)
         // DSF and DFF files are read by Mandarin's extractor; everything else by Media3's; Mandarin's continuous PCM
-        // (item 322), its format on its address, by RawPcmExtractor.
+        // (item 322), its format on its address, by RawPcmExtractor; its DSD (item 726) by RawDsdExtractor.
         val extractors = object : ExtractorsFactory {
             override fun createExtractors(): Array<Extractor> = arrayOf<Extractor>(DsdExtractor()) + DefaultExtractorsFactory().createExtractors()
             override fun createExtractors(uri: android.net.Uri, responseHeaders: Map<String, List<String>>): Array<Extractor> =
-                RawPcmExtractor.of(uri)?.let { arrayOf<Extractor>(it) } ?: createExtractors()
+                RawDsdExtractor.of(uri)?.let { arrayOf<Extractor>(it) } ?: RawPcmExtractor.of(uri)?.let { arrayOf<Extractor>(it) } ?: createExtractors()
         }
         player = ExoPlayer.Builder(this, renderers)
             .setLoadControl(ahead)

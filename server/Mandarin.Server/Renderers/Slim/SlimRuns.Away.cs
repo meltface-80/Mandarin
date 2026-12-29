@@ -61,7 +61,7 @@ internal sealed partial class SlimRuns
             loaded = playWanted = pauseWanted = startAsked = fresh = false; heard = -1;
             state = "TRANSITIONING"; elapsedMs = 0; elapsedAt = setAt = Environment.TickCount64;
         }
-        log($"[slimproto] run {r.Serial}: on from {r.Entries[0].Offset.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)} s, where the Bridge went, {(r.Pcm is { } f ? "PCM " + f : "the file as it is")}");
+        log($"[slimproto] run {r.Serial}: on from {r.Entries[0].Offset.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)} s, where the Bridge went, {Said(r)}");
         send(SlimFrames.Strm('q'));
         send(Strm(r, '1'));
     }

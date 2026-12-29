@@ -33,6 +33,7 @@ internal sealed class SlimPlayer
             // own curve: straight (1, the Pi's) or cubed (cubic, Android's: item 727).
             Levels = Helo.Caps().Pairs.TryGetValue("ServerVolume", out var sv) && sv is "1" or "cubic" ? new SlimLevel(Send, isFixed, Volume, sv == "cubic") : null,
             Cuts = () => Helo.Caps().Pairs.TryGetValue("CutRun", out var cut) && cut == "1",   // item 741, of its latest hello (an update says it again)
+            Dsds = () => Helo.Caps().Pairs.TryGetValue("ContinuousDsd", out var dsd) && dsd == "1",   // item 726, the same
         } : null;
     private SlimRuns? runs;
 

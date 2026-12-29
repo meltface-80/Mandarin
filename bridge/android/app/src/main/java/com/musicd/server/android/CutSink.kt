@@ -14,7 +14,10 @@ import java.nio.ByteBuffer
  * past that frame is taken and dropped, and the run given after it goes on from there, gapless. Its frames are counted
  * from the run's start as they are handed on (its format's id names it, as for the volume: MadeLevels), a tenth of a
  * second at most at a time, each part timed from where it is in the buffer (ExoPlayer hands on up to 32 of the
- * extractor's tenths at once), so a cut finds no more than that handed on ahead of what the sinks after it hold. Anything else goes through untouched.
+ * extractor's tenths at once), so a cut finds no more than that handed on ahead of what the sinks after it hold. A run
+ * of DSD (item 726: RawDsdExtractor, DsdRenderer) the same, by its own frames, a byte of each channel at an eighth of
+ * its DSD rate (four of them to each 32-bit word the sinks are handed; each track begins on a whole word, and so does
+ * every part). Anything else goes through untouched.
  */
 @UnstableApi
 class CutSink(inner: AudioSink, private val cuts: RunCuts = RunCuts.now) : ForwardingAudioSink(inner) {
@@ -31,8 +34,10 @@ class CutSink(inner: AudioSink, private val cuts: RunCuts = RunCuts.now) : Forwa
         // The run its format's id names (as RawPcmExtractor names it), whatever its volume.
         val serial = inputFormat.id?.takeIf { it.startsWith(MadeLevels.RUN) }?.substring(MadeLevels.RUN.length)?.toIntOrNull() ?: -1
         if (serial != run) { run = serial; if (serial >= 0) cuts.begun(serial) }
-        frameBytes = if (serial >= 0 && Util.isEncodingLinearPcm(inputFormat.pcmEncoding)) Util.getPcmFrameSize(inputFormat.pcmEncoding, inputFormat.channelCount) else 0
-        rate = inputFormat.sampleRate
+        val dsd = DsdRenderer.isDsd(inputFormat)
+        frameBytes = if (serial >= 0 && dsd) inputFormat.channelCount
+            else if (serial >= 0 && Util.isEncodingLinearPcm(inputFormat.pcmEncoding)) Util.getPcmFrameSize(inputFormat.pcmEncoding, inputFormat.channelCount) else 0
+        rate = if (dsd) DsdRenderer.dsdRate(inputFormat) / 8 else inputFormat.sampleRate
         pending = null
         super.configure(inputFormat, specifiedBufferSize, outputChannels)
     }

@@ -4,7 +4,8 @@
 // fetched from this server as the device would have fetched it (its address as Players made it: the file as stored,
 // or upsampled, made DSD-free PCM, with its gain and DSP, begun part-way after a seek) and decoded by ffmpeg to exactly
 // the run's format, the WAV header it writes read and left out, so the stream is one track's last sample then the
-// next's first. A track that isn't what the run is (its rate or depth) ends the run; it is never converted here.
+// next's first. A track that isn't what the run is (its rate or depth) ends the run; it is never converted here. A run
+// of DSD (item 726) is its tracks' bits, unpacked out of their files by SlimDsd.cs, at the same address.
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.RegularExpressions;
@@ -63,7 +64,7 @@ internal static partial class SlimStream
                 SlimRuns.Entry? e;
                 if (i < had.Count) { runs.Starts(run, maker, i); e = had[i]; }
                 else e = await runs.NextInto(run, maker, ct);
-                if (e == null || !await Track(e.Fetch, f, body, n => runs.Made(run, maker, n), take, ct)) break;
+                if (e == null || !await (f.IsDsd ? SlimDsd.Track(e, f, body, n => runs.Made(run, maker, n), ct) : Track(e.Fetch, f, body, n => runs.Made(run, maker, n), take, ct))) break;
                 tracks++;
             }
         }
@@ -75,7 +76,7 @@ internal static partial class SlimStream
     }
 
     /* This server's own address for [uri], where the device was given another (its LAN address): fetched from here. */
-    private static string Local(string uri)
+    internal static string Local(string uri)
     {
         var u = new Uri(uri);
         var port = Hub.Current?.Config.Port ?? u.Port;
