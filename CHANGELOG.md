@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed - Two tests of a slow Squeezelite paused or stopped as it starts (item 739) could fail on a busy machine, turning dev's checks red now and then: the fake player's 2-second track could end before the pause reached it. They play a 30-second track now. Nothing changes in Mandarin itself.
 - Changed - Previous in the first 5 seconds of the first track goes to the last track, as in Lyrion Music Server; before, it began the first track again. Later in a track it still begins it again, and a queue of one track is begun again. On every player: Mandarin Bridge, Squeezelite, UPnP, Sonos and the phone
 - Fixed - A Squeezelite paused or stopped in the moment after it was told to start (its answer still on its way, as over a slow network) could read as playing: a stopped one stayed so, and a queue edit then played on. What it says of a stream it was told to stop is now set aside, a pause is kept until it says it has paused, and what the server tells it goes in the order it was decided
 - Changed - Add to queue and Play next never start a room, as in Lyrion Music Server: added to an empty queue, the music waits on its first track, stopped, for Play. Before, an add to an empty queue played at once. Only Play now plays straight away; Random Album Radio switched on in a silent room still starts it, and a Sonos speaker playing something else is no longer switched to its queue by an add

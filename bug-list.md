@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 740 | Two tests of item 739 (a slow Squeezelite paused or stopped as it starts) failed now and then on a busy machine: the fake player's 2 s track could end before the pause reached it (1.5 s each way). Tests only: a 30 s track | `740-slim-lag-tests-track-length` | In progress |
 | 734 | Previous in the first 5 s of the first track began it again; as Lyrion Music Server, it now goes to the last track (a queue of one begun again), on every player (Bridge, Squeezelite, UPnP, Sonos, phone) | `734-previous-wraps` | In progress |
 | 739 | A Squeezelite paused or stopped just after it was told to start read as playing (its answers on their way taken as of now; a go-on sent after a pause it was decided before): a stopped one stayed "playing", and a queue edit then played on (dev's CI met it on item 730's test) | `739-squeezelite-pause-in-flight` | In progress |
 | 732 | Add to queue or Play next on an empty queue started the music at once. Now as LMS: an add never plays; the music waits on the first track added, stopped, until Play. Only Play now plays (Random Album Radio switched on still starts) | `732-add-never-plays` | In progress |
