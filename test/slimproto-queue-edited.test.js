@@ -5,7 +5,8 @@
  * is heard; a Squeezelite (SlimPlayer.cs) is given it as soon as it has read the one playing. Song 2 taken out while
  * Song 1 plays, what the player holds after Song 1 is no longer what follows: Song 1 is given again from where it is
  * heard, and Song 3 follows it. On the Pi's Bridge, the Kaiser Chiefs taken out of the queue went on playing while the
- * screens said Mansun.
+ * screens said Mansun. A Squeezelite 2.0 is told to drop what it holds after Song 1 (strm f), as LMS's flushStreamingSong
+ * does, Song 1 untouched (item 733); one before it, whose flush stopped the track playing too, has Song 1 given again.
  */
 const ports = require("./ports");
 const test = require("node:test");
@@ -94,4 +95,21 @@ test("a Squeezelite: Song 2 taken out of the queue after it was given is not hea
   assert.ok(!heard.has(song2), "Song 2 never played: " + [...heard].join(", "));
   const at = player.log.lastIndexOf("strm q");
   assert.ok(at > 0 && /\bss=/.test(player.log[at + 1]), "Song 1 given again from where it was: " + player.log.join(" | "));
+});
+
+test("a Squeezelite 2.0: Song 2 taken out of the queue after it was given is dropped by a flush, Song 1 untouched; Song 3 follows (item 733)", { skip, timeout: 120000 }, async (t) => {
+  const caps = "Model=squeezelite,ModelName=SqueezeLite,MaxSampleRate=192000,Firmware=2.0.0-1613,dsf,dff,flc,pcm,mp3";
+  const { player, remove, heardUntilSong3 } = await playing(t, FakeSlim, "02:00:00:00:00:63", { seconds: 3, caps });
+  await until(() => player.log.filter(l => l.startsWith("strm s ")).length === 2, 10000, "Song 2 given");
+  const song2 = player.log.filter(l => l.startsWith("strm s "))[1].split(" ")[4];
+  const heard = new Set();
+  const watch = setInterval(() => { if (player.playing) heard.add(player.playing.path); }, 20);
+  t.after(() => clearInterval(watch));
+  const from = player.log.length;
+  await remove("Song 2");
+  assert.deepEqual(await heardUntilSong3(), ["Song 1", "Song 3"]);
+  assert.ok(!heard.has(song2), "Song 2 never played: " + [...heard].join(", "));
+  const after = player.log.slice(from);
+  assert.ok(after.includes("strm f"), "what follows Song 1 flushed: " + after.join(" | "));
+  assert.ok(!after.includes("strm q") && !after.some(l => /\bss=/.test(l)), "Song 1 never stopped or given again: " + after.join(" | "));
 });

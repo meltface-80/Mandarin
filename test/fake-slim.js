@@ -11,6 +11,10 @@
  * a stream once its first bytes are in, as a player's buffer does, not once the whole of it is read. [lagMs]: each way
  * between it and the server takes that long, as over a slow network (item 739): what it says reaches the server later,
  * and what the server says reaches it later, each in order.
+ * As Squeezelite's own (item 733): a stream given to start at once (autostart '1') while it is paused or waits for Play
+ * starts it, its output stopped and started again (slimproto.c's _start_output); a stream given while one waits follows
+ * it; 'f' (output_flush_streaming) drops what it holds after the track heard, that track untouched; 'q' and 'f' let go
+ * of a stream still being read, which is never heard.
  */
 const net = require("net");
 const dgram = require("dgram");
@@ -26,6 +30,7 @@ class FakeSlim {
     this.gain = null;
     this.playing = null;  // { path, started, base } the stream being heard
     this.queued = [];     // streams read, waiting to be heard
+    this.reading = new Set();   // streams given, still being read
     this.paused = false;
     this.timers = new Set();
   }
@@ -105,7 +110,8 @@ class FakeSlim {
     if (op !== "strm") { this.log.push(op); return; }
     const cmd = String.fromCharCode(b[0]);
     if (cmd === "t") { this.stat("STMt"); return; }
-    if (cmd === "q") { this.log.push("strm q"); this.stopAll(); this.stat("STMf"); return; }
+    if (cmd === "q") { this.log.push("strm q"); this.letGo(); this.stopAll(); this.stat("STMf"); return; }
+    if (cmd === "f") { this.log.push("strm f"); this.letGo(); this.queued = []; this.stat("STMf"); return; }
     if (cmd === "p") { this.log.push("strm p"); if (this.playing) { this.playing.base = this.elapsedMs(); this.paused = true; } this.stat("STMp"); return; }
     if (cmd === "u") {
       this.log.push("strm u");
@@ -123,13 +129,20 @@ class FakeSlim {
       this.requests.push(request);   // the whole HTTP request it was given, its headers too (item 315)
       if (this.refuse && this.refuse.test(path)) { this.stat("STMn", this.refuseError); return; }   // one it can't play (item 346)
       this.stat("STMc");
-      const s = { path, base: 0, started: 0 };
+      const s = { path, base: 0, started: 0, gone: false };
+      this.reading.add(s);
       const buffered = () => {
-        if (this.playing) this.queued.push(s);   // follows the one heard, from the buffer
+        if (s.gone) return;   // let go of while it was read
+        this.reading.delete(s);
+        if (this.playing || this.waiting) {
+          this.queued.push(s);   // follows the one heard, or the one waiting, from the buffer
+          if (autostart === "1") this.startOutput();   // its output started, paused or waiting: as Squeezelite's does
+        }
         else if (autostart === "0") { this.waiting = s; this.loaded(s); }
         else this.begin(s);
       };
       this.fetch(port, path, this.early ? buffered : null).then(bytes => {
+        if (s.gone) return;
         this.fetched.push({ path, bytes });
         this.stat("STMd");                       // the stream read to its end
         if (!this.early) buffered();
@@ -158,6 +171,15 @@ class FakeSlim {
       if (this.queued.length) this.begin(this.queued.shift());
       else { this.playing = null; this.stat("STMu"); }
     });
+  }
+
+  /* Streams still being read let go of: never heard ('q', 'f'). */
+  letGo() { for (const s of this.reading) s.gone = true; this.reading.clear(); }
+
+  /* Its output started again (a stream given to start at once): the one waiting begun, or the one paused played on. */
+  startOutput() {
+    if (this.waiting) { const w = this.waiting; this.waiting = null; this.begin(w); }
+    else if (this.paused && this.playing) { this.paused = false; this.playing.started = Date.now(); this.schedule(); }
   }
 
   stopAll() { for (const t of this.timers) clearTimeout(t); this.timers.clear(); this.playing = null; this.queued = []; this.waiting = null; this.paused = false; }
