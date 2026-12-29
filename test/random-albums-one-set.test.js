@@ -5,7 +5,8 @@
  * opened, and coming back to Home showed a third. The server now keeps one set (a seed and when it was picked, the
  * setting random_albums): every reading of /api/random-albums without a filter is that set in the same order, a
  * shorter one the head of a longer, until the wall's Refresh (?refresh=1) or Android Auto, every ten minutes while in
- * use, picks a new one, or it is 24 hours old. It is kept through a restart. Against a library of a dozen albums:
+ * use, picks a new one, or it is 24 hours old. It is kept through a restart. Each seed its own order (item 738).
+ * Against a library of a dozen albums:
  */
 const ports = require("./ports");
 const test = require("node:test");
@@ -45,6 +46,14 @@ test("item 537: Random albums is one set, the same everywhere until Refresh or 2
     assert.deepEqual(await get("?count=" + N), first);
     assert.deepEqual(await get("?count=" + N), first);
     assert.deepEqual(await get("?count=5"), first.slice(0, 5));
+  });
+
+  // The seed was only added in (item 738): the dozen could be put in some 300 orders in all, whatever the seed, so a
+  // Refresh gave back the same set about one time in two hundred. Now each seed its own order.
+  await t.test("another seed, another order: a hundred seeds, a hundred orders (item 738)", async () => {
+    const orders = new Set();
+    for (let seed = 1; seed <= 100; seed++) orders.add((await get("?seed=" + seed + "&count=" + N)).join("|"));
+    assert.equal(orders.size, 100, "a hundred orders");
   });
 
   let refreshed;

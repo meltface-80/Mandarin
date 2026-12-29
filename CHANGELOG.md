@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed - Random albums' Refresh could give back the same albums in the same order: the order was made by adding the seed to each album's name, so names alike kept their places, a dozen albums could come in only some 300 orders, and about one Refresh in two hundred changed nothing. Each seed now gives an order of its own (Random albums, a random sort of albums or artists)
 - Fixed - Pause pressed while a Bridge or a Squeezelite was still starting the track it was told to play (buffering it, or told to go on and not yet heard) was forgotten: the room played by itself a moment after it was paused, or said it was playing when it wasn't. Now it stays paused, as in Lyrion Music Server, and Play starts it
 - Fixed - A seek (the position slider) in a room that was stopped started it playing, and in a paused device playing an album as one stream it played too. Now as in Lyrion Music Server: stopped, a seek does nothing; paused, the room stays paused at the place sought to, and Play carries on from there
 - Fixed - Taking the track a room is on out of the queue started the next one playing even when the room was paused or stopped: after an update, a Bridge's room paused, the album it was on removed, the next album played by itself with nobody listening. Now it is as in Lyrion Music Server: playing, the room plays on from the next; paused or stopped, it stays silent on the next, and Play starts it from its start

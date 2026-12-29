@@ -148,12 +148,12 @@ internal static partial class Library
         return c.Length > 0 ? c : null;
     }
 
-    // The same order for the same seed, page after page.
+    // The same order for the same seed, page after page; another seed, another order (item 738: the seed was only added in, so names alike kept their order).
     private static uint SeededRank(string s, uint seed)
     {
-        uint h = seed;
-        foreach (var c in s) h = unchecked(h * 31 + c);
-        return h;
+        uint h = 0; foreach (var c in s) h = unchecked(h * 31 + c);
+        static uint Mix(uint x) { x ^= x >> 16; x = unchecked(x * 0x85EBCA6B); x ^= x >> 13; x = unchecked(x * 0xC2B2AE35); return x ^ (x >> 16); }
+        return Mix(h ^ Mix(seed));
     }
     private static uint ToUint32(long v) => unchecked((uint)v);
 
