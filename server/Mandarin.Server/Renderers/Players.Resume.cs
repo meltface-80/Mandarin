@@ -1,7 +1,8 @@
-// Players.Resume.cs — a room that was playing when the server stopped (an update, a restart) plays on by itself once
-// it is back (item 735, as Lyrion Music Server's resume at power-on): its track, from where it was last kept (its
-// place is kept every ten seconds, so a few seconds may be heard again; none are passed over). Only where its device
-// is found silent: one that carried on by itself is left playing. Within ten minutes, as a Bridge back (item 729);
+// Players.Resume.cs — a Squeezelite's or Mandarin Bridge's room that was playing when the server stopped (an update, a
+// restart) plays on by itself once both are back (item 735), as Lyrion Music Server resumes its own players at power-on:
+// they lose their stream with the server. A UPnP renderer keeps its own state: found stopped, it was stopped there, and
+// stays so (item 184). Its track, from where it was last kept (every ten seconds, so a few seconds may be heard again;
+// none are passed over), only where the player is found silent. Within ten minutes, as a Bridge back (item 729);
 // anything asked of the room before then (play, pause, stop, a seek, a queue edit) is what it does instead.
 using Mandarin.Server.Playback;
 
@@ -17,7 +18,7 @@ internal sealed partial class Players
     public bool RestoreAndPlayOn(QueueSnapshot snap, List<PlayItem> items)
     {
         if (!Restore(snap, items)) return false;
-        if (snap.State == "playing")
+        if (snap.State == "playing" && Record(snap.Id)?.Kind == Slim.SlimDevices.Kind)
             lock (gate)
                 if (map.GetValueOrDefault(snap.Id) is { Index: >= 0 } p)
                     playOn[p.Id] = (p.Index, Math.Max(0, snap.Seconds), Environment.TickCount64 + PlayOnWithinMs);

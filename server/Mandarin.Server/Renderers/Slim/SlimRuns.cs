@@ -306,7 +306,7 @@ internal sealed class SlimRuns(string playerId, Action<byte[]> send, Action<stri
             var at = Math.Max(0, seconds);
             r = NewRun(e.Uri, SlimPlayer.From(e.Uri, at), at);
             playing = streaming = r;
-            playOn = state is "PLAYING" or "TRANSITIONING" || playWanted || startAsked;   // told to play, not yet begun: from there (item 735)
+            playOn = state is "PLAYING" or "TRANSITIONING" || (playWanted || startAsked) && !pauseWanted && state == "STOPPED";   // told to play, not yet begun (item 735)
             loaded = playWanted = pauseWanted = startAsked = false; fresh = !playOn; heard = -1;
             elapsedMs = 0; elapsedAt = Environment.TickCount64;
         }
