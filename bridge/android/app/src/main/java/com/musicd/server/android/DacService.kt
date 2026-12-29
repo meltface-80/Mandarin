@@ -72,7 +72,7 @@ class DacService : Service() {
         const val ACTION_STOP = "com.musicd.usbdac.action.STOP"
         private const val CHANNEL = "player"
         private const val NOTIFICATION_ID = 1
-        private const val AHEAD_MS = 5 * 60 * 1000
+        private const val AHEAD_MS = 10 * 1000
         private const val AHEAD_BYTES = 48 * 1024 * 1024
         private const val RETRIES = 40
         /** What [UsbOrOwn] says when there is no USB stream to play into, nor the device's own DAC. */
@@ -194,7 +194,7 @@ class DacService : Service() {
             .setReadTimeoutMs(3_600_000)
         val usual = DefaultDataSource.Factory(this, http)
         val sources = DataSource.Factory { PatientDataSource(usual.createDataSource(), patient.createDataSource()) }
-        // The playing track fetched well ahead (up to 5 minutes or 48 MB), so a Wi-Fi hiccup is never heard.
+        // A transport for the stream Mandarin makes (item 724): 10 s held ahead of the DAC, no more (it was 5 minutes).
         val ahead = DefaultLoadControl.Builder()
             .setBufferDurationsMs(AHEAD_MS, AHEAD_MS, 1_500, 3_000)
             .setTargetBufferBytes(AHEAD_BYTES)
@@ -210,11 +210,11 @@ class DacService : Service() {
         val engine = DspEngine()
         val renderers = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink =
-                // DSD as DoP to the device's own DAC (item 438) met first, as float PCM from there on.
-                OwnDopSink(DspSink(UsbAudioSink(UsbOrOwn(DefaultAudioSink.Builder(context).setEnableFloatOutput(true)
+                // A run's cut (item 741, CutSink) met first; then DSD as DoP to the device's own DAC (item 438), as float PCM on.
+                CutSink(OwnDopSink(DspSink(UsbAudioSink(UsbOrOwn(DefaultAudioSink.Builder(context).setEnableFloatOutput(true)
                     // The device's own DAC played by the way its output followed (item 434, OwnDacWays).
                     .setAudioTrackProvider(OwnDacWays.provider()).build()).also { ownSink = it }, context).also { usbSink = it }, engine),
-                    { r -> ownDopNow(r) }).also { dopSink = it }
+                    { r -> ownDopNow(r) }).also { dopSink = it })
             override fun buildAudioRenderers(context: Context, extensionRendererMode: Int, mediaCodecSelector: MediaCodecSelector,
                                              enableDecoderFallback: Boolean, audioSink: AudioSink, eventHandler: Handler,
                                              eventListener: AudioRendererEventListener, out: ArrayList<Media3Renderer>) {
@@ -226,11 +226,11 @@ class DacService : Service() {
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
             .setEnableAudioFloatOutput(true)
         // DSF and DFF files are read by Mandarin's extractor; everything else by Media3's; Mandarin's continuous PCM
-        // (item 322), its format on its address, by RawPcmExtractor.
+        // (item 322), its format on its address, by RawPcmExtractor; its DSD (item 726) by RawDsdExtractor.
         val extractors = object : ExtractorsFactory {
             override fun createExtractors(): Array<Extractor> = arrayOf<Extractor>(DsdExtractor()) + DefaultExtractorsFactory().createExtractors()
             override fun createExtractors(uri: android.net.Uri, responseHeaders: Map<String, List<String>>): Array<Extractor> =
-                RawPcmExtractor.of(uri)?.let { arrayOf<Extractor>(it) } ?: createExtractors()
+                RawDsdExtractor.of(uri)?.let { arrayOf<Extractor>(it) } ?: RawPcmExtractor.of(uri)?.let { arrayOf<Extractor>(it) } ?: createExtractors()
         }
         player = ExoPlayer.Builder(this, renderers)
             .setLoadControl(ahead)
@@ -496,6 +496,8 @@ class DacService : Service() {
         if (c != null) dac.put("rates", JSONArray(c.rates)).put("bits", JSONArray(takenBits(c.bits))).put("dac_bits", JSONArray(c.bits))
             .put("dsd", JSONArray(c.dsd)).put("dsd_native", JSONArray(c.native)).put("dsd_dop", JSONArray(c.dop))
         o.put("dac", dac)
+        // Its volume settings, Mandarin's, as it was told them (item 727: MandarinVolume.kt).
+        o.put("volume", MandarinVolume.json(this, info != null && hdmi == null))
         // A recording of what the DAC is fed, made when asked (Capture.kt): the server's bit-perfect check.
         o.put("capture", "/capture")
         o.put("capture_parts", true)   // a whole track recorded in parts, from the restart (item 286)
@@ -514,8 +516,10 @@ class DacService : Service() {
         else o.put("now", if (s == null || !UsbDriver.active) JSONObject.NULL else JSONObject().put("rate", s.rate).put("bits", s.bits).put("kind", s.kind)
             .put("dsd", if (s.dsd) s.dsdMultiple else 0).put("transport", if (ready) transport.stateNow() else "STOPPED")
             // How the level is set and whether the samples reach the DAC untouched (item 287): the signal path says it as ours.
-            .put("volume", when { UsbDriver.fixed(this) -> "fixed"; s.info.volumeControl -> "dac"; else -> "software" })
-            .put("level", UsbDriver.level()).put("untouched", UsbDriver.softwareGain() == 1f)
+            // Made by Mandarin in the stream (item 727: MadeLevels), the DAC's own at its top: "server", at the slider's level.
+            .put("volume", when { UsbDriver.made -> "server"; UsbDriver.fixed(this) -> "fixed"; s.info.volumeControl -> "dac"; else -> "software" })
+            .put("level", if (UsbDriver.made) com.musicd.server.client.MadeLevels.percent() else UsbDriver.level())
+            .put("untouched", if (UsbDriver.made) com.musicd.server.client.MadeLevels.percent() >= 100 else UsbDriver.softwareGain() == 1f)
             .put("stats", UsbDriver.stats() ?: JSONObject.NULL))
         return o
     }
@@ -553,6 +557,12 @@ class DacService : Service() {
                 val why = Updater.start(this, tag)
                 return if (why == null) HttpServer.Response.text(202, Updater.json().toString(), "application/json")
                 else HttpServer.Response.text(409, JSONObject().put("error", why).toString(), "application/json")
+            }
+            // Its volume settings, Mandarin's, told it (item 727: MandarinVolume.kt).
+            path == "/api/volume" && r.method == "POST" -> {
+                val why = MandarinVolume.set(this, String(r.body, Charsets.UTF_8), UsbDac.info() != null && !(hdmiNow() && Hdmi.find(this) != null))
+                return if (why == null) HttpServer.Response.text(200, MandarinVolume.json(this, UsbDac.info() != null).toString(), "application/json")
+                else HttpServer.Response.text(400, JSONObject().put("error", why).toString(), "application/json")
             }
             // Its log, for Mandarin's (items 291, 389: BridgeLog.kt).
             path == "/log" && r.method == "GET" -> return HttpServer.Response.text(200, BridgeLog.text(this), "text/plain; charset=utf-8")

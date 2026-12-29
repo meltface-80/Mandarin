@@ -70,7 +70,7 @@ internal sealed partial class Engine
         int gen;
         lock (gate)
         {
-            gen = ++generation;
+            gen = ++generation; cutEpoch = 0; cutAt = -1;
             KillDecoder();
             writeBytes = readBytes = playedBytes = 0;
             endBytes = -1; failedNext = null;
@@ -108,7 +108,7 @@ internal sealed partial class Engine
     {
         lock (gate)
         {
-            generation++;
+            generation++; cutAt = -1;
             KillDecoder();
             writeBytes = readBytes = playedBytes = 0;
             endBytes = -1; failedNext = null;
@@ -134,12 +134,12 @@ internal sealed partial class Engine
                 if (!DecodeTrack(gen, uri, offset)) return;
                 lock (gate)
                 {
-                    if (gen != generation) return;
+                    if (Stale(gen)) return;
                     emit(Json.Obj("ev", "decoded", "uri", uri)); any = true;
                     // Nothing given yet: the device is still playing what it
                     // holds, and the next track usually arrives meanwhile.
-                    while (gen == generation && nextUri == null && SecondsAhead() > 0.25) Monitor.Wait(gate, 50);
-                    if (gen != generation) return;
+                    while (!Stale(gen) && nextUri == null && SecondsAhead() > 0.25) Monitor.Wait(gate, 50);
+                    if (Stale(gen)) return;
                     if (nextUri != null) { uri = nextUri; nextUri = null; offset = 0; continue; }
                     endBytes = writeBytes;           // the end: what is left plays out
                     Monitor.PulseAll(gate);
@@ -149,14 +149,14 @@ internal sealed partial class Engine
         }
         catch (Exception e)
         {
-            if (any) NextFailed(gen, e.Message); else Fail(gen, e.Message, "track");
+            if (myEpoch == cutEpoch) { if (any) NextFailed(gen, e.Message); else Fail(gen, e.Message, "track"); }   // let go by a cut: nothing failed
         }
     }
 
     // One track into the buffer. True when it was decoded to the end.
     private bool DecodeTrack(int gen, string uri, double offset)
     {
-        if (Dsd.IsDsd(uri) || RawPcm.Of(uri) != null) return DecodeHere(gen, uri, offset);   // DSD as DSD, never made PCM (items 256, 284); Mandarin's raw PCM (322)
+        if (Dsd.IsDsd(uri) || RawPcm.IsRaw(uri)) return DecodeHere(gen, uri, offset);   // DSD as DSD, never made PCM (items 256, 284); Mandarin's raw PCM and DSD (322, 726)
         var args = new List<string> { "-hide_banner", "-loglevel", "error", "-nostdin" };
         if (offset > 0) { args.Add("-ss"); args.Add(offset.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)); }
         args.AddRange(["-i", uri, "-map", "0:a:0", "-vn", .. Layout.Decode, "-c:a", "pcm_s32le", "-f", "wav", "pipe:1"]);
@@ -165,7 +165,7 @@ internal sealed partial class Engine
         Process proc;
         lock (gate)
         {
-            if (gen != generation) return false;
+            if (Stale(gen)) return false;
             proc = Process.Start(psi) ?? throw new Exception("couldn't start the decoder");
             decoder = proc;
         }
@@ -193,7 +193,7 @@ internal sealed partial class Engine
                 if (fmt.Bits != 32) throw new Exception("unexpected PCM from the decoder");
                 lock (gate)
                 {
-                    if (gen != generation) return false;
+                    if (Stale(gen)) return false;
                     marks.Add(new Mark(writeBytes, uri, offset, fmt.Rate, fmt.Channels));
                     Monitor.PulseAll(gate);
                 }
@@ -213,7 +213,7 @@ internal sealed partial class Engine
         }
         catch (IOException) { /* killed: a new play or a stop */ }
         proc.WaitForExit();
-        lock (gate) { if (decoder == proc) decoder = null; if (gen != generation) return false; }
+        lock (gate) { if (decoder == proc) decoder = null; if (Stale(gen)) return false; }
         if (proc.ExitCode != 0 && wrote == 0)
         {
             string line;
@@ -235,8 +235,8 @@ internal sealed partial class Engine
             {
                 for (;;)
                 {
-                    if (gen != generation) return -1;
-                    long free = Capacity - History - (writeBytes - readBytes);
+                    if (Stale(gen)) return -1;
+                    long free = Room();
                     if (free > 0) { n = (int)Math.Min(free, data.Length - at); break; }
                     Monitor.Wait(gate, 100);
                 }
@@ -245,7 +245,7 @@ internal sealed partial class Engine
             // decoder being let go must not write into the next play's audio.
             lock (gate)
             {
-                if (gen != generation) return -1;
+                if (Stale(gen)) return -1;
                 int idx = (int)(writeBytes % Capacity);
                 int first = Math.Min(n, Capacity - idx);
                 data.Slice(at, first).CopyTo(ring.AsSpan(idx));
@@ -362,13 +362,13 @@ internal sealed partial class Engine
                 int idx = (int)(from % Capacity);
                 int contiguous = Math.Min(len, Capacity - idx);
                 byte* src = basePtr + idx;
-                float g = mark.Fmt == OutFormat.Pcm ? Untouched.Gain(mark.Uri, gain) : 1f;   // DSD's bits never scaled, nor MQA's (item 418)
+                float g = mark.Fmt == OutFormat.Pcm ? HeldGain(mark, from, len) : 1f;   // DSD's bits never scaled, nor MQA's (item 418); the server's level (item 725)
                 if (g != 1f || contiguous < len)
                 {
                     // Scaled (or wrapping round the buffer's end): through the scratch.
                     Buffer.MemoryCopy(src, scratchPtr, scratch.Length, contiguous);
                     if (contiguous < len) Buffer.MemoryCopy(basePtr, scratchPtr + contiguous, scratch.Length - contiguous, len - contiguous);
-                    if (g != 1f) Scale(scratchPtr, len, g);
+                    if (g != 1f) ScaleHeld(scratchPtr, mark, from, len, g);
                     src = scratchPtr;
                 }
                 int frameBytes = 4 * mark.Channels;
@@ -408,7 +408,7 @@ internal sealed partial class Engine
             generation++;
             KillDecoder();
             state = PlayState.Stopped;
-            writeBytes = readBytes = playedBytes = 0; endBytes = -1; marks.Clear(); failedNext = null;
+            writeBytes = readBytes = playedBytes = 0; endBytes = -1; marks.Clear(); failedNext = null; cutAt = -1;
             Monitor.PulseAll(gate);
         }
         try { sink.Drop(); } catch { /* the device went with it */ }

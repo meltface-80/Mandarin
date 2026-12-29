@@ -63,25 +63,22 @@ internal sealed partial class Hub
             {
                 var at = st.OnQueue && st.TrackNumber != 0 ? st.TrackNumber + 1 : 0;
                 await AddBatch(c, items, at);
-                if (!st.OnQueue || st.State == "stopped")
+                // Never played by an add (item 732, as Lyrion Music Server): the speaker, silent, put on its queue at
+                // the track added, for Play; one playing something else is left playing it.
+                if (!playing && (!st.OnQueue || st.State == "stopped"))
                 {
                     if (!st.OnQueue) await c.SetAVTransportURI(c.QueueUri());
-                    if (!playing)
-                    {
-                        try { await c.SeekTrack(at != 0 ? at : 1); } catch (UPnPError) { /* where it is */ }
-                        await c.Play();
-                    }
+                    try { await c.SeekTrack(at != 0 ? at : 1); } catch (UPnPError) { /* where it is */ }
                 }
             }
             else
             {
                 var before = held;
                 await AddBatch(c, items, 0);
-                if (!st.OnQueue || st.State == "stopped")
+                if (!playing && (!st.OnQueue || st.State == "stopped"))
                 {
                     await c.SetAVTransportURI(c.QueueUri());
                     try { await c.SeekTrack(before + 1); } catch (UPnPError) { /* where it is */ }
-                    await c.Play();
                 }
             }
         }
@@ -152,8 +149,12 @@ internal sealed partial class Hub
             case "stop": await c.Stop(); break;
             case "next": await c.Next(); break;
             case "previous":
-                // Back to the start of this track first, as every player does.
-                if (PositionNow(st) > 5) await c.SeekTime(0); else await c.Previous();
+                // Back to the start of this track first, as every player does; from the first track, the last, as Lyrion
+                // Music Server's (item 734), in the queue's order (shuffled, Sonos's own Previous). The track it is on asked
+                // of it: a Next just before isn't read yet.
+                if (PositionNow(st) > 5) await c.SeekTime(0);
+                else if (st.OnQueue && !st.Shuffle && st.QueueLength > 1 && NumOr0((await c.GetPositionInfo())["Track"]) == 1) await c.SeekTrack(st.QueueLength);
+                else await c.Previous();
                 break;
             case "playpause":
                 if (st.State is "playing" or "loading") await c.Pause(); else await c.Play();

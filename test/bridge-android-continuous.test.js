@@ -25,7 +25,7 @@ const SINK = KT("android/app", "UsbAudioSink.kt");
 const rates = (src, marker) => { const at = src.indexOf(marker) + marker.length; const list = src.slice(src.indexOf("[", at) + 1, src.indexOf("]", at)); return list.replace(/intArrayOf\(|\)/g, "").split(",").map(x => Number(x.trim())); };
 
 test("the Android Bridge says it takes continuous PCM, reads a run's format from its strm and plays its samples raw", () => {
-  assert.match(SLIM, /UDN=\$\{Store\.udn\(service\)\},ContinuousPcm=1,flc,pcm,wav,dsf,dff"/, "its hello");
+  assert.match(SLIM, /UDN=\$\{Store\.udn\(service\)\},ContinuousPcm=1,CutRun=1,ServerVolume=cubic,flc,pcm,wav,ContinuousDsd=1,dsf,dff"/, "its hello (its volume made by Mandarin on its own curve, item 727; what it holds let go of, item 741; DSD in the stream, item 726)");
   // strm's rate characters: the same table as the server's and the Linux Bridge's, place for place.
   const server = rates(read("server/Mandarin.Server/Renderers/Slim/SlimFrames.cs"), "private static readonly int[] Rates");
   const linux = rates(read("bridge/linux/Mandarin.Bridge/Slim.cs"), "private static readonly int[] Rates");

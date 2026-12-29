@@ -100,4 +100,7 @@ object Store {
     /** The most the USB volume may be set to (1–100). */
     fun usbLimit(c: Context): Int = prefs(c).getInt("usb_limit", 80).coerceIn(1, 100)
     fun setUsbLimit(c: Context, pct: Int) { prefs(c).edit().putInt("usb_limit", pct.coerceIn(1, 100)).apply() }
+    /** The start-up volume Mandarin gives it as it starts (1–100), as Mandarin last told it (item 727: MandarinVolume). */
+    fun startupVolume(c: Context): Int = prefs(c).getInt("startup_volume", 10).coerceIn(1, 100)
+    fun setStartupVolume(c: Context, pct: Int) { prefs(c).edit().putInt("startup_volume", pct.coerceIn(1, 100)).apply() }
 }

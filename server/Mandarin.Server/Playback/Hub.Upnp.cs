@@ -23,7 +23,7 @@ internal sealed partial class Hub
     private List<ZoneInfo> UpnpZones() => Upnp.Zones();
     private QueueView UpnpQueue(string zoneId) => Upnp.Queue(zoneId);
     private QueueSnapshot? UpnpSaved(string id) => Upnp.Saved(id);
-    private bool UpnpRestore(QueueSnapshot snap, List<PlayItem> items) => Upnp.Restore(snap, items);
+    private bool UpnpRestore(QueueSnapshot snap, List<PlayItem> items) => Upnp.RestoreAndPlayOn(snap, items);
     private static JsObj? UpnpTargetFor(string zoneId) => Players.TargetFor(zoneId);
     private List<long> UpnpTrackIds(string zoneId) => Upnp.TrackIds(zoneId);
     private Task<JsonObject> UpnpEnqueue(string zoneId, List<PlayItem> items, string how, double startAt, double seconds) => Upnp.Enqueue(zoneId, items, how, startAt, seconds);

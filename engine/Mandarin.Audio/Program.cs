@@ -2,6 +2,7 @@
 //
 //   mandarin-audio --version
 //   mandarin-audio --device alsa:plughw:CARD=Mojo,DEV=0 [--ffmpeg PATH] [--core N] [--latency-ms 500] [--dsd-native DSD_U32_BE:64,128] [--settle-ms 500]
+//                  [--hold-s 10]   (a Mandarin Bridge: only so many seconds held ahead of the device, item 724)
 //                  [--channels 8]   (the device plays up to 8: a track keeps its own, 5.1 and 7.1 in ALSA's order: item 545)
 //   mandarin-audio --device file:/tmp/out.raw          (the tests' device)
 //
@@ -12,6 +13,9 @@
 //             {"cmd":"next","uri":"…"}        the track after, gapless ("" clears it)
 //             {"cmd":"pause"} {"cmd":"resume"} {"cmd":"stop"}
 //             {"cmd":"gain","value":0.5}      linear, 1 = untouched
+//             {"cmd":"made","uri":"…","from":96000,"level":0.4}   a run the server made at the volume (item 725: Engine.Level.cs)
+//             {"cmd":"cut","uri":"…","frame":96000,"next":"…"}   what is held of a run from its frame on let go, the next
+//                                             decoded on from there, gapless ("" for none: it ends there; item 741: Engine.Cut.cs)
 //             {"cmd":"capture",…} {"cmd":"capture_stop"} {"cmd":"capture_drop","n":1}
 //                                             a recording of what the device is handed (Capture.cs, item 412)
 //             {"cmd":"quit"}
@@ -19,6 +23,7 @@
 //             {"ev":"pos","state":"PLAYING","uri":"…","seconds":12.8,"rate":96000,"channels":2,"ahead":41.2}
 //             {"ev":"format","rate":96000,"channels":2}   the device opened at this format
 //             {"ev":"decoded","uri":"…"}      a track's last sample is in the buffer
+//             {"ev":"cut","uri":"…","ok":true}   a cut done; false: too late (handed to the device), or no such run held
 //             {"ev":"ended"}                  the queue played out
 //             {"ev":"xrun","count":1}         the device ran dry (should never happen)
 //             {"ev":"error","message":"…"}    words the page can show
@@ -59,6 +64,8 @@ internal static class Program
                 // The DSD the DAC takes natively (item 256): "DSD_U32_BE:64,128,256"; any other DSD goes as DoP.
                 case "--dsd-native": dsdNative = Arg(args, ref i); break;
                 // The silence a change of format is given, so the DAC settles at the new rate before the music (item 322).
+                // The seconds held ahead of the device (item 724: a Mandarin Bridge's 10); none: the whole buffer.
+                case "--hold-s": Engine.HoldSeconds = Math.Max(0, double.Parse(Arg(args, ref i), CultureInfo.InvariantCulture)); break;
                 case "--settle-ms": settleMs = int.Parse(Arg(args, ref i), CultureInfo.InvariantCulture); break;
                 case "--channels": Layout.Max = Math.Clamp(int.Parse(Arg(args, ref i), CultureInfo.InvariantCulture), 2, 8); break;
                 default: Console.Error.WriteLine("unknown argument " + args[i]); return 2;
@@ -111,6 +118,8 @@ internal static class Program
                 {
                     case "play": engine.Play(Str(c, "uri"), Num(c, "offset"), Bool(c, "paused")); break;
                     case "next": engine.Next(Str(c, "uri")); break;
+                    case "made": engine.Made(Str(c, "uri"), (long)Num(c, "from"), Num(c, "level")); break;
+                    case "cut": engine.Cut(Str(c, "uri"), (long)Num(c, "frame"), Str(c, "next")); break;
                     case "pause": engine.Pause(); break;
                     case "resume": engine.Resume(); break;
                     case "stop": engine.Stop(); break;

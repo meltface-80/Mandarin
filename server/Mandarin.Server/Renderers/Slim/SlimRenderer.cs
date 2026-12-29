@@ -6,7 +6,7 @@ using Mandarin.Server.Tags;
 
 namespace Mandarin.Server.Renderers.Slim;
 
-internal sealed class SlimRenderer(string id, string name, Func<string, SlimPlayer?> connected) : IRenderer
+internal sealed class SlimRenderer(string id, string name, Func<string, SlimPlayer?> connected, Func<string, SlimPlayer?>? known = null) : IRenderer
 {
     public string Name { get; } = name;
 
@@ -14,14 +14,19 @@ internal sealed class SlimRenderer(string id, string name, Func<string, SlimPlay
     private SlimPlayer Player => connected(id) ?? throw new RendererError($"{Name} is not connected", double.NaN);
 
     public Task Play() { Player.Play(); return Task.CompletedTask; }
-    public Task Pause() { Player.Pause(); return Task.CompletedTask; }
-    public Task Stop() { Player.Stop(); return Task.CompletedTask; }
-    /* A seek: the track fetched again from there (SlimPlayer.SeekTime); DSD sent as it is can't be begun part-way. */
+    /* The player, or a Mandarin Bridge gone from the network (item 736): paused or stopped while it is away, it is so when
+       it is back, told nothing until then. */
+    private SlimPlayer PlayerOrAway => connected(id) ?? (known?.Invoke(id) is { Runs: not null } away ? away : Player);
+
+    public Task Pause() { PlayerOrAway.Pause(); return Task.CompletedTask; }
+    public Task Stop() { PlayerOrAway.Stop(); return Task.CompletedTask; }
+    /* A seek: the track fetched again from there (SlimPlayer.SeekTime); DSD sent as it is can't be begun part-way, but
+       its bits in a run can (item 726: SlimRuns.Dsd.cs). */
     public Task SeekTime(double seconds)
     {
         var p = Player;
         var path = Uri.TryCreate(p.Position.Uri, UriKind.Absolute, out var u) ? u.AbsolutePath : "";
-        if (path.EndsWith(".orig.dsf", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".orig.dff", StringComparison.OrdinalIgnoreCase))
+        if ((path.EndsWith(".orig.dsf", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".orig.dff", StringComparison.OrdinalIgnoreCase)) && p.Runs?.HeardDsd != true)
             throw new RendererError($"{Name} can't seek in a DSD file sent as it is", double.NaN);
         p.SeekTime(seconds);
         return Task.CompletedTask;

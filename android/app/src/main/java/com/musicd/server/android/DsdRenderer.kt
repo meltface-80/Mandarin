@@ -22,7 +22,9 @@ import androidx.media3.exoplayer.audio.DecoderAudioRenderer
  * words at a thirty-second of the DSD rate (DSD64 → 88.2 kHz), each word
  * four bytes of one channel's bits in time order, channels interleaved —
  * see [outputFormat]. Only the USB sink takes it (native DSD or DoP); the
- * DSP sink passes it by, and Android's track never sees it.
+ * DSP sink passes it by, and Android's track never sees it. Its format's id
+ * goes on as it came (a Mandarin Bridge's run of DSD names its run so, item
+ * 726; a file's has none).
  */
 @UnstableApi
 class DsdRenderer(eventHandler: Handler?, eventListener: AudioRendererEventListener?, audioSink: AudioSink) :
@@ -33,7 +35,7 @@ class DsdRenderer(eventHandler: Handler?, eventListener: AudioRendererEventListe
         fun isDsd(f: Format) = f.sampleMimeType == MimeTypes.AUDIO_RAW && f.codecs == CODEC
         /** The DSD rate in Hz of a sink format made here. */
         fun dsdRate(f: Format) = f.sampleRate * 32
-        fun outputFormat(dsdRateHz: Int, channels: Int): Format = Format.Builder()
+        fun outputFormat(dsdRateHz: Int, channels: Int, id: String? = null): Format = Format.Builder().setId(id)
             .setSampleMimeType(MimeTypes.AUDIO_RAW).setPcmEncoding(C.ENCODING_PCM_32BIT)
             .setSampleRate(dsdRateHz / 32).setChannelCount(channels).setCodecs(CODEC).build()
     }
@@ -62,6 +64,7 @@ class DsdRenderer(eventHandler: Handler?, eventListener: AudioRendererEventListe
 
     private var channels = 2
     private var dsdRate = 0
+    private var id: String? = null
 
     override fun getName() = "DsdRenderer"
 
@@ -76,8 +79,9 @@ class DsdRenderer(eventHandler: Handler?, eventListener: AudioRendererEventListe
     override fun createDecoder(format: Format, cryptoConfig: CryptoConfig?): Pass {
         channels = format.channelCount
         dsdRate = format.sampleRate
+        id = format.id
         return Pass(dsdRate, channels)
     }
 
-    override fun getOutputFormat(decoder: Pass): Format = outputFormat(dsdRate, channels)
+    override fun getOutputFormat(decoder: Pass): Format = outputFormat(dsdRate, channels, id)
 }

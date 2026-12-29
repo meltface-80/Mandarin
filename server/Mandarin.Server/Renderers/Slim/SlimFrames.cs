@@ -13,8 +13,9 @@ internal static class SlimFrames
     /* SlimProto's port, TCP and UDP. */
     public const int Port = 3483;
 
-    /* The rates a strm can name, each by its place in this list as a character from '0' (pcm.c's sample_rates). */
-    private static readonly int[] Rates = [11025, 22050, 32000, 44100, 48000, 8000, 12000, 16000, 24000, 96000, 88200, 176400, 192000, 352800, 384000, 0, 705600, 768000, 1411200, 1536000];
+    /* The rates a strm can name, each by its place in this list as a character from '0' (pcm.c's sample_rates; the last
+       two Mandarin's own, the bytes a channel of DSD512 in a run, item 726). */
+    private static readonly int[] Rates = [11025, 22050, 32000, 44100, 48000, 8000, 12000, 16000, 24000, 96000, 88200, 176400, 192000, 352800, 384000, 0, 705600, 768000, 1411200, 1536000, 2822400, 3072000];
 
     /* [hz] as strm names it, or null where it can't. */
     public static char? RateCode(int hz) => hz > 0 && Array.IndexOf(Rates, hz) is var i and >= 0 ? (char)('0' + i) : null;
@@ -130,6 +131,26 @@ internal static class SlimFrames
 
     /* mtrk: a Mandarin Bridge playing Mandarin's continuous PCM told the track it has come to in it (item 322), as a
        track's request says it ([headers]: X-Mandarin-Title and the rest), for its screen. */
+    /* mlev (Mandarin's, item 725: SlimLevel.cs): run [serial] made at [level] (16.16) from its frame [from] on. */
+    public static byte[] Mlev(int serial, long from, uint level)
+    {
+        var b = new byte[16];
+        BinaryPrimitives.WriteUInt32BigEndian(b, (uint)serial);
+        BinaryPrimitives.WriteInt64BigEndian(b.AsSpan(4), from);
+        BinaryPrimitives.WriteUInt32BigEndian(b.AsSpan(12), level);
+        return Frame("mlev", b);
+    }
+
+    /* mcut (item 741): what is held of run [serial] from its [frame] on let go; [follows]: a strm s comes now, gone on into there. */
+    public static byte[] Mcut(int serial, long frame, bool follows)
+    {
+        var b = new byte[13];
+        BinaryPrimitives.WriteUInt32BigEndian(b, (uint)serial);
+        BinaryPrimitives.WriteInt64BigEndian(b.AsSpan(4), frame);
+        b[12] = (byte)(follows ? 1 : 0);
+        return Frame("mcut", b);
+    }
+
     public static byte[] Mtrk(string headers) => Frame("mtrk", Encoding.ASCII.GetBytes(headers));
 
     /* aude: its outputs on or off. */

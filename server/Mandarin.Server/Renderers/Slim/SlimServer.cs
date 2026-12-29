@@ -70,6 +70,9 @@ internal sealed class SlimServer : IDisposable
     /* The player of [id] connected now, or null. */
     public SlimPlayer? Get(string id) => players.TryGetValue(id, out var p) && p.Connected ? p : null;
 
+    /* The player of [id] met since the start, connected or gone (item 736), or null. */
+    public SlimPlayer? Known(string id) => players.TryGetValue(id, out var p) ? p : null;
+
     /* Every player connected now. */
     public IReadOnlyList<SlimPlayer> All => [.. players.Values.Where(p => p.Connected)];
 
@@ -133,6 +136,7 @@ internal sealed class SlimServer : IDisposable
                     else if (player == null) break;   // a player says hello first
                     else if (op == "STAT" && SlimFrames.ReadStat(body) is { } stat) player.Heard(stat);   // its state is asked of it each second (Players.Poll)
                     else if (op == "SETD" && body.Length > 1 && body[0] == 0) { player.Named(Encoding.UTF8.GetString(body, 1, body.Length - 1).TrimEnd('\0')); seen(player); }
+                    else if (op == "MCUT" && body.Length >= 5) player.Runs?.CutSaid((int)BinaryPrimitives.ReadUInt32BigEndian(body), body[4] == 1);   // a cut done, or too late (item 741)
                     else if (op == "DSCO") player.Disconnected(body.Length > 0 ? body[0] : (byte)0);
                     else if (op == "BYE!") break;
                 }

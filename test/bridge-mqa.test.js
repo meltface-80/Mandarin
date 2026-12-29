@@ -25,8 +25,10 @@ test("the server tells a Bridge which track goes untouched, and keeps it a run o
   assert.match(plan, /public const string Header = "X-Mandarin-Untouched";/);
   assert.match(plan, /HeaderFor\(string\? uri\) => Untouched\(uri\) \? Header \+ ": mqa\\r\\n" : ""/);
   assert.match(runs, /SlimPlayer\.Headers\(metas\.GetValueOrDefault\(e\.Uri, ""\)\) \+ Mqa\.MqaPlan\.HeaderFor\(e\.Uri\)/, "a run's request says it");
-  assert.match(runs, /PcmFormat\.Of\(n\.Uri, n\.Meta\) != r\.Pcm \|\| Mqa\.MqaPlan\.Untouched\(n\.Uri\) != Mqa\.MqaPlan\.Untouched\(r\.Entries\[0\]\.Uri\)/,
+  assert.match(runs, /FormatOf\(n\.Uri, n\.Meta\) != r\.Pcm \|\| Mqa\.MqaPlan\.Untouched\(n\.Uri\) != Mqa\.MqaPlan\.Untouched\(r\.Entries\[0\]\.Uri\)/,
     "an untouched track never joins another's run, nor another its");
+  // Nor is it made at the volume, where a Bridge's volume is made in its stream (item 725).
+  assert.match(runs, /private bool Levelled\(string uri\) => Levels is \{ On: true \} && !Mqa\.MqaPlan\.Untouched\(uri\);/, "an untouched run never made at the volume");
   assert.match(player, /extra \+ Mqa\.MqaPlan\.HeaderFor\(uri\)/, "a file's request says it");
   // A Squeezelite's volume is a gain on the samples: unity while the untouched track plays (or its volume is fixed:
   // item 711), silence still silence.
@@ -46,7 +48,11 @@ test("the Android Bridge plays a track its request says is untouched with no sof
   assert.match(driver, /UsbGain\.software\(o\.info\.volumeControl, o\.dsd, fixed\(\), muted, level\(\), untouched\)/, "the driver's gain asks it");
   assert.match(sink, /val slider = UsbDriver\.softwareGain\(\)\.toDouble\(\)/, "and the sink applies that gain, 1 leaving the samples as they are");
   // An Opus header's gain (item 585) goes on only by a software volume, which an untouched track never has.
-  assert.match(sink, /val gain = if \(owed != 0\.0 && UsbDriver\.softwareVolume\) OpusGain\.software\(slider, owed\) else slider/);
+  // A run whose volume Mandarin made (item 727) is scaled only by MadeLevels; an untouched track's run is never made at a
+  // level (no lv= on its address: SlimRuns.Levelled), so it is not one and takes the gain above.
+  assert.match(sink, /var gain = if \(run >= 0\) 1\.0 else if \(owed != 0\.0 && UsbDriver\.softwareVolume\) OpusGain\.software\(slider, owed\) else slider/);
+  assert.match(sink, /val serial = MadeLevels\.serialOf\(f\.id\) \?: -1/, "a made run only where Mandarin said its level");
+  assert.match(read("server/Mandarin.Server/Renderers/Slim/SlimRuns.cs"), /private bool Levelled\(string uri\) => Levels is \{ On: true \} && !Mqa\.MqaPlan\.Untouched\(uri\);/, "an untouched track never made at a level");
   assert.match(driver, /val softwareVolume: Boolean get\(\) = current\?\.let \{ !it\.info\.volumeControl && !it\.dsd && !fixed\(\) && !untouched \} == true/, "never for an untouched track");
 });
 
@@ -56,5 +62,7 @@ test("the Linux Bridge's gain is Mandarin's volume, 1 where fixed, and never on 
   assert.doesNotMatch(player, /\["cmd"\] = "gain", \["value"\] = (?!gain )/, "only the gain it was told");
   assert.match(volume, /if \(!store\.SoftwareVolume\) return a <= 0 \? 0 : 1;/, "fixed: full scale, silence still silence");
   const engine = read("engine/Mandarin.Audio/Engine.cs");
-  assert.match(engine, /float g = mark\.Fmt == OutFormat\.Pcm \? Untouched\.Gain\(mark\.Uri, gain\) : 1f;/, "the engine's own: no volume on an untouched stream");
+  assert.match(engine, /float g = mark\.Fmt == OutFormat\.Pcm \? HeldGain\(mark, from, len\) : 1f;/, "the engine's own gain, by what it holds (item 725)");
+  const level = read("engine/Mandarin.Audio/Engine.Level.cs");
+  assert.match(level, /if \(Untouched\.Of\(mark\.Uri\) \|\| LevelsOf\(mark\.Uri\) is not \{ \} levels\) return Untouched\.Gain\(mark\.Uri, gain\);/, "no volume on an untouched stream");
 });

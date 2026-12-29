@@ -10,6 +10,7 @@ internal sealed partial class Players
     /* [items] on renderer [id] at [index], [seconds] in, stopped: Play starts them there. */
     public async Task Hold(string id, List<PlayItem> items, int index, double seconds)
     {
+        NoPlayOn(id);
         var p = Get(id);
         var list = items.Take(QueueMax).Select(ToItem).ToList();
         if (list.Count == 0) throw new HubError(500, "Nothing to play");
@@ -39,11 +40,29 @@ internal sealed partial class Players
         zm.Persist(id);
     }
 
+    /*
+     * [p], an album as one stream paused, sought to [seconds] into its track (item 731): the run begun there waits for
+     * Play, as Lyrion Music Server's seek while paused does: the device stopped and told nothing else, the room paused
+     * on the track at [seconds].
+     */
+    private async Task HoldPaused(Player p, double seconds)
+    {
+        lock (gate)
+        {
+            if (p.Index < 0 || p.Index >= p.Queue.Count) return;
+            p.Held = (p.Index, seconds); p.HeldPaused = true;
+            p.ExpectStop = true;   // its stop is ours, no end of a track
+            p.JumpedAt = Hub.Now(); p.JumpGen++;
+        }
+        try { await Serially(p, RendererOf(p).Stop); } catch (RendererError) { /* stopped already */ }
+        Optimistic(p.Id, st => { st.State = "paused"; st.Position = seconds; });
+    }
+
     /* Where Play starts the track a list was held at: the second it was held at, once; 0 for any other. */
     private static double HeldAt(Player p)
     {
         var h = p.Held;
-        p.Held = null;
+        p.Held = null; p.HeldPaused = false;
         return h is { } x && x.Index == p.Index ? x.Seconds : 0;
     }
 }

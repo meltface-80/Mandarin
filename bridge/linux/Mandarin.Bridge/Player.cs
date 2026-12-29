@@ -38,6 +38,8 @@ internal sealed class Player(string engine, string ffmpeg, Action<string> log)
     public Action? Ended;
     /* Told what the engine says of a recording of what it hands the DAC (item 412: Capture.cs); null when the engine went. */
     public Action<JsonObject?>? Captured;
+    /* Told whether a cut was done (item 741: CutAt), of the run it was asked of; false where it was too late. */
+    public Action<string, bool>? Cut;
 
     /* Whether the engine records what it hands the DAC (its hello says so). */
     public bool CanCapture { get; private set; }
@@ -52,7 +54,8 @@ internal sealed class Player(string engine, string ffmpeg, Action<string> log)
             Close();
             (device, dsd, channels) = (location, nativeDsd, outChannels);
             var psi = new ProcessStartInfo(engine) { RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
-            foreach (var a in new[] { "--device", location, "--ffmpeg", ffmpeg }) psi.ArgumentList.Add(a);
+            // A transport for the stream Mandarin makes (item 724): 10 s held ahead of the DAC, no more.
+            foreach (var a in new[] { "--device", location, "--ffmpeg", ffmpeg, "--hold-s", HoldSeconds }) psi.ArgumentList.Add(a);
             if (nativeDsd.Length > 0) { psi.ArgumentList.Add("--dsd-native"); psi.ArgumentList.Add(nativeDsd); }
             if (outChannels > 2) { psi.ArgumentList.Add("--channels"); psi.ArgumentList.Add(outChannels.ToString(System.Globalization.CultureInfo.InvariantCulture)); }
             try { proc = Process.Start(psi); }
@@ -61,9 +64,12 @@ internal sealed class Player(string engine, string ffmpeg, Action<string> log)
             new Thread(() => ReadEvents(p)) { IsBackground = true, Name = "engine-out" }.Start();
             new Thread(() => { string? l; while ((l = p.StandardError.ReadLine()) != null) log("[engine] " + l); }) { IsBackground = true, Name = "engine-err" }.Start();
             Send(new JsonObject { ["cmd"] = "gain", ["value"] = gain });
-            log($"[player] the engine on {location}" + (nativeDsd.Length > 0 ? $", native DSD {nativeDsd}" : "") + (outChannels > 2 ? $", {outChannels} channels" : ""));
+            log($"[player] the engine on {location}, {HoldSeconds} s held" + (nativeDsd.Length > 0 ? $", native DSD {nativeDsd}" : "") + (outChannels > 2 ? $", {outChannels} channels" : ""));
         }
     }
+
+    /* The seconds of the stream the engine holds ahead of the DAC (item 724). */
+    public const string HoldSeconds = "10";
 
     public void Close()
     {
@@ -96,6 +102,10 @@ internal sealed class Player(string engine, string ffmpeg, Action<string> log)
         Send(new JsonObject { ["cmd"] = "play", ["uri"] = uri, ["offset"] = offset, ["paused"] = paused });
     }
     public void Next(string uri) => Send(new JsonObject { ["cmd"] = "next", ["uri"] = uri });
+    /* Run [uri] made by Mandarin at [level] from its frame [from] on (item 725). */
+    public void Made(string uri, long from, double level) => Send(new JsonObject { ["cmd"] = "made", ["uri"] = uri, ["from"] = from, ["level"] = level });
+    /* What is held of run [uri] from its [frame] on let go, [next] gone on into from there ("": nothing follows; item 741); answered by Cut. */
+    public void CutAt(string uri, long frame, string next) => Send(new JsonObject { ["cmd"] = "cut", ["uri"] = uri, ["frame"] = frame, ["next"] = next });
     public void Pause() { State = "PAUSED_PLAYBACK"; Send(new JsonObject { ["cmd"] = "pause" }); }
     public void Resume() { State = "PLAYING"; Send(new JsonObject { ["cmd"] = "resume" }); }
     public void Stop() { State = "STOPPED"; Seconds = 0; Send(new JsonObject { ["cmd"] = "stop" }); }
@@ -146,6 +156,7 @@ internal sealed class Player(string engine, string ffmpeg, Action<string> log)
                 case "xrun": log("[player] the DAC ran dry (xrun #" + Num(ev["count"]).ToString(CultureInfo.InvariantCulture) + ")"); break;
                 case "hello": CanCapture = ev["capture"] is JsonValue c && c.TryGetValue<bool>(out var can) && can; continue;
                 case "capture": Captured?.Invoke(ev); continue;
+                case "cut": Cut?.Invoke(Str(ev["uri"]), ev["ok"] is JsonValue ok && ok.TryGetValue<bool>(out var done) && done); continue;
                 default: continue;
             }
             Changed?.Invoke();

@@ -58,6 +58,7 @@ internal sealed class Player(string id)
     // track) or was lost with that state, and the track is asked only once.
     public DeviceWord? Word;
     public (int Index, double Seconds)? Held;   // a list held here, not playing (item 570: Players.Held.cs): Play starts it there
+    public bool HeldPaused;                     // ... held by a seek while paused (item 731): the room paused there, not stopped
     public Timer? NotifyTimer;
     public (double At, JsObj Vars)? LastEvent;
 }
@@ -191,13 +192,13 @@ internal sealed partial class Players
     }
 
     /* The player, or the refusal api-playback's wrap would send (e.status). */
-    public Player Get(string id)
+    public Player Get(string id, bool awayOk = false)
     {
         var r = Record(id);
         if (!IsStreamer(r)) throw new HubError(404, "No such device");
         var name = r!.Name ?? r.NetworkName;
         if (!Devices.Enabled(r)) throw new HubError(409, $"{name} is switched off in Settings → Audio Devices");
-        if (!Devices.Online(r)) throw new HubError(409, r.Kind == "local" ? $"{name} isn't connected to this computer" : $"{name} isn't on the network");
+        if (!Devices.Online(r) && !(awayOk && AwayBridge(r))) throw new HubError(409, r.Kind == "local" ? $"{name} isn't connected to this computer" : $"{name} isn't on the network");
         if (!Jv.T(r.Caps["playable"])) throw new HubError(409, $"{name} can't be played to — it has no AVTransport service");
         if (!TakesFlac(r)) throw new HubError(409, $"{name} doesn't take FLAC, which is how Mandarin sends audio for now");
         return PlayerOf(id);
@@ -216,7 +217,7 @@ internal sealed partial class Players
                 p.Renderer?.Halt();
                 var name = r?.Name ?? r?.NetworkName ?? p.Id;
                 if (r?.Kind == "local") p.Renderer = LocalOutput(p, r);
-                else if (r?.Kind == Slim.SlimDevices.Kind) p.Renderer = new Slim.SlimRenderer(p.Id, name, id => zm.Devices.Slim?.Get(id));
+                else if (r?.Kind == Slim.SlimDevices.Kind) p.Renderer = new Slim.SlimRenderer(p.Id, name, id => zm.Devices.Slim?.Get(id), id => zm.Devices.Slim?.Known(id));
                 else if (mpd != null && mpd.LastIndexOf(':') is var colon and > 0 && int.TryParse(mpd[(colon + 1)..], out var mpdPort))
                     p.Renderer = new MpdRenderer(name, mpd[..colon], mpdPort, () => Unanswered(p));
                 else p.Renderer = new Renderer(p.Id, name, r?.Caps["services"] as JsObj, () => Unanswered(p));

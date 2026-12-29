@@ -117,13 +117,14 @@ internal sealed partial class Bridge
     };
 
     /* Its hello's capabilities: what it is, the DAC's highest rate, FLAC and PCM (DSD where the DAC takes it), its own web port and its UDN;
-       and that it takes Mandarin's continuous PCM (item 322: Slim.cs). */
+       and that it takes Mandarin's continuous PCM (item 322: Slim.cs), made at its volume (ServerVolume=1, item 725), and
+       DSD's bits in it where the DAC takes DSD (ContinuousDsd=1, item 726), handed on untouched, native or DoP. */
     public string Capabilities()
     {
         var d = Dac;
         var max = d is { Rates.Count: > 0 } ? d.Rates.Max() : 48000;
-        var dsd = d != null && Dsd(d).Count > 0 ? ",dsf,dff" : "";
-        return $"Model=mandarinbridge,ModelName={Model},Firmware={Program.Version},MaxSampleRate={max},MandarinBridge={http.Port},UDN={store.Udn},ContinuousPcm=1,flc,pcm,wav{dsd}";
+        var dsd = d != null && Dsd(d).Count > 0 ? ",ContinuousDsd=1,dsf,dff" : "";
+        return $"Model=mandarinbridge,ModelName={Model},Firmware={Program.Version},MaxSampleRate={max},MandarinBridge={http.Port},UDN={store.Udn},ContinuousPcm=1,CutRun=1,ServerVolume=1,flc,pcm,wav{dsd}";
     }
 
     /* /dac.json: the DAC, what it takes, and what it is being fed (the Android app's, the same words). */
@@ -163,11 +164,12 @@ internal sealed partial class Bridge
             // Its volume, as Mandarin set it (item 711: Volume.cs), and where it is now, for its page and Mandarin to check.
             ["volume"] = volume.Json(),
             // The engine gives the DAC every PCM track in 32-bit words, at the software volume's gain (1, untouched, where it
-            // is off or at 100%; DSD never scaled): said as it is (item 287).
+            // is off or at 100%; DSD never scaled): said as it is (item 287). Made by Mandarin in its stream ("server",
+            // item 725): what comes is handed on, at the level the slider says.
             ["now"] = now is { } n ? new JsonObject
             {
                 ["rate"] = n.Rate, ["bits"] = n.Kind == "pcm" ? 32 : 0, ["kind"] = n.Kind, ["dsd"] = n.Dsd, ["transport"] = slim.TransportState(),
-                ["volume"] = store.SoftwareVolume ? "software" : "fixed", ["level"] = Math.Round(volume.Level * 100, 1), ["untouched"] = n.Kind != "pcm" || volume.Level >= 1,
+                ["volume"] = !store.SoftwareVolume ? "fixed" : player.Uri.Contains("lv=", StringComparison.Ordinal) ? "server" : "software", ["level"] = Math.Round(volume.Level * 100, 1), ["untouched"] = n.Kind != "pcm" || volume.Level >= 1,
             } : null,
         };
     }

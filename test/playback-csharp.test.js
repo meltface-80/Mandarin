@@ -525,10 +525,15 @@ test("v0.8.49 (stage 6, parts 1 and 2): a phone zone and the Sonos rooms by C#, 
       await settled("Kitchen", r => r.queue.length === 0);
       sameLog("Kitchen", ["RemoveAllTracksFromQueue"]);
       await roomQueue();
-      // An empty room queued to: started.
+      // An empty room queued to: put on its queue at the first track added, not started (item 732, as LMS); Play starts it.
       await same("other", "POST", "/api/play", S => ({ offset: S.album("Album One"), zone_or_output_id: rooms(S).kitchen, kind: "queue" }));
-      await settled("Kitchen", r => r.queue.length === 3 && r.state === "PLAYING");
-      sameLog("Kitchen", ["AddMultipleURIsToQueue", "SetAVTransportURI", "Seek", "Play"]);
+      await settled("Kitchen", r => r.queue.length === 3 && r.track === 1);
+      await new Promise(r => setTimeout(r, 300));
+      assert.notEqual(houseF.room("Kitchen").state, "PLAYING", "an empty room queued to: not started");
+      sameLog("Kitchen", ["AddMultipleURIsToQueue", "SetAVTransportURI", "Seek"]);
+      await same("other", "POST", "/api/control", S => ({ zone_or_output_id: rooms(S).kitchen, command: "play" }));
+      await settled("Kitchen", r => r.state === "PLAYING");
+      sameLog("Kitchen", ["Play"]);
       await same("other", "POST", "/api/pause-all", {});
       await settled("Kitchen", r => r.state === "PAUSED_PLAYBACK");
       sameLog("Kitchen", ["Pause"]);

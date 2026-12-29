@@ -1,6 +1,6 @@
 // Players.Commands.cs — what is done to a renderer (players.js's writing half,
-// v0.8.49, stage 6 part 3): the next track armed once its file is complete,
-// a jump, every command, and what the device says it is really playing.
+// v0.8.49, stage 6 part 3): a jump, every command, and what the device says it is really playing; the next track
+// armed once its file is complete is Players.Next.cs.
 using Mandarin.Server.Playback;
 using Mandarin.Server.Tags;
 
@@ -48,59 +48,6 @@ internal sealed partial class Players
             var msg = $"Sent {Tags.Js.Num(item.Sent.Bits)}-bit/{Tags.Js.Num(item.Sent.Rate / 1000)} kHz, the device reports {(bits != 0 ? Tags.Js.Num(bits) : "?")}-bit/{Tags.Js.Num(rate / 1000)} kHz";
             lock (gate) p.LastError = (Hub.Now(), msg);
             Log($"[renderers] {rec!.Name ?? rec.NetworkName}: {msg}");
-        }
-    }
-
-    /* The next file must be complete before the renderer is told about it, so it always sees a length and byte ranges for it;
-       a DSF made as it plays once its making has begun, sent with its header's length and ranges as made (item 262);
-       its making after that of [after], the room's track playing ("" where none is made as it plays: Upsample/Turns.cs). */
-    private static bool Ready(UpnpItem it, string after)
-    {
-        if (it.Plan == null || !Jv.T(it.Plan["transcode"]) || it.Track == null) return true;
-        var t = new ConvTrack(it.Track.Id, it.Track.Path, Hub.TierOrMtime(it.Track));
-        var plan = ConvPlan.Of(it.Plan);
-        // stream.js status(track, plan): ready (the file is there), running (being made), else none — and then it is started.
-        var key = Transcoder.KeyFor(t, plan);
-        var ready = File.Exists(Transcoder.FinalPath(key));
-        // Not yet: begun (a DSF from PCM, or PCM in a shape, in its turn after what is being made now: item 259).
-        if (!ready && !Transcoder.Jobs.ContainsKey(key)) { if (Upsample.MadeAsPlayed.Takes(plan)) { Upsample.Turns.Follows(key, after); Transcoder.Start(t, plan); } else Transcoder.Prefetch([(t, plan)]); }
-        // A WAV made as it plays too, its length in its header (item 270), held ahead of the device as a DSF is (item 271).
-        return ready || (plan.DsdUp != 0 || plan.Wav) && Upsample.MadeAsPlayed.Takes(plan) && Upsample.MadeAsPlayed.Begun(key);
-    }
-
-    /* p.Next is what the device holds as its next URI. Whenever what SHOULD follow differs — the queue was edited, the mode changed — it is told again. */
-    private async Task ArmNext(Player p)
-    {
-        int n;
-        UpnpItem? it;
-        lock (gate) { n = AfterRun(p); it = n >= 0 ? p.Queue[n] : null; }   // after an album as one stream, what follows it (item 300)
-        if (it == null)
-        {
-            // Nothing follows any more (the queue shrank): withdraw what was set.
-            bool withdraw;
-            lock (gate) { withdraw = p.Next is { Sent: true }; if (withdraw) p.Next = null; }
-            if (withdraw) { try { await RendererOf(p).SetNextUri("", ""); } catch (RendererError) { /* nothing to withdraw */ } }
-            return;
-        }
-        int gen;
-        string after;
-        lock (gate) { if (p.Next is { Sent: true } nx && nx.Uri == it.Uri) return; gen = p.JumpGen; after = p.Index >= 0 && p.Index < p.Queue.Count ? MadeKey(p.Queue[p.Index]) ?? "" : ""; }
-        if (!Ready(it, after) && !ToldAsMade(ReadsAsMade(p), it.Track?.Path)) return;   // a Spotify track to a Bridge: told while made (item 595)
-        try
-        {
-            // In its turn with what else the renderer is told (item 264); a jump meanwhile, and the next poll arms what follows it.
-            var told = false;
-            await Serially(p, async () => { lock (gate) if (gen != p.JumpGen) return; await RendererOf(p).SetNextUri(it.Uri, it.Meta); told = true; });
-            if (told) lock (gate) p.Next = (n, it.Uri, true);
-        }
-        catch (RendererError e)
-        {
-            lock (gate) p.Next = null;
-            if (NotSupported.Contains(e.Code))
-            {
-                p.NoSetNext = true;
-                Log($"[renderers] {RendererOf(p).Name}: no SetNextAVTransportURI ({e.Message}); tracks are started by hand");
-            }
         }
     }
 
@@ -152,15 +99,17 @@ internal sealed partial class Players
 
     public async Task<System.Text.Json.Nodes.JsonObject> Enqueue(string id, List<PlayItem> items, string how, double startAt, double seconds)
     {
-        var p = Get(id);
+        NoPlayOn(id);   // asked of it: not played on by itself after a restart (item 735)
+        var p = Get(id, awayOk: how != "play_now");   // an add, a Bridge away or not (item 736)
         var list = items.Take(QueueMax).Select(ToItem).ToList();
         if (list.Count == 0) throw new HubError(500, "Nothing to play");
-        int? jumpTo = null;
+        int? jumpTo = null, cueTo = null;
         lock (gate)
         {
-            // Started only when the queue was empty: a queue with music in it that isn't playing just takes what's added (v0.8.34).
+            // Only Play now plays, as Lyrion Music Server's addtracks and inserttracks never start a player (item 732):
+            // added to an empty queue, the first added is the track the room is on, stopped, for Play to start.
             var idle = p.Queue.Count == 0;
-            if (how == "play_now" || (how != "queue" && p.Queue.Count == 0))
+            if (how == "play_now")
             {
                 p.Queue = list;
                 p.Played = [];
@@ -168,27 +117,41 @@ internal sealed partial class Players
             }
             else if (how == "add_next")
             {
-                var at = p.Index >= 0 ? Math.Min(p.Queue.Count, p.Index + 1) : 0;
+                var at = p.Index >= 0 && !idle ? Math.Min(p.Queue.Count, p.Index + 1) : 0;
                 p.Queue.InsertRange(at, list);
-                if (idle) jumpTo = at;
+                if (idle) cueTo = at;
             }
             else
             {
                 var at = p.Queue.Count;
                 p.Queue.AddRange(list);
-                if (idle) jumpTo = at;
+                if (idle) cueTo = at;
             }
+            if (cueTo is { } c) { p.Index = c; p.Next = null; p.Run = null; p.Held = null; p.Played = p.Shuffle ? [p.Queue[c]] : []; }
         }
-        if (jumpTo is { } j) await Jump(p, j, how == "play_now" || how != "queue" && jumpTo == 0 && p.Queue == list ? seconds : 0);
+        if (jumpTo is { } j) await Jump(p, j, seconds);
+        else if (cueTo is { } c)
+        {
+            var it = p.Queue[c];
+            Optimistic(id, st =>
+            {
+                if (st.State is not ("playing" or "loading")) st.State = "stopped";
+                st.TrackNumber = c + 1; st.QueueLength = p.Queue.Count; st.OnQueue = true; st.Position = 0;
+                st.TrackUri = it.Uri; st.TrackId = it.TrackId; st.Title = it.Title; st.Artist = it.Artist; st.Album = it.Album; st.ArtUri = it.ArtUri;
+                st.Duration = it.Duration; st.Sent = it.Sent;
+            });
+        }
         else Optimistic(id, st => { st.QueueLength = p.Queue.Count; st.OnQueue = true; });
         zm.Persist(id);
+        if (jumpTo == null && cueTo == null) Edited(p);   // what follows told at once, paused too (item 733)
         PokeAfter(p);
         return new System.Text.Json.Nodes.JsonObject { ["queued"] = list.Count };
     }
 
     public async Task Control(string id, string command)
     {
-        var p = Get(id);
+        NoPlayOn(id);   // asked of it: not played on by itself after a restart (item 735)
+        var p = Get(id, awayOk: command is "pause" or "stop");   // a Bridge away paused or stopped (item 736)
         var r = RendererOf(p);
         ZoneState st;
         lock (zm.Gate) st = zm.State.GetValueOrDefault(id) ?? new ZoneState();
@@ -196,6 +159,7 @@ internal sealed partial class Players
         {
             case "play":
                 if (p.Index < 0 && p.Queue.Count > 0) { await Jump(p, 0); break; }
+                if (p.HeldPaused && p.Held?.Index == p.Index && p.Index < p.Queue.Count) { await Jump(p, p.Index, HeldAt(p)); break; }
                 if (st.State == "stopped" && p.Index >= 0 && p.Index < p.Queue.Count) { await Jump(p, p.Index, HeldAt(p)); break; }
                 await Serially(p, r.Play);
                 Optimistic(id, s => { s.State = "playing"; s.Position = Hub.PositionNow(st); });
@@ -205,7 +169,7 @@ internal sealed partial class Players
                 Optimistic(id, s => { s.State = "paused"; s.Position = Hub.PositionNow(st); });
                 break;
             case "stop":
-                p.ExpectStop = true;
+                p.ExpectStop = true; p.Held = null; p.HeldPaused = false;   // Play after Stop: the track from its start
                 await Serially(p, r.Stop);
                 Optimistic(id, s => { s.State = "stopped"; s.Position = 0; });
                 break;
@@ -218,12 +182,17 @@ internal sealed partial class Players
                 break;
             }
             case "previous":
+            {
                 // Back to the start of this track first, as every player does: sent again where the device is stuck (item 272).
-                // In an album as one stream (item 300), the track is begun again by its run's start there.
-                if (Stuck(p, st) || p.Run != null && (Hub.PositionNow(st) > 5 || p.Index <= 0)) await Jump(p, p.Index);
-                else if (Hub.PositionNow(st) > 5 || p.Index <= 0) { await Serially(p, () => r.SeekTime(0)); p.SeekedAt = Hub.Now(); Optimistic(id, s => s.Position = 0); }
-                else await Jump(p, p.Index - 1);
+                // In an album as one stream (item 300), the track is begun again by its run's start there. In the first
+                // 5 s of the first track, the last, as Lyrion Music Server's (item 734); a queue of one, its start again.
+                int back;
+                lock (gate) back = Hub.PositionNow(st) > 5 || p.Index < 0 || p.Queue.Count <= 1 ? p.Index : p.Index == 0 ? p.Queue.Count - 1 : p.Index - 1;
+                if (Stuck(p, st) || p.Run != null && back == p.Index) await Jump(p, p.Index);
+                else if (back == p.Index) { await Serially(p, () => r.SeekTime(0)); p.SeekedAt = Hub.Now(); Optimistic(id, s => s.Position = 0); }
+                else await Jump(p, back);
                 break;
+            }
             case "playpause":
                 await Control(id, st.State is "playing" or "loading" ? "pause" : "play");
                 return;
@@ -234,12 +203,19 @@ internal sealed partial class Players
 
     public async Task Seek(string id, string how, double seconds)
     {
+        NoPlayOn(id);   // asked of it: not played on by itself after a restart (item 735)
         var p = Get(id);
         ZoneState st;
         lock (zm.Gate) st = zm.State.GetValueOrDefault(id) ?? new ZoneState();
         var target = Math.Max(0, how == "relative" ? Hub.PositionNow(st) + seconds : seconds);
-        // In an album as one stream (item 300), its run begun again at the track and the seconds into it.
-        if (Stuck(p, st) || p.Run != null) await Jump(p, p.Index, target);
+        // As Lyrion Music Server's (item 731): stopped, a seek does nothing; paused, it stays paused, there. A device
+        // left starting a track (item 272) is sent it again, from there.
+        if (st.State == "stopped") return;
+        if (Stuck(p, st)) await Jump(p, p.Index, target);
+        // In an album as one stream (item 300), its run is begun again at the track and the seconds into it: paused,
+        // that waits for Play, the device stopped and the room paused there.
+        else if (p.Run != null && st.State == "paused") await HoldPaused(p, target);
+        else if (p.Run != null) await Jump(p, p.Index, target);
         else await Serially(p, () => RendererOf(p).SeekTime(target));
         p.SeekedAt = Hub.Now(); Optimistic(id, s => s.Position = target);
         PokeAfter(p);
@@ -252,6 +228,7 @@ internal sealed partial class Players
 
     public async Task PlayFromHere(string id, double position)
     {
+        NoPlayOn(id);   // asked of it: not played on by itself after a restart (item 735)
         var p = Get(id);
         var i = (int)position - 1;
         bool has;
@@ -263,9 +240,14 @@ internal sealed partial class Players
 
     public async Task RemoveFromQueue(string id, double position)
     {
-        var p = Get(id);
+        NoPlayOn(id);   // asked of it: not played on by itself after a restart (item 735)
+        var p = Get(id, awayOk: true);
         var i = (int)position - 1;
         bool wasCurrent, hasNext;
+        // Playing, it plays on from the next; paused or stopped, it stays silent, the next cued (item 730, as LMS's
+        // Playlist::removeTrack jumps with noplay unless it was playing).
+        bool playing;
+        lock (zm.Gate) playing = zm.State.GetValueOrDefault(id)?.State is "playing" or "loading";
         lock (gate)
         {
             if (i < 0 || i >= p.Queue.Count) return;
@@ -277,7 +259,8 @@ internal sealed partial class Players
         }
         if (wasCurrent)
         {
-            if (hasNext) await Jump(p, i);
+            if (hasNext && playing) await Jump(p, i);
+            else if (hasNext) await Cue(p, i);
             else
             {
                 p.ExpectStop = true;
@@ -287,11 +270,13 @@ internal sealed partial class Players
         }
         Optimistic(id, s => { s.QueueLength = p.Queue.Count; s.OnQueue = p.Queue.Count > 0; s.TrackNumber = p.Index + 1; });
         zm.Persist(id);
+        if (!wasCurrent) Edited(p);   // what follows told at once, paused too (item 733)
     }
 
     public QueueMoves.Plan MoveAfterCurrent(string id, List<double> positions)
     {
-        var p = Get(id);
+        NoPlayOn(id);   // asked of it: not played on by itself after a restart (item 735)
+        var p = Get(id, awayOk: true);
         QueueMoves.Plan plan;
         lock (gate)
         {
@@ -300,18 +285,19 @@ internal sealed partial class Players
             {
                 p.Queue = plan.Order.Select(i => p.Queue[(int)i - 1]).ToList();
                 p.Index = (int)plan.Current - 1;
-                p.Next = null;   // the device's own next is read again at the next poll
+                p.Next = null;   // what the device holds after the track playing is told again (Edited)
             }
         }
         if (plan.Moves.Count > 0)
         {
             Optimistic(id, s => { s.QueueLength = p.Queue.Count; s.TrackNumber = p.Index + 1; });
             zm.Persist(id);
+            Edited(p);   // what follows told at once, paused too (item 733)
         }
         return plan;
     }
 
-    public Task ClearQueue(string id) => Emptied(Get(id));
+    public Task ClearQueue(string id) { NoPlayOn(id); return Emptied(Get(id, awayOk: true)); }
 
     public void SetSettings(string id, bool? shuffle, string? loop)
     {

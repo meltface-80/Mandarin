@@ -5,7 +5,7 @@
 // what comes and its DAC is never let go between them. Where the next track is of another rate or depth, the run
 // ends with the last sample of the one before and the next begins a run of its own, given to the Bridge ahead: it
 // goes on into it, its DAC settling at the new rate on a moment of silence first (the engine's, Engine.Settle.cs). A
-// DSD track goes as its file, a run of its own. The track being heard, and how far into it, is read from where the
+// DSD track goes as its bits to a Bridge that takes them so, a run of DSD (item 726: SlimRuns.Dsd.cs), else as its file. The track being heard, and how far into it, is read from where the
 // Bridge says it is in its run (its STAT) and where each track began in it; a Bridge is told each track as it comes
 // to it (mtrk), for its screen, and Players.cs is told to read it again at once ([changed]), so the track after it is
 // set while there is time to make it into the run. What Players.cs asks of a renderer is answered as SlimPlayer does.
@@ -13,7 +13,7 @@ using static Mandarin.Server.Renderers.Slim.SlimFrames;
 
 namespace Mandarin.Server.Renderers.Slim;
 
-internal sealed class SlimRuns(string playerId, Action<byte[]> send, Action<string> log, Action<string> error, Action changed)
+internal sealed partial class SlimRuns(string playerId, Action<byte[]> send, Action<string> log, Action<string> error, Action changed)
 {
     /* A track in a run: the address it is known by, the one it is made from (a seek's, begun part-way), where in the run it begins (s), where in the track. */
     internal sealed record Entry(string Uri, string Fetch, double Start, double Offset);
@@ -26,9 +26,10 @@ internal sealed class SlimRuns(string playerId, Action<byte[]> send, Action<stri
         public List<Entry> Entries { get; } = [first];
         public bool Ended;                                       // the last of it given (made to its end, or the file read)
         public long Frames;                                      // PCM made and sent so far
+        public uint? Level;                                      // made at the volume, from this level (item 725: SlimLevel.cs); null: as it is
         public int Maker;                                        // which asking for it is making it (the last: one asked again)
         public CancellationTokenSource Gone { get; } = new();   // let go: another track set, a seek, a stop
-        public double Seconds => Pcm is { } f ? (double)Frames / f.Rate : 0;
+        public double Seconds => Pcm is { } f ? (double)Frames / f.FrameRate : 0;
     }
 
     private readonly object gate = new();
@@ -36,8 +37,10 @@ internal sealed class SlimRuns(string playerId, Action<byte[]> send, Action<stri
     private int serial;
     private Run? playing, streaming;     // the run being heard, and the last given (the same, or the one after it)
     private (string Uri, string Meta)? next, last;   // the track set to follow, not yet in a run; the last heard, after a stop
+    private double lastSeconds;                       // how far into [last] it was heard, where the Bridge went (item 728)
+    private long playOnBackUntil;                     // it went while playing: played on from there if back by then (item 729)
     private string state = "STOPPED";
-    private bool loaded, playWanted, fresh;
+    private bool loaded, playWanted, fresh, pauseWanted, startAsked;   // paused while its run still started; told to go on (item 737)
     private uint elapsedMs;
     private long elapsedAt, setAt;       // setAt: when the track was set, for how long it took to be heard (item 712)
     private int heard = -1;              // the entry of the playing run the Bridge was last told of
@@ -45,8 +48,22 @@ internal sealed class SlimRuns(string playerId, Action<byte[]> send, Action<stri
     /* The run [n] of this player, given and not let go; null for any other. */
     public Run? Get(int n) { lock (gate) return playing is { } p && p.Serial == n && !p.Gone.IsCancellationRequested ? p : streaming is { } s && s.Serial == n && !s.Gone.IsCancellationRequested ? s : null; }
 
-    private Run NewRun(string uri, string fetch, double offset) =>
-        new(++serial, PcmFormat.Of(uri, metas.GetValueOrDefault(uri, "")), new Entry(uri, fetch, 0, offset));
+    /* The Bridge's volume, where it is made here (item 725: its hello says ServerVolume=1); null where the Bridge makes it. */
+    public SlimLevel? Levels { get; init; }
+
+    private Run NewRun(string uri, string fetch, double offset)
+    {
+        var r = new Run(++serial, FormatOf(uri, metas.GetValueOrDefault(uri, "")), new Entry(uri, fetch, 0, offset));
+        if (r.Pcm is { IsDsd: false } && Levelled(uri)) r.Level = Levels!.Begin(r.Serial);   // DSD at the DAC's own volume
+        return r;
+    }
+
+    // Whether [uri]'s run is made at the volume: where it is made here, not fixed, and not an MQA track sent untouched.
+    private bool Levelled(string uri) => Levels is { On: true } && !Mqa.MqaPlan.Untouched(uri);
+
+    // [uri] as a run's PCM: 32-bit where it is made at the volume, so nothing of a quiet track is lost; else as it is.
+    // DSD as its bits where the Bridge takes them so (SlimRuns.Dsd.cs); else null, the file.
+    private PcmFormat? FormatOf(string uri, string meta) => PcmFormat.Of(uri, meta) is { } f ? (Levelled(uri) ? f with { Bits = 32 } : f) : DsdOf(uri, meta);
 
     private void LetGo() { playing?.Gone.Cancel(); streaming?.Gone.Cancel(); }
 
@@ -65,7 +82,7 @@ internal sealed class SlimRuns(string playerId, Action<byte[]> send, Action<stri
     {
         var e = r.Entries[0];
         var headers = SlimPlayer.Headers(metas.GetValueOrDefault(e.Uri, "")) + Mqa.MqaPlan.HeaderFor(e.Uri);   // untouched, where it is (item 418)
-        return r.Pcm is { } f ? SlimPlayer.Request(SlimStream.For(e.Fetch, playerId, r.Serial), f.Strm, headers, autostart)
+        return r.Pcm is { } f ? SlimPlayer.Request(SlimStream.For(e.Fetch, playerId, r.Serial, r.Level), f.Strm, headers, autostart)
             : SlimPlayer.Request(e.Fetch, SlimPlayer.FormatOf(new Uri(e.Fetch).AbsolutePath), headers, autostart);
     }
 
@@ -77,21 +94,44 @@ internal sealed class SlimRuns(string playerId, Action<byte[]> send, Action<stri
         {
             LetGo();
             metas.Clear(); metas[uri] = meta;
-            next = last = null;
+            next = last = null; lastSeconds = 0; playOnBackUntil = 0;
             if (uri.Length > 0) { r = NewRun(uri, uri, 0); last = (uri, meta); }
             playing = streaming = r;
-            loaded = playWanted = false; fresh = r != null; heard = -1;
+            loaded = playWanted = pauseWanted = startAsked = false; fresh = r != null; heard = -1;
             state = "STOPPED"; elapsedMs = 0; elapsedAt = setAt = Environment.TickCount64;
         }
         send(SlimFrames.Strm('q'));
-        if (r != null) { log($"[slimproto] run {r.Serial}: {(r.Pcm is { } f ? "PCM " + f : "the file as it is")}"); send(Strm(r, '0')); }
+        if (r != null) { log($"[slimproto] run {r.Serial}: {Said(r)}"); send(Strm(r, '0')); }
     }
 
-    /* The track to follow: made into the run being made where it is of its format, else a run of its own once that one ends. */
+    /* The track to follow: made into the run being made where it is of its format, else a run of its own once that one ends.
+       Where the Bridge already has another after the track heard (made into its run, or given as a run of its own: the
+       queue edited since), it lets go of it from where the track heard ends and goes on into this one there (item 741:
+       SlimRuns.Cut.cs); a Bridge that can't is given the track heard again from where it is heard, this one after it (723). */
     public void SetNextUri(string uri, string meta)
     {
-        lock (gate) { if (uri.Length > 0) metas[uri] = meta; next = uri.Length > 0 ? (uri, meta) : null; }
-        Advance();
+        double? again = null;
+        long? cut = null;
+        lock (gate)
+        {
+            if (uri.Length > 0) metas[uri] = meta;
+            var had = Following();
+            if (had == null) next = uri.Length > 0 ? (uri, meta) : null;
+            else if (had == uri) next = null;   // there already
+            else { next = uri.Length > 0 ? (uri, meta) : null; cut = CutFrame(); if (cut == null) again = Position.Seconds; }
+        }
+        if (cut is { } frame) CutAt(frame);
+        else if (again is { } at) Again(at, keepNext: false, why: ", as what follows it changed");
+        else Advance();
+    }
+
+    // What the Bridge has after the track heard: the next entry of the run heard, or the first of the run given after it; null where nothing yet.
+    private string? Following()
+    {
+        if (playing is not { } p) return null;
+        var (_, i) = At(p, Elapsed());
+        if (i + 1 < p.Entries.Count) return p.Entries[i + 1].Uri;
+        return streaming is { } s && s != p ? s.Entries[0].Uri : null;
     }
 
     // The next given as a run of its own: once the run given has ended and is being heard.
@@ -104,7 +144,7 @@ internal sealed class SlimRuns(string playerId, Action<byte[]> send, Action<stri
             r = NewRun(n.Uri, n.Uri, 0);
             next = null; streaming = r;
         }
-        log($"[slimproto] run {r.Serial} given ahead: {(r.Pcm is { } f ? "PCM " + f : "the file as it is")}");
+        log($"[slimproto] run {r.Serial} given ahead: {Said(r)}");
         send(Strm(r, '1'));
     }
 
@@ -131,7 +171,7 @@ internal sealed class SlimRuns(string playerId, Action<byte[]> send, Action<stri
                 if (next is { } n)
                 {
                     // Of its format, and untouched as it is (an MQA track to an MQA DAC, item 418: a run of its own, which the Bridge is told of).
-                    if (PcmFormat.Of(n.Uri, n.Meta) != r.Pcm || Mqa.MqaPlan.Untouched(n.Uri) != Mqa.MqaPlan.Untouched(r.Entries[0].Uri)) return null;
+                    if (FormatOf(n.Uri, n.Meta) != r.Pcm || Mqa.MqaPlan.Untouched(n.Uri) != Mqa.MqaPlan.Untouched(r.Entries[0].Uri)) return null;
                     var e = new Entry(n.Uri, n.Uri, r.Seconds, 0);
                     r.Entries.Add(e);
                     next = null;
@@ -154,7 +194,7 @@ internal sealed class SlimRuns(string playerId, Action<byte[]> send, Action<stri
 
     public void Heard(Stat s)
     {
-        bool unpause = false, advance = false, moved = false;
+        bool unpause = false, advance = false, moved = false, repause = false;
         string? tell = null, took = null;
         lock (gate)
         {
@@ -162,21 +202,23 @@ internal sealed class SlimRuns(string playerId, Action<byte[]> send, Action<stri
             switch (s.Event)
             {
                 case "STMs":   // a run begun: the one given after the one heard, where there is one
-                    if (streaming != null && streaming != playing) { playing = streaming; heard = -1; }
+                    if (streaming == null) break;   // of a run let go (stopped) before it was heard: nothing playing (item 737)
+                    if (streaming != playing) { playing = streaming; heard = -1; }
                     if (fresh && playing != null) took = $"[slimproto] run {playing.Serial}: heard {((Environment.TickCount64 - setAt) / 1000.0).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} s after it was set";
                     state = "PLAYING"; fresh = false; advance = moved = true;
+                    if (pauseWanted) { pauseWanted = false; repause = true; state = "PAUSED_PLAYBACK"; }   // paused before it was heard
                     break;
-                case "STMl": loaded = true; if (playWanted) { playWanted = false; unpause = true; } break;
+                case "STMl": loaded = true; if (playWanted) { playWanted = false; unpause = startAsked = true; } break;
                 case "STMd": if (streaming is { Pcm: null } file) { file.Ended = true; advance = true; } break;   // a file read: what follows may be given
                 case "STMp": if (state == "PLAYING") state = "PAUSED_PLAYBACK"; break;
                 // Gone on from a pause: playing. Told to play what it was waiting with: loading, its position held at the
                 // start, until it is heard (STMs), which a track still being made (Spotify's) holds for seconds (item 712).
-                case "STMr": if (state == "PAUSED_PLAYBACK") state = "PLAYING"; else if (loaded && state != "PLAYING") state = "TRANSITIONING"; break;
+                case "STMr": if (pauseWanted) break; if (state == "PAUSED_PLAYBACK") state = "PLAYING"; else if (loaded && state != "PLAYING") state = "TRANSITIONING"; break;
                 case "STMu":   // all of it played: stopped on the track it ended with (its position from then on is no place in the run)
                     if (streaming is { Ended: true } && streaming == playing && next == null)
                     {
                         var end = playing.Entries[^1].Uri;
-                        last = (end, metas.GetValueOrDefault(end, ""));
+                        last = (end, metas.GetValueOrDefault(end, "")); lastSeconds = 0;
                         playing = streaming = null;
                         state = "STOPPED";
                     }
@@ -192,6 +234,7 @@ internal sealed class SlimRuns(string playerId, Action<byte[]> send, Action<stri
         }
         if (took != null) log(took);
         if (unpause) send(SlimFrames.Strm('u'));
+        if (repause) send(SlimFrames.Strm('p'));
         if (tell != null) send(Mtrk(tell));
         if (moved) changed();
         if (advance) Advance();
@@ -201,20 +244,39 @@ internal sealed class SlimRuns(string playerId, Action<byte[]> send, Action<stri
 
     public void Play()
     {
-        bool unpause = false;
+        bool unpause = false, resume = false;
         (string Uri, string Meta)? again = null;
         lock (gate)
         {
-            if (state == "PAUSED_PLAYBACK") unpause = true;
-            else if (state == "STOPPED" && loaded) { unpause = true; loaded = false; }
+            if (HeldAfterGoing) resume = true;
+            else if (pauseWanted)   // paused while it started: told to go on where it was told already or is buffered, else once it is
+            {
+                pauseWanted = false; state = "STOPPED";
+                if (startAsked || loaded || !fresh) { unpause = startAsked = true; loaded = false; } else playWanted = true;
+            }
+            else if (state == "PAUSED_PLAYBACK") unpause = true;
+            else if (state == "STOPPED" && loaded) { unpause = startAsked = true; loaded = false; }
             else if (state == "STOPPED" && fresh) playWanted = true;   // still buffering: on STMl
             else if (state == "STOPPED" && last != null) again = last;   // played to its end, or stopped: from the start again
         }
-        if (again is { } a) { SetUri(a.Uri, a.Meta); lock (gate) playWanted = true; }
+        if (resume) Resume();
+        else if (again is { } a) { SetUri(a.Uri, a.Meta); lock (gate) playWanted = true; }
         else if (unpause) send(SlimFrames.Strm('u'));
     }
 
-    public void Pause() { send(SlimFrames.Strm('p')); lock (gate) if (state is "PLAYING" or "TRANSITIONING") state = "PAUSED_PLAYBACK"; }
+    /* Paused while its run still buffers, it is not started once buffered (item 737): Play starts it. */
+    /* Paused while its run still starts (told to go on, not yet heard), the Bridge, which can't pause what it isn't yet
+       playing, is told again once it is heard, and the room stays paused (item 737). */
+    public void Pause()
+    {
+        send(SlimFrames.Strm('p'));
+        lock (gate)
+        {
+            playOnBackUntil = 0; playWanted = false;
+            if (state == "PLAYING") state = "PAUSED_PLAYBACK";
+            else if (state == "TRANSITIONING" || fresh) { pauseWanted = true; state = "PAUSED_PLAYBACK"; }
+        }
+    }
 
     public void Stop()
     {
@@ -222,32 +284,37 @@ internal sealed class SlimRuns(string playerId, Action<byte[]> send, Action<stri
         lock (gate)
         {
             if (playing != null && At(playing, Elapsed()).Entry is var e) last = (e.Uri, metas.GetValueOrDefault(e.Uri, ""));
+            lastSeconds = 0; playOnBackUntil = 0;   // stopped: never played on by itself (item 730)
             LetGo();
             playing = streaming = null; next = null;
-            state = "STOPPED"; loaded = playWanted = fresh = false; elapsedMs = 0;
+            state = "STOPPED"; loaded = playWanted = pauseWanted = startAsked = fresh = false; elapsedMs = 0;
         }
     }
 
     /* A seek: the track heard made again from [seconds] in, a run of its own, playing on where it played; the track
        made into the run after it (Players gave it once) set to follow again. */
-    public void SeekTime(double seconds)
+    public void SeekTime(double seconds) => Again(seconds, keepNext: true, why: "");
+
+    // The track heard made again from [seconds] in, a run of its own; [keepNext]: what was made after it set to follow again.
+    private void Again(double seconds, bool keepNext, string why)
     {
         Run r;
         bool playOn;
         lock (gate)
         {
+            if (HeldAfterGoing) { lastSeconds = Math.Max(0, seconds); return; }   // a seek while held: played from there
             if (playing is not { } p) return;
             var (e, i) = At(p, Elapsed());
-            if (next == null && i + 1 < p.Entries.Count) next = (p.Entries[i + 1].Uri, metas.GetValueOrDefault(p.Entries[i + 1].Uri, ""));
+            if (keepNext && next == null && i + 1 < p.Entries.Count) next = (p.Entries[i + 1].Uri, metas.GetValueOrDefault(p.Entries[i + 1].Uri, ""));
             LetGo();
             var at = Math.Max(0, seconds);
             r = NewRun(e.Uri, SlimPlayer.From(e.Uri, at), at);
             playing = streaming = r;
-            playOn = state is "PLAYING" or "TRANSITIONING";
-            loaded = playWanted = false; fresh = !playOn; heard = -1;
+            playOn = state is "PLAYING" or "TRANSITIONING" || (playWanted || startAsked) && !pauseWanted && state == "STOPPED";   // told to play, not yet begun (item 735)
+            loaded = playWanted = pauseWanted = startAsked = false; fresh = !playOn; heard = -1;
             elapsedMs = 0; elapsedAt = Environment.TickCount64;
         }
-        log($"[slimproto] run {r.Serial}: the track again from {seconds.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)} s, {(r.Pcm is { } f ? "PCM " + f : "the file as it is")}");
+        log($"[slimproto] run {r.Serial}: the track again from {seconds.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)} s{why}, {Said(r)}");
         send(SlimFrames.Strm('q'));
         send(Strm(r, playOn ? '1' : '0'));
     }
@@ -262,14 +329,11 @@ internal sealed class SlimRuns(string playerId, Action<byte[]> send, Action<stri
         {
             lock (gate)
             {
-                if (playing == null) return (last?.Uri ?? "", 0);
+                if (playing == null) return (last?.Uri ?? "", last != null ? lastSeconds : 0);
                 var t = Elapsed();
                 var (e, _) = At(playing, t);
                 return (e.Uri, e.Offset + Math.Max(0, t - e.Start));
             }
         }
     }
-
-    /* The Bridge has gone: what was being made for it let go. */
-    public void Gone() { lock (gate) { LetGo(); if (state is "PLAYING" or "TRANSITIONING") state = "STOPPED"; } }
 }

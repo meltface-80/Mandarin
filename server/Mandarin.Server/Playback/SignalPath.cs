@@ -225,6 +225,7 @@ internal static partial class SignalPath
             ("dac", true) => "the DAC's own volume: the samples untouched",
             (_, true) => "the samples untouched",
             ("software", false) => $"volume {N(f.Level)}% in software: the samples scaled",
+            ("server", false) => $"volume {N(f.Level)}%, made by Mandarin in the stream: the samples scaled",
             (_, false) => "the samples changed",
             _ => null,
         };

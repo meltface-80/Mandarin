@@ -8,21 +8,29 @@
  * It reports as Squeezelite does: STMf flushed, STMl buffered, STMd the stream read, STMs a track begun, STMp, STMr,
  * STMu all played, STMt to the server's 't', with how far into the track it is. log: every command, in order.
  * [refuse]: the streams it can't play (item 346), which it says so of (STMn) and fetches nothing of. [early]: it begins
- * a stream once its first bytes are in, as a player's buffer does, not once the whole of it is read.
+ * a stream once its first bytes are in, as a player's buffer does, not once the whole of it is read. [lagMs]: each way
+ * between it and the server takes that long, as over a slow network (item 739): what it says reaches the server later,
+ * and what the server says reaches it later, each in order.
+ * As Squeezelite's own (item 733): a stream given to start at once (autostart '1') while it is paused or waits for Play
+ * starts it, its output stopped and started again (slimproto.c's _start_output); a stream given while one waits follows
+ * it; 'f' (output_flush_streaming) drops what it holds after the track heard, that track untouched; 'q' and 'f' let go
+ * of a stream still being read, which is never heard.
  */
 const net = require("net");
 const dgram = require("dgram");
 
 class FakeSlim {
-  /** @param {{ port: number, name?: string, mac?: string, caps?: string, seconds?: number, refuse?: RegExp, refuseError?: number, early?: boolean }} o */
-  constructor({ port, name = "Fake Slim", mac = "02:00:00:00:00:31", caps = "Model=squeezelite,ModelName=SqueezeLite,MaxSampleRate=192000,dsf,dff,flc,pcm,mp3", seconds = 2, refuse = null, refuseError = 0, early = false }) {
-    Object.assign(this, { port, name, mac, caps, seconds, refuse, refuseError, early });
+  /** @param {{ port: number, name?: string, mac?: string, caps?: string, seconds?: number, refuse?: RegExp, refuseError?: number, early?: boolean, loadedMs?: number, lagMs?: number }} o */
+  constructor({ port, name = "Fake Slim", mac = "02:00:00:00:00:31", caps = "Model=squeezelite,ModelName=SqueezeLite,MaxSampleRate=192000,dsf,dff,flc,pcm,mp3", seconds = 2, refuse = null, refuseError = 0, early = false, loadedMs = 0, lagMs = 0 }) {
+    // [loadedMs]: a stream given to wait (autostart 0) is said buffered (STMl) that much later, as a slow network makes it.
+    Object.assign(this, { port, name, mac, caps, seconds, refuse, refuseError, early, loadedMs, lagMs });
     this.log = [];        // "strm s f 0 /stream/t1.flac", "strm u", "audg 19661", …
     this.fetched = [];    // { path, bytes }
     this.requests = [];   // each strm s's HTTP request, whole
     this.gain = null;
     this.playing = null;  // { path, started, base } the stream being heard
     this.queued = [];     // streams read, waiting to be heard
+    this.reading = new Set();   // streams given, still being read
     this.paused = false;
     this.timers = new Set();
   }
@@ -52,7 +60,9 @@ class FakeSlim {
         while (buf.length >= 2) {
           const n = buf.readUInt16BE(0);
           if (buf.length < 2 + n) break;
-          this.frame(buf.toString("ascii", 2, 6), buf.subarray(6, 2 + n));
+          const op = buf.toString("ascii", 2, 6), body = Buffer.from(buf.subarray(6, 2 + n));
+          if (this.lagMs) setTimeout(() => { if (!this.sock.destroyed) this.frame(op, body); }, this.lagMs);
+          else this.frame(op, body);
           buf = buf.subarray(2 + n);
         }
       });
@@ -63,7 +73,9 @@ class FakeSlim {
 
   send(op, body) {
     const h = Buffer.alloc(8); h.write(op, 0, "ascii"); h.writeUInt32BE(body.length, 4);
-    if (this.sock && !this.sock.destroyed) this.sock.write(Buffer.concat([h, body]));
+    const frame = Buffer.concat([h, body]);
+    const go = () => { if (this.sock && !this.sock.destroyed) this.sock.write(frame); };
+    if (this.lagMs) setTimeout(go, this.lagMs); else go();
   }
 
   hello() {
@@ -86,6 +98,9 @@ class FakeSlim {
     this.send("STAT", b);
   }
 
+  /* [s], given to wait, said buffered: at once, or [loadedMs] later while it still waits. */
+  loaded(s) { if (!this.loadedMs) this.stat("STMl"); else this.later(this.loadedMs, () => { if (this.waiting === s) this.stat("STMl"); }); }
+
   later(ms, f) { const t = setTimeout(() => { this.timers.delete(t); f(); }, ms); this.timers.add(t); }
 
   frame(op, b) {
@@ -95,7 +110,8 @@ class FakeSlim {
     if (op !== "strm") { this.log.push(op); return; }
     const cmd = String.fromCharCode(b[0]);
     if (cmd === "t") { this.stat("STMt"); return; }
-    if (cmd === "q") { this.log.push("strm q"); this.stopAll(); this.stat("STMf"); return; }
+    if (cmd === "q") { this.log.push("strm q"); this.letGo(); this.stopAll(); this.stat("STMf"); return; }
+    if (cmd === "f") { this.log.push("strm f"); this.letGo(); this.queued = []; this.stat("STMf"); return; }
     if (cmd === "p") { this.log.push("strm p"); if (this.playing) { this.playing.base = this.elapsedMs(); this.paused = true; } this.stat("STMp"); return; }
     if (cmd === "u") {
       this.log.push("strm u");
@@ -113,13 +129,20 @@ class FakeSlim {
       this.requests.push(request);   // the whole HTTP request it was given, its headers too (item 315)
       if (this.refuse && this.refuse.test(path)) { this.stat("STMn", this.refuseError); return; }   // one it can't play (item 346)
       this.stat("STMc");
-      const s = { path, base: 0, started: 0 };
+      const s = { path, base: 0, started: 0, gone: false };
+      this.reading.add(s);
       const buffered = () => {
-        if (this.playing) this.queued.push(s);   // follows the one heard, from the buffer
-        else if (autostart === "0") { this.waiting = s; this.stat("STMl"); }
+        if (s.gone) return;   // let go of while it was read
+        this.reading.delete(s);
+        if (this.playing || this.waiting) {
+          this.queued.push(s);   // follows the one heard, or the one waiting, from the buffer
+          if (autostart === "1") this.startOutput();   // its output started, paused or waiting: as Squeezelite's does
+        }
+        else if (autostart === "0") { this.waiting = s; this.loaded(s); }
         else this.begin(s);
       };
       this.fetch(port, path, this.early ? buffered : null).then(bytes => {
+        if (s.gone) return;
         this.fetched.push({ path, bytes });
         this.stat("STMd");                       // the stream read to its end
         if (!this.early) buffered();
@@ -148,6 +171,15 @@ class FakeSlim {
       if (this.queued.length) this.begin(this.queued.shift());
       else { this.playing = null; this.stat("STMu"); }
     });
+  }
+
+  /* Streams still being read let go of: never heard ('q', 'f'). */
+  letGo() { for (const s of this.reading) s.gone = true; this.reading.clear(); }
+
+  /* Its output started again (a stream given to start at once): the one waiting begun, or the one paused played on. */
+  startOutput() {
+    if (this.waiting) { const w = this.waiting; this.waiting = null; this.begin(w); }
+    else if (this.paused && this.playing) { this.paused = false; this.playing.started = Date.now(); this.schedule(); }
   }
 
   stopAll() { for (const t of this.timers) clearTimeout(t); this.timers.clear(); this.playing = null; this.queued = []; this.waiting = null; this.paused = false; }

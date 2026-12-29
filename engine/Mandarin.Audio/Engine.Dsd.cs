@@ -7,8 +7,6 @@ namespace Mandarin.Audio;
 
 internal sealed partial class Engine
 {
-    private static readonly HttpClient Http = new() { Timeout = Timeout.InfiniteTimeSpan };
-
     /* The DSD multiples the DAC takes natively (64 for DSD64), and the format it takes them in; DoP for any other. */
     public HashSet<int> NativeDsd { get; init; } = [];
     public OutFormat NativeFormat { get; init; } = OutFormat.Pcm;
@@ -34,7 +32,7 @@ internal sealed partial class Engine
         Skip(input, start * dff.Channels);
         lock (gate)
         {
-            if (gen != generation) return false;
+            if (Stale(gen)) return false;
             marks.Add(new Mark(writeBytes, uri, (double)start * 8 / dff.Rate, Dsd.FrameRate(dff.Rate, fmt), dff.Channels, fmt));
             Monitor.PulseAll(gate);
         }
@@ -89,7 +87,7 @@ internal sealed partial class Engine
         else Skip(input, skip - got);
         lock (gate)
         {
-            if (gen != generation) return false;
+            if (Stale(gen)) return false;
             marks.Add(new Mark(writeBytes, uri, (double)start * dsf.Block * 8 / dsf.Rate, Dsd.FrameRate(dsf.Rate, fmt), dsf.Channels, fmt));
             Monitor.PulseAll(gate);
         }
