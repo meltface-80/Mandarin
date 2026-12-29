@@ -210,11 +210,11 @@ class DacService : Service() {
         val engine = DspEngine()
         val renderers = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink =
-                // DSD as DoP to the device's own DAC (item 438) met first, as float PCM from there on.
-                OwnDopSink(DspSink(UsbAudioSink(UsbOrOwn(DefaultAudioSink.Builder(context).setEnableFloatOutput(true)
+                // A run's cut (item 741, CutSink) met first; then DSD as DoP to the device's own DAC (item 438), as float PCM on.
+                CutSink(OwnDopSink(DspSink(UsbAudioSink(UsbOrOwn(DefaultAudioSink.Builder(context).setEnableFloatOutput(true)
                     // The device's own DAC played by the way its output followed (item 434, OwnDacWays).
                     .setAudioTrackProvider(OwnDacWays.provider()).build()).also { ownSink = it }, context).also { usbSink = it }, engine),
-                    { r -> ownDopNow(r) }).also { dopSink = it }
+                    { r -> ownDopNow(r) }).also { dopSink = it })
             override fun buildAudioRenderers(context: Context, extensionRendererMode: Int, mediaCodecSelector: MediaCodecSelector,
                                              enableDecoderFallback: Boolean, audioSink: AudioSink, eventHandler: Handler,
                                              eventListener: AudioRendererEventListener, out: ArrayList<Media3Renderer>) {

@@ -29,7 +29,7 @@ internal sealed partial class Engine
     {
         lock (gate)
         {
-            if (gen != generation) return;
+            if (Stale(gen)) return;
             failedNext = message;
             endBytes = writeBytes;
             Monitor.PulseAll(gate);

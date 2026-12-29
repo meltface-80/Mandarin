@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.3.35
+
+- Changed - The queue edited in the last seconds of a track no longer begins the track again (Mandarin's item 741): where the Bridge already holds the start of the track that was to follow (it holds 10 seconds), Mandarin tells it the exact sample the track playing ends on, and the Bridge lets go of what it holds from there, plays the track to its last sample and goes straight on into the new next, as a Roon endpoint does. On Linux and the Pi the engine drops what it holds from that sample; on Android what ExoPlayer read past it is never handed to the DAC. Too late to (the DAC on the sample itself, or on Android a few seconds from it where the next is a stream of its own), it says so and Mandarin begins the new next from its start. Each is in the Bridge's log
+- Improved - Mandarin Bridge is 0.3.35
+
 ## v0.3.34
 
 - Changed - On Android, the volume is made by Mandarin, in the stream it sends, as on Linux and the Pi (Mandarin's item 727): the Bridge says it takes it so, on its own loudness curve (10% at −60 dB, as its DAC's volume went), and hands its DAC what comes, the DAC's own volume at its top while it plays. Moved, the slider is heard at once: the seconds it holds are scaled by the difference until what Mandarin made at the new level reaches the DAC, then handed on untouched. A DSD track plays at the DAC's own volume, as before

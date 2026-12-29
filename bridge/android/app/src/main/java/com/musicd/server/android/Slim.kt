@@ -30,6 +30,9 @@ import com.musicd.server.client.MadeLevels
  * the level the slider asks (MadeLevels), and the USB sink hands the DAC what comes, scaling only what it holds made at
  * a level since moved from. A hello after its first since it started says it reconnects, so Mandarin keeps its volume
  * rather than giving it its start-up volume.
+ * It holds 10 s (item 724), so the queue edited in a track's last seconds finds the first of the old next held: Mandarin
+ * says where in the run the track heard ends (mcut, item 741) and gives the new next; the Bridge lets go of what it
+ * holds from there ([RunCuts]: RawPcmExtractor, CutSink) and goes on into the new one, gapless (CutRun=1 in its hello).
  *
  * A frame from the server: 2 bytes of length, four letters, the rest; one to it: four letters, 4 bytes of length.
  */
@@ -38,6 +41,7 @@ class Slim(private val service: DacService, private val transport: Transport) {
         private const val TAG = "Slim"
         private const val DEVICE_STOPPED = 1   // a STMn's error: the DAC or the network, not the track (Mandarin's SlimFrames.Failed)
         const val PORT = 3483
+        private val RAW_RATE = Regex("#pcm=s(?:16|24|32)le:([0-9]+):")
         private val RATES = intArrayOf(11025, 22050, 32000, 44100, 48000, 8000, 12000, 16000, 24000, 96000, 88200, 176400, 192000, 352800, 384000, 0, 705600, 768000, 1411200, 1536000)
     }
 
@@ -58,6 +62,7 @@ class Slim(private val service: DacService, private val transport: Transport) {
     private var sentEnded = false
     private var startedUri: String? = null
     private var erred: String? = null
+    private var refused = false   // a cut too late (item 741): the strm s given with it let go, Mandarin plays that from its start
     private var paused = false
     private var helloed = false   // a hello said since it started: the next says it reconnects
 
@@ -90,6 +95,7 @@ class Slim(private val service: DacService, private val transport: Transport) {
     private fun dropped() {
         onMain { flushed = true; waiting = false; startedUri = null }
         transport.stop()
+        refused = false
     }
 
     private fun sleep(ms: Long) = try { Thread.sleep(ms) } catch (_: InterruptedException) {}
@@ -145,7 +151,7 @@ class Slim(private val service: DacService, private val transport: Transport) {
     private fun capabilities(): String {
         val rates = service.dacJson().optJSONObject("dac")?.optJSONArray("rates")
         val max = if (rates != null && rates.length() > 0) (0 until rates.length()).maxOf { rates.optInt(it) } else 192000
-        return "Model=mandarinbridge,ModelName=${Transport.MODEL},Firmware=${BuildConfig.VERSION_NAME},MaxSampleRate=$max,MandarinBridge=${Store.PORT},UDN=${Store.udn(service)},ContinuousPcm=1,ServerVolume=cubic,flc,pcm,wav,dsf,dff"
+        return "Model=mandarinbridge,ModelName=${Transport.MODEL},Firmware=${BuildConfig.VERSION_NAME},MaxSampleRate=$max,MandarinBridge=${Store.PORT},UDN=${Store.udn(service)},ContinuousPcm=1,CutRun=1,ServerVolume=cubic,flc,pcm,wav,dsf,dff"
     }
 
     /** Mandarin told again what it plays (a DAC plugged in or taken out, a new address): a hello again, where connected. */
@@ -178,6 +184,7 @@ class Slim(private val service: DacService, private val transport: Transport) {
         when (op) {
             "strm" -> strm(b)
             "audg" -> if (b.size >= 18) volume(ByteBuffer.wrap(b, 10, 4).int)
+            "mcut" -> if (b.size >= 13) ByteBuffer.wrap(b).let { cut(it.getInt(0), it.getLong(4), b[12].toInt() == 1) }
             "mlev" -> if (b.size >= 16) ByteBuffer.wrap(b).let { MadeLevels.made(it.getInt(0), it.getLong(4), it.getInt(12).toLong() and 0xFFFFFFFFL) }
             "setd" -> if (b.isNotEmpty() && b[0] == 0.toByte() && b.size == 1)
                 send("SETD", byteArrayOf(0) + (Store.friendlyName(service) + "\u0000").toByteArray(Charsets.UTF_8))
@@ -192,10 +199,11 @@ class Slim(private val service: DacService, private val transport: Transport) {
         val bb = ByteBuffer.wrap(b)
         when (b[0].toInt().toChar()) {
             't' -> stat("STMt", bb.getInt(14))
-            'q' -> { onMain { flushed = true; waiting = false; startedUri = null }; transport.stop(); stat("STMf") }
+            'q' -> { refused = false; onMain { flushed = true; waiting = false; startedUri = null }; transport.stop(); stat("STMf") }
             'p' -> { transport.pause(); stat("STMp") }
             'u' -> { onMain { waiting = false }; transport.play(); stat("STMr") }
             's' -> {
+                if (refused) { refused = false; return }
                 val autostart = b[1].toInt().toChar()
                 val port = bb.getShort(18).toInt() and 0xFFFF
                 val ip = bb.getInt(20)
@@ -239,6 +247,22 @@ class Slim(private val service: DacService, private val transport: Transport) {
         val r = b[4] - '0'.code.toByte(); val channels = b[5] - '0'.code.toByte()
         if (r < 0 || r >= RATES.size || RATES[r] == 0 || channels !in 1..8 || b[6] != '1'.code.toByte()) return null
         return "#pcm=s${bits}le:${RATES[r]}:$channels"
+    }
+
+    /**
+     * mcut (item 741): run [serial] let go of from its [frame] on, the stream given now ([follows]: its strm s comes
+     * next) gone on into from there, gapless; answered (MCUT: the run, whether it was done). Where what was to follow
+     * is a run of its own, it is taken out of ExoPlayer's list: not within four seconds of the end of the one heard, where
+     * ExoPlayer may be reading it already, having read up to 32 tenths of a second at once (taken out then, ExoPlayer would
+     * start the run playing again from its start: it can't be sought within), when it is too late.
+     */
+    private fun cut(serial: Int, frame: Long, follows: Boolean) {
+        val (separate, rate) = onMain { (transport.next != null) to (RAW_RATE.find(transport.current?.uri ?: "")?.groupValues?.get(1)?.toLongOrNull() ?: 0L) }
+        val done = RunCuts.now.cut(serial, frame, if (separate) 4 * rate else 0)
+        refused = !done && follows
+        if (done && !follows) transport.setNext(null)
+        send("MCUT", ByteBuffer.allocate(5).putInt(serial).put((if (done) 1 else 0).toByte()).array())
+        Log.i(TAG, "run $serial: " + if (done) "let go from frame $frame, where the track heard ends, gapless" else "too late to let go of what follows")
     }
 
     /** A run whose address says the level Mandarin made it at (lv=, 16.16): that level, kept for the USB sink (MadeLevels). */

@@ -11,14 +11,19 @@
 // does), so Mandarin gives it the volume it had then, and its start-up volume only when it has just started.
 // Its hello says it takes Mandarin's continuous PCM (item 322): a strm s of PCM ('p') is a run, one stream of samples
 // alone, track on into track, its format said in the strm and handed to the engine on its address ("#pcm=s24le:96000:2",
-// the engine's RawPcm.cs); Mandarin tells it each track it comes to in the run (mtrk), for its page.
+// the engine's RawPcm.cs); Mandarin tells it each track it comes to in the run (mtrk), for its page. It holds 10 s of
+// it (item 724), so the queue edited in a track's last seconds finds the first of the old next held: Mandarin says
+// where in the run the track heard ends (mcut, item 741) and gives the new next, and the engine lets go of what it
+// holds from there and goes on into the new one, gapless (CutRun=1 in its hello).
 //
 // A frame from the server: 2 bytes of length, four letters, the rest; one to it: four letters, 4 bytes of length.
 using System.Buffers.Binary;
+using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Mandarin.Bridge;
 
@@ -49,6 +54,7 @@ internal sealed class Slim
     public Item? Next { get; private set; }
     private bool flushed = true, waiting, paused, sentEnded;
     private string? startedUri, decodedUri, sentDecoded, erred;
+    private (string Uri, long Frame)? cutting;   // a cut told (mcut), the stream to go on into still to come (item 741)
 
     /* How many tracks the engine has gone on to by itself, gapless (its page's details). */
     public int Joined { get; private set; }
@@ -67,6 +73,7 @@ internal sealed class Slim
         if (server is { Length: > 0 }) pointed = IPEndPoint.TryParse(server.Contains(':') ? server : server + ":" + Port, out var ep) ? ep : null;
         player.Changed += Changed;
         player.Decoded += Decoded;
+        player.Cut += (uri, ok) => { if (Regex.Match(uri, @"/(\d+)\.pcm\?") is { Success: true } m) Cut(int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), ok); };
         player.Ended += () => { bool say; lock (gate) { say = !sentEnded && Current != null && Next == null; sentEnded |= say; } if (say) Stat("STMu"); };
     }
 
@@ -103,7 +110,7 @@ internal sealed class Slim
     private void Dropped()
     {
         bool was;
-        lock (gate) { was = Current != null; flushed = true; waiting = paused = false; startedUri = decodedUri = sentDecoded = null; Current = Next = null; }
+        lock (gate) { was = Current != null; flushed = true; waiting = paused = false; startedUri = decodedUri = sentDecoded = null; Current = Next = null; cutting = null; }
         player.Stop();
         if (was) log("[slimproto] stopped: Mandarin is gone");
     }
@@ -196,6 +203,7 @@ internal sealed class Slim
             case "strm": Strm(b); break;
             case "setd" when b.Length == 1 && b[0] == 0: Send("SETD", [0, .. Encoding.UTF8.GetBytes(name() + "\0")]); break;
             case "mtrk": Told(Encoding.ASCII.GetString(b)); break;
+            case "mcut" when b.Length >= 13: Cut((int)BinaryPrimitives.ReadUInt32BigEndian(b), BinaryPrimitives.ReadInt64BigEndian(b.AsSpan(4)), b[12] == 1); break;
             case "mlev" when b.Length >= 16: Made((int)BinaryPrimitives.ReadUInt32BigEndian(b), BinaryPrimitives.ReadInt64BigEndian(b.AsSpan(4)), BinaryPrimitives.ReadUInt32BigEndian(b.AsSpan(12)) / 65536.0); break;
             case "audg" when b.Length >= 18: level(BinaryPrimitives.ReadUInt32BigEndian(b.AsSpan(10)) / 65536.0); break;   // the new gain, 16.16
             case "audg" when b.Length >= 4: level(BinaryPrimitives.ReadUInt32BigEndian(b) / 65536.0); break;
@@ -211,7 +219,7 @@ internal sealed class Slim
         {
             case 't': Stat("STMt", BinaryPrimitives.ReadUInt32BigEndian(b.AsSpan(14))); break;
             case 'q':
-                lock (gate) { flushed = true; waiting = paused = false; startedUri = decodedUri = sentDecoded = null; Current = Next = null; }
+                lock (gate) { flushed = true; waiting = paused = false; startedUri = decodedUri = sentDecoded = null; Current = Next = null; cutting = null; }
                 player.Stop();
                 Stat("STMf");
                 break;
@@ -226,8 +234,36 @@ internal sealed class Slim
     private void Made(int serial, long from, double level)
     {
         string? uri;
-        lock (gate) uri = new[] { Current?.Uri, Next?.Uri }.FirstOrDefault(u => u != null && u.Contains($"/{serial}.pcm?", StringComparison.Ordinal));
+        lock (gate) uri = RunUri(serial);
         if (uri != null) player.Made(uri, from, level);
+    }
+
+    // The address of Mandarin's run [serial] (under the gate): the track it plays, or the next.
+    private string? RunUri(int serial) => new[] { Current?.Uri, Next?.Uri }.FirstOrDefault(u => u != null && u.Contains($"/{serial}.pcm?", StringComparison.Ordinal));
+
+    // mcut (item 741): the queue edited after the first of the track that was to follow was held: what is held of run
+    // [serial] from its [frame] on let go, and the stream given now (its strm s follows, where [follows]) gone on into
+    // from there, gapless. Answered (MCUT: the run, whether it was done), by the engine where it was asked.
+    private void Cut(int serial, long frame, bool follows)
+    {
+        string? uri;
+        lock (gate)
+        {
+            uri = RunUri(serial);
+            if (uri != null && follows) cutting = (uri, frame);
+            else if (uri != null) Next = null;
+        }
+        if (uri == null) Cut(serial, false);
+        else if (!follows) player.CutAt(uri, frame, "");
+    }
+
+    private void Cut(int serial, bool done)
+    {
+        var b = new byte[5];
+        BinaryPrimitives.WriteUInt32BigEndian(b, (uint)serial);
+        b[4] = (byte)(done ? 1 : 0);
+        Send("MCUT", b);
+        log($"[slimproto] run {serial}: {(done ? "let go from where the track heard ends, gapless" : "too late to let go of what follows")}");
     }
 
     // strm s: the track, or (given while one plays, not after a stop) the next, gapless.
@@ -241,13 +277,17 @@ internal sealed class Slim
         if (Raw(b) is { } raw) item = item with { Uri = item.Uri + raw };   // a run of Mandarin's PCM: what its samples are
         Stat("STMc");
         bool asNext;
+        (string Uri, long Frame)? cut;
         lock (gate)
         {
             asNext = !flushed && Current != null;
+            cut = asNext ? cutting : null;
+            cutting = null;
             if (asNext) Next = item;
             else { Current = item; Next = null; flushed = false; waiting = autostart == '0'; paused = false; sentEnded = false; startedUri = decodedUri = sentDecoded = erred = null; }
         }
-        if (asNext) player.Next(item.Uri);
+        if (cut is { } c) player.CutAt(c.Uri, c.Frame, item.Uri);   // gone on into from where the track heard ends (item 741)
+        else if (asNext) player.Next(item.Uri);
         else
         {
             player.Play(item.Uri, 0, paused: autostart == '0');
