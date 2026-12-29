@@ -271,7 +271,8 @@ internal sealed class SlimPlayer
         {
             uri = current;
             if (uri.Length == 0) return;
-            playing = state == "PLAYING";
+            // Told to play and not yet begun (a track set, played and sought at once: Players.Jump) plays from there too (item 735).
+            playing = state == "PLAYING" || playWanted || startAsked;
             offset = Math.Max(0, seconds);
             streaming = current; streamRead = loaded = playWanted = startAsked = pauseWanted = false;
             elapsedMs = 0; elapsedAt = stopAsked = Environment.TickCount64;

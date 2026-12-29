@@ -10,6 +10,7 @@ internal sealed partial class Players
     /* [items] on renderer [id] at [index], [seconds] in, stopped: Play starts them there. */
     public async Task Hold(string id, List<PlayItem> items, int index, double seconds)
     {
+        NoPlayOn(id);
         var p = Get(id);
         var list = items.Take(QueueMax).Select(ToItem).ToList();
         if (list.Count == 0) throw new HubError(500, "Nothing to play");

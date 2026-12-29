@@ -152,6 +152,7 @@ internal sealed partial class Players
 
     public async Task<System.Text.Json.Nodes.JsonObject> Enqueue(string id, List<PlayItem> items, string how, double startAt, double seconds)
     {
+        NoPlayOn(id);   // asked of it: not played on by itself after a restart (item 735)
         var p = Get(id);
         var list = items.Take(QueueMax).Select(ToItem).ToList();
         if (list.Count == 0) throw new HubError(500, "Nothing to play");
@@ -201,6 +202,7 @@ internal sealed partial class Players
 
     public async Task Control(string id, string command)
     {
+        NoPlayOn(id);   // asked of it: not played on by itself after a restart (item 735)
         var p = Get(id);
         var r = RendererOf(p);
         ZoneState st;
@@ -248,6 +250,7 @@ internal sealed partial class Players
 
     public async Task Seek(string id, string how, double seconds)
     {
+        NoPlayOn(id);   // asked of it: not played on by itself after a restart (item 735)
         var p = Get(id);
         ZoneState st;
         lock (zm.Gate) st = zm.State.GetValueOrDefault(id) ?? new ZoneState();
@@ -272,6 +275,7 @@ internal sealed partial class Players
 
     public async Task PlayFromHere(string id, double position)
     {
+        NoPlayOn(id);   // asked of it: not played on by itself after a restart (item 735)
         var p = Get(id);
         var i = (int)position - 1;
         bool has;
@@ -283,6 +287,7 @@ internal sealed partial class Players
 
     public async Task RemoveFromQueue(string id, double position)
     {
+        NoPlayOn(id);   // asked of it: not played on by itself after a restart (item 735)
         var p = Get(id);
         var i = (int)position - 1;
         bool wasCurrent, hasNext;
@@ -316,6 +321,7 @@ internal sealed partial class Players
 
     public QueueMoves.Plan MoveAfterCurrent(string id, List<double> positions)
     {
+        NoPlayOn(id);   // asked of it: not played on by itself after a restart (item 735)
         var p = Get(id);
         QueueMoves.Plan plan;
         lock (gate)
@@ -336,7 +342,7 @@ internal sealed partial class Players
         return plan;
     }
 
-    public Task ClearQueue(string id) => Emptied(Get(id));
+    public Task ClearQueue(string id) { NoPlayOn(id); return Emptied(Get(id)); }
 
     public void SetSettings(string id, bool? shuffle, string? loop)
     {
