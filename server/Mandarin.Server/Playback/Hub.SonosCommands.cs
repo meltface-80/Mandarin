@@ -149,8 +149,12 @@ internal sealed partial class Hub
             case "stop": await c.Stop(); break;
             case "next": await c.Next(); break;
             case "previous":
-                // Back to the start of this track first, as every player does.
-                if (PositionNow(st) > 5) await c.SeekTime(0); else await c.Previous();
+                // Back to the start of this track first, as every player does; from the first track, the last, as Lyrion
+                // Music Server's (item 734), in the queue's order (shuffled, Sonos's own Previous). The track it is on asked
+                // of it: a Next just before isn't read yet.
+                if (PositionNow(st) > 5) await c.SeekTime(0);
+                else if (st.OnQueue && !st.Shuffle && st.QueueLength > 1 && NumOr0((await c.GetPositionInfo())["Track"]) == 1) await c.SeekTrack(st.QueueLength);
+                else await c.Previous();
                 break;
             case "playpause":
                 if (st.State is "playing" or "loading") await c.Pause(); else await c.Play();

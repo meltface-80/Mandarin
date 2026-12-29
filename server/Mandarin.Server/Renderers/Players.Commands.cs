@@ -234,12 +234,17 @@ internal sealed partial class Players
                 break;
             }
             case "previous":
+            {
                 // Back to the start of this track first, as every player does: sent again where the device is stuck (item 272).
-                // In an album as one stream (item 300), the track is begun again by its run's start there.
-                if (Stuck(p, st) || p.Run != null && (Hub.PositionNow(st) > 5 || p.Index <= 0)) await Jump(p, p.Index);
-                else if (Hub.PositionNow(st) > 5 || p.Index <= 0) { await Serially(p, () => r.SeekTime(0)); p.SeekedAt = Hub.Now(); Optimistic(id, s => s.Position = 0); }
-                else await Jump(p, p.Index - 1);
+                // In an album as one stream (item 300), the track is begun again by its run's start there. In the first
+                // 5 s of the first track, the last, as Lyrion Music Server's (item 734); a queue of one, its start again.
+                int back;
+                lock (gate) back = Hub.PositionNow(st) > 5 || p.Index < 0 || p.Queue.Count <= 1 ? p.Index : p.Index == 0 ? p.Queue.Count - 1 : p.Index - 1;
+                if (Stuck(p, st) || p.Run != null && back == p.Index) await Jump(p, p.Index);
+                else if (back == p.Index) { await Serially(p, () => r.SeekTime(0)); p.SeekedAt = Hub.Now(); Optimistic(id, s => s.Position = 0); }
+                else await Jump(p, back);
                 break;
+            }
             case "playpause":
                 await Control(id, st.State is "playing" or "loading" ? "pause" : "play");
                 return;

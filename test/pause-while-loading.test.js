@@ -99,7 +99,9 @@ test("a Bridge paused after it was told to go on, before it is heard: paused onc
 test("a Squeezelite paused while its start is on its way: the room paused, never playing, and Play plays (item 739)", { skip, timeout: 120000 }, async (t) => {
   const s = await server(t);
   const mac = "02:00:00:00:07:39";
-  const player = new FakeSlim({ port: s.SLIM, name: "Far", mac, lagMs: 1500 });
+  // A track of 30 s: one of 2 s, the fake's own, could end before a pause or stop on its way (1.5 s each way) reached
+  // it on a busy machine, and nothing was left to pause (item 740).
+  const player = new FakeSlim({ port: s.SLIM, name: "Far", mac, lagMs: 1500, seconds: 30 });
   t.after(() => player.close());
   await player.connect();
   const id = "SLIM_" + mac.replace(/:/g, "").toUpperCase();
@@ -126,7 +128,9 @@ test("a Squeezelite paused while its start is on its way: the room paused, never
 test("a Squeezelite stopped while its start is on its way: the room stays stopped (item 739)", { skip, timeout: 120000 }, async (t) => {
   const s = await server(t);
   const mac = "02:00:00:00:07:40";
-  const player = new FakeSlim({ port: s.SLIM, name: "Far", mac, lagMs: 1500 });
+  // A track of 30 s: one of 2 s, the fake's own, could end before a pause or stop on its way (1.5 s each way) reached
+  // it on a busy machine, and nothing was left to pause (item 740).
+  const player = new FakeSlim({ port: s.SLIM, name: "Far", mac, lagMs: 1500, seconds: 30 });
   t.after(() => player.close());
   await player.connect();
   const id = "SLIM_" + mac.replace(/:/g, "").toUpperCase();
