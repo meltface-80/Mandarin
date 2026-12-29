@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed - The Library's filter finds a band without its leading "The": "last din" finds The Last Dinner Party, as "the last din" did, on the app and the web page, and each artist of a shared credit too ("national" finds Phoebe Bridgers & The National). Before, an artist was matched only from the start of its whole name; an album's title already was found without its "The". Only a leading "The" is left out of an artist's name, and the filter still matches from the start of a name or title.
+
 ## v1.4.2
 
 Mandarin Bridge plays as a Roon endpoint does: one continuous stream made by the server, its volume too, DSD natively and gapless, and the queue and playback behave as in Lyrion Music Server. With Mandarin OS 0.1.28 and Mandarin Bridge 0.3.36.

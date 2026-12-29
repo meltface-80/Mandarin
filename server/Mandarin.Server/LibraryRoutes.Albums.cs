@@ -167,9 +167,10 @@ internal static partial class Library
 
         IEnumerable<Album> list = s.Shown;
         foreach (var (def, sel) in picked) list = list.Where(al => FacetMatch(sel, def.Values(al))).ToList();
+        // The title or its sort form ("The", "A", "An" left out), an artist's name with or without its "The" (item 742).
         if (prefix.Length > 0)
             list = list.Where(al => al.SortTitle.StartsWith(prefix, StringComparison.Ordinal) || al.NTitle.StartsWith(prefix, StringComparison.Ordinal) ||
-                al.NArtist.StartsWith(prefix, StringComparison.Ordinal) || al.ArtistNames.Any(a => a.N.StartsWith(prefix, StringComparison.Ordinal))).ToList();
+                Names.StartsOrAfterThe(al.NArtist, prefix) || al.ArtistNames.Any(a => Names.StartsOrAfterThe(a.N, prefix))).ToList();
         using var c = (played != "any" || sort is "plays" or "lastplayed") ? Db.Open() : null;
         if (played != "any")
         {

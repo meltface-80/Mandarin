@@ -48,6 +48,10 @@ internal static partial class Names
     private static partial Regex LeadingThe();
     /* "Beatles" and "The Beatles" are one artist. */
     public static string ArtistKey(string? s) => LeadingThe().Replace(Fold(s), "", 1);
+    /* Whether the folded name [n] begins with [prefix], or does once its leading "the" is left out (bug list item 742):
+       "last din" finds "The Last Dinner Party" as "the last din" does. */
+    public static bool StartsOrAfterThe(string n, string prefix) => n.StartsWith(prefix, StringComparison.Ordinal) ||
+        (n.StartsWith("the ", StringComparison.Ordinal) && n.AsSpan(4).StartsWith(prefix, StringComparison.Ordinal));
 
     [GeneratedRegex(@"^(.*),\s*(the|a|an)\z", RegexOptions.IgnoreCase)]
     private static partial Regex TrailingArticle();
