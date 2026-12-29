@@ -93,3 +93,53 @@ test("a Bridge paused after it was told to go on, before it is heard: paused onc
   await control("play");
   await until(async () => (await zone()).state === "playing" && !player.paused, 15000, "Play plays");
 });
+
+// Item 739: told to go on, a Squeezelite says so (STMr, STMs) a moment later; paused in that moment, the room read as
+// playing once it said so, before its pause was heard, and a queue edit then played on.
+test("a Squeezelite paused while its start is on its way: the room paused, never playing, and Play plays (item 739)", { skip, timeout: 120000 }, async (t) => {
+  const s = await server(t);
+  const mac = "02:00:00:00:07:39";
+  const player = new FakeSlim({ port: s.SLIM, name: "Far", mac, lagMs: 1500 });
+  t.after(() => player.close());
+  await player.connect();
+  const id = "SLIM_" + mac.replace(/:/g, "").toUpperCase();
+  await until(async () => (await s.api("audio-devices")).devices.find(x => x.id === id), 20000, "the device");
+  assert.equal((await s.call("PATCH", "audio-devices/" + id, { enabled: true })).status, 200);
+  await until(async () => (await s.api("zones")).zones.some(z => z.zone_id === id), 20000, "its room");
+  const zone = async () => (await s.api("zone-state?zone=" + id)).zone || {};
+  const control = async (command) => assert.equal((await s.api("control", { zone_or_output_id: id, command })).status, 200);
+  const album = (await s.api("library/albums?sort=album")).albums.find(a => a.title === "Album One");
+  assert.equal((await s.api("play", { offset: album.offset, zone_or_output_id: id, kind: "play_now" })).status, 200);
+  await until(() => player.log.includes("strm u"), 20000, "told to go on");
+  await control("pause");
+  const seen = [];
+  for (const t0 = Date.now(); Date.now() - t0 < 5000;) { seen.push((await zone()).state); await sleep(100); }
+  assert.ok(!seen.includes("playing"), "never read as playing: " + seen.join(" "));
+  assert.equal(player.paused, true, "the player paused");
+  assert.equal(seen[seen.length - 1], "paused", "the room paused");
+  await control("play");
+  await until(async () => (await zone()).state === "playing" && !player.paused, 20000, "Play plays");
+});
+
+// Item 739: what a Squeezelite says of the stream it was told to stop, on its way when it was told, is of that stream:
+// stopped as it began, the room read as playing until it was polled again, and a queue edit then played on.
+test("a Squeezelite stopped while its start is on its way: the room stays stopped (item 739)", { skip, timeout: 120000 }, async (t) => {
+  const s = await server(t);
+  const mac = "02:00:00:00:07:40";
+  const player = new FakeSlim({ port: s.SLIM, name: "Far", mac, lagMs: 1500 });
+  t.after(() => player.close());
+  await player.connect();
+  const id = "SLIM_" + mac.replace(/:/g, "").toUpperCase();
+  await until(async () => (await s.api("audio-devices")).devices.find(x => x.id === id), 20000, "the device");
+  assert.equal((await s.call("PATCH", "audio-devices/" + id, { enabled: true })).status, 200);
+  await until(async () => (await s.api("zones")).zones.some(z => z.zone_id === id), 20000, "its room");
+  const zone = async () => (await s.api("zone-state?zone=" + id)).zone || {};
+  const album = (await s.api("library/albums?sort=album")).albums.find(a => a.title === "Album One");
+  assert.equal((await s.api("play", { offset: album.offset, zone_or_output_id: id, kind: "play_now" })).status, 200);
+  await until(() => player.log.includes("strm u"), 20000, "told to go on");
+  assert.equal((await s.api("control", { zone_or_output_id: id, command: "stop" })).status, 200);
+  const seen = [];
+  for (const t0 = Date.now(); Date.now() - t0 < 5000;) { seen.push((await zone()).state); await sleep(100); }
+  assert.ok(!seen.includes("playing"), "never read as playing: " + seen.join(" "));
+  assert.equal(seen[seen.length - 1], "stopped", "the room stopped");
+});

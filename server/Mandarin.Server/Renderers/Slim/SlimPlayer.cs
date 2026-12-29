@@ -42,7 +42,12 @@ internal sealed class SlimPlayer
     private string current = "", streaming = "", next = "";
     // What each track is, as its request says it to the player (item 315): a Mandarin Bridge shows it on its screen.
     private readonly Dictionary<string, string> said = new(StringComparer.Ordinal);
-    private bool streamRead, loaded, playWanted;
+    private bool streamRead, loaded, playWanted, startAsked, pauseWanted;   // told to go on, not yet said so; paused then (item 739)
+    // A decision and what it sends, one at a time (item 739): a go-on decided before a pause reaches the player before it.
+    private readonly object order = new();
+    // When it was told to stop (strm q), until it says it has (STMf): what it says till then is of the stream stopped (item 739).
+    private long stopAsked;
+    private bool Stopping => stopAsked != 0 && Environment.TickCount64 - stopAsked < 5000;
     private string state = "STOPPED";
     private uint elapsedMs;
     private long elapsedAt;
@@ -122,28 +127,36 @@ internal sealed class SlimPlayer
     public void Heard(Stat s)
     {
         if (Runs is { } r) { r.Heard(s); return; }
+        lock (order) HeardInOrder(s);
+    }
+
+    private void HeardInOrder(Stat s)
+    {
         string? nextToSend = null;
         bool sendUnpause = false, gain = false;
         lock (gate)
         {
+            if (s.Event == "STMf") stopAsked = 0;
+            else if (Stopping) return;   // of the stream it was told to stop
             if (s.Event != "STMf") { elapsedMs = s.ElapsedMs; elapsedAt = Environment.TickCount64; }
             switch (s.Event)
             {
                 case "STMs":   // a track has begun playing: the next, where it was given
                     if (streaming != current && streaming.Length > 0) { current = streaming; offset = 0; if (next == current) next = ""; }
-                    state = "PLAYING";
+                    startAsked = false;
+                    if (!pauseWanted) state = "PLAYING";   // paused while its start was on its way: its pause still to come
                     gain = true;   // its gain for this track: unity for one untouched (item 418)
                     break;
                 case "STMl":   // buffered enough to start: started, where Play was asked for
                     loaded = true;
-                    if (playWanted) { playWanted = false; sendUnpause = true; }
+                    if (playWanted) { playWanted = false; sendUnpause = startAsked = true; }
                     break;
                 case "STMd":   // the last of its stream read: the next started, where there is one
                     streamRead = true;
                     if (next.Length > 0 && streaming == current) nextToSend = next;
                     break;
-                case "STMp": if (state == "PLAYING") state = "PAUSED_PLAYBACK"; break;
-                case "STMr": if (state == "PAUSED_PLAYBACK" || loaded) state = "PLAYING"; break;
+                case "STMp": if (state == "PLAYING" || pauseWanted) state = "PAUSED_PLAYBACK"; pauseWanted = startAsked = false; break;
+                case "STMr": startAsked = false; if (!pauseWanted && (state == "PAUSED_PLAYBACK" || loaded)) state = "PLAYING"; break;
                 case "STMu":   // all it had is played: the end, where nothing more was given
                     if (streamRead && streaming == current) state = "STOPPED";
                     break;
@@ -160,10 +173,13 @@ internal sealed class SlimPlayer
     public void SetUri(string uri, string meta = "")
     {
         if (Runs is { } r) { r.SetUri(uri, meta); return; }
-        lock (gate) { said.Clear(); said[uri] = Headers(meta); }
-        lock (gate) { current = streaming = uri; next = ""; streamRead = loaded = playWanted = false; state = "STOPPED"; elapsedMs = 0; elapsedAt = Environment.TickCount64; offset = 0; }
-        Send(Strm('q'));
-        if (uri.Length > 0) Send(StreamOf(uri, autostart: '0'));
+        lock (order)
+        {
+            lock (gate) { said.Clear(); said[uri] = Headers(meta); }
+            lock (gate) { current = streaming = uri; next = ""; streamRead = loaded = playWanted = startAsked = pauseWanted = false; state = "STOPPED"; elapsedMs = 0; elapsedAt = stopAsked = Environment.TickCount64; offset = 0; }
+            Send(Strm('q'));
+            if (uri.Length > 0) Send(StreamOf(uri, autostart: '0'));
+        }
     }
 
     /* The next after the one playing: started now where the one playing has been read to its end, else once it has.
@@ -172,6 +188,11 @@ internal sealed class SlimPlayer
     public void SetNextUri(string uri, string meta = "")
     {
         if (Runs is { } r) { r.SetNextUri(uri, meta); return; }
+        lock (order) SetNextInOrder(uri, meta);
+    }
+
+    private void SetNextInOrder(string uri, string meta)
+    {
         bool now, again;
         lock (gate)
         {
@@ -188,13 +209,18 @@ internal sealed class SlimPlayer
     public void Play()
     {
         if (Runs is { } r) { r.Play(); return; }
+        lock (order) PlayInOrder();
+    }
+
+    private void PlayInOrder()
+    {
         bool unpause = false, again = false;
         string uri;
         lock (gate)
         {
             uri = current;
-            if (state == "PAUSED_PLAYBACK") unpause = true;
-            else if (state == "STOPPED" && loaded) { unpause = true; loaded = false; }
+            if (state == "PAUSED_PLAYBACK") { unpause = startAsked = true; pauseWanted = false; }
+            else if (state == "STOPPED" && loaded) { unpause = startAsked = true; loaded = false; }
             else if (state == "STOPPED" && streaming == current && !streamRead) playWanted = true;   // still buffering: on STMl
             else if (state == "STOPPED" && uri.Length > 0) again = true;   // played to its end: from the start again
         }
@@ -202,14 +228,31 @@ internal sealed class SlimPlayer
         else if (unpause) Send(Strm('u'));
     }
 
-    /* Paused while its track still buffers, it is not started once buffered (item 737): Play starts it. */
-    public void Pause() { if (Runs is { } r) { r.Pause(); return; } Send(Strm('p')); lock (gate) { playWanted = false; if (state == "PLAYING") state = "PAUSED_PLAYBACK"; } }
+    /* Paused while its track still buffers, it is not started once buffered (item 737): Play starts it. Paused once told
+       to go on, before it says so (its STMr and STMs on their way), the room is paused at once, and what it says of
+       going on is not taken for playing until its pause is heard (item 739). */
+    public void Pause()
+    {
+        if (Runs is { } r) { r.Pause(); return; }
+        lock (order)
+        {
+            Send(Strm('p'));
+            lock (gate)
+            {
+                playWanted = false;
+                if (state == "PLAYING" || startAsked) { state = "PAUSED_PLAYBACK"; pauseWanted = startAsked; }
+            }
+        }
+    }
 
     public void Stop()
     {
         if (Runs is { } r) { r.Stop(); return; }
-        Send(Strm('q'));
-        lock (gate) { state = "STOPPED"; streaming = current; streamRead = loaded = playWanted = false; elapsedMs = 0; offset = 0; }
+        lock (order)
+        {
+            lock (gate) { state = "STOPPED"; streaming = current; streamRead = loaded = playWanted = startAsked = pauseWanted = false; elapsedMs = 0; offset = 0; stopAsked = Environment.TickCount64; }
+            Send(Strm('q'));
+        }
     }
 
     /* A seek (item 313): it can't seek within a stream, so the track playing is fetched again from [seconds] in
@@ -217,6 +260,11 @@ internal sealed class SlimPlayer
     public void SeekTime(double seconds)
     {
         if (Runs is { } r) { r.SeekTime(seconds); return; }
+        lock (order) SeekInOrder(seconds);
+    }
+
+    private void SeekInOrder(double seconds)
+    {
         string uri;
         bool playing;
         lock (gate)
@@ -225,8 +273,8 @@ internal sealed class SlimPlayer
             if (uri.Length == 0) return;
             playing = state == "PLAYING";
             offset = Math.Max(0, seconds);
-            streaming = current; streamRead = loaded = playWanted = false;
-            elapsedMs = 0; elapsedAt = Environment.TickCount64;
+            streaming = current; streamRead = loaded = playWanted = startAsked = pauseWanted = false;
+            elapsedMs = 0; elapsedAt = stopAsked = Environment.TickCount64;
         }
         var from = From(uri, seconds);
         lock (gate) said[from] = said.GetValueOrDefault(uri, "");   // what the track is, said of it from there too

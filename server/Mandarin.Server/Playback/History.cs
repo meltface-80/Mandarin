@@ -167,7 +167,10 @@ internal static class History
                 al = i < 0 ? null : s.Shown[i];
             }
             if (al == null) return null;
-            await Items.PlayAlbum(hub, zoneId, al.Id, "queue");
+            // Started by hand (switched on in a silent room, Play in an empty one: [force]) with nothing queued, it plays;
+            // a top-up only adds, as every add does (item 732).
+            var start = force && !(hub.Zone(zoneId)?.State?.QueueLength > 0);
+            await Items.PlayAlbum(hub, zoneId, al.Id, start ? "play_now" : "queue");
             // Used up only once the room has taken it: a failed add costs nothing.
             Memory().Note(RadioMemory.RadioKey(AlbumJs(al)));
             hub.Log($"[radio] {zoneId}: queued \"{al.Title}\" by {al.Artist}");
