@@ -202,7 +202,8 @@ internal sealed class SlimPlayer
         else if (unpause) Send(Strm('u'));
     }
 
-    public void Pause() { if (Runs is { } r) { r.Pause(); return; } Send(Strm('p')); lock (gate) if (state == "PLAYING") state = "PAUSED_PLAYBACK"; }
+    /* Paused while its track still buffers, it is not started once buffered (item 737): Play starts it. */
+    public void Pause() { if (Runs is { } r) { r.Pause(); return; } Send(Strm('p')); lock (gate) { playWanted = false; if (state == "PLAYING") state = "PAUSED_PLAYBACK"; } }
 
     public void Stop()
     {

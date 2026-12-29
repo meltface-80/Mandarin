@@ -252,7 +252,8 @@ internal sealed class SlimRuns(string playerId, Action<byte[]> send, Action<stri
         else if (unpause) send(SlimFrames.Strm('u'));
     }
 
-    public void Pause() { send(SlimFrames.Strm('p')); lock (gate) { playOnBackUntil = 0; if (state is "PLAYING" or "TRANSITIONING") state = "PAUSED_PLAYBACK"; } }
+    /* Paused while its run still buffers, it is not started once buffered (item 737): Play starts it. */
+    public void Pause() { send(SlimFrames.Strm('p')); lock (gate) { playOnBackUntil = 0; playWanted = false; if (state is "PLAYING" or "TRANSITIONING") state = "PAUSED_PLAYBACK"; } }
 
     public void Stop()
     {

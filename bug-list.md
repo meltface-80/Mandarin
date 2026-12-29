@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 737 | Pause pressed while a Bridge or Squeezelite still buffered the track it was told to play was forgotten once buffered: the room played by itself a moment after it was paused (dev's CI red on item 730's test). Now it stays paused until Play | `737-pause-while-loading` | In progress |
 | 731 | A seek in a stopped room started it playing, and in a paused album-as-one-stream device it played too. Now as LMS: stopped, a seek does nothing; paused, it stays paused at the new place until Play | `731-seek-as-lms` | In progress |
 | 730 | Taking the track a room is on out of the queue (clearing an album from it) started the next track playing even when the room was paused or stopped; after an update the Bridge's room played the next album by itself. Now as LMS: playing, it plays on from the next; paused or stopped, the next is cued silent until Play | `730-remove-current-keeps-state` | In progress |
 | 727 | Mandarin Bridge for Android made its own volume (the DAC's, or its software gain): the server now makes it in the stream, as for the Pi's (725), on Android's own loudness curve, and the Bridge hands the DAC what comes, the DAC's volume at its top; a slider move is heard at once, what it holds scaled by the difference. Its Fixed volume, limit and start-up volume are set in Mandarin, as the Pi's, and its screen shows them | `727-android-server-volume` | In progress |
