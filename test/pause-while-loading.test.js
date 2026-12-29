@@ -69,3 +69,27 @@ for (const [name, Player, mac] of [["a Bridge", FakeSlimPcm, "02:00:00:00:07:37"
     await until(async () => (await zone()).state === "playing", 15000, "Play plays");
   });
 }
+
+test("a Bridge paused after it was told to go on, before it is heard: paused once heard, the room paused, Play plays (item 737)", { skip, timeout: 120000 }, async (t) => {
+  const s = await server(t);
+  const mac = "02:00:00:00:07:39";
+  const player = new FakeSlimPcm({ port: s.SLIM, name: "Late", mac, firstSoundMs: 1500 });
+  t.after(() => player.close());
+  await player.connect();
+  const id = "SLIM_" + mac.replace(/:/g, "").toUpperCase();
+  await until(async () => (await s.api("audio-devices")).devices.find(x => x.id === id), 20000, "the device");
+  assert.equal((await s.call("PATCH", "audio-devices/" + id, { enabled: true })).status, 200);
+  await until(async () => (await s.api("zones")).zones.some(z => z.zone_id === id), 20000, "its room");
+  const zone = async () => (await s.api("zone-state?zone=" + id)).zone || {};
+  const control = async (command) => assert.equal((await s.api("control", { zone_or_output_id: id, command })).status, 200);
+  const album = (await s.api("library/albums?sort=album")).albums.find(a => a.title === "Album One");
+  assert.equal((await s.api("play", { offset: album.offset, zone_or_output_id: id, kind: "play_now" })).status, 200);
+  await until(() => player.log.includes("strm u"), 10000, "told to go on");
+  await control("pause");
+  await until(() => player.playing, 10000, "heard");
+  await sleep(2500);
+  assert.equal(player.paused, true, "paused once heard: " + player.log.join(" | "));
+  assert.equal((await zone()).state, "paused", "the room paused");
+  await control("play");
+  await until(async () => (await zone()).state === "playing" && !player.paused, 15000, "Play plays");
+});
