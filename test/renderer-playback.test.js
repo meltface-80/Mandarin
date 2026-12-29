@@ -186,10 +186,12 @@ test("a renderer is a zone", { skip, timeout: 150000 }, async (t) => {
       await api("control", { zone_or_output_id: WIIM, command: "pause" });
       await until(() => wiim.state === "PAUSED_PLAYBACK");
       await api("zone-settings", { zone_or_output_id: WIIM, loop: "disabled" });
-      await api("control", { zone_or_output_id: WIIM, command: "previous" });   // > 5 s? no: at the start → stays on Long 1 from 0
+      // Previous at the start of the first track: the last, as Lyrion Music Server's (item 734), its queue read with it.
+      await api("control", { zone_or_output_id: WIIM, command: "previous" });
+      await until(async () => { const z = await state(WIIM); return z.now_playing && z.now_playing.line1 === "Long 3"; });
       const q = await api("queue?zone=" + WIIM);
-      assert.equal(q.items.length, 3);
-      assert.equal(q.items[0].title, "Long 1");
+      assert.equal(q.items.length, 1);
+      assert.equal(q.items[0].title, "Long 3");
     });
 
     // Item 150: a poll asked before a jump and answered after it named the track jumped from, and the room's place in
@@ -208,13 +210,13 @@ test("a renderer is a zone", { skip, timeout: 150000 }, async (t) => {
         await until(async () => { const z = await state(WIIM); return z.now_playing && z.now_playing.line1 === "Long 1"; });
         wiim.releaseReads(2);   // the poll from before: "Long 3"
         await sleep(400);
-        await api("control", { zone_or_output_id: WIIM, command: "previous" });   // at Long 1's start: stays on Long 1
+        await api("control", { zone_or_output_id: WIIM, command: "previous" });   // at Long 1's start: the last, Long 3 (item 734)
       } finally { wiim.releaseReads(); }
       await sleep(1500);
       const z = await state(WIIM);
-      assert.equal(z.now_playing && z.now_playing.line1, "Long 1", "still on Long 1, not Long 2");
+      assert.equal(z.now_playing && z.now_playing.line1, "Long 3", "gone round from Long 1 to Long 3, not back from a stale Long 3 to Long 2");
       const q = await api("queue?zone=" + WIIM);
-      assert.equal(q.items.length, 3, "the whole album still to come from Long 1");
+      assert.equal(q.items.length, 1, "the last track alone still to come");
     });
 
     // Item 264: on a renderer slow to answer what it is told to play (a FiiO SR11 fetches a track before it answers),
