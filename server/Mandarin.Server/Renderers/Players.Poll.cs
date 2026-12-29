@@ -251,6 +251,7 @@ internal sealed partial class Players
             Server.Log($"[renderers] a renderer names track {e.Named + 1} {Math.Round(rel)} s into track {e.Playing + 1} of {Math.Round(e.Duration)} s: track {e.Playing + 1} kept until it ends");
         // A stop from before a jump is the track jumped from stopping: the jump's own state stands until the next read.
         if (tstate == "stopped" && stale) return;
+        if (PlayedOn(p, tstate)) return;   // playing when the server stopped, silent now: played on (item 735)
         // Stopped at the end of a track with more to play: the renderer does not take a next URI — start it by hand.
         // A device still starting a track may say STOPPED for a moment while it buffers; that is given eight seconds.
         // One that stops before ever playing three times running is not taking what it is sent; that is reported rather than looped.
