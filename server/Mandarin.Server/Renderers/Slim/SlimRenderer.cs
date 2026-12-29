@@ -6,7 +6,7 @@ using Mandarin.Server.Tags;
 
 namespace Mandarin.Server.Renderers.Slim;
 
-internal sealed class SlimRenderer(string id, string name, Func<string, SlimPlayer?> connected) : IRenderer
+internal sealed class SlimRenderer(string id, string name, Func<string, SlimPlayer?> connected, Func<string, SlimPlayer?>? known = null) : IRenderer
 {
     public string Name { get; } = name;
 
@@ -14,8 +14,12 @@ internal sealed class SlimRenderer(string id, string name, Func<string, SlimPlay
     private SlimPlayer Player => connected(id) ?? throw new RendererError($"{Name} is not connected", double.NaN);
 
     public Task Play() { Player.Play(); return Task.CompletedTask; }
-    public Task Pause() { Player.Pause(); return Task.CompletedTask; }
-    public Task Stop() { Player.Stop(); return Task.CompletedTask; }
+    /* The player, or a Mandarin Bridge gone from the network (item 736): paused or stopped while it is away, it is so when
+       it is back, told nothing until then. */
+    private SlimPlayer PlayerOrAway => connected(id) ?? (known?.Invoke(id) is { Runs: not null } away ? away : Player);
+
+    public Task Pause() { PlayerOrAway.Pause(); return Task.CompletedTask; }
+    public Task Stop() { PlayerOrAway.Stop(); return Task.CompletedTask; }
     /* A seek: the track fetched again from there (SlimPlayer.SeekTime); DSD sent as it is can't be begun part-way. */
     public Task SeekTime(double seconds)
     {

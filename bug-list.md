@@ -6,6 +6,7 @@ Status: **Open** · **In progress** · **Ready to test** (green, waiting on the 
 
 | # | Item | Branch | Status |
 |---|------|--------|--------|
+| 736 | While a Bridge was away (updating, rebooting), every command for its room was refused, so it couldn't be paused, stopped or its queue cleared to keep it from playing on when back. Now as LMS: Pause, Stop and edits that play nothing work while it is away, and any of them cancels its playing on when back | `736-bridge-away-commands` | In progress |
 | 735 | After a server update or restart, a Squeezelite or Bridge room that was playing came back silent, waiting for Play. Now as LMS: it plays on by itself from where it was (only if it was playing; anything asked of it first wins; within ten minutes). A Squeezelite or Bridge told to play and sought at once stayed loading | `735-play-on-after-restart` | In progress |
 | 740 | Two tests of item 739 (a slow Squeezelite paused or stopped as it starts) failed now and then on a busy machine: the fake player's 2 s track could end before the pause reached it (1.5 s each way). Tests only: a 30 s track | `740-slim-lag-tests-track-length` | In progress |
 | 734 | Previous in the first 5 s of the first track began it again; as Lyrion Music Server, it now goes to the last track (a queue of one begun again), on every player (Bridge, Squeezelite, UPnP, Sonos, phone) | `734-previous-wraps` | In progress |
