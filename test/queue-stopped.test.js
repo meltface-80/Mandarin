@@ -1,8 +1,9 @@
 "use strict";
 /*
  * Queue and Play next on a zone that isn't playing (v0.8.34): a queue with
- * music in it isn't cleared, and isn't started — what's added joins it. Only
- * a queue that was empty is started, as before. While music plays, as before.
+ * music in it isn't cleared, and isn't started — what's added joins it. Since
+ * item 732 (as Lyrion Music Server) a queue that was empty isn't started either:
+ * it is on the first track added, for Play. While music plays, as before.
  *
  * Before, a Sonos room stopped, or not on its queue (another source, or a
  * while stopped), had its queue replaced by an album queued to it, and that
@@ -76,13 +77,17 @@ test("Queue and Play next on a zone that isn't playing: added to what's there, n
       assert.deepEqual(titles().filter(x => /^Song/.test(x)), ["Song 1", "Song 2", "Song 3"], what + ": the queue there kept");
       assert.notEqual(room.state, "PLAYING", what + ": not started");
     }
-    // An empty queue: started, as before.
+    // An empty queue: not started either (item 732, as LMS's addtracks), but on its first track for Play.
     await api("queue/clear", { zone_or_output_id: kitchen });
     await until(() => room.queue.length === 0);
     room.state = "STOPPED";
     await until(async () => { const z = (await api("zone-state?zone=" + kitchen)).zone; return z && z.state === "stopped"; });
     assert.equal((await api("play", { offset: hi.offset, zone_or_output_id: kitchen, kind: "queue" })).status, 200);
-    await until(() => room.state === "PLAYING" && room.queue.length === 2);
+    await until(() => room.queue.length === 2);
+    await sleep(300);
+    assert.notEqual(room.state, "PLAYING", "an empty queue added to: not started");
+    assert.equal((await api("control", { zone_or_output_id: kitchen, command: "play" })).status, 200);
+    await until(() => room.state === "PLAYING");
   });
 
   await t.test("a renderer stopped with a queue: what's added joins it, nothing plays", async () => {
