@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.3.36
+
+- Changed - DSD reaches the Bridge in Mandarin's continuous stream, as Roon sends DSD to its endpoints (Mandarin's item 726): the Bridge says it takes it so, and Mandarin unpacks each DSD track's bits out of its file (DSF or DFF) and sends them one track on into the next while they are of one rate, as it sends PCM. The Bridge hands them to its DAC untouched, as native DSD where the DAC takes it at that rate, else as DoP, and no longer lets its DAC go and open again between DSD tracks: an album is gapless, DoP's markers carrying on from one track to the next. Nothing is done to the bits; the DAC's own volume, as before. A track at another rate begins a run of its own. Moving within a DSD track, refused before, now plays it from there. The queue edited in a DSD track's last seconds is met as for PCM (item 741). DSD made from PCM, and multichannel DSD, go as their files, as before
+- Improved - Mandarin Bridge is 0.3.36
+
 ## v0.3.35
 
 - Changed - The queue edited in the last seconds of a track no longer begins the track again (Mandarin's item 741): where the Bridge already holds the start of the track that was to follow (it holds 10 seconds), Mandarin tells it the exact sample the track playing ends on, and the Bridge lets go of what it holds from there, plays the track to its last sample and goes straight on into the new next, as a Roon endpoint does. On Linux and the Pi the engine drops what it holds from that sample; on Android what ExoPlayer read past it is never handed to the DAC. Too late to (the DAC on the sample itself, or on Android a few seconds from it where the next is a stream of its own), it says so and Mandarin begins the new next from its start. Each is in the Bridge's log

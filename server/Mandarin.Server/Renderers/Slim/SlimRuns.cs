@@ -5,7 +5,7 @@
 // what comes and its DAC is never let go between them. Where the next track is of another rate or depth, the run
 // ends with the last sample of the one before and the next begins a run of its own, given to the Bridge ahead: it
 // goes on into it, its DAC settling at the new rate on a moment of silence first (the engine's, Engine.Settle.cs). A
-// DSD track goes as its file, a run of its own. The track being heard, and how far into it, is read from where the
+// DSD track goes as its bits to a Bridge that takes them so, a run of DSD (item 726: SlimRuns.Dsd.cs), else as its file. The track being heard, and how far into it, is read from where the
 // Bridge says it is in its run (its STAT) and where each track began in it; a Bridge is told each track as it comes
 // to it (mtrk), for its screen, and Players.cs is told to read it again at once ([changed]), so the track after it is
 // set while there is time to make it into the run. What Players.cs asks of a renderer is answered as SlimPlayer does.
@@ -29,7 +29,7 @@ internal sealed partial class SlimRuns(string playerId, Action<byte[]> send, Act
         public uint? Level;                                      // made at the volume, from this level (item 725: SlimLevel.cs); null: as it is
         public int Maker;                                        // which asking for it is making it (the last: one asked again)
         public CancellationTokenSource Gone { get; } = new();   // let go: another track set, a seek, a stop
-        public double Seconds => Pcm is { } f ? (double)Frames / f.Rate : 0;
+        public double Seconds => Pcm is { } f ? (double)Frames / f.FrameRate : 0;
     }
 
     private readonly object gate = new();
@@ -54,7 +54,7 @@ internal sealed partial class SlimRuns(string playerId, Action<byte[]> send, Act
     private Run NewRun(string uri, string fetch, double offset)
     {
         var r = new Run(++serial, FormatOf(uri, metas.GetValueOrDefault(uri, "")), new Entry(uri, fetch, 0, offset));
-        if (r.Pcm != null && Levelled(uri)) r.Level = Levels!.Begin(r.Serial);
+        if (r.Pcm is { IsDsd: false } && Levelled(uri)) r.Level = Levels!.Begin(r.Serial);   // DSD at the DAC's own volume
         return r;
     }
 
@@ -62,7 +62,8 @@ internal sealed partial class SlimRuns(string playerId, Action<byte[]> send, Act
     private bool Levelled(string uri) => Levels is { On: true } && !Mqa.MqaPlan.Untouched(uri);
 
     // [uri] as a run's PCM: 32-bit where it is made at the volume, so nothing of a quiet track is lost; else as it is.
-    private PcmFormat? FormatOf(string uri, string meta) => PcmFormat.Of(uri, meta) is { } f && Levelled(uri) ? f with { Bits = 32 } : PcmFormat.Of(uri, meta);
+    // DSD as its bits where the Bridge takes them so (SlimRuns.Dsd.cs); else null, the file.
+    private PcmFormat? FormatOf(string uri, string meta) => PcmFormat.Of(uri, meta) is { } f ? (Levelled(uri) ? f with { Bits = 32 } : f) : DsdOf(uri, meta);
 
     private void LetGo() { playing?.Gone.Cancel(); streaming?.Gone.Cancel(); }
 
@@ -100,7 +101,7 @@ internal sealed partial class SlimRuns(string playerId, Action<byte[]> send, Act
             state = "STOPPED"; elapsedMs = 0; elapsedAt = setAt = Environment.TickCount64;
         }
         send(SlimFrames.Strm('q'));
-        if (r != null) { log($"[slimproto] run {r.Serial}: {(r.Pcm is { } f ? "PCM " + f : "the file as it is")}"); send(Strm(r, '0')); }
+        if (r != null) { log($"[slimproto] run {r.Serial}: {Said(r)}"); send(Strm(r, '0')); }
     }
 
     /* The track to follow: made into the run being made where it is of its format, else a run of its own once that one ends.
@@ -143,7 +144,7 @@ internal sealed partial class SlimRuns(string playerId, Action<byte[]> send, Act
             r = NewRun(n.Uri, n.Uri, 0);
             next = null; streaming = r;
         }
-        log($"[slimproto] run {r.Serial} given ahead: {(r.Pcm is { } f ? "PCM " + f : "the file as it is")}");
+        log($"[slimproto] run {r.Serial} given ahead: {Said(r)}");
         send(Strm(r, '1'));
     }
 
@@ -313,7 +314,7 @@ internal sealed partial class SlimRuns(string playerId, Action<byte[]> send, Act
             loaded = playWanted = pauseWanted = startAsked = false; fresh = !playOn; heard = -1;
             elapsedMs = 0; elapsedAt = Environment.TickCount64;
         }
-        log($"[slimproto] run {r.Serial}: the track again from {seconds.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)} s{why}, {(r.Pcm is { } f ? "PCM " + f : "the file as it is")}");
+        log($"[slimproto] run {r.Serial}: the track again from {seconds.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)} s{why}, {Said(r)}");
         send(SlimFrames.Strm('q'));
         send(Strm(r, playOn ? '1' : '0'));
     }

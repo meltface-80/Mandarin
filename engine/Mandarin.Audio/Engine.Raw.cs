@@ -10,8 +10,9 @@ namespace Mandarin.Audio;
 
 internal sealed partial class Engine
 {
-    // A DSF, a DFF or a raw stream: read here, never made PCM or looked at by ffmpeg. True when read to the end.
-    private bool DecodeHere(int gen, string uri, double offset) => RawPcm.Of(uri) is { } raw ? DecodeRaw(gen, uri, raw, offset) : DecodeDsd(gen, uri, offset);
+    // A DSF, a DFF or a raw stream (PCM's, or DSD's: Engine.RawDsd.cs): read here, never made PCM or looked at by ffmpeg. True when read to the end.
+    private bool DecodeHere(int gen, string uri, double offset) =>
+        RawPcm.Of(uri) is { } raw ? DecodeRaw(gen, uri, raw, offset) : RawPcm.DsdOf(uri) is { } dsd ? DecodeRawDsd(gen, uri, dsd, offset) : DecodeDsd(gen, uri, offset);
 
     private bool DecodeRaw(int gen, string uri, (string Format, int Rate, int Channels, string Address) raw, double offset)
     {
@@ -34,20 +35,9 @@ internal sealed partial class Engine
         long wrote = 0;
         for (;;)
         {
-            int n;
-            var read = input.ReadAsync(buf.AsMemory(have), cancel.Token).AsTask();
-            try
-            {
-                while (!read.Wait(200))
-                    lock (gate) if (Stale(gen)) { cancel.Cancel(); return false; }
-                n = read.Result;
-            }
-            catch (AggregateException e)
-            {
-                if (wrote == 0) throw new Exception("couldn't play the track: " + (e.InnerException?.Message ?? e.Message));
-                break;   // broken off part-way: what came plays out
-            }
-            if (n <= 0) break;
+            int n = ReadHeld(gen, input, buf.AsMemory(have), cancel, wrote > 0);
+            if (n < 0) return false;
+            if (n == 0) break;
             have += n;
             int frames = have / inFrame;
             Widen(buf, frames * raw.Channels, width, big, words);
@@ -58,6 +48,24 @@ internal sealed partial class Engine
             have -= used;
         }
         return true;
+    }
+
+    // A read of a raw stream into [into], let go at once for a new play, a stop or a cut: what came (0 at its end, or
+    // broken off part-way once [had] some: what came plays out), or -1 let go. Broken off before anything came, it throws.
+    private int ReadHeld(int gen, Stream input, Memory<byte> into, CancellationTokenSource cancel, bool had)
+    {
+        var read = input.ReadAsync(into, cancel.Token).AsTask();
+        try
+        {
+            while (!read.Wait(200))
+                lock (gate) if (Stale(gen)) { cancel.Cancel(); return -1; }
+            return read.Result;
+        }
+        catch (AggregateException e)
+        {
+            if (!had) throw new Exception("couldn't play the track: " + (e.InnerException?.Message ?? e.Message));
+            return 0;
+        }
     }
 
     // [samples] of [width] bytes each in [src] as 32-bit little-endian words, the sample in the top bits, into [dst].

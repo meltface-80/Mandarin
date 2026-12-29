@@ -313,11 +313,15 @@ internal sealed class Slim
         lines.FirstOrDefault(l => l.StartsWith(h + ":", StringComparison.OrdinalIgnoreCase)) is { } l ? Uri.UnescapeDataString(l[(h.Length + 1)..].Trim()) : "";
 
     /* The rates a strm can name, each by its place as a character from '0' (the server's SlimFrames.cs). */
-    private static readonly int[] Rates = [11025, 22050, 32000, 44100, 48000, 8000, 12000, 16000, 24000, 96000, 88200, 176400, 192000, 352800, 384000, 0, 705600, 768000, 1411200, 1536000];
+    private static readonly int[] Rates = [11025, 22050, 32000, 44100, 48000, 8000, 12000, 16000, 24000, 96000, 88200, 176400, 192000, 352800, 384000, 0, 705600, 768000, 1411200, 1536000, 2822400, 3072000];
 
-    /* A strm s of PCM ('p', item 322): its samples' format as the engine is told it ("#pcm=s24le:96000:2"); null for any other stream. */
+    /* A strm s of PCM ('p', item 322): its samples' format as the engine is told it ("#pcm=s24le:96000:2"); of DSD's bits
+       ('d' of one bit, item 726), their DSD rate (eight times the bytes a channel strm names) and channels ("#dsd=2822400:2");
+       null for any other stream (a file, DSD's too). */
     public static string? Raw(byte[] b)
     {
+        if (b.Length >= 7 && b[2] == 'd' && b[3] == '1' && b[4] - '0' is var d and >= 0 && d < Rates.Length && Rates[d] != 0 && b[5] - '0' is var dc and >= 1 and <= 8)
+            return $"#dsd={Rates[d] * 8}:{dc}";
         if (b.Length < 7 || b[2] != 'p') return null;
         int bits = b[3] switch { (byte)'1' => 16, (byte)'2' => 24, (byte)'3' => 32, _ => 0 }, r = b[4] - '0', channels = b[5] - '0';
         if (bits == 0 || r < 0 || r >= Rates.Length || Rates[r] == 0 || channels is < 1 or > 8 || b[6] is not ((byte)'0' or (byte)'1')) return null;

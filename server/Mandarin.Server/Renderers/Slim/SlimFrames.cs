@@ -13,8 +13,9 @@ internal static class SlimFrames
     /* SlimProto's port, TCP and UDP. */
     public const int Port = 3483;
 
-    /* The rates a strm can name, each by its place in this list as a character from '0' (pcm.c's sample_rates). */
-    private static readonly int[] Rates = [11025, 22050, 32000, 44100, 48000, 8000, 12000, 16000, 24000, 96000, 88200, 176400, 192000, 352800, 384000, 0, 705600, 768000, 1411200, 1536000];
+    /* The rates a strm can name, each by its place in this list as a character from '0' (pcm.c's sample_rates; the last
+       two Mandarin's own, the bytes a channel of DSD512 in a run, item 726). */
+    private static readonly int[] Rates = [11025, 22050, 32000, 44100, 48000, 8000, 12000, 16000, 24000, 96000, 88200, 176400, 192000, 352800, 384000, 0, 705600, 768000, 1411200, 1536000, 2822400, 3072000];
 
     /* [hz] as strm names it, or null where it can't. */
     public static char? RateCode(int hz) => hz > 0 && Array.IndexOf(Rates, hz) is var i and >= 0 ? (char)('0' + i) : null;

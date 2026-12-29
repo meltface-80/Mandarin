@@ -25,7 +25,7 @@ internal sealed partial class SlimRuns
     {
         if (!Cuts() || playing is not { Pcm: { } f } p) return null;
         var (_, i) = At(p, Elapsed());
-        if (i + 1 < p.Entries.Count) return (long)Math.Round(p.Entries[i + 1].Start * f.Rate);
+        if (i + 1 < p.Entries.Count) return (long)Math.Round(p.Entries[i + 1].Start * f.FrameRate);
         return streaming != p && p.Ended ? p.Frames : null;
     }
 
@@ -46,7 +46,7 @@ internal sealed partial class SlimRuns
             streaming = r ?? p;
             serial = p.Serial;
         }
-        log($"[slimproto] run {serial}: let go from frame {frame}, where the track heard ends, as what follows it changed; {(r != null ? $"run {r.Serial} on from there, {(r.Pcm is { } f ? "PCM " + f : "the file as it is")}" : "nothing after it")}");
+        log($"[slimproto] run {serial}: let go from frame {frame}, where the track heard ends, as what follows it changed; {(r != null ? $"run {r.Serial} on from there, {Said(r)}" : "nothing after it")}");
         send(Mcut(serial, frame, r != null));
         if (r != null) send(Strm(r, '1'));
     }

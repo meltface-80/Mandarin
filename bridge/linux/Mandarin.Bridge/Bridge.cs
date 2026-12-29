@@ -117,12 +117,13 @@ internal sealed partial class Bridge
     };
 
     /* Its hello's capabilities: what it is, the DAC's highest rate, FLAC and PCM (DSD where the DAC takes it), its own web port and its UDN;
-       and that it takes Mandarin's continuous PCM (item 322: Slim.cs), made at its volume (ServerVolume=1, item 725). */
+       and that it takes Mandarin's continuous PCM (item 322: Slim.cs), made at its volume (ServerVolume=1, item 725), and
+       DSD's bits in it where the DAC takes DSD (ContinuousDsd=1, item 726), handed on untouched, native or DoP. */
     public string Capabilities()
     {
         var d = Dac;
         var max = d is { Rates.Count: > 0 } ? d.Rates.Max() : 48000;
-        var dsd = d != null && Dsd(d).Count > 0 ? ",dsf,dff" : "";
+        var dsd = d != null && Dsd(d).Count > 0 ? ",ContinuousDsd=1,dsf,dff" : "";
         return $"Model=mandarinbridge,ModelName={Model},Firmware={Program.Version},MaxSampleRate={max},MandarinBridge={http.Port},UDN={store.Udn},ContinuousPcm=1,CutRun=1,ServerVolume=1,flc,pcm,wav{dsd}";
     }
 
