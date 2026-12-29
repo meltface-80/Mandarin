@@ -48,7 +48,7 @@ class FakeSlimPcm extends FakeSlim {
     const s = { path, base: 0, started: 0, bytes: 0, done: false, bytesPerSecond, abort: new AbortController() };
     (this.streams = this.streams || []).push(s);
     if (this.playing) this.queued.push(s);
-    else if (autostart === "0") { this.waiting = s; this.stat("STMl"); }
+    else if (autostart === "0") { this.waiting = s; this.loaded(s); }
     else this.begin(s);
     this.read(port, s);
   }
