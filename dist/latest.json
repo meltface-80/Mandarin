@@ -1,8 +1,8 @@
 {
-  "version": "1.4.2",
-  "code": 400,
+  "version": "1.4.3",
+  "code": 401,
   "url": "https://github.com/meltface-80/Mandarin/raw/main/dist/mandarin-android.apk",
-  "sha256": "113d5b4fa9fa66c997f1eee79fbfedef5da468553f4fa796c6cde17346efb478",
-  "file": "Mandarin-Android-1.4.2.apk",
-  "notes": "• New - DSD in a Mandarin Bridge's continuous stream, as Roon sends it: its bits untouched, natively or as DoP, a DSD album gapless, and a move within a DSD track now plays from there\n• New - A Mandarin Bridge's volume (Linux, Pi and Android) is made by the server in its stream; a move of the slider is still heard at once\n• Changed - A Mandarin Bridge holds 10 seconds of the stream, and goes silent at once when the server goes\n• Changed - The queue edited in a track's last seconds plays on into the new next without a gap, nothing heard again\n• Changed - Queue and playback as in Lyrion Music Server: a queue edit reaches the player at once, paused too; Add to queue and Play next never start a room; a seek when stopped does nothing, and paused stays paused; Previous at the start of the first track goes to the last\n• Changed - A player that was playing when the server stopped plays on once it is back; a Bridge that goes away plays on when it is back only if music was playing; while it is away, Pause, Stop and queue edits work\n• Fixed - A track taken out of the queue is no longer heard on a Bridge or Squeezelite that already had it\n• Fixed - Taking out the track a paused room is on keeps it silent\n• Fixed - Pause while a track is still starting is kept\n• Fixed - Random albums' Refresh gives a new order every time\n• Fixed - The queue's select bar stays in sight while picking tracks"
+  "sha256": "3b919a7de33a1d35ab23217b7e1493054048046a5951a81e321cc49b4cee9449",
+  "file": "Mandarin-Android-1.4.3.apk",
+  "notes": "• Fixed - The Library's filter finds a band without its leading \"The\": \"last din\" finds The Last Dinner Party"
 }
