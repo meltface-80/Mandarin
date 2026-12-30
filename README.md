@@ -29,6 +29,8 @@ account; none is needed. Your files are never changed. It installs from a USB st
 Every feature, the guides and the downloads, in nine languages:
 **[meltface-80.github.io/Mandarin](https://meltface-80.github.io/Mandarin/)**.
 
+**New in v1.4.3**: the Library's filter finds a band without its leading "The" ("last din" finds The Last Dinner Party).
+
 **New in v1.4.2**:
 * **Mandarin Bridge plays as a Roon endpoint**: the server makes one continuous stream, its volume too, and the
   Bridge hands it to the DAC; it holds 10 seconds and the queue edited at a track's end plays on without a gap.

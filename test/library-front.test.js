@@ -155,6 +155,19 @@ test("the library in C# answers as the Node server did", { skip, timeout: 180000
       assert.deepStrictEqual(steady(datesApart(cj)), want.j, label + p + ": the same answer");
       return cj;
     };
+    // The Library's filter "b" (item 742): an artist's name matched with or without its leading "The", where the Node server
+    // matched it only whole, so The Beatles' two albums are found too, held apart here; the rest as recorded, in its order.
+    const sameWithTheLeftOut = async (p, label) => {
+      const c = await fetch(B + p, { headers: H });
+      const cj = await c.json();
+      assert.equal(c.headers.get("x-mandarin-answered"), "C#", label + p + ": answered by C#");
+      const want = await rec.want(label + p);
+      assert.equal(c.status, want.status, label + p + ": the same status");
+      const beatles = cj.albums.filter(a => a.subtitle === "The Beatles");
+      assert.deepStrictEqual(beatles.map(a => a.title), ["Abbey Road", "Help!"], label + p + ": The Beatles' albums, found without their \"The\"");
+      const rest = Object.assign({}, cj, { albums: cj.albums.filter(a => !beatles.includes(a)), total: cj.total - beatles.length });
+      assert.deepStrictEqual(steady(rest), want.j, label + p + ": the rest as the Node server answered");
+    };
     // Smart Picks' settings (item 550): the Node server's keys as it said them, but service_ready, which says now whether
     // Qobuz or Tidal is signed in (none here) where the Node server always said true; and dest, where picks go, new.
     const sameSmartPicks = async (label, step = "/api/settings/smart-picks") => {
@@ -172,7 +185,7 @@ test("the library in C# answers as the Node server did", { skip, timeout: 180000
       const qs = ["", "?sort=artist", "?sort=year&dir=desc", "?sort=year", "?sort=added&dir=desc", "?sort=random&seed=42", "?sort=plays&dir=desc",
         "?sort=lastplayed", "?genre=Rock", "?genre=!Rock&genre=Jazz", "?decade=1960", "?format=FLAC&rate=96000", "?bits=24", "?letter=A",
         "?added=7", "?prefix=the", "?prefix=b", "?played=never", "?played=played", "?played=6", "?offset=3&count=2", "?count=0"];
-      for (const q of qs) await same("/api/library/albums" + q, label);
+      for (const q of qs) await (q === "?prefix=b" ? sameWithTheLeftOut : same)("/api/library/albums" + q, label);
       await same("/api/library/facets", label);
       for (const q of ["beatles", "the beatles", "bjork", "björk", "abbey", "abby rd", "a", "jazz", "dark moon", "simon garfunkel", "&", "columbia", "  ", "zzzz", "kndblue"])
         await same("/api/search?q=" + encodeURIComponent(q), label);
