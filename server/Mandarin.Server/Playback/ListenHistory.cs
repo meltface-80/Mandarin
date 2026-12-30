@@ -4,7 +4,8 @@
 // tracks of one album heard one after another, no more than [GapMs] apart, are that album's one entry where there are two
 // or more; any other track is its own. Searched by title, artist and album; sorted by when, artist or title; an entry
 // taken off removes its tracks. The hub says when a track is heard (Hub.cs OnListened). Each keeps how long it is
-// (secs, item 681: the stats' minutes), a streamed track's too, which the library hasn't.
+// (secs, item 681: the stats' minutes), a streamed track's too, which the library hasn't. Each album heard is kept in the
+// stats' own database too, its cover with it (item 743, StatsAlbumsKeeper.cs), whatever later leaves the library.
 using Microsoft.Data.Sqlite;
 
 namespace Mandarin.Server.Playback;
@@ -84,6 +85,7 @@ CREATE INDEX IF NOT EXISTS listened_ts ON listened(ts);
         var al = t != null && s != null ? s.Find(t.AlbumId) : null;
         Add(c, al?.Id, t?.Id, t?.Title is { Length: > 0 } tt ? tt : e.Title, t?.Artist is { Length: > 0 } ta ? ta : e.Artist,
             al?.Title is { Length: > 0 } at ? at : e.Album, zoneId, (long)Hub.Now(), e.Duration > 0 ? e.Duration : t?.Duration);
+        if (al != null) StatsAlbumsKeeper.Nudge();
     }
 
     /* One track heard, kept (the tests' too). */

@@ -82,7 +82,7 @@ internal static partial class Backup
         if (Js.IsObject(app) && app is not null) { entries.Add(JsonEntry("app.json", app)); manifestParts.Add("app"); }
         if (Js.IsObject(page) && page is not null) { entries.Add(JsonEntry("page.json", page)); manifestParts.Add("page"); }
         if (seal != null) { entries.Add(JsonEntry("sealed.json", Seal(seal, passphrase!))); manifest["sealed"] = true; }
-        string? dbCopy = null;
+        string? dbCopy = null, statsCopy = null;
         try
         {
             if (Has("database"))
@@ -91,13 +91,19 @@ internal static partial class Backup
                 CopyDatabase(dbCopy);
                 if (seal != null) ScrubForSeal(dbCopy);
                 entries.Add(new Entry("musicd.db", File: dbCopy));
+                // The stats' own database with it (item 743): what they keep of the albums heard, those gone from the library too.
+                statsCopy = TmpFile(by.DataDir, ".db");
+                if (Playback.StatsAlbums.CopyTo(statsCopy)) entries.Add(new Entry("stats.db", File: statsCopy));
                 manifestParts.Add("database");
             }
             entries.Insert(0, JsonEntry("manifest.json", manifest));
             beforeWriting?.Invoke();
             await WriteBackup(output, entries);
         }
-        finally { try { if (dbCopy != null) File.Delete(dbCopy); } catch (Exception) { /* gone */ } }
+        finally
+        {
+            foreach (var f in new[] { dbCopy, statsCopy }) try { if (f != null) File.Delete(f); } catch (Exception) { /* gone */ }
+        }
         return manifest;
     }
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed - Stats keeps every album heard in a database of its own (stats.db, beside the library's): its names, genres, tracks and cover, whatever later leaves the library (Clean up, a Spotify or Qobuz account removed, its folder gone). An album no longer in the library keeps its cover and its plays heard all through on Stats, in Your year in music and in Listening History, instead of a blank square. Albums already gone get the cover of the same album in the library, else one from MusicBrainz (the Cover Art Archive), looked for once. An album id the library has since given another album no longer counts that album's plays. stats.db goes into backups with the database and comes back with a restore
+
 ## v1.4.3
 
 The Library's filter finds a band without its leading "The". With Mandarin OS 0.1.28 and Mandarin Bridge 0.3.36.

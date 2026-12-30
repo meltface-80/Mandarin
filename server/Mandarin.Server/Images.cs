@@ -107,6 +107,17 @@ internal static class Images
                 }
             }
         }
+        // A stats cover (item 743, Playback/StatsAlbums.cs): its picture kept in stats.db, an old address answered with the current one.
+        byte[]? statsArt = null;
+        if (key.StartsWith("st-", StringComparison.Ordinal))
+        {
+            int dash = key.IndexOf('-', 3);
+            if (dash <= 3 || !long.TryParse(key[3..dash], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var sid)) return Absent(ctx);
+            var (art, hash) = Playback.StatsAlbums.Art(sid);
+            if (art == null) return Absent(ctx);
+            statsArt = art;
+            if ($"st-{sid}-{hash}" is var now && now != key) { key = now; current = false; }
+        }
         var size = ctx.Request.Query["size"].ToString() is { Length: > 0 } sz ? sz : ctx.Request.Query["width"].ToString() is { Length: > 0 } w ? w : null;
         var cached = KeptFile(key, Snap(size));
         // Not drawn yet (nor ahead, Covers.Ahead.cs): drawn here — the album's own cover, else its placeholder,
@@ -117,6 +128,7 @@ internal static class Images
             if (Missed(key)) { ctx.Response.Headers["X-Mandarin-Kept"] = "1"; return NotHad(ctx); }
             Covers.Drawn how;
             if (album != null) how = await Covers.DrawAlbum(album, cached, Snap(size));
+            else if (statsArt != null) how = await Covers.DrawKept(statsArt, cached, Snap(size));
             // Not to be had (NoCover): absent too, as the Node server answered it.
             else if (Covers.ForeignUrl(key) is { } url) how = await Covers.DrawForeign(url, cached, Snap(size));
             else return Absent(ctx);

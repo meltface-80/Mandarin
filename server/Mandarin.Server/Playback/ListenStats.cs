@@ -14,7 +14,9 @@
 //                   one played most recently. An album never heard through isn't among them. Each with its plays, its
 //                   minutes, how many sittings it was heard in, and gap_days: the days between its plays on average
 //                   (none with one play). Qobuz's and Tidal's albums are library albums
-//                   (Services/Rows.cs), their tracks known, so they count as the library's own do.
+//                   (Services/Rows.cs), their tracks known, so they count as the library's own do. An album the
+//                   library no longer has is its entry in the stats' own database (item 743, StatsAlbums.cs): its
+//                   names, cover and genres, and its tracks where they were known, as the library last had them.
 //   genre_shares    the parent genres' shares of the minutes, the five largest and the rest as Other; an album in two
 //                   families gives each half of its minutes; a track whose album has no family isn't counted in them.
 //                   The percents add up to 100.
@@ -24,11 +26,20 @@ namespace Mandarin.Server.Playback;
 
 internal static class ListenStats
 {
-    /// <summary>An album as the stats name it: its id in the library (none for a streamed one), names, cover and genres.</summary>
-    public sealed record AlbumInfo(long? Id, string Title, string Artist, string? ImageKey, IReadOnlyList<string> Genres);
+    /// <summary>An album as the stats name it: its id in the library (none for a streamed one), names, cover and genres;
+    /// for one the library no longer has (item 743), what it is counted under and its tracks where they were known.</summary>
+    public sealed record AlbumInfo(long? Id, string Title, string Artist, string? ImageKey, IReadOnlyList<string> Genres)
+    {
+        public string? Key { get; init; }
+        public IReadOnlySet<long>? Tracks { get; init; }
+    }
 
-    /// <summary>What the library says of the albums and tracks the history names.</summary>
-    public sealed record Lookup(Func<long, AlbumInfo?> Album, IReadOnlyDictionary<long, double> TrackSecs, IReadOnlyDictionary<long, HashSet<long>> AlbumTracks);
+    /// <summary>What the library says of the albums and tracks the history names; <c>Heard</c>, where it is given, says
+    /// which album a track heard was on (the library's, else the stats' own entry, item 743) in place of <c>Album</c>.</summary>
+    public sealed record Lookup(Func<long, AlbumInfo?> Album, IReadOnlyDictionary<long, double> TrackSecs, IReadOnlyDictionary<long, HashSet<long>> AlbumTracks)
+    {
+        public Func<ListenHistory.Row, AlbumInfo?>? Heard { get; init; }
+    }
 
     /// <summary>How many genres the page lists at most (the rest as Other).</summary>
     public const int Top = 5;
@@ -63,7 +74,9 @@ internal static class ListenStats
         {
             var tally = albums[key];
             tally.Sittings++;
-            if (Info(run[0], lib)?.Id is long id && lib.AlbumTracks.TryGetValue(id, out var all) && all.Count > 0)
+            var info = Info(run[0], lib);
+            var all = info?.Tracks ?? (info?.Id is long id && lib.AlbumTracks.TryGetValue(id, out var t) ? t : null);
+            if (all is { Count: > 0 })
             {
                 var passes = Passes(run, all);
                 through += passes.Count;
@@ -96,10 +109,11 @@ internal static class ListenStats
     /// <summary>Whole minutes, the nearest.</summary>
     public static long Minutes(double secs) => (long)Math.Round(secs / 60, MidpointRounding.AwayFromZero);
 
-    // The album a track heard is on: the library's, else the names it was heard under (a streamed album); none without an album's name.
+    // The album a track heard is on: the library's (or the stats' entry for it, item 743), else the names it was heard under (a streamed album); none without an album's name.
     private static AlbumInfo? Info(ListenHistory.Row r, Lookup lib)
     {
-        if (r.Album is long id && lib.Album(id) is { } al) return al;
+        var known = lib.Heard != null ? lib.Heard(r) : r.Album is long id ? lib.Album(id) : null;
+        if (known != null) return known;
         return r.AlbumTitle.Trim().Length == 0 ? null : new AlbumInfo(null, r.AlbumTitle, r.Artist, null, []);
     }
 
@@ -120,11 +134,11 @@ internal static class ListenStats
     }
 
     private static string Key(ListenHistory.Row r, AlbumInfo info) =>
-        info.Id is long id ? "id:" + id : "name:" + Names.Fold(r.Artist) + "\n" + Names.Fold(r.AlbumTitle);
+        info.Key ?? (info.Id is long id ? "id:" + id : "name:" + Names.Fold(r.Artist) + "\n" + Names.Fold(r.AlbumTitle));
 
     // Each time one sitting heard every track of its album, when (its last track): the tracks gathered in order, a pass
     // counted (and begun again) each time they are all there.
-    private static List<long> Passes(List<ListenHistory.Row> entry, HashSet<long> all)
+    private static List<long> Passes(List<ListenHistory.Row> entry, IReadOnlySet<long> all)
     {
         var done = new List<long>();
         var seen = new HashSet<long>();

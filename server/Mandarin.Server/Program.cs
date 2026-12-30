@@ -89,6 +89,8 @@ if (args.Length > 0)
     return 2;
 }
 Db.File = Path.Combine(dataDir, "musicd.db");
+// The stats' own database beside it (item 743, Playback/StatsAlbums.cs).
+Mandarin.Server.Playback.StatsAlbums.File = Path.Combine(dataDir, "stats.db");
 Server.DataDir = dataDir;
 // The one log kept from here in <data>/Logs (on Mandarin OS, by the OS from standard output), what was said before written
 // first, then what this server is; a line on how it is every five minutes (items 389, 425).

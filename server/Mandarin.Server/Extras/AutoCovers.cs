@@ -43,6 +43,9 @@ internal sealed partial class AutoCovers(CoverCatalogues ask, int gapMs, Action<
     /* The finder this server runs (Jobs.cs), or null before the work is set up. */
     public static AutoCovers? Current { get; set; }
 
+    /* The catalogues it asks, at their pace: the stats' covers ask MusicBrainz through them too (Playback/StatsAlbumsKeeper.cs, item 743). */
+    public CoverCatalogues Catalogues => ask;
+
     /* Whether this server may go on (the work set up, Jobs.cs). */
     public Func<bool> Ready { get; init; } = () => true;
 
