@@ -2,7 +2,8 @@
 //   GET  /api/history?q=&sort=newest|oldest|artist|title&count=N → { entries: [{ ids, kind: "album"|"track", at, from,
 //        tracks, title, artist, album, offset, track_index, image_key, zone }], share }: an album heard through is one entry
 //        (offset: the album to play again), a track heard alone is one (offset and track_index: that track, where the
-//        library still has it); searched by title, artist and album, newest first unless sorted otherwise.
+//        library still has it); searched by title, artist and album, newest first unless sorted otherwise. An album the
+//        library no longer has is named, and its cover given, from the stats' own entry for it (item 743, Playback/StatsAlbums.cs).
 //   POST /api/history/remove { ids } → { ok, removed }: the tracks behind an entry taken off.
 //   GET|POST /api/settings/history { share } → { share }: the percent of a track heard that counts it (50 to 100, 90).
 using System.Text.Json.Nodes;
@@ -31,11 +32,13 @@ internal static partial class Library
         var count = IntOr(Q(ctx, "count"), 0);
         if (count > 0) sorted = sorted.Take((int)count);
         var list = new JsonArray();
+        var kept = StatsAlbums.All();
+        StatsAlbumsKeeper.Nudge();
         using (var c = Db.Open())
             foreach (var e in sorted)
             {
                 var first = e[0];
-                var al = first.Album is long id ? s.Find(id) : null;
+                var (al, was) = StatsAlbums.Resolve(s, kept, first, first.Album is long id ? () => Playback.Tracks.OfAlbum(c, s, id).Select(t => t.Id).ToHashSet() : null);
                 var o = new JsonObject
                 {
                     ["ids"] = new JsonArray([.. e.Select(r => (JsonNode)JsonValue.Create(r.Id))]),
@@ -44,10 +47,10 @@ internal static partial class Library
                     ["from"] = first.Ts,
                     ["tracks"] = e.Count,
                     ["title"] = Title(e),
-                    ["artist"] = al != null && e.Count > 1 ? al.Artist : first.Artist,
+                    ["artist"] = e.Count > 1 && (al?.Artist ?? was?.Artist) is { } artist ? artist : first.Artist,
                     ["album"] = first.AlbumTitle,
                     ["offset"] = al != null ? al.Id : null,
-                    ["image_key"] = al?.ImageKey,
+                    ["image_key"] = al?.ImageKey ?? was?.ImageKey,
                     ["zone"] = first.Zone,
                 };
                 if (e.Count == 1 && al != null && first.Track is long tid)

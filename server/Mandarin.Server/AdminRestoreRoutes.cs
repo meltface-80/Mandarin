@@ -100,9 +100,11 @@ internal static partial class Library
     {
         bool Has(string k) => include.TryGetValue(k, out var v) && v;
         var dbFile = TmpFile(".db");
+        var statsFile = TmpFile(".db");
         try
         {
-            var (parts, hasDb) = await Task.Run(() => Backup.ReadBackup(file, dbFile));
+            var read = await Task.Run(() => Backup.ReadBackup(file, dbFile, statsFile));
+            var (parts, hasDb) = read;
             var m = (JsObj)parts["manifest"]!;
             if (TJs.ToNumber(m["format"]) > Backup.Format || Backup.Newer(m["version"], AppVersion))
                 throw new Backup.Refused($"That backup was made by Mandarin v{TJs.Str(m["version"])}; update this server first", 409);
@@ -134,6 +136,8 @@ internal static partial class Library
                 // Its keys back in before it is staged: a database that can't take them is never swapped in.
                 if (sealedKeys != null) { Backup.CheckDatabase(dbFile); Backup.PutKeys(dbFile, sealedKeys); }
                 folders = Backup.KeepFolders(Backup.StageDatabase(dbFile, Db.File, DataDir, map), here, hereSetting, Server.Log);
+                // The stats' own database with it, where the backup has one (item 743): swapped in with it at the next start.
+                if (read.HasStats) File.Move(statsFile, Path.Combine(DataDir, "restore-staged-stats.db"), overwrite: true);
                 restored.Add("database");
             }
             else if (parts["server"] is var server && TJs.Truthy(server))
@@ -172,7 +176,7 @@ internal static partial class Library
             o["restarting"] = restored.Any(x => !TJs.StrictEq(x, "page") && !TJs.StrictEq(x, "app"));
             return o;
         }
-        finally { Rm(dbFile); }
+        finally { Rm(dbFile); Rm(statsFile); }
     }
 
     /* The answer, then (when anything of the server's came back) this server started again, Tailscale with it (Jobs.Setup). */

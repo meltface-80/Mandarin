@@ -117,7 +117,11 @@ internal static partial class Backup
         }
     }
 
-    public sealed record Read(JsObj Parts, bool HasDb);
+    public sealed record Read(JsObj Parts, bool HasDb)
+    {
+        /* Whether the stats' own database came with it (item 743), copied to the file asked for. */
+        public bool HasStats { get; init; }
+    }
 
     /* A stream of what's inflated, its CRC-32 and length kept for the trailer's check. */
     private sealed class Checked(Stream inner) : Stream
@@ -190,11 +194,11 @@ internal static partial class Backup
      * library's collection is more than the 64 MB the Node server could hold
      * in a string, item 395), the database copy to dbFile when there is one.
      */
-    public static Read ReadBackup(string file, string? dbFile)
+    public static Read ReadBackup(string file, string? dbFile, string? statsFile = null)
     {
         const long JsonMax = 512L * 1024 * 1024;
         var parts = new JsObj();
-        var hasDb = false;
+        bool hasDb = false, hasStats = false;
         using var f = File.OpenRead(file);
         CheckHead(f);
         Checked inflated;
@@ -215,6 +219,7 @@ internal static partial class Backup
                     var cut = sizeText.IndexOf('\0');
                     var size = ParseOctal(Js.Trim(cut < 0 ? sizeText : sizeText[..cut]) is { Length: > 0 } st ? st : "0");
                     var isDb = name == "musicd.db";
+                    var isStats = name == "stats.db" && statsFile != null;
                     var isJson = !isDb && JsonPart().IsMatch(name);
                     if (isDb && dbFile == null) throw new Refused("A database copy wasn't expected here");
                     if (isJson && size > JsonMax) throw new Refused("The backup's " + name + " is too large");
@@ -227,7 +232,12 @@ internal static partial class Backup
                         continue;
                     }
                     var left = (long)size;
-                    if (isDb)
+                    if (isStats)
+                    {
+                        using (var w = File.Create(statsFile!)) if (!Copy(inflated, w, left)) throw new CutShort();
+                        hasStats = true;
+                    }
+                    else if (isDb)
                     {
                         using (var w = File.Create(dbFile!)) if (!Copy(inflated, w, left)) throw new CutShort();
                         hasDb = true;
@@ -250,7 +260,7 @@ internal static partial class Backup
         CheckTrailer(f, ~inflated.Crc, inflated.Length0);
         if (failed != null) throw new Refused("The backup file is cut short");
         if (parts["manifest"] is not JsObj m || !Js.StrictEq(m["app"], "mandarin")) throw new Refused("That isn't a Mandarin backup");
-        return new Read(parts, hasDb);
+        return new Read(parts, hasDb) { HasStats = hasStats };
     }
 
     private sealed class CutShort : Exception;

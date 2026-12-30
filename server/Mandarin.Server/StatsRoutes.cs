@@ -2,7 +2,9 @@
 //   GET /api/stats?period=year|all → { period, year, since, minutes, albums, albums_through, genres, top_albums:
 //       [{ offset, title, artist, image_key, plays, minutes, sittings }] (the ten most played, item 682), genre_shares: [{ key, title, minutes, percent }] }:
 //       this year's (from 1 January, the server's clock; the default) or all of Listening History's; since is when the
-//       numbers start (1 January, or the first track heard), null with nothing heard.
+//       numbers start (1 January, or the first track heard), null with nothing heard. An album the library no longer
+//       has, or has since given its id to another, is named from the stats' own entry for it (item 743,
+//       Playback/StatsAlbums.cs): its cover's image_key "st-…", no offset.
 using System.Text.Json.Nodes;
 using Mandarin.Server.Playback;
 using Microsoft.Data.Sqlite;
@@ -30,7 +32,8 @@ internal static partial class Library
         return Send(ctx, o);
     }
 
-    // The library's word on the history's albums and tracks: each album's names, cover and genres, each track's length, each album's tracks.
+    // The library's word on the history's albums and tracks: each album's names, cover and genres, each track's length, each
+    // album's tracks; for an album it no longer has, the stats' entry for it (item 743), the entries kept up after.
     private static ListenStats.Lookup StatsLookup(SqliteConnection c, Snapshot s, List<ListenHistory.Row> rows)
     {
         var secs = new Dictionary<long, double>();
@@ -50,7 +53,18 @@ internal static partial class Library
                 set.Add(id);
             }
         }
-        return new ListenStats.Lookup(id => s.Find(id) is { } al
-            ? new ListenStats.AlbumInfo(al.Id, al.Title, al.Artist, al.ImageKey.Length > 0 ? al.ImageKey : null, al.Genres) : null, secs, tracks);
+        var kept = StatsAlbums.All();
+        StatsAlbumsKeeper.Nudge();
+        return new ListenStats.Lookup(id => s.Find(id) is { } al ? LibraryInfo(al) : null, secs, tracks)
+        {
+            Heard = r => StatsAlbums.Resolve(s, kept, r, r.Album is long id ? () => tracks.GetValueOrDefault(id) : null) switch
+            {
+                ({ } al, _) => LibraryInfo(al),
+                (_, { } e) => StatsAlbums.Info(e),
+                _ => null,
+            },
+        };
     }
+
+    private static ListenStats.AlbumInfo LibraryInfo(Album al) => new(al.Id, al.Title, al.Artist, al.ImageKey.Length > 0 ? al.ImageKey : null, al.Genres);
 }

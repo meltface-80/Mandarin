@@ -33,7 +33,7 @@ public sealed class TestServer : IAsyncDisposable
         ["upnpOfflineMs"] = "upnp_offline_ms", ["localDevices"] = "local_devices", ["massRemoval"] = "mass_removal", ["tailscaleWatchdog"] = "tailscale_watchdog",
         ["credits"] = "credits", ["creditsTickMs"] = "credits_tick_ms", ["wikidataBaseUrl"] = "wikidata_url", ["coversAhead"] = "covers_ahead",
         ["autoCovers"] = "auto_covers", ["autoCoversGapMs"] = "auto_covers_gap_ms", ["coverartBaseUrl"] = "coverart_url", ["loudness"] = "loudness",
-        ["mqa"] = "mqa", ["mqaTickMs"] = "mqa_tick_ms"
+        ["mqa"] = "mqa", ["mqaTickMs"] = "mqa_tick_ms", ["statsAlbums"] = "stats_albums"
     };
 
     /// <summary>Every job's name: the C# server makes them all (Jobs.Names).</summary>

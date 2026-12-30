@@ -168,6 +168,9 @@ internal static partial class Jobs
         AutoCovers.Current = new AutoCovers(new CoverCatalogues(Text(cfg["itunes_url"]), Text(cfg["deezer_url"]), Text(cfg["musicbrainz_url"]), Text(cfg["coverart_url"]), version, Log),
             Pause(cfg["auto_covers_gap_ms"], 4000), Log) { Ready = () => findCovers && Holds("covers") };
         if (findCovers) AutoCovers.Current.Start();
+        // The stats' own albums kept, their covers drawn and looked for (item 743): likewise (stats_albums: true).
+        Playback.StatsAlbumsKeeper.On = !Lookups.LoopbackOnly || (cfg["stats_albums"] is JsonValue sa && sa.TryGetValue<bool>(out var saOn) && saOn);
+        Playback.StatsAlbumsKeeper.Nudge();
         _ = Tailscale.Start();
         Scans.Start(cfg, dataDir);
         // Playback whole (v0.8.49, stage 6): the hub.

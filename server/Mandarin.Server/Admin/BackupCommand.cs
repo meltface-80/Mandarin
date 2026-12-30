@@ -19,6 +19,7 @@ internal static class BackupCommand
             return 0;
         }
         Db.File = file;
+        Playback.StatsAlbums.File = Path.Combine(dataDir, "stats.db");
         var all = Backup.Parts.ToDictionary(p => p, _ => true);
         try
         {

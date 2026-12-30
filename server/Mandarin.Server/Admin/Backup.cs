@@ -8,6 +8,7 @@
 //   app.json        the Android app's own settings (from the app only)
 //   page.json       one device's screen settings
 //   musicd.db       the whole database, if chosen
+//   stats.db        the stats' own database with it, where there is one (item 743, Playback/StatsAlbums.cs)
 //
 // Written and read exactly as the Node server wrote and read them, so a
 // backup it made restores here: the same tar headers, the same JSON
